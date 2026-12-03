@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { MONEY, changeConfig, makeChangeRound } from '../../data/bands/masterMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NOTE = { 10: 'from-amber-200 to-orange-300', 20: 'from-lime-200 to-yellow-300', 50: 'from-cyan-200 to-sky-300', 100: 'from-violet-200 to-purple-300', 200: 'from-amber-300 to-yellow-400', 500: 'from-stone-200 to-slate-300' };
@@ -21,7 +22,7 @@ export default function ChangeMaker({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = changeConfig(progress.difficulty, progress.levelNo);
-  const [rounds] = useState(() => makeChangeRound(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeChangeRound(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [tray, setTray] = useState([]);

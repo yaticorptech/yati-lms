@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeSpeedLevel, showValue, snap, speedConfig } from '../../data/bands/speedDistance';
+import unseen from './unseen.js';
 
 /**
  * 🚆 Speed, Time & Distance (2026-11-19, Master Minds · Maths, the user's pick). Read the journey, then DRAG the marker
@@ -23,7 +24,7 @@ const DRIVE_MS = 1400;
 
 function Round({ progress, onExit }) {
   const cfg = speedConfig(progress.difficulty, progress.levelNo);
-  const [qs] = useState(() => makeSpeedLevel(seeded(freshSeed()), cfg));
+  const [qs] = useState(() => unseen(() => makeSpeedLevel(seeded(freshSeed()), cfg)));
   const [idx, setIdx] = useState(0);
   const [pos, setPos] = useState(() => qs[0].track.min); // the marker
   const [moved, setMoved] = useState(false);

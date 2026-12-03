@@ -29,7 +29,7 @@
  *   GET  /rooms/games              the ten Group Brain games
  *   GET  /rooms/mine               the room I am in now, if any
  *   POST /rooms                    { game, options: { zone, players } } — make a room in an age zone (difficulty from the zone) → its code
- *   POST /rooms/join               { code } — join a room with its code
+ *   POST /rooms/join               { code, game? } — join a room with its code (`game`: only if the room is that game's)
  *   GET  /rooms/unlocks            the group games and room sizes my solo levels have unlocked
  *   GET  /rooms/online             the entry fees, table sizes and wait
  *   POST /rooms/online             { game, players, fee, zone } — Play online: a seat at a table of that zone (fee in XP)
@@ -384,7 +384,10 @@ router.get('/rooms/unlocks', wrap(async (req, res) => res.json(await require('..
 router.get('/rooms/mine', wrap(async (req, res) => res.json(await rooms.myRoom(req.user._id))));
 // The room's age zone may come as options.zone or zone (default: the host's own, services/zoneGate.js).
 router.post('/rooms', wrap(async (req, res) => res.status(201).json(await rooms.createRoom(req.user, String(req.body?.game || ''), { ...(req.body?.options || {}), ...(req.body?.zone ? { zone: String(req.body.zone) } : {}) }))));
-router.post('/rooms/join', wrap(async (req, res) => res.json(await rooms.joinRoom(req.user, req.body?.code))));
+router.post('/rooms/join', wrap(async (req, res) => res.json(await rooms.joinRoom(req.user, req.body?.code, req.body?.team, req.body?.game ? String(req.body.game) : null))));
+// Tug of War (2026-12-01): a quick match (an online table that fills by itself), and changing team in the lobby.
+router.post('/rooms/quick', wrap(async (req, res) => res.json(await rooms.quickMatch(req.user, String(req.body?.game || 'tugofwar'), { zone: req.body?.zone ? String(req.body.zone) : undefined, perTeam: req.body?.perTeam }))));
+router.post('/play/:gameId/team', wrap(async (req, res) => res.json(await rooms.setTeam(req.params.gameId, req.user._id, req.body?.team))));
 // Play online (like online Ludo): a seat at a table of 2 or 4, the entry fee in XP (services/onlineService.js).
 router.get('/rooms/online', wrap(async (req, res) => { const o = require('../services/onlineService'); res.json({ fees: o.FEES, sizes: o.SIZES, waitSeconds: o.WAIT_MS / 1000, prizeShare: o.PRIZE_SHARE }); }));
 router.post('/rooms/online', wrap(async (req, res) => res.json(await require('../services/onlineService').findTable(req.user, String(req.body?.game || ''), { players: req.body?.players, fee: req.body?.fee, zone: req.body?.zone ? String(req.body.zone) : undefined }))));

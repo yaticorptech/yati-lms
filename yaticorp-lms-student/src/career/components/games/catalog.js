@@ -33,9 +33,9 @@ const RAW = {
         memory: [
             ['memory-match', 'Memory Match', 'ready'],
             ['colour-match', 'Colour Match', 'ready'],
-            ['animal-pair-safari', 'Animal Pair Safari', 'new'],
+            // Animal Pair Safari removed from Young Thinkers (2026-11-26, the user).
             ['whats-missing', "What's Missing?", 'new'],
-            ['light-up-garden', 'Light-Up Garden', 'split:grid-recall'],
+            // Light-Up Garden removed from Young Thinkers (2026-11-30, the user).
             ['shadow-detective', 'Shadow Match', 'ready'],
             ['flash-sequence', 'Flash Sequence', 'split:sequence-recall']
         ],
@@ -44,25 +44,22 @@ const RAW = {
             ['picture-logic', 'Colouring Book', 'ready'],
             ['treasure-path', 'Treasure Path', 'ready'],
             ['odd-one-out', 'Odd One Out', 'ready'],
-            ['shape-builder', 'Shape Builder', 'new'],
-            ['pattern-path', 'Pattern Path', 'split:next-in-sequence'],
-            ['mini-maze-mission', 'Mini Maze Mission', 'new']
+            ['shape-builder', 'Shape Builder', 'new']
+            // Pattern Path and Mini Maze Mission removed from Young Thinkers (2026-11-30, the user).
         ],
         vocab: [
             ['spelling-fix', 'Spelling Fix', 'ready'],
             ['sound-alike', 'Sound Alike', 'ready'],
             ['typing-sprint', 'Typing Sprint', 'ready'],
             ['picture-word-hunt', 'Picture Word Hunt', 'new'],
-            ['rhyme-detective', 'Rhyme Detective', 'new'],
-            ['letter-builder', 'Letter Builder', 'split:word-scramble'],
+            // Rhyme Detective and Letter Builder removed from Young Thinkers (2026-11-30, the user).
             ['word-balloon-pop', 'Word Balloon Pop', 'new']
         ],
         math: [
             ['math-sprint', 'Math Sprint', 'ready'],
             ['speed-sort', 'Speed Sort', 'ready'],
-            ['number-hop', 'Number Hop', 'new'],
+            // Number Hop and Count & Catch removed from Young Thinkers (2026-11-30, the user).
             ['fruit-shop', 'Fruit Shop Challenge', 'new'],
-            ['count-and-catch', 'Count & Catch', 'extend:dot-count'],
             ['missing-number-race', 'Missing Number Race', 'new'],
             ['shape-count-dash', 'Train Builder', 'new']
         ]
@@ -73,22 +70,22 @@ const RAW = {
             ['number-recall', 'Number Recall', 'ready'],
             ['sequence-vault', 'Sequence Vault', 'new'],
             ['grid-navigator', 'Audio Echo', 'new'],
-            ['focus-filter', 'Focus Filter', 'new'],
-            ['dual-image-recall', 'Dual-Image Recall', 'extend:spot-the-change']
+            ['focus-filter', 'Focus Filter', 'new']
+            // Dual-Image Recall removed from Rising Brains (2026-11-30, the user).
         ],
         logic: [
             ['next-in-sequence', 'Next in Sequence', 'ready'],
             ['sudoku-challenge', 'Sudoku Challenge', 'split:mini-sudoku'],
-            ['tower-strategy', 'Tower Strategy', 'extend:last-stone'],
+            // Tower Strategy removed from Rising Brains (2026-11-30, the user).
             ['constraint-grid', 'Pipe Flow', 'new'],
             ['clue-chain', 'Crown Garden', 'new'],
             ['chess-challenge', 'Chess', 'new']
         ],
         vocab: [
-            // Word Scramble removed from Rising Brains (2026-11-19, the user); Letter Builder (Young Thinkers) is still built on it.
+            // Word Scramble removed from Rising Brains (2026-11-19, the user); Letter Builder (Young Thinkers), built on it, was removed 2026-11-30.
             ['sentence-gap', 'Sentence Gap', 'ready'],
             ['tense-pick', 'Tense Pick', 'ready'],
-            ['analogy-master', 'Analogy Master', 'new'],
+            // Analogy Master removed from Rising Brains (2026-11-30, the user).
             ['context-detective', 'Context Detective', 'new'],
             ['word-association-grid', 'Word Association Grid', 'new'],
             ['word-ladder', 'Word Ladder', 'new']
@@ -97,7 +94,7 @@ const RAW = {
             ['running-total', 'Running Total', 'ready'],
             ['equation-rush', 'Equation Rush', 'extend:missing-operator'],
             ['number-pattern-lab', 'Number Maze', 'new'], // 2026-11-19: the user's pick (id kept from Number Pattern Lab)
-            ['ratio-relay', 'Ratio Relay', 'new'],
+            // Ratio Relay removed from Rising Brains (2026-11-30, the user).
             ['data-dash', 'Data Dash', 'new'],
             ['mental-math-circuit', 'Mental Math Circuit', 'new']
         ]
@@ -122,7 +119,7 @@ const RAW = {
             ['idiom-sense', 'Idiom Sense', 'ready'],
             ['word-search', 'Word Search', 'new'],
             ['word-relation-matrix', 'Word Relation Matrix', 'new'],
-            ['speak-up', 'Speak Up', 'new'], // 2026-11-19: read aloud, tongue twister, interview, story retell
+            // Speak Up removed from Master Minds (2026-11-26, the user).
             ['wordcraft', 'WORDCRAFT', 'new'] // 2026-11-20: six speaking & vocabulary challenges, three a level
         ],
         math: [

@@ -19,7 +19,7 @@ const needFor = (players) => {
 
 // Each group game's solo twin (null: the best of all of them).
 const SOLO = {
-    chess: null, finalvault: null,
+    chess: null, finalvault: null, tugofwar: null,
     memorymatrix: 'grid-recall', sequence: 'sequence-recall', patternmaster: 'next-in-sequence', numberlogic: 'missing-operator',
     sudoku: 'mini-sudoku', deduction: 'deduction', wordlogic: 'word-scramble', spatialiq: 'spin-match',
     synonymmatch: 'synonym-match', antonymmatch: 'antonym-match', idiomsense: 'idiom-sense', sentencegap: 'sentence-gap',
@@ -34,7 +34,9 @@ const SOLO = {
     // The 84-game catalogue's new room games (2026-11-14, games/catalogquiz.js).
     animalpairs: 'animal-pair-safari', rhymes: 'rhyme-detective', numberhop: 'number-hop', missingnumber: 'missing-number-race',
     analogies: 'analogy-master', equationrush: 'equation-rush', ratiorelay: 'ratio-relay', cipherlab: 'cipher-lab',
-    probability: 'probability-lab', quantarena: 'quantitative-arena', decisions: 'decision-theory-arena'
+    probability: 'probability-lab', quantarena: 'quantitative-arena', decisions: 'decision-theory-arena',
+    // Every other individual game, played in a room (2026-11-26, games/soloplay.js): the game itself.
+    ...Object.fromEntries(Object.entries(require('../games/soloRooms').SOLO_ROOMS).map(([id, g]) => [id, g.solo]))
 };
 
 /**
@@ -48,6 +50,10 @@ const alwaysOpen = async (userId) => {
     const u = await require('../../models/User').findById(userId).select('cardNumber').lean();
     return Boolean(u?.cardNumber && ALWAYS_OPEN.has(String(u.cardNumber)));
 };
+
+// Group games open to everyone at every size, with no solo levels to clear first (2026-12-01, the user: "don't apply
+// that rule to this game" — Tug of War).
+const FREE = new Set(['tugofwar']);
 
 /** Levels cleared in each solo game: { 'grid-recall': 24, … }. */
 const clearedBy = async (userId) => {
@@ -69,14 +75,14 @@ const summary = async (userId, groupGames) => {
     const games = {};
     for (const g of groupGames) {
         const have = clearedFor(cleared, g);
-        games[g] = { solo: SOLO[g] ?? null, cleared: have, sizes: Object.keys(NEED).map(Number).filter((n) => have >= NEED[n]) };
+        games[g] = { solo: SOLO[g] ?? null, cleared: have, sizes: Object.keys(NEED).map(Number).filter((n) => FREE.has(g) || have >= NEED[n]) };
     }
     return { need: NEED, games };
 };
 
 /** Throws (403) unless the student has cleared enough solo levels for this game in a room of `players`. */
 const check = async (userId, groupGame, players, PlayError) => {
-    if (!(groupGame in SOLO)) return;
+    if (!(groupGame in SOLO) || FREE.has(groupGame)) return;
     if (await alwaysOpen(userId)) return;
     const need = needFor(players);
     const have = clearedFor(await clearedBy(userId), groupGame);

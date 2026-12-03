@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { checkNetwork, edgeBetween, makeNetworkLevel, networkConfig, treeInfo, walkCost } from '../../data/bands/hNetwork';
+import { clearSeed, stickySeed } from './stickySeed.js';
 
 /**
  * Network Logic (Master Minds): a weighted network drawn in SVG. Build the cheapest route between two hubs, a route
@@ -13,7 +14,6 @@ import { checkNetwork, edgeBetween, makeNetworkLevel, networkConfig, treeInfo, w
  * tree). Answers are verified against Dijkstra / Kruskal, and any optimal answer counts.
  */
 
-const freshSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export default function NetworkLogic({ onExit }) {
   const progress = useGameProgress('network-logic', { bands: SECTION_BANDS.master });
@@ -24,7 +24,9 @@ const TASK_TITLE = { path: 'Shortest route', tour: 'Route with required stops', 
 
 function Round({ progress, onExit }) {
   const config = networkConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [rounds] = useState(() => makeNetworkLevel(seeded(freshSeed()), config));
+  // One network a level, and the same one until it is solved (2026-12-01, the user): a failed level opened again is
+  // the very same network (stickySeed.js keeps its seed, dropped once the level is cleared).
+  const [rounds] = useState(() => makeNetworkLevel(seeded(stickySeed('network-logic', progress.level)), config));
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [walk, setWalk] = useState(() => (rounds[0].kind === 'mst' ? [] : [rounds[0].from]));
@@ -35,6 +37,7 @@ function Round({ progress, onExit }) {
   const over = index >= rounds.length;
   const round = rounds[Math.min(index, rounds.length - 1)];
   const stars = over ? starsForFixed(correct, config.pass, rounds.length) : 0;
+  useEffect(() => { if (over && correct >= config.pass) clearSeed('network-logic', progress.level); }, [over, correct, config.pass, progress.level]);
   useRecordStars(progress, over, stars, { correct, wrong: Math.min(index, rounds.length) - correct, hints: 0, score: correct });
 
   const g = round.graph;
@@ -106,12 +109,12 @@ function Round({ progress, onExit }) {
   else if (round.kind === 'tour') task = `Go from ${label(round.from)} to ${label(round.to)}, passing through ${round.required.map(label).join(' and ')}, for a total cost of at most ${round.cap}.`;
   else task = 'Choose links so every hub is connected, at the lowest possible total cost.';
 
-  const objective = `${rounds.length} networks. Tap hubs (or links) to build routes; on a "cheapest connection" task tap links to switch them on. Shortest routes and connections must be optimal — any optimal answer counts. Get ${config.pass} right to pass.`;
+  const objective = `${rounds.length === 1 ? 'One network' : `${rounds.length} networks`}. Tap hubs (or links) to build routes; on a "cheapest connection" task tap links to switch them on. Shortest routes and connections must be optimal — any optimal answer counts. Get ${config.pass} right to pass.`;
 
   return (
     <GameShell
       title="Network Logic"
-      blurb={`Route, tour and connect weighted networks. ${config.pass} of ${rounds.length} to pass.`}
+      blurb={rounds.length === 1 ? 'Route, tour and connect a weighted network.' : `Route, tour and connect weighted networks. ${config.pass} of ${rounds.length} to pass.`}
       tone="bg-gradient-to-br from-slate-800 to-indigo-800"
       variant="premium"
       score={`${correct}/${rounds.length}`}
@@ -126,7 +129,7 @@ function Round({ progress, onExit }) {
               passed: stars > 0,
               stars,
               headline: stars > 0 ? `Level ${progress.level} cleared` : 'Not this time',
-              detail: `${correct} of ${rounds.length} networks solved optimally`,
+              detail: rounds.length === 1 ? (correct ? 'Solved optimally' : 'Not the best answer yet — the same network is waiting') : `${correct} of ${rounds.length} networks solved optimally`,
               atEnd: progress.atEnd,
               onNext: progress.advance,
               onRetry: progress.retry
@@ -139,7 +142,7 @@ function Round({ progress, onExit }) {
         <div className="mx-auto w-full max-w-2xl">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-[0.68rem] font-bold tracking-[0.16em] text-indigo-600 uppercase">
-              Network {index + 1} of {rounds.length} · {TASK_TITLE[round.kind]}
+              {rounds.length === 1 ? '' : `Network ${index + 1} of ${rounds.length} · `}{TASK_TITLE[round.kind]}
             </p>
             <p className="text-sm font-black text-ink-900 tabular-nums" aria-live="polite">
               {isRoute ? `Cost ${cost}` : `Weight ${cost}`}

@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { analogyConfig, makeAnalogyLevel, scoreAnalogy, RELATIONS, relationLabel } from '../../data/bands/dAnalogy';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
@@ -19,7 +20,7 @@ const START = { index: 0, phase: 'word', word: null, rel: null, points: 0, won: 
 
 function Round({ progress, onExit }) {
   const [config] = useState(() => analogyConfig(progress.ageBand, progress.difficulty, progress.levelNo));
-  const [rounds] = useState(() => makeAnalogyLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeAnalogyLevel(seeded(freshSeed()), config)));
   const [game, setGame] = useState(START);
   const [started, setStarted] = useState(false);
 

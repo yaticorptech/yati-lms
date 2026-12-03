@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { equationConfig, makeEquationLevel, equationMax, sameStep, stepLabel, treeText } from '../../data/bands/dEquation';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -48,7 +49,7 @@ const START = { index: 0, step: 0, phase: 'steps', missedStep: false, slipped: f
 
 function Round({ progress, onExit }) {
   const [config] = useState(() => equationConfig(progress.ageBand, progress.difficulty, progress.levelNo));
-  const [level] = useState(() => makeEquationLevel(seeded(freshSeed()), config));
+  const [level] = useState(() => unseen(() => makeEquationLevel(seeded(freshSeed()), config)));
   const [game, setGame] = useState(START);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);

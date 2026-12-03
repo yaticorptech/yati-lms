@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { DIRS, arrowConfig, blocker, dailySeed, makeArrowBoard, pathOut } from '../../data/bands/arrowEscape';
+import unseen from './unseen.js';
 
 /**
  * ➡️ Arrow Escape (2026-11-19, Master Minds · Logic — plays like the arrow-clearing puzzle the user chose; our own
@@ -68,7 +69,7 @@ function Round({ progress, onExit }) {
     const r = wrap.current.getBoundingClientRect();
     const width = Math.max(200, r.width);
     const height = Math.max(200, window.innerHeight - r.top - 24);
-    setBoard(daily ? makeArrowBoard(seeded(dailySeed()), arrowConfig(2, 12, height / width)) : makeArrowBoard(seeded(freshSeed()), arrowConfig(progress.difficulty, progress.levelNo, height / width)));
+    setBoard(daily ? makeArrowBoard(seeded(dailySeed()), arrowConfig(2, 12, height / width)) : unseen(() => makeArrowBoard(seeded(freshSeed()), arrowConfig(progress.difficulty, progress.levelNo, height / width))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, ready]);
   useEffect(() => { setArrows(board.arrows); setAnims({}); setLives(cfg.hearts); setMistakes(0); setHintsUsed(0); setHinted(null); },

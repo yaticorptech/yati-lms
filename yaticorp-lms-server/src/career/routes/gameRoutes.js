@@ -41,6 +41,68 @@ router.post('/profile', protect, async (req, res, next) => {
 // Game performance for My Progress (2026-11-14): individual (solo) and group kept apart, achievements from stored data.
 router.get('/performance', protect, require('../controllers/gameController').getPerformance);
 
+// The win screen (2026-11-21, the user): who in the student's organisation has played this game (pictures shown —
+// they are colleagues), and today's average finish time for it across everyone. Falls back to the institution when
+// the student has no organisation; an empty list when neither is set.
+router.get('/played/:gameId', protect, async (req, res, next) => {
+    try {
+        const { isGameId } = require('../data/gameIds');
+        const User = require('../models/User');
+        const GameProgress = require('../models/GameProgress');
+        const { publicName } = require('../controllers/gameController');
+        const gameId = String(req.params.gameId || '');
+        if (!isGameId(gameId)) return res.status(404).json({ message: 'Unknown game' });
+        const me = req.user;
+        const peerQuery = me.organizationId ? { organizationId: me.organizationId } : me.institution ? { institution: me.institution } : null;
+        let players = [];
+        let total = 0;
+        if (peerQuery) {
+            const peerIds = await User.find({ ...peerQuery, _id: { $ne: me._id }, status: 'active' }).distinct('_id');
+            const docs = await GameProgress.find({ userId: { $in: peerIds }, gameId }).sort({ updatedAt: -1 }).select('userId level').lean();
+            total = docs.length;
+            const top = docs.slice(0, 12);
+            const users = await User.find({ _id: { $in: top.map((d) => d.userId) } }).select('name profilePicture').lean();
+            const by = Object.fromEntries(users.map((u) => [String(u._id), u]));
+            // Favourites first, each marked (2026-11-21), so the win screen can show them with a star.
+            const fav = new Set(((await require('../models/GameFavorite').findOne({ userId: me._id }).select('favorites').lean())?.favorites || []).map(String));
+            players = top.map((d) => ({ id: String(d.userId), name: publicName(by[String(d.userId)]?.name), profilePicture: by[String(d.userId)]?.profilePicture || '', level: d.level, favorite: fav.has(String(d.userId)) }))
+                .sort((a, b) => Number(b.favorite) - Number(a.favorite));
+        }
+        // Today's average: every passed session of this game finished since midnight, by anyone.
+        const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+        const since = midnight.getTime();
+        const today = await GameProgress.find({ gameId, updatedAt: { $gte: midnight } }).select('stats.sessions').lean();
+        const times = today.flatMap((d) => (d.stats?.sessions || []).filter((s) => s.passed && s.at >= since && s.ms > 0).map((s) => s.ms));
+        const todayAvgSecs = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length / 1000) : null;
+        res.json({ players, total, todayAvgSecs });
+    } catch (err) { next(err); }
+});
+
+// Favourite players (2026-11-21, services/gameFavorites.js). GET → { notify, favorites }; `peers` lists who may be
+// added (the student's organisation, newest players first, at most 100), each with `favorite`.
+const favReply = (res, next) => (err) => (err?.status ? res.status(err.status).json({ message: err.message }) : next(err));
+router.get('/favorites', protect, async (req, res, next) => {
+    try { res.json(await require('../services/gameFavorites').list(req.user)); } catch (err) { favReply(res, next)(err); }
+});
+router.get('/favorites/peers', protect, async (req, res, next) => {
+    try {
+        const favs = require('../services/gameFavorites');
+        const q = favs.peerQuery(req.user);
+        if (!q) return res.json({ peers: [] });
+        const { publicName } = require('../controllers/gameController');
+        const mine = new Set((await favs.list(req.user)).favorites.map((f) => f.id));
+        const users = await require('../models/User').find({ ...q, _id: { $ne: req.user._id }, status: 'active' })
+            .sort({ updatedAt: -1 }).limit(100).select('name profilePicture').lean();
+        res.json({ peers: users.map((u) => ({ id: String(u._id), name: publicName(u.name), profilePicture: u.profilePicture || '', favorite: mine.has(String(u._id)) })) });
+    } catch (err) { favReply(res, next)(err); }
+});
+router.put('/favorites/:userId', protect, async (req, res, next) => {
+    try { res.json(await require('../services/gameFavorites').setFavorite(req.user, req.params.userId, req.body?.favorite !== false)); } catch (err) { favReply(res, next)(err); }
+});
+router.put('/favorites-settings', protect, async (req, res, next) => {
+    try { res.json(await require('../services/gameFavorites').setNotify(req.user, req.body?.notify !== false)); } catch (err) { favReply(res, next)(err); }
+});
+
 // What the student may play where (2026-11-13, age-based brain training part 3): their zone, each solo game's
 // readiness (0 none, 1 one zone up, 2 two — informational since 2026-11-14: results no longer open a zone above, see
 // competitions/services/zoneAccess.js) and which group games are played in each zone.

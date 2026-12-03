@@ -8,6 +8,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { circuitConfig, makeCircuitLevel, runCircuit } from '../../data/bands/eSmartMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
@@ -19,7 +20,7 @@ export default function MentalMathCircuit({ onExit }) {
 
 function Round({ progress, onExit }) {
   const cfg = circuitConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [circuits] = useState(() => makeCircuitLevel(seeded(freshSeed()), cfg));
+  const [circuits] = useState(() => unseen(() => makeCircuitLevel(seeded(freshSeed()), cfg)));
   const [ci, setCi] = useState(0);
   const [choice, setChoice] = useState(() => circuits[0].layers.map(() => 0));
   const [runs, setRuns] = useState([]);          // trails of the runs made on this circuit

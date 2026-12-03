@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeVaultLevel, vaultConfig, checkCode, ruleHint } from '../../data/bands/cVault';
+import unseen from './unseen.js';
 
 const TICK = 100;
 const FEEDBACK_MS = 1700;
@@ -77,7 +78,7 @@ const makeReducer = (level, config) => (s, a) => {
 
 function Round({ progress, onExit }) {
   const config = vaultConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [level] = useState(() => makeVaultLevel(seeded(freshSeed()), config));
+  const [level] = useState(() => unseen(() => makeVaultLevel(seeded(freshSeed()), config)));
   const [reducer] = useState(() => makeReducer(level, config));
   const [s, dispatch] = useReducer(reducer, START);
   const [started, setStarted] = useState(false);
