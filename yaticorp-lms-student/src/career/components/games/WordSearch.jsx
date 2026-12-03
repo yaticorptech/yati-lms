@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { lineCells, makeSearchPuzzle, matchLine, searchConfig } from '../../data/bands/mindful';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const HUES = [330, 200, 40, 150, 270, 15, 180, 95];
@@ -22,7 +23,7 @@ export default function WordSearch({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = searchConfig(progress.difficulty, progress.levelNo);
-  const [p] = useState(() => makeSearchPuzzle(seeded(freshSeed()), config));
+  const [p] = useState(() => unseen(() => makeSearchPuzzle(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [found, setFound] = useState([]); // words, in the order found
   const [anchor, setAnchor] = useState(null);

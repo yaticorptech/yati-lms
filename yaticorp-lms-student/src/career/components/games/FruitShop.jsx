@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { basketMatches, basketTotal, changeCoins, makeShopLevel, shopConfig } from '../../data/bands/youngB';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const COIN_STYLE = (v) => (v >= 10 ? 'bg-emerald-200 text-emerald-900 ring-emerald-400 rounded-xl' : 'bg-amber-200 text-amber-900 ring-amber-400 rounded-full');
@@ -21,7 +22,7 @@ const FRESH_TASK = { stage: 'basket', basket: {}, entry: '', coins: [], slips: 0
 function Round({ progress, onExit }) {
   const config = shopConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [tasks] = useState(() => makeShopLevel(seeded(freshSeed()), config));
+  const [tasks] = useState(() => unseen(() => makeShopLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState({ correct: 0, wrong: 0 });

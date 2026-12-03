@@ -19,9 +19,7 @@ const RAW = {
         memory: [
             ['memory-match', 'Memory Match'],
             ['colour-match', 'Colour Match'],
-            ['animal-pair-safari', 'Animal Pair Safari'],
             ['whats-missing', "What's Missing?"],
-            ['light-up-garden', 'Light-Up Garden'],
             ['shadow-detective', 'Shadow Match'],
             ['flash-sequence', 'Flash Sequence']
         ],
@@ -30,25 +28,19 @@ const RAW = {
             ['picture-logic', 'Colouring Book'],
             ['treasure-path', 'Treasure Path'],
             ['odd-one-out', 'Odd One Out'],
-            ['shape-builder', 'Shape Builder'],
-            ['pattern-path', 'Pattern Path'],
-            ['mini-maze-mission', 'Mini Maze Mission']
+            ['shape-builder', 'Shape Builder']
         ],
         vocab: [
             ['spelling-fix', 'Spelling Fix'],
             ['sound-alike', 'Sound Alike'],
             ['typing-sprint', 'Typing Sprint'],
             ['picture-word-hunt', 'Picture Word Hunt'],
-            ['rhyme-detective', 'Rhyme Detective'],
-            ['letter-builder', 'Letter Builder'],
             ['word-balloon-pop', 'Word Balloon Pop']
         ],
         math: [
             ['math-sprint', 'Math Sprint'],
             ['speed-sort', 'Speed Sort'],
-            ['number-hop', 'Number Hop'],
             ['fruit-shop', 'Fruit Shop Challenge'],
-            ['count-and-catch', 'Count & Catch'],
             ['missing-number-race', 'Missing Number Race'],
             ['shape-count-dash', 'Train Builder']
         ]
@@ -59,13 +51,11 @@ const RAW = {
             ['number-recall', 'Number Recall'],
             ['sequence-vault', 'Sequence Vault'],
             ['grid-navigator', 'Audio Echo'],
-            ['focus-filter', 'Focus Filter'],
-            ['dual-image-recall', 'Dual-Image Recall']
+            ['focus-filter', 'Focus Filter']
         ],
         logic: [
             ['next-in-sequence', 'Next in Sequence'],
             ['sudoku-challenge', 'Sudoku Challenge'],
-            ['tower-strategy', 'Tower Strategy'],
             ['constraint-grid', 'Pipe Flow'],
             ['clue-chain', 'Crown Garden'],
             ['chess-challenge', 'Chess']
@@ -73,7 +63,6 @@ const RAW = {
         vocab: [
             ['sentence-gap', 'Sentence Gap'],
             ['tense-pick', 'Tense Pick'],
-            ['analogy-master', 'Analogy Master'],
             ['context-detective', 'Context Detective'],
             ['word-association-grid', 'Word Association Grid'],
             ['word-ladder', 'Word Ladder']
@@ -82,7 +71,6 @@ const RAW = {
             ['running-total', 'Running Total'],
             ['equation-rush', 'Equation Rush'],
             ['number-pattern-lab', 'Number Maze'],
-            ['ratio-relay', 'Ratio Relay'],
             ['data-dash', 'Data Dash'],
             ['mental-math-circuit', 'Mental Math Circuit']
         ]
@@ -107,7 +95,6 @@ const RAW = {
             ['idiom-sense', 'Idiom Sense'],
             ['word-search', 'Word Search'],
             ['word-relation-matrix', 'Word Relation Matrix'],
-            ['speak-up', 'Speak Up'],
             ['wordcraft', 'WORDCRAFT']
         ],
         math: [
@@ -151,7 +138,15 @@ const CLASSIC_CATEGORY = Object.freeze({
   'tower-shift': 'logic', 'word-scramble': 'vocab', 'number-forge': 'math', 'pattern-recall': 'memory', 'emoji-equations': 'logic',
   'fraction-battle': 'math', 'matrix-recall': 'memory', 'star-trail': 'memory', 'tile-slide': 'logic', 'light-beam': 'logic',
   'path-painter': 'logic', 'ice-glide': 'logic', 'word-lock': 'vocab', 'emoji-phrase': 'vocab', 'sum-pop': 'math',
-  'change-maker': 'math', 'best-buy': 'math', 'number-trail': 'math', 'quick-estimate': 'math', 'semantic-precision': 'vocab', 'brain-heist': 'logic', 'pixel-logic': 'logic', 'water-sort': 'logic'
+  'change-maker': 'math', 'best-buy': 'math', 'number-trail': 'math', 'quick-estimate': 'math', 'semantic-precision': 'vocab', 'brain-heist': 'logic', 'pixel-logic': 'logic', 'water-sort': 'logic',
+  // Removed on 2026-11-26 (the user): Animal Pair Safari from Young Thinkers, Speak Up from Master Minds; records stay.
+  'animal-pair-safari': 'memory', 'speak-up': 'vocab',
+  // Removed from Young Thinkers on 2026-11-30 (the user); their records stay on the performance page.
+  'light-up-garden': 'memory', 'pattern-path': 'logic', 'mini-maze-mission': 'logic', 'rhyme-detective': 'vocab',
+  'letter-builder': 'vocab', 'number-hop': 'math', 'count-and-catch': 'math',
+  // Removed from Rising Brains on 2026-11-30 (the user); its records stay.
+  'dual-image-recall': 'memory', 'tower-strategy': 'logic', 'analogy-master': 'vocab',
+  'ratio-relay': 'math'
 });
 
 const BY_ID = new Map(CATALOG.map((g) => [g.id, g]));

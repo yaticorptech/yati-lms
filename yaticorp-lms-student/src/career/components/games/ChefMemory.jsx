@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { chefConfig, cooks, makeChefLevel } from '../../data/bands/chefMemory';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const RESULT_MS = 2600;
@@ -45,7 +46,7 @@ export default function ChefMemory({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = chefConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [orders] = useState(() => makeChefLevel(seeded(freshSeed()), config));
+  const [orders] = useState(() => unseen(() => makeChefLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState('study'); // study → twist? → cook → result

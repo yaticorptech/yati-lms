@@ -8,6 +8,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { boardConfig, clock, makeBoardLevel } from '../../data/bands/departureBoard';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const HEAD = { time: 'Time', dest: 'Destination', flight: 'Flight', gate: 'Gate' };
@@ -24,7 +25,7 @@ export default function DepartureBoard({ onExit }) {
 
 function Round({ progress, onExit }) {
   const cfg = boardConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [boards] = useState(() => makeBoardLevel(seeded(freshSeed()), cfg));
+  const [boards] = useState(() => unseen(() => makeBoardLevel(seeded(freshSeed()), cfg)));
   const [bi, setBi] = useState(0);
   const [qi, setQi] = useState(0);
   const [showFrom, setShowFrom] = useState(0);

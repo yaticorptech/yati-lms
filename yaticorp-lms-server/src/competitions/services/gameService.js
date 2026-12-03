@@ -84,7 +84,8 @@ const finished = async (game) => {
  * Chess keeps its draws: a drawn chess game is a result of its own.
  */
 const oneEach = (game, state, out) => {
-    if (game.kind !== 'room' || game.game === 'chess' || !out?.places?.some((g) => g.length > 1)) return out;
+    // A team game (Tug of War): a team shares its place, on purpose.
+    if (game.kind !== 'room' || game.game === 'chess' || engine(game.game)?.teams || !out?.places?.some((g) => g.length > 1)) return out;
     const seatOf = (side) => (state.seats || []).findIndex((x) => x.side === side);
     const right = (i) => state.correct?.[i] ?? state.progress?.[i]?.stage ?? 0;
     const wrong = (i) => state.progress?.[i]?.mistakes ?? state.mistakes?.[i] ?? 0;
@@ -118,7 +119,10 @@ const begin = async (game, seats, extra = {}) => {
     const e = engine(game.game);
     // The questions anyone at the table has met before are dealt last (services/seenQuestions.js).
     const seen = require('./seenQuestions');
-    const players = seats.map((s) => s.userId).filter(Boolean);
+    // Not the test players at an online table (options.testers): they sit at every table, so they have "met"
+    // everything, and counting them left no question new for the real players (2026-12-01).
+    const testers = new Set(game.options?.testers || []);
+    const players = seats.filter((_, i) => !testers.has(i)).map((s) => s.userId).filter(Boolean);
     c.met = seen.seenBy(await seen.load(players).catch(() => new Set()));
     c.dealt = [];
     const state = e.create(engineSeats(seats), game.options || {}, c);
@@ -273,6 +277,8 @@ const present = (game, userId, extras = {}) => {
         joined: seat >= 0 ? !!game.seats[seat].joinedAt : null,
         seats: game.seats.map((s) => ({ name: s.name, side: s.side, joined: !!s.joinedAt, ...(game.kind === 'room' ? { ready: !!s.ready, host: String(s.userId) === String(game.hostId), online: s.online !== false } : {}) })),
         host: game.kind === 'room' ? seat >= 0 && String(game.hostId) === String(userId) : undefined,
+        // A team game's lobby (Tug of War): each seat's team, and the teams' names.
+        ...(game.kind === 'room' && e.teams ? { teams: e.teamsFor(game.seats, game.options || {}), teamNames: e.namesFor(game.options || {}) } : {}),
         options: game.kind === 'room' ? game.options || {} : undefined,
         minSeats: e.minSeats,
         // A room holds what its maker picked (2 to 20).

@@ -270,6 +270,8 @@ const saveProgress = async (req, res) => {
     ], { updatePipeline: true });
 
     if (gains.length) {
+      // Tell the students who have this player as a favourite (2026-11-21). Not awaited: never slows or fails the save.
+      require('../services/gameFavorites').notifyFavoriters(userId, gameId, Math.max(...gains.map((g) => g.level)));
       await GameStarEvent.insertMany(
         gains.map((g) => ({ userId, gameId, level: g.level, stars: g.to - g.from, first: g.from === 0 }))
       );

@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { hopCheck, hopConfig, makeHopLevel } from '../../data/bands/youngA';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const HOP_MS = 170;
@@ -21,7 +22,7 @@ export default function NumberHop({ onExit }) {
 function Round({ progress, onExit }) {
   const config = hopConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [rounds] = useState(() => makeHopLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeHopLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [frogAt, setFrogAt] = useState(() => rounds[0].pads.indexOf(rounds[0].start));

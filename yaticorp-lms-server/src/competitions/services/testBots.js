@@ -108,6 +108,18 @@ const decide = (game, i, now) => {
         return { type: 'move', from: m.from, to: m.to, ...(m.promotion ? { promotion: 'q' } : {}) };
     }
 
+    // Tug of War (games/tugofwar.js, 2026-12-01): each one works the sum out in its own time — 4.5 to 11.5 seconds,
+    // so now and then too slow for the 12 — then answers, right four times in five; a wrong one tries again after
+    // its lock. A person who is quick still beats them.
+    if (game.game === 'tugofwar') {
+        if (s.phase !== 'answer' || !s.current || (s.locked?.[i] || 0) > now) return null;
+        const tries = s.mistakes?.[i] || 0;
+        const think = 4500 + 7000 * k('when', s.index) + 1500 * (tries - (s.triesAtOpen?.[i] ?? tries));
+        if (now - s.phaseStartedAt < think) return null;
+        const right = k('right', s.index, tries) < 0.8;
+        return { type: 'answer', value: String(right ? s.current.answer : s.current.answer + 1 + Math.floor(k('off', s.index, tries) * 9)) };
+    }
+
     // Tic-Tac-Toe and Last Stone (games/turns.js): on its turn, after a moment's thought.
     if (game.game === 'tictactoe' || game.game === 'laststone') {
         if (s.turn !== i) return null;

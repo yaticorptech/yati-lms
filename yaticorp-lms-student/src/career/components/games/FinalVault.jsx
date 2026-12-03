@@ -6,6 +6,7 @@ import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { checkAnswer, vaultStages } from '../../data/bands/vault/vault';
 import FinalVaultTable from '../../../competitions/games/vault/FinalVaultTable';
+import unseen from './unseen.js';
 
 /**
  * 🏛️ The Final Vault, solo (2026-11-19, the user: "add Final Vault from the group games to Master Minds · Logic —
@@ -29,7 +30,7 @@ export default function FinalVault({ onExit }) {
 }
 
 function Round({ progress, onExit }) {
-  const [stages] = useState(() => vaultStages(seeded(freshSeed()), LEVEL[progress.difficulty] || 'medium', ZONE));
+  const [stages] = useState(() => unseen(() => vaultStages(seeded(freshSeed()), LEVEL[progress.difficulty] || 'medium', ZONE)));
   const [started, setStarted] = useState(false);
   const [t0, setT0] = useState(0); // when the countdown began
   const [me, setMe] = useState({ stage: 0, mistakes: 0, penaltyMs: 0, jamUntil: 0, done: false, failed: false, doneMs: null });

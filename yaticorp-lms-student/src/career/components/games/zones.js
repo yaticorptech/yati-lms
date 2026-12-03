@@ -11,6 +11,7 @@
  * A game with no entry for a zone does not appear there: its content does not suit that age yet.
  */
 import { CATALOG } from './catalog.js';
+import { SOLO_ROOMS } from './soloRooms.js';
 
 export const ZONES = [
     {
@@ -165,11 +166,16 @@ export const GROUP_ZONES = {
     // three (Lost Kingdom, deleted 2026-11-11, aside). Each room's zone still sets its difficulty.
     chess: ALL, memorymatrix: ALL, patternmaster: ALL, wordlogic: ALL, sequence: ALL,
     numberlogic: ALL, numberrecall: ALL, runningtotal: ALL, memorymatch: ALL,
-    typingsprint: ALL, mathsprint: ALL, tictactoe: ALL, finalvault: ALL
+    typingsprint: ALL, mathsprint: ALL, tictactoe: ALL, finalvault: ALL,
+    // 2026-12-01 (the user): Tug of War, a team game of sums, in Rising Brains · Math.
+    tugofwar: Object.freeze(['smart']),
+    // 2026-11-26 (the user): every other individual game as a group game, each in its own section (./soloRooms.js).
+    ...Object.fromEntries(SOLO_ROOMS.map((r) => [r.id, Object.freeze([r.section])]))
 };
 export const GROUP_TWIN = {
     chess: null, memorymatrix: 'grid-recall', patternmaster: 'next-in-sequence', wordlogic: 'word-scramble', sequence: 'sequence-recall',
     numberlogic: 'number-forge', numberrecall: 'number-recall', runningtotal: 'running-total', memorymatch: 'memory-match',
-    typingsprint: 'typing-sprint', mathsprint: 'math-sprint', tictactoe: 'tic-tac-toe', finalvault: null
+    typingsprint: 'typing-sprint', mathsprint: 'math-sprint', tictactoe: 'tic-tac-toe', finalvault: null, tugofwar: null,
+    ...Object.fromEntries(SOLO_ROOMS.map((r) => [r.id, r.solo]))
 };
 export const ZONE_DIFFICULTY = { young: 'easy', smart: 'medium', master: 'hard' };

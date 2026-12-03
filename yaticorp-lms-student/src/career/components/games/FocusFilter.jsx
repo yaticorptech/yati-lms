@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeFocusLevel, focusConfig, trialArrows, boardPoints } from '../../data/bands/cFocus';
+import unseen from './unseen.js';
 
 const TICK = 50;
 const FEEDBACK_MS = 450;
@@ -88,7 +89,7 @@ const makeReducer = (level, config) => {
 
 function Round({ progress, onExit }) {
   const config = focusConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [level] = useState(() => makeFocusLevel(seeded(freshSeed()), config));
+  const [level] = useState(() => unseen(() => makeFocusLevel(seeded(freshSeed()), config)));
   const [reducer] = useState(() => makeReducer(level, config));
   const [s, dispatch] = useReducer(reducer, START);
   const [started, setStarted] = useState(false);

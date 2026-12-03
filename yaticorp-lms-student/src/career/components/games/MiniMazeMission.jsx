@@ -11,6 +11,7 @@ import rabbitArt from '../../assets/maze/rabbit.png';
 import lionArt from '../../assets/maze/lion.png';
 import starArt from '../../assets/maze/star.png';
 import carrotArt from '../../assets/maze/carrot.png';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 1600;
@@ -29,7 +30,7 @@ export default function MiniMazeMission({ onExit }) {
 function Round({ progress, onExit }) {
   const config = mazeConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [mazes] = useState(() => makeMazeLevel(seeded(freshSeed()), config));
+  const [mazes] = useState(() => unseen(() => makeMazeLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [mIdx, setMIdx] = useState(0);
   const [pos, setPos] = useState(mazes[0].start);

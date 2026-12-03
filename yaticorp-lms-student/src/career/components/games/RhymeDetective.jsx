@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { checkRhyme, makeRhymeLevel, rhymeConfig } from '../../data/bands/youngB';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const TONES = ['bg-amber-50 ring-amber-200', 'bg-sky-50 ring-sky-200', 'bg-emerald-50 ring-emerald-200', 'bg-rose-50 ring-rose-200', 'bg-violet-50 ring-violet-200', 'bg-lime-50 ring-lime-200'];
@@ -30,7 +31,7 @@ export default function RhymeDetective({ onExit }) {
 function Round({ progress, onExit }) {
   const config = rhymeConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [rounds] = useState(() => makeRhymeLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeRhymeLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [game, setGame] = useState({ index: 0, picked: [], checked: null, correct: 0, wrong: 0 });
 

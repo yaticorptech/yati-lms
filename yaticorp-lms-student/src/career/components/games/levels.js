@@ -1,3 +1,5 @@
+import { useGroupPlay } from './groupPlay.js';
+import { setCurrentGame } from './unseen.js';
 import { useState, useCallback } from 'react';
 import api from '../../services/api';
 import lms from '../../../utils/api';
@@ -360,6 +362,8 @@ export const bandWithin = (band, bands) => {
 
 /** `opts.bands` (2026-11-14): keep the game inside its section's age bands (bandWithin). */
 export default function useGameProgress(gameId, opts = {}) {
+  // The game on screen, for the no-repeat memory (./unseen.js): named here so no game has to pass its id.
+  setCurrentGame(gameId);
   const [level, setLevel] = useState(() => read(LEVEL_KEY)[gameId] || 1);
   // Bumped whenever a fresh round should be built, so games can key state off it.
   const [attempt, setAttempt] = useState(0);
@@ -378,6 +382,17 @@ export default function useGameProgress(gameId, opts = {}) {
 
   /** Play this level again without moving. */
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
+
+  // Played in a room (2026-11-26, ./groupPlay.js): the room's level, the same for everyone in it, and nothing of
+  // the student's own ladder read or moved.
+  const group = useGroupPlay();
+  if (group) {
+    return {
+      gameId, level: group.level, difficulty: group.difficulty, levelNo: group.levelNo, stage: 'medium',
+      ageBand: bandWithin(group.band, opts.bands), tier: levelTier(group.level),
+      attempt: group.attempt, advance: group.next, retry: group.retry, atEnd: false
+    };
+  }
 
   return {
     gameId,

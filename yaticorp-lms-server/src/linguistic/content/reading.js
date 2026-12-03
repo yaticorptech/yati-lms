@@ -14,28 +14,32 @@ const mcq = (id, prompt, options, answer, explanation) => ({ id, type: 'mcq', pr
 
 module.exports = [
     {
+        // Was "My Morning" (Kavya wakes at six, brushes her teeth, drinks milk, takes the bus at eight) until 2026-12-01 —
+        // the user: "if any story is repeat, correct it": "Ravi's Day" (topics/daily.js, the "My day" unit) told the same
+        // morning again. Now on its own unit's words (Food, size and feelings: food, happy, big, small); seed.js replaces
+        // it where unedited.
         seedKey: 'reading-beginner-1', module: 'reading', level: 'beginner', order: 1,
-        title: 'My Morning',
-        summary: 'A short passage about a student\'s morning routine.',
+        title: 'The Big Jackfruit',
+        summary: 'A short story about a very big jackfruit and a happy family.',
         learn: {
             intro: 'Read the passage slowly. Then answer the questions.',
             passage: {
-                title: 'My Morning',
-                text: 'My name is Kavya. I live in Hubballi with my parents and my little brother. Every day, I wake up at six o\'clock. I brush my teeth and drink a glass of milk. Then I help my mother in the kitchen. At eight o\'clock, I take the bus to college. My best friend, Sneha, sits next to me on the bus. We talk about our classes and laugh a lot. I love my mornings because they are busy and happy.'
+                title: 'The Big Jackfruit',
+                text: 'Kavya lives in Hubballi with her family. There is a jackfruit tree behind their house. One morning, her father saw a very big jackfruit on the tree. It was too big for one person to carry, so Kavya and her father carried it together. Her little brother, Chintu, wanted to help, but he was too small. In the kitchen, their mother cut the jackfruit. Inside, there were many sweet yellow pieces. The family ate some for lunch and gave the rest to their neighbours. Everyone was happy. "A big fruit for a big family!" said Kavya\'s father.'
             }
         },
         quiz: [
-            mcq('q1', 'Where does Kavya live?', ['Hubballi', 'Mysuru', 'Mangaluru', 'Belagavi'], 'Hubballi', 'The passage says: "I live in Hubballi."'),
-            mcq('q2', 'What time does Kavya wake up?', ['At six o\'clock', 'At seven o\'clock', 'At eight o\'clock', 'At five o\'clock'], 'At six o\'clock', '"Every day, I wake up at six o\'clock."'),
-            mcq('q3', 'How does Kavya go to college?', ['By bus', 'By bike', 'On foot', 'By train'], 'By bus', '"I take the bus to college."'),
-            mcq('q4', 'Who is Sneha?', ['Kavya\'s best friend', 'Kavya\'s sister', 'Kavya\'s teacher', 'Kavya\'s mother'], 'Kavya\'s best friend', '"My best friend, Sneha, sits next to me."'),
-            mcq('q5', 'Does Kavya like her mornings?', ['Yes, she loves them', 'No, she does not', 'She does not say'], 'Yes, she loves them', '"I love my mornings because they are busy and happy."')
+            mcq('q1', 'Where does Kavya live?', ['Hubballi', 'Mysuru', 'Mangaluru', 'Belagavi'], 'Hubballi', '"Kavya lives in Hubballi with her family."'),
+            mcq('q2', 'Where is the jackfruit tree?', ['Behind their house', 'In the market', 'Near the bus stand', 'At the college'], 'Behind their house', '"There is a jackfruit tree behind their house."'),
+            mcq('q3', 'Why did Kavya and her father carry the jackfruit together?', ['It was too big for one person', 'It was very small', 'Kavya was ill', 'Their mother was not at home'], 'It was too big for one person', '"It was too big for one person to carry."'),
+            mcq('q4', 'Why could Chintu not help?', ['He was too small', 'He was asleep', 'He was at school', 'He did not like jackfruit'], 'He was too small', '"…he wanted to help, but he was too small."'),
+            mcq('q5', 'How did everyone feel at the end?', ['Happy', 'Angry', 'Sad', 'Tired'], 'Happy', '"Everyone was happy."')
         ],
         writing: [
-            { id: 'w1', type: 'jumbled', prompt: 'Put the words in order.', words: ['up', 'I', 'at', 'wake', 'six o\'clock'], answer: 'I wake up at six o\'clock.', model: 'I wake up at six o\'clock.' },
-            { id: 'w2', type: 'jumbled', prompt: 'Put the words in order.', words: ['next to', 'sits', 'My friend', 'me'], answer: 'My friend sits next to me.', model: 'My friend sits next to me.' },
+            { id: 'w1', type: 'jumbled', prompt: 'Put the words in order.', words: ['is', 'The jackfruit', 'big', 'very'], answer: 'The jackfruit is very big.', model: 'The jackfruit is very big.' },
+            { id: 'w2', type: 'jumbled', prompt: 'Put the words in order.', words: ['too', 'He', 'small', 'was'], answer: 'He was too small.', model: 'He was too small.' },
             { id: 'w3', type: 'sentence', prompt: 'Make one sentence with the word "happy".', mustInclude: ['happy'], minWords: 4, model: 'I feel happy when I play with my brother.' },
-            { id: 'w4', type: 'paragraph', prompt: 'Write 4 or 5 sentences about your morning routine.', minWords: 30, model: 'I wake up at half past six every day. First, I brush my teeth and have a bath. Then I eat breakfast with my family. After that, I pack my bag and walk to college. I like my mornings because they help me start the day well.', checklist: ['Each sentence starts with a capital letter', 'I used time words like first, then and after that', 'Each sentence ends with a full stop'] }
+            { id: 'w4', type: 'paragraph', prompt: 'Write 4 or 5 sentences about your favourite food.', minWords: 30, model: 'My favourite food is masala dosa. My mother makes it every Sunday. A masala dosa is big and crispy, and the potato inside is soft. I eat it with coconut chutney. I am always happy on Sundays because of this food.', checklist: ['Each sentence starts with a capital letter', 'Each sentence ends with a full stop', 'My paragraph has a clear first and last sentence'] }
         ]
     },
     {
@@ -63,27 +67,30 @@ module.exports = [
         ]
     },
     {
+        // Was "Every Drop Counts" (saving water) until 2026-11-27 — the user: "did you repeat this lesson? don't repeat the
+        // same lesson in units": its leaking taps, tankers and rainwater came again in "A Greener Campus" (topics/planet.js).
+        // Now on its own unit's words (Feelings: patient, grateful, anxious, generous); seed.js replaces it where unedited.
         seedKey: 'reading-intermediate-1', module: 'reading', level: 'intermediate', order: 1,
-        title: 'Every Drop Counts',
-        summary: 'An article about saving water at home and in college.',
+        title: 'The Puppy in the Rain',
+        summary: 'A story about a student, a hurt puppy and the people who helped.',
         learn: {
-            intro: 'Read the article. Look for the main idea and the facts that support it.',
+            intro: 'Read the story. Notice how each person feels, and what each one does.',
             passage: {
-                title: 'Every Drop Counts',
-                text: 'Water is one of our most precious resources, yet many people waste it without thinking. In many Indian cities, families depend on water tankers in the summer because the groundwater level has gone down. Small habits can make a big difference. Turning off the tap while brushing your teeth can save up to six litres of water every time. Fixing a leaking tap quickly is also important, because a single dripping tap can waste thousands of litres in a year. Many schools and colleges now collect rainwater from their rooftops and store it underground. This practice, called rainwater harvesting, helps to refill the groundwater. If every family saves a little water each day, our towns will have enough water for the future.'
+                title: 'The Puppy in the Rain',
+                text: 'One evening in July, Kiran was walking home from college in Dharwad when it started to rain heavily. Near the bus stop, he heard a soft cry. A small puppy was lying under a bench, and its leg was bleeding. Kiran felt anxious because he did not know what to do. He wrapped the puppy in his jacket and carried it to an animal clinic nearby. The clinic was crowded, but the doctor was very patient. She cleaned the wound slowly and spoke gently to the puppy while she worked. When Kiran asked how much he had to pay, the doctor smiled and said, "Nothing. You have already done the hard part." Kiran was very grateful. His neighbour, Mrs Fernandes, was generous too: she gave him an old basket and a warm blanket for the puppy. Today, the puppy follows Kiran everywhere. He has named her Malli.'
             }
         },
         quiz: [
-            mcq('q1', 'Why do some families depend on water tankers in summer?', ['The groundwater level has gone down', 'Tanker water is cheaper', 'Taps are not allowed', 'It rains too much'], 'The groundwater level has gone down', 'The passage gives this as the reason.'),
-            mcq('q2', 'How much water can you save by turning off the tap while brushing?', ['Up to six litres', 'Up to sixty litres', 'One glass', 'Nothing'], 'Up to six litres', '"…can save up to six litres of water every time."'),
-            mcq('q3', 'What is rainwater harvesting?', ['Collecting and storing rainwater', 'Buying water from tankers', 'Fixing leaking taps', 'Washing roofs'], 'Collecting and storing rainwater', 'Schools collect rainwater from rooftops and store it underground.'),
-            mcq('q4', 'In the passage, "precious" means…', ['Very valuable', 'Very cheap', 'Very dirty', 'Very old'], 'Very valuable', 'Water is described as one of our most valuable resources.'),
-            mcq('q5', 'What is the main idea of the passage?', ['Small habits can help us save water', 'Tankers are bad', 'Rain is harmful', 'Cities have no water'], 'Small habits can help us save water', 'Every example in the passage is a small habit that saves water.')
+            mcq('q1', 'Where did Kiran find the puppy?', ['Under a bench near the bus stop', 'In his college', 'Inside the clinic', 'In his neighbour\'s garden'], 'Under a bench near the bus stop', '"Near the bus stop… a small puppy was lying under a bench."'),
+            mcq('q2', 'Why did Kiran feel anxious?', ['He did not know what to do', 'He was late for college', 'He had lost his jacket', 'He was afraid of dogs'], 'He did not know what to do', '"Kiran felt anxious because he did not know what to do."'),
+            mcq('q3', 'How did the doctor show that she was patient?', ['She cleaned the wound slowly and spoke gently', 'She asked Kiran to come back the next day', 'She sent Kiran away', 'She worked very fast'], 'She cleaned the wound slowly and spoke gently', 'She took her time: "She cleaned the wound slowly and spoke gently to the puppy."'),
+            mcq('q4', 'In the story, "generous" means…', ['Happy to give to others', 'Afraid of animals', 'Very angry', 'Always busy'], 'Happy to give to others', 'Mrs Fernandes gave Kiran a basket and a blanket for the puppy: she was happy to give.'),
+            mcq('q5', 'What does the story teach us?', ['Small acts of kindness can save a life', 'Animals are dangerous', 'Doctors are always busy', 'Never walk in the rain'], 'Small acts of kindness can save a life', 'Kiran, the doctor and Mrs Fernandes each did something kind, and the puppy was saved.')
         ],
         writing: [
-            { id: 'w1', type: 'jumbled', prompt: 'Put the words in order.', words: ['saves', 'Fixing', 'water', 'a leaking tap'], answer: 'Fixing a leaking tap saves water.', model: 'Fixing a leaking tap saves water.' },
-            { id: 'w2', type: 'sentence', prompt: 'Join these two sentences with "because": "We must save water." "It is precious."', mustInclude: ['because'], minWords: 6, model: 'We must save water because it is precious.' },
-            { id: 'w3', type: 'paragraph', prompt: 'In 60 to 80 words, write how your family can save water at home.', minWords: 60, model: 'My family can save water in many simple ways. We can turn off the tap while brushing our teeth and wash vegetables in a bowl instead of under running water. We can fix leaking taps as soon as we notice them. We can also use the water from washing rice to water our plants. If we all follow these habits every day, we will save a lot of water.', checklist: ['I gave at least three ideas', 'I used linking words (also, and, instead of)', 'My paragraph has a clear first and last sentence'] }
+            { id: 'w1', type: 'jumbled', prompt: 'Put the words in order.', words: ['the puppy', 'carried', 'Kiran', 'to the clinic'], answer: 'Kiran carried the puppy to the clinic.', model: 'Kiran carried the puppy to the clinic.' },
+            { id: 'w2', type: 'sentence', prompt: 'Join these two sentences with "because": "Kiran was grateful." "The doctor did not take any money."', mustInclude: ['because'], minWords: 6, model: 'Kiran was grateful because the doctor did not take any money.' },
+            { id: 'w3', type: 'paragraph', prompt: 'In 60 to 80 words, write about a time when someone was patient or generous with you. Say what happened and how you felt.', minWords: 60, model: 'When I was in the ninth standard, I was very anxious about mathematics. My neighbour, Suresh, is an engineer, and he offered to help me. Every Sunday, he sat with me and explained each problem slowly. When I made mistakes, he never got angry. He was always patient, and he never took any money. After three months, I passed my exam with good marks. I am still grateful to him for his time.', checklist: ['I used past tense verbs like went and saw', 'Each sentence starts with a capital letter', 'Each sentence ends with a full stop', 'My paragraph has a clear first and last sentence'] }
         ]
     },
     {

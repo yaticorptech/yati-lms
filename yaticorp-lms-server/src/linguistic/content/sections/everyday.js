@@ -375,10 +375,12 @@ module.exports = {
                         { speaker: 'Ritu', en: 'I see. Was the money taken from your account?', kn: 'ಹೌದಾ. ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಹಣ ಕಡಿತವಾಯಿತೇ?', hi: 'अच्छा। क्या आपके खाते से पैसे कट गए?' },
                         { speaker: 'Farhan', en: 'Yes. My balance went down, but the shop never received it.', kn: 'ಹೌದು. ನನ್ನ ಉಳಿಕೆ ಹಣ ಕಡಿಮೆಯಾಯಿತು, ಆದರೆ ಅಂಗಡಿಯವರಿಗೆ ಹಣ ತಲುಪಲೇ ಇಲ್ಲ.', hi: 'हाँ। मेरा बैलेंस कम हो गया, पर दुकान वाले को पैसे मिले ही नहीं।' },
                         { speaker: 'Ritu', en: "Don't worry. Failed payments usually come back within three working days.", kn: 'ಚಿಂತೆ ಮಾಡಬೇಡಿ. ವಿಫಲವಾದ ಪಾವತಿಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಮೂರು ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ ವಾಪಸ್ ಬರುತ್ತವೆ.', hi: 'चिंता मत कीजिए। फ़ेल हुए भुगतान आमतौर पर तीन कामकाजी दिनों में वापस आ जाते हैं।' },
-                        { speaker: 'Farhan', en: "That's a relief. While I'm here, could you tell me about education loans?", kn: 'ಸಮಾಧಾನವಾಯಿತು. ಇಲ್ಲಿಗೆ ಬಂದಿದ್ದೇನೆ, ಶಿಕ್ಷಣ ಸಾಲದ ಬಗ್ಗೆಯೂ ಸ್ವಲ್ಪ ತಿಳಿಸುತ್ತೀರಾ?', hi: 'चलिए, राहत मिली। अब आया हूँ तो क्या आप मुझे एजुकेशन लोन के बारे में बता सकती हैं?' },
-                        { speaker: 'Ritu', en: 'Certainly. The rate of interest is around nine percent, and your KYC must be up to date.', kn: 'ಖಂಡಿತ. ಬಡ್ಡಿ ದರ ಸುಮಾರು ಒಂಬತ್ತು ಪರ್ಸೆಂಟ್, ಮತ್ತು ನಿಮ್ಮ ಕೆವೈಸಿ ಅಪ್ಡೇಟ್ ಆಗಿರಬೇಕು.', hi: 'ज़रूर। ब्याज दर लगभग नौ प्रतिशत है, और आपका केवाईसी अपडेट होना चाहिए।' },
+                        // Until 2026-12-01 he asked about education loans at "around nine percent" — the user: "if any story is repeat,
+                        // correct it": Section 4's "At the bank: an education loan" (speaking.js) is that talk. Now a new debit card.
+                        { speaker: 'Farhan', en: "That's a relief. While I'm here, my debit card expires this month. Can I get a new one?", kn: 'ಸಮಾಧಾನವಾಯಿತು. ಇಲ್ಲಿಗೆ ಬಂದಿದ್ದೇನೆ, ನನ್ನ ಡೆಬಿಟ್ ಕಾರ್ಡ್‌ನ ಅವಧಿ ಈ ತಿಂಗಳು ಮುಗಿಯುತ್ತದೆ. ಹೊಸದು ಸಿಗುತ್ತದೆಯೇ?', hi: 'चलिए, राहत मिली। अब आया हूँ तो एक बात और: मेरा डेबिट कार्ड इसी महीने एक्सपायर हो रहा है। क्या मुझे नया मिल सकता है?' },
+                        { speaker: 'Ritu', en: 'Certainly. But first, your KYC must be up to date.', kn: 'ಖಂಡಿತ. ಆದರೆ ಮೊದಲು ನಿಮ್ಮ ಕೆವೈಸಿ ಅಪ್ಡೇಟ್ ಆಗಿರಬೇಕು.', hi: 'ज़रूर। पर पहले आपका केवाईसी अपडेट होना चाहिए।' },
                         { speaker: 'Farhan', en: "I think it's complete. I updated my Aadhaar details last year.", kn: 'ಅದು ಪೂರ್ತಿಯಾಗಿದೆ ಅನಿಸುತ್ತೆ. ಕಳೆದ ವರ್ಷ ನನ್ನ ಆಧಾರ್ ವಿವರಗಳನ್ನು ಅಪ್ಡೇಟ್ ಮಾಡಿದ್ದೆ.', hi: 'मुझे लगता है वह पूरा है। मैंने पिछले साल अपने आधार की जानकारी अपडेट की थी।' },
-                        { speaker: 'Ritu', en: "Let me check. Yes, it's all fine. Here's the loan form and a list of documents.", kn: 'ಒಮ್ಮೆ ನೋಡುತ್ತೇನೆ. ಹೌದು, ಎಲ್ಲಾ ಸರಿಯಿದೆ. ಇದೋ ಸಾಲದ ಅರ್ಜಿ ಮತ್ತು ದಾಖಲೆಗಳ ಪಟ್ಟಿ.', hi: 'मैं देख लेती हूँ। हाँ, सब ठीक है। यह रहा लोन का फ़ॉर्म और दस्तावेज़ों की सूची।' },
+                        { speaker: 'Ritu', en: "Let me check. Yes, it's all fine. Your new card will reach your home within a week. Please set a new PIN at the ATM.", kn: 'ಒಮ್ಮೆ ನೋಡುತ್ತೇನೆ. ಹೌದು, ಎಲ್ಲಾ ಸರಿಯಿದೆ. ನಿಮ್ಮ ಹೊಸ ಕಾರ್ಡ್ ಒಂದು ವಾರದೊಳಗೆ ಮನೆಗೆ ತಲುಪುತ್ತದೆ. ಎಟಿಎಂನಲ್ಲಿ ಹೊಸ ಪಿನ್ ಸೆಟ್ ಮಾಡಿ.', hi: 'मैं देख लेती हूँ। हाँ, सब ठीक है। आपका नया कार्ड एक हफ़्ते के अंदर आपके घर पहुँच जाएगा। एटीएम पर नया पिन सेट कर लीजिए।' },
                         { speaker: 'Farhan', en: "Thank you so much. You've been very helpful.", kn: 'ತುಂಬಾ ಧನ್ಯವಾದ. ನೀವು ತುಂಬಾ ಸಹಾಯ ಮಾಡಿದಿರಿ.', hi: 'बहुत-बहुत धन्यवाद। आपने बहुत मदद की।' }
                     ],
                     questions: [
@@ -403,8 +405,8 @@ module.exports = {
                         {
                             q: { en: 'What else does Farhan ask about?', kn: 'ಫರ್ಹಾನ್ ಬೇರೆ ಏನು ಕೇಳುತ್ತಾನೆ?', hi: 'फ़रहान और किस बारे में पूछता है?' },
                             options: [
-                                { en: 'Education loans', kn: 'ಶಿಕ್ಷಣ ಸಾಲ', hi: 'एजुकेशन लोन' },
                                 { en: 'A new debit card', kn: 'ಹೊಸ ಡೆಬಿಟ್ ಕಾರ್ಡ್', hi: 'नया डेबिट कार्ड' },
+                                { en: 'A cheque book', kn: 'ಚೆಕ್ ಪುಸ್ತಕ', hi: 'चेक बुक' },
                                 { en: 'A bank locker', kn: 'ಬ್ಯಾಂಕ್ ಲಾಕರ್', hi: 'बैंक लॉकर' },
                                 { en: 'A home loan', kn: 'ಗೃಹ ಸಾಲ', hi: 'होम लोन' }
                             ]

@@ -36,7 +36,7 @@ describe('the Letters unit', () => {
         assert.deepEqual(groupsOf('ko')[0].letters.slice(0, 3).map((l) => l.speak), ['가', '나', '다']);
         assert.deepEqual(groupsOf('ko')[1].letters.slice(0, 3).map((l) => l.speak), ['아', '야', '어']);
         assert.equal(groupsOf('kn')[0].letters[0].speak, undefined, 'a Kannada letter is said as it is');
-        assert.deepEqual(groupsOf('zh')[0].letters.filter((l) => 'AWXZ'.includes(l.say)).map((l) => `${l.say} ${l.char} ${l.pinyin}`), ['A 诶 ēi', 'W 豆贝尔维 dòu bèi ěr wéi', 'X 艾克斯 ài kè sī', 'Z 贼德 zéi dé'], 'Chinese A–Z, each with its pinyin (2026-10-31)');
+        assert.deepEqual(groupsOf('zh')[0].letters.filter((l) => 'AWXZ'.includes(l.say)).map((l) => `${l.say} ${l.char} ${l.pinyin}`), ['A 诶 ēi', 'W 达不溜 dá bù liū', 'X 艾克斯 ài kè sī', 'Z 贼德 zéi dé'], 'Chinese A–Z, each with its pinyin (2026-10-31)');
         assert.ok(groupsOf('zh')[0].letters.every((l) => l.pinyin), 'every one of the 26');
     });
 

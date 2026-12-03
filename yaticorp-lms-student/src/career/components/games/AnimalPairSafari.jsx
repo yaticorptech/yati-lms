@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeSafariDeck, safariConfig, safariMatch } from '../../data/bands/youngA';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
@@ -33,7 +34,7 @@ export default function AnimalPairSafari({ onExit }) {
 function Round({ progress, onExit }) {
   const config = safariConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [deck] = useState(() => makeSafariDeck(seeded(freshSeed()), config));
+  const [deck] = useState(() => unseen(() => makeSafariDeck(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [flipped, setFlipped] = useState([]);
   const [matched, setMatched] = useState([]);

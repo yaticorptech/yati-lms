@@ -5,6 +5,7 @@ import useRecordStars from './useRecordStars';
 import { sfx } from './gameSfx';
 import { seeded } from '../../data/seeded';
 import { makeShadowLevel, shadowConfig } from '../../data/bands/shadow';
+import unseen from './unseen.js';
 
 /** How long the happy (or "here it was") moment stays before the next shadow. */
 const NEXT_MS = 1100;
@@ -42,7 +43,7 @@ function Round({ progress, onExit }) {
   const config = shadowConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
   const roundMs = config.seconds * 1000;
-  const [rounds] = useState(() => makeShadowLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeShadowLevel(seeded(freshSeed()), config)));
   const [game, setGame] = useState(START);
   const [started, setStarted] = useState(false);
   const [roundAt, setRoundAt] = useState(0);

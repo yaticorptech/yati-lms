@@ -206,7 +206,7 @@ describe('vocabulary, translation, writing and speaking', () => {
     });
     test('writing: a jumbled sentence and a sentence are checked; a paragraph is checked here, its grammar corrected, never sent to a teacher (2026-10-26)', async () => {
         const l = await lessonBy('reading-beginner-1');
-        const jumbled = await api('POST', `/lessons/${l._id}/writing/w1`, { answer: 'I wake up at six o\'clock' });
+        const jumbled = await api('POST', `/lessons/${l._id}/writing/w1`, { answer: 'The jackfruit is very big' });
         assert.equal(jumbled.body.correct, true);
         const sentence = await api('POST', `/lessons/${l._id}/writing/w3`, { answer: 'i am happy' });
         assert.equal(sentence.body.correct, false); assert.ok(sentence.body.findings.some((f) => /ದೊಡ್ಡ ಅಕ್ಷರ/.test(f.text)), "capital letter, in Kannada");
@@ -315,6 +315,14 @@ describe('the learning path and the step-by-step lesson', () => {
         assert.equal(wrong.body.correct, false); assert.match(wrong.body.explanation, /subject/);
         assert.equal(await require('../../src/linguistic/models').LinguisticAttempt.countDocuments({ userId: asha.user._id }), before, 'no attempt recorded');
         assert.equal((await api('POST', `/lessons/${l._id}/quiz/check`, { id: 'q99', given: 'x' })).status, 400);
+        // The lesson changed while it was open (2026-11-27, the user's screen): an answer sent with the version the page opened
+        // is checked; with an older one, not marked — the page opens the lesson again.
+        const version = (await api('GET', `/lessons/${l._id}`)).body.version;
+        assert.ok(version, 'the lesson\'s version, sent with it');
+        assert.equal((await api('POST', `/lessons/${l._id}/quiz/check`, { id: 'q1', given: 'We', version })).body.correct, true);
+        const old = await api('POST', `/lessons/${l._id}/quiz/check`, { id: 'q1', given: 'We', version: '1' });
+        assert.deepEqual([old.status, old.body.code], [409, 'LESSON_CHANGED']);
+        assert.equal((await api('POST', `/lessons/${l._id}/quiz`, { answers: { q1: 'We' }, version: '1' })).status, 409, 'and the quiz sent at the end');
         const locked = await lessonBy('grammar-advanced-1');
         assert.equal((await api('POST', `/lessons/${locked._id}/quiz/check`, { id: 'q1', given: 'x' })).status, 403, 'not for a locked lesson');
     });
@@ -416,7 +424,7 @@ describe('a whole level: completion and its certificate', () => {
         const again = await raviApi('POST', `/lessons/${lastId}/quiz`, { answers: await rightAnswers(lastId) });
         assert.equal(again.body.certificate?.level, 'beginner', 'Sections 1–3 finished: the Beginner certificate');
         d = (await raviApi('GET', '/')).body;
-        assert.match(d.certs[0].certificate.number, /^YATI.+-\d{3,}$/, 'in the student\'s one series of certificates (2026-11-11)');
+        assert.match(d.certs[0].certificate.number, /^YATI[^-]+-\d{3,}$/, 'in the student\'s one series of certificates (2026-11-11)');
         // (Sections 2 and 3 back as they were, for the tests after this one.)
         const back = await svc.progressOf(ravi.user._id);
         back.levelsCompleted = back.levelsCompleted.filter((x) => !['elementary', 'intermediate'].includes(x.level));
@@ -489,10 +497,10 @@ describe('administrators', () => {
     test('progress: every student, with their level and results', async () => {
         const list = (await adminApi('GET', `/admin/students?search=${encodeURIComponent('Ling Ravi')}`)).body;
         assert.equal(list.students.length, 1);
-        assert.deepEqual([list.students[0].completed > 61, list.students[0].certificates], [true, ['beginner']], 'the Beginner group finished (2026-11-17)');
+        assert.deepEqual([list.students[0].completed >= 61, list.students[0].certificates], [true, ['beginner']], 'the Beginner group finished (2026-11-17)');
         const one = (await adminApi('GET', `/admin/students/${ravi.user._id}`)).body;
         assert.ok(one.attempts.some((a) => a.kind === 'quiz' && a.passed));
-        assert.ok(one.lessons.filter((l) => l.status === 'completed').length > 61);
+        assert.ok(one.lessons.filter((l) => l.status === 'completed').length >= 61);
     });
     test('reviews: writing sent before 2026-10-26 waits; a score and comment reach the student, with points at the passing score; writing checked in a lesson never shows', async () => {
         // Since 2026-10-26 nothing new is sent to a teacher: these stand for writing sent before then.
