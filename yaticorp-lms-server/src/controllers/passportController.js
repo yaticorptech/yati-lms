@@ -112,6 +112,14 @@ const claimMine = async (req, res) => {
     }
 };
 
+// A student with a card but no AI Passport book: ask an admin for the welcome bonus.
+const requestMine = async (req, res) => {
+    try {
+        const r = await P.requestBonus(req.user);
+        res.json({ request: { status: r.status, createdAt: r.createdAt }, message: 'Request sent. Your wallet balance is added the moment an admin approves it.' });
+    } catch (error) { send(res, error, 'Your request could not be sent. Please try again.'); }
+};
+
 // ── Admin ────────────────────────────────────────────────────────────────────
 const STATE_QUERY = { free: { status: 'free' }, linked: { status: 'linked' }, inactive: { status: 'inactive' }, all: {} };
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -243,4 +251,55 @@ const downloadStickers = async (req, res) => {
     } catch (error) { fromError(res, error, 'The sticker sheet could not be made just now.'); }
 };
 
-module.exports = { claimByScan, linkAtSignup, myPassport, claimMine, listPassports, addPassports, lookupPassport, setStatus, generatePassports, listBatches, downloadStickers };
+// ── Admin: welcome-bonus requests (students without a passport book) ────────
+const listRequests = async (req, res) => {
+    try {
+        const PassportRequest = require('../models/PassportRequest');
+        const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+        const rows = await PassportRequest.find({ status }).sort(status === 'pending' ? { createdAt: 1 } : { decidedAt: -1 }).limit(500)
+            .populate('userId', 'name email phone cardNumber profilePicture').populate('decidedBy', 'name email').lean();
+        const pending = await PassportRequest.countDocuments({ status: 'pending' });
+        res.json({ rows, pending, reward: Number((await require('../rewards/services/configService').getConfig()).startingCredit || 0) });
+    } catch (error) { send(res, error, 'Could not load the requests.'); }
+};
+
+const approveRequest = async (req, res) => {
+    try {
+        const PassportRequest = require('../models/PassportRequest');
+        const row = await PassportRequest.findById(req.params.id).lean();
+        if (!row) return res.status(404).json({ message: 'Request not found.' });
+        if (row.status !== 'pending') return res.status(409).json({ message: `This request was already ${row.status}.` });
+        const reward = await P.grantWithoutPassport(row.userId, req.admin._id);
+        res.json({ ok: true, reward });
+    } catch (error) { send(res, error, 'The bonus could not be credited. Please try again.'); }
+};
+
+const rejectRequest = async (req, res) => {
+    try {
+        const PassportRequest = require('../models/PassportRequest');
+        const row = await PassportRequest.findOneAndUpdate({ _id: req.params.id, status: 'pending' },
+            { $set: { status: 'rejected', note: String(req.body?.note || '').trim().slice(0, 300), decidedBy: req.admin._id, decidedAt: new Date() } }, { returnDocument: 'after' }).lean();
+        if (!row) return res.status(409).json({ message: 'This request is no longer pending.' });
+        // The student's open popup re-reads its status at once.
+        require('../rewards/services/walletEvents').walletChanged(row.userId);
+        res.json({ ok: true });
+    } catch (error) { send(res, error, 'The request could not be declined. Please try again.'); }
+};
+
+// Switch off in the students list: take the balance back out.
+const revokeUser = async (req, res) => {
+    try {
+        const r = await P.revokeBalance(req.params.id, req.admin._id);
+        res.json({ ok: true, ...r });
+    } catch (error) { send(res, error, 'The balance could not be removed. Please try again.'); }
+};
+
+// Straight from the students list: pay the welcome bonus without a passport.
+const grantUser = async (req, res) => {
+    try {
+        const reward = await P.grantWithoutPassport(req.params.id, req.admin._id);
+        res.json({ ok: true, reward });
+    } catch (error) { send(res, error, 'The bonus could not be credited. Please try again.'); }
+};
+
+module.exports = { requestMine, listRequests, approveRequest, rejectRequest, grantUser, revokeUser, claimByScan, linkAtSignup, myPassport, claimMine, listPassports, addPassports, lookupPassport, setStatus, generatePassports, listBatches, downloadStickers };

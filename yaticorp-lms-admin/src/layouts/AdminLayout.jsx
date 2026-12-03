@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, BookOpen, LogOut, BookOpenCheck,
     Network, Shield, MessageCircleQuestion, RefreshCw,
-    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, Languages } from 'lucide-react';
+    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages } from 'lucide-react';
 import api from '../utils/api';
 import useAutoLogout from "../utils/useAutoLogout";
 import useCenterTabs from '../hooks/useCenterTabs';
@@ -33,13 +33,15 @@ const NavGroup = ({ icon: Icon, label, items, isActive }) => {
         <div>
             <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`flex w-full items-center gap-3 p-3 rounded-xl transition-all duration-200 ${current ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
                 <Icon size={20} /> <span className="flex-1 text-left font-medium">{label}</span>
+                {!open && items.some((i) => i.badge > 0) && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">{items.reduce((n, i) => n + (i.badge || 0), 0)}</span>}
                 <ChevronDown size={16} className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
                 <div className="mt-1 ml-5 space-y-1 border-l border-slate-200 pl-3">
                     {items.map((i) => (
                         <Link key={i.to} to={i.to} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${isActive(i.to) ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
-                            <i.icon size={18} /> <span className="font-medium">{i.label}</span>
+                            <i.icon size={18} /> <span className="flex-1 font-medium">{i.label}</span>
+                            {i.badge > 0 && <span title={`${i.badge} waiting`} className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${isActive(i.to) ? 'bg-white/20 text-white' : 'bg-amber-500 text-white'}`}>{i.badge}</span>}
                         </Link>
                     ))}
                 </div>
@@ -57,6 +59,12 @@ const AdminLayout = () => {
     const location = useLocation();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [openTickets, setOpenTickets] = useState(0);
+    // Wallet-balance requests waiting (super admins): a badge on AI Passports.
+    const [balanceRequests, setBalanceRequests] = useState(0);
+    // Influencer applications waiting for a decision: a badge on Influencers → Applications.
+    const [influencerRequests, setInfluencerRequests] = useState(0);
+    // Quotes, scripts and videos waiting for an admin (src/influencers/adminCampaigns.js).
+    const [campaignWaiting, setCampaignWaiting] = useState({ quotes: 0, scripts: 0, videos: 0 });
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const profileDropdownRef = useRef(null);
@@ -83,6 +91,26 @@ const AdminLayout = () => {
         const timer = setInterval(() => { if (!document.hidden) ask(); }, 15000);
         window.addEventListener('admin-tickets-changed', ask);
         return () => { clearInterval(timer); window.removeEventListener('admin-tickets-changed', ask); };
+    }, [location.pathname, pageKey]);
+
+    useEffect(() => {
+        if (!superAdmin) return undefined;
+        const ask = () => api.get('/admin/passport-requests?status=pending').then(r => setBalanceRequests(r.data.pending || 0)).catch(() => { });
+        ask();
+        const timer = setInterval(() => { if (!document.hidden) ask(); }, 15000);
+        window.addEventListener('admin-balance-requests-changed', ask);
+        return () => { clearInterval(timer); window.removeEventListener('admin-balance-requests-changed', ask); };
+    }, [superAdmin, location.pathname, pageKey]);
+
+    useEffect(() => {
+        const ask = () => {
+            api.get('/admin/influencers?status=pending').then(r => setInfluencerRequests(r.data.counts?.pending || 0)).catch(() => { });
+            api.get('/admin/influencer-campaigns/summary').then(r => setCampaignWaiting(r.data)).catch(() => { });
+        };
+        ask();
+        const timer = setInterval(() => { if (!document.hidden) ask(); }, 30000);
+        window.addEventListener('admin-influencers-changed', ask);
+        return () => { clearInterval(timer); window.removeEventListener('admin-influencers-changed', ask); };
     }, [location.pathname, pageKey]);
 
     // Collapse the mobile sidebar on navigation. Adjusting during render (the
@@ -203,7 +231,7 @@ const AdminLayout = () => {
                     <NavGroup icon={CreditCard} label="Manage cards" isActive={isActive} items={superAdmin ? [
                         { to: '/verify-cards', label: 'Verify cards', icon: CreditCard },
                         // AI Passport QR IDs: a scan links the book to a card, verifies it and pays the reward.
-                        { to: '/ai-passports', label: 'AI Passports', icon: BookMarked },
+                        { to: '/ai-passports', label: 'AI Passports', icon: BookMarked, badge: balanceRequests },
                         // Presentation cards: scan to open with no password, reset to a fresh card.
                         { to: '/demo-cards', label: 'Demo cards', icon: Presentation },
                         { to: '/wallet-recharge', label: 'Wallet recharge', icon: HandCoins }
@@ -214,6 +242,14 @@ const AdminLayout = () => {
                         { to: '/users', label: 'Users', icon: Users },
                         { to: '/teachers', label: 'Teachers', icon: BookOpenCheck },
                         ...(superAdmin ? [{ to: '/organizations', label: 'Organizations', icon: Building2 }] : [])
+                    ]} />
+                    {/* Influencers (2026-11-24): Google sign-ups sent for approval. */}
+                    <NavGroup icon={Megaphone} label="Influencers" isActive={isActive} items={[
+                        { to: '/influencers/applications', label: 'Applications', icon: ClipboardCheck, badge: influencerRequests },
+                        { to: '/influencers/products', label: 'Products & resources', icon: Package },
+                        { to: '/influencers/quotes', label: 'Quotes', icon: FileSignature, badge: campaignWaiting.quotes },
+                        { to: '/influencers/scripts', label: 'Script approval', icon: ScrollText, badge: campaignWaiting.scripts },
+                        { to: '/influencers/videos', label: 'Video verify', icon: Film, badge: campaignWaiting.videos }
                     ]} />
                     <NavGroup icon={BookOpen} label="Courses" isActive={isActive} items={[
                         { to: '/courses', label: 'Courses', icon: BookOpen },
@@ -358,7 +394,7 @@ const AdminLayout = () => {
                 {/* Page Content Area */}
                 <div ref={scrollerRef} className="flex-1 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 custom-scrollbar">
                     {/* The question bank uses the full width. */}
-                    <div className={`mx-auto w-full ${location.pathname.includes('/competitions') ? 'max-w-none' : 'max-w-7xl'}`}>
+                    <div className={`mx-auto w-full ${location.pathname.includes('/competitions') || location.pathname === '/users' ? 'max-w-none' : 'max-w-7xl'}`}>
                         <ErrorBoundary resetKey={`${location.pathname}#${pageKey}`}><Suspense fallback={<PageLoading />}><Outlet key={pageKey} /></Suspense></ErrorBoundary>
                     </div>
                 </div>
