@@ -82,7 +82,7 @@ export default function LettersChart() {
             {groups.map((g, i) => (
                 <Panel key={g.id} className="p-4 sm:p-5" data-letters-group={g.id}>
                     <h2 className="mb-3 text-lg font-extrabold text-[#3c3c3c]">{g.title} <span className="text-sm font-bold text-[#AFAFAF]">· {g.letters.length}</span></h2>
-                    {/* A wide group (Chinese A–Z: 豆贝尔维 is W) gets fewer, bigger tiles, each name on one line. */}
+                    {/* A wide group (Chinese A–Z: 达不溜 is W) gets fewer, bigger tiles, each name on one line. */}
                     <div className={`grid gap-2 ${g.wide ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : 'grid-cols-4 min-[420px]:grid-cols-5 sm:grid-cols-7 lg:grid-cols-9'}`}>
                         {g.letters.map((l) => <Letter key={l.char} char={l.char} say={l.say} speak={l.speak} pinyin={l.pinyin} locale={chart.locale} color={TONE[i % TONE.length]} wide={g.wide} onHear={hear} heard={heard === l.char} />)}
                     </div>

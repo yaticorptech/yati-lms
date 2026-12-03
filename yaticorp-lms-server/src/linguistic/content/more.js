@@ -297,13 +297,15 @@ module.exports = {
                 { en: 'responsibility', kn: 'ಜವಾಬ್ದಾರಿ', hi: 'ज़िम्मेदारी', pic: '🤝', def: 'a duty you are trusted to do' },
                 { en: 'rights', kn: 'ಹಕ್ಕುಗಳು', hi: 'अधिकार', pic: '⚖️', def: 'what every person is allowed to have or do by law' }
             ] },
+            // Was "The water saver" (leaking hostel taps) until 2026-11-27 — the user: "don't repeat the same lesson in units"
+            // (taps, tankers and rainwater were already in "Every Drop Counts" and "A Greener Campus"); now on its unit, Citizenship.
             story: { for: ['en'],
-                title: { en: 'The water saver' },
-                text: { en: 'In our college hostel, many taps were leaking. Priya counted them and found twelve. She wrote a short report and gave it to the principal. Within a week, a plumber fixed every tap. Priya’s report saved hundreds of litres of water every day, and the college asked her to lead a new green club.' },
+                title: { en: 'The class election' },
+                text: { en: 'Nisha stood for class representative in her college election. Her rival, Imran, promised free snacks for everyone, but Nisha promised only what she could really do: a suggestion box and cleaner washrooms. On election day, Imran won by four votes. Nisha shook his hand and offered to help him. “Losing is part of democracy,” she said. “Helping our class is still my responsibility.”' },
                 questions: [
-                    { q: { en: 'How many taps were leaking?', kn: 'ಎಷ್ಟು ನಲ್ಲಿಗಳು ಸೋರುತ್ತಿದ್ದವು?', hi: 'कितने नल टपक रहे थे?' }, options: ['Twelve', 'Two', 'Twenty', 'Six'] },
-                    { q: { en: 'What did Priya give the principal?', kn: 'ಪ್ರಿಯಾ ಪ್ರಾಂಶುಪಾಲರಿಗೆ ಏನು ಕೊಟ್ಟಳು?', hi: 'प्रिया ने प्रिंसिपल को क्या दिया?' }, options: ['A short report', 'Some money', 'A new tap', 'A photo'] },
-                    { q: { en: 'What did the college ask Priya to do?', kn: 'ಕಾಲೇಜು ಪ್ರಿಯಾಳಿಗೆ ಏನು ಮಾಡಲು ಹೇಳಿತು?', hi: 'कॉलेज ने प्रिया से क्या करने को कहा?' }, options: ['Lead a new green club', 'Fix the taps herself', 'Leave the hostel', 'Write a book'] }
+                    { q: { en: 'What did Imran promise?', kn: 'ಇಮ್ರಾನ್ ಏನು ಭರವಸೆ ನೀಡಿದನು?', hi: 'इमरान ने क्या वादा किया?' }, options: ['Free snacks for everyone', 'Cleaner washrooms', 'A suggestion box', 'Longer holidays'] },
+                    { q: { en: 'By how many votes did Imran win?', kn: 'ಇಮ್ರಾನ್ ಎಷ್ಟು ಮತಗಳಿಂದ ಗೆದ್ದನು?', hi: 'इमरान कितने वोटों से जीता?' }, options: ['Four', 'Two', 'Ten', 'Forty'] },
+                    { q: { en: 'What did Nisha do after she lost?', kn: 'ಸೋತ ನಂತರ ನಿಶಾ ಏನು ಮಾಡಿದಳು?', hi: 'हारने के बाद निशा ने क्या किया?' }, options: ['She shook his hand and offered to help', 'She left the college', 'She asked for a new election', 'She stopped talking to Imran'] }
                 ] }
         },
         '6:2': {

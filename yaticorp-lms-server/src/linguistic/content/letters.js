@@ -274,13 +274,13 @@ const KOREAN = [
     { id: 'syllables', title: 'First syllables', letters: pairsOf('가:ga 나:na 다:da 라:ra 마:ma 바:ba 사:sa 아:a 자:ja 하:ha') }
 ];
 // Chinese has no alphabet: its sounds are learnt with pinyin — the four tones, then the first characters. First, the
-// English letters as China says them, A 诶 … Z 贼德 (asked 2026-10-31, from a chart the student showed; R is 艾儿 so it
-// isn't I's 艾 again), each with its pinyin under it ("character:letter:pinyin"; X is ài kè sī: 艾 is ài, the second chart's
-// "yī" was a slip). `wide`: up to four characters a letter, so the chart gives them bigger tiles.
+// English letters as China says them, A 诶 … Z 贼德 (asked 2026-10-31, from a chart the student showed), each with its
+// pinyin under it ("character:letter:pinyin"; X is ài kè sī: 艾 is ài, the second chart's "yī" was a slip). Seven corrected
+// on 2026-12-01 from the user's table: M 艾马→艾姆, N 艾娜→艾恩, O 哦→欧, R 艾儿→阿尔, U 伊吾→优, W 豆贝尔维→达不溜, Y 吾艾→歪. `wide`: up to four characters a letter, so the chart gives them bigger tiles.
 const namesOf = (text) => text.trim().split(/\s+/).map((p) => { const [char, say, pinyin] = p.split(':'); return { ...L(char, say), pinyin: pinyin.replace(/_/g, ' ') }; });
 const CHINESE = [
-    { id: 'alphabet', title: 'The alphabet A–Z', wide: true, letters: namesOf(`诶:A:ēi 比:B:bǐ 西:C:xī 迪:D:dí 伊:E:yī 艾弗:F:ài_fú 吉:G:jí 艾尺:H:ài_chǐ 艾:I:ài 杰:J:jié 开:K:kāi 艾勒:L:ài_lè 艾马:M:ài_mǎ
-        艾娜:N:ài_nà 哦:O:ó 屁:P:pì 吉吾:Q:jí_wú 艾儿:R:ài_ér 艾丝:S:ài_sī 提:T:tí 伊吾:U:yī_wú 维:V:wéi 豆贝尔维:W:dòu_bèi_ěr_wéi 艾克斯:X:ài_kè_sī 吾艾:Y:wú_ài 贼德:Z:zéi_dé`) },
+    { id: 'alphabet', title: 'The alphabet A–Z', wide: true, letters: namesOf(`诶:A:ēi 比:B:bǐ 西:C:xī 迪:D:dí 伊:E:yī 艾弗:F:ài_fú 吉:G:jí 艾尺:H:ài_chǐ 艾:I:ài 杰:J:jié 开:K:kāi 艾勒:L:ài_lè 艾姆:M:ài_mǔ
+        艾恩:N:ài_ēn 欧:O:ōu 屁:P:pì 吉吾:Q:jí_wú 阿尔:R:ā_ěr 艾丝:S:ài_sī 提:T:tí 优:U:yōu 维:V:wéi 达不溜:W:dá_bù_liū 艾克斯:X:ài_kè_sī 歪:Y:wāi 贼德:Z:zéi_dé`) },
     { id: 'tones', title: 'The four tones', letters: pairsOf('妈:mā_(1st_tone,_high) 麻:má_(2nd,_rising) 马:mǎ_(3rd,_dip) 骂:mà_(4th,_falling) 吗:ma_(no_tone)') },
     { id: 'numbers', title: 'Numbers 一–十', letters: pairsOf('一:yī 二:èr 三:sān 四:sì 五:wǔ 六:liù 七:qī 八:bā 九:jiǔ 十:shí') },
     { id: 'first-1', title: 'First characters 1', letters: pairsOf('人:rén 大:dà 小:xiǎo 中:zhōng 上:shàng 下:xià 口:kǒu 日:rì 月:yuè 水:shuǐ') },

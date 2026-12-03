@@ -28,7 +28,9 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 
 const KEY = /^(course|competition|groupbrain|up|lingo)-[\w.:-]{1,100}$/;
-const FORMAT = /^YATI.+-\d{3,}$/;
+// No hyphen before the series (2026-11-20, the user: a Language Learning certificate still read YATI-ENG-B-240100018860
+// beside YATI240100018860-002): the number before the series ends in "-<card>" and was taken for one in it, so never put right.
+const FORMAT = /^YATI[^-\s]+-\d{3,}$/;
 const MAX_ITEMS = 300;
 
 const prefixOf = (user) => `YATI${user?.cardNumber ? String(user.cardNumber).replace(/\s/g, '') : String(user?._id || '').slice(-8).toUpperCase()}`;

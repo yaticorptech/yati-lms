@@ -113,6 +113,16 @@ const VARIANTS = {
             lines: ['Last summer, I spent a week at my uncle\'s farm near Hassan.', 'We went there by train, and the journey took four hours.', 'I enjoyed the visit because the air was fresh and the people were kind.', 'It was the best week of my holidays.'],
             phrases: ['Last summer,', 'We went by…', 'The journey took…', 'so', 'because', 'I enjoyed…'],
             example: 'Last summer, I spent a week at my uncle\'s farm near Hassan. We went there by train, and the journey took four hours. It rained every evening, so we played games indoors. I enjoyed the visit because the air was fresh and the people were kind. It was the best week of my holidays.' },
+        // For "Every Drop Counts"' successor (2026-11-27): someone patient or generous — a story told, with its feelings.
+        { key: 'cycle', for: /patient|generous/i, middle: 'details', words: 'At first, so, because',
+            lines: ['Last summer, I taught my little sister to ride a bicycle.', 'At first, she was afraid and fell off many times.', 'I held the seat every evening, so she slowly felt safe.', 'Now she rides to school, and I am proud of her.'],
+            phrases: ['Last summer,', 'At first,', 'so', 'because', 'After two weeks,', 'I felt…'],
+            example: 'Last summer, I taught my little sister to ride a bicycle. At first, she was afraid and fell off many times. I never shouted at her because shouting makes a child more afraid. I held the seat every evening, so she slowly felt safe. After two weeks, she rode alone to the end of our street. Now she rides to school, and I am proud of her.' },
+        // For "The Big Jackfruit" (2026-12-01, "My Morning"'s successor): a favourite food — the example a fruit, not the food.
+        { key: 'mango', for: /favourite food|\bfood\b/i, middle: 'details', words: 'and, because, so',
+            lines: ['My favourite fruit is the mango.', 'Every summer, my uncle brings a big basket of mangoes from his farm near Dharwad.', 'I like the yellow ones best because they are sweet and soft.', 'Summer is my happiest time of the year because of mangoes.'],
+            phrases: ['My favourite … is …', 'Every summer,', 'and', 'because', 'so', 'I like … best'],
+            example: 'My favourite fruit is the mango. Every summer, my uncle brings a big basket of mangoes from his farm near Dharwad. Some are small and green, and some are big and yellow. I like the yellow ones best because they are sweet and soft. My mother makes mango juice, so we drink it after lunch. Summer is my happiest time of the year because of mangoes.' },
         { key: 'cook', for: /money|\bwhy\b/i, middle: 'reasons', words: 'First, Second, For example, In short',
             lines: ['I believe every student should learn to cook simple meals.', 'First, cooking at home saves money, because hotel food is costly.', 'For example, a plate of rice and dal costs much less at home than outside.', 'In short, cooking is a skill for life.'],
             phrases: ['I believe…', 'First,', 'Second,', 'because', 'For example,', 'If…, they will…', 'In short,'],

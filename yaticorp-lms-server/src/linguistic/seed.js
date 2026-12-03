@@ -90,6 +90,31 @@ const seed = async () => {
         const w2 = value.writing.find((t) => t.id === 'w2');
         await LinguisticLesson.updateOne({ seedKey: lesson.seedKey, updatedBy: 'Seed content', 'writing.prompt': /one day's leave because you are unwell|^Imagine you are Asha/, writing: { $not: { $elemMatch: { id: 'w2', model: w2.model } } } }, { $set: { writing: value.writing } });
     }
+    // No story told twice (2026-11-27, the user: "did you repeat this lesson? don't repeat the same lesson in units"): Section 3's
+    // "Every Drop Counts" (taps, tankers, rainwater — "A Greener Campus" again) is now "The Puppy in the Rain", where the lesson
+    // is as seeded (an administrator's edit stands); and "The water saver" story is now "The class election" (its title).
+    for (const lesson of lessons.filter((l) => l.seedKey === 'reading-intermediate-1')) {
+        const { value, errors } = validateLesson({ ...lesson, status: 'published' });
+        if (errors.length) continue;
+        await LinguisticLesson.updateOne({ seedKey: lesson.seedKey, updatedBy: 'Seed content', 'learn.passage.title': 'Every Drop Counts' },
+            { $set: { title: value.title, summary: value.summary, learn: value.learn, quiz: value.quiz, writing: value.writing } });
+    }
+    await LinguisticLesson.updateMany({ seedKey: { $regex: /(^|:)more-story-advanced-6$/ }, title: 'Story: The water saver' }, { $set: { title: 'Story: The class election' } });
+    // No story told twice, again (2026-12-01, the user: "if any story is repeat, correct it"): "My Morning" (Ravi's Day
+    // again) is now "The Big Jackfruit"; the shoe-size complaint (Section 8's "Calling customer care" again) a data pack
+    // that did not start; the plastic-waste meeting ("A Greener Campus" again) one on e-waste — each where the lesson is
+    // as seeded, still telling the old story (an administrator's edit stands).
+    const RETOLD = {
+        'reading-beginner-1': { 'learn.passage.title': 'My Morning' },
+        'speaking-advanced-2': { 'learn.dialogue.lines.1.text': /wrong size/ },
+        'speaking-advanced-4': { title: 'A meeting about plastic waste' }
+    };
+    for (const lesson of lessons.filter((l) => RETOLD[l.seedKey])) {
+        const { value, errors } = validateLesson({ ...lesson, status: 'published' });
+        if (errors.length) continue;
+        const set = { title: value.title, summary: value.summary, learn: value.learn, quiz: value.quiz, ...(value.writing?.length ? { writing: value.writing } : {}) };
+        await LinguisticLesson.updateOne({ seedKey: lesson.seedKey, updatedBy: 'Seed content', ...RETOLD[lesson.seedKey] }, { $set: set });
+    }
     // One short sentence to read in each Section 1 unit (2026-11-04): added to the four lessons as seeded (an edit stands).
     for (const lesson of lessons.filter((l) => ['translation-beginner-kn-en', 'translation-beginner-en-kn', 'translation-beginner-3', 'translation-beginner-4'].includes(l.seedKey))) {
         const { value, errors } = validateLesson({ ...lesson, status: 'published' });
