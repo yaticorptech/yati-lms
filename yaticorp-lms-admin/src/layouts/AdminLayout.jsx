@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, BookOpen, LogOut, BookOpenCheck,
     Network, Shield, MessageCircleQuestion, RefreshCw,
-    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked } from 'lucide-react';
+    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, Languages } from 'lucide-react';
 import api from '../utils/api';
 import useAutoLogout from "../utils/useAutoLogout";
 import useCenterTabs from '../hooks/useCenterTabs';
@@ -183,7 +183,9 @@ const AdminLayout = () => {
             `}>
                 <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                     {/* The dark-lettered logo: the original is white artwork for a dark ground. */}
-                    <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 object-contain" />
+                    {/* The X3 wordmark (2026-11-20) is a much wider image than the old one. One size on every sidebar and
+                        header of the whole site (asked 2026-12-01): h-8 w-auto max-w-[160px] object-contain. */}
+                    <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" />
                     <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-slate-700 p-1" aria-label="Close menu">
                         <X size={24} />
                     </button>
@@ -230,11 +232,18 @@ const AdminLayout = () => {
                     <Link to="/career-path" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/career-path') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
                         <Compass size={20} /> <span className="font-medium">Career Path</span>
                     </Link>
+                    {/* Multilingo reporting (2026-11-28): the super admin's only. */}
+                    {superAdmin && (
+                        <Link to="/multilingo" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/multilingo') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
+                            <Languages size={20} /> <span className="font-medium">Multilingo</span>
+                        </Link>
+                    )}
                     <Link to="/jobs" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/jobs') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
                         <Briefcase size={20} /> <span className="font-medium">Jobs</span>
                     </Link>
                     <Link to="/rewards" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/rewards') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
-                        <Gift size={20} /> <span className="font-medium">Rewards</span>
+                        {/* "Reward rules" for the super admin only (asked 2026-11-28); other admins keep "Rewards". */}
+                        <Gift size={20} /> <span className="font-medium">{superAdmin ? 'Reward rules' : 'Rewards'}</span>
                     </Link>
                     <Link to="/announcements" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/announcements') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
                         <Megaphone size={20} /> <span className="font-medium">Announcements</span>
@@ -271,7 +280,7 @@ const AdminLayout = () => {
                             <Menu size={24} />
                         </button>
                         <Link to="/" className="flex items-center min-w-0 py-1.5">
-                            <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-5 sm:h-6 w-auto max-w-full object-contain" />
+                            <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" />
                         </Link>
                     </div>
 

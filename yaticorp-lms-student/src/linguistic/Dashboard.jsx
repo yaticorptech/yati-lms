@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import { ensureDriveLinked, downloadWithDrive } from '../integrations/google/driveGate';
 const CERT_DRIVE_REASON = 'So the certificates you earn here are kept in your own Google Drive.';
 import { linguisticApi } from './api';
+import { isWalletCancel } from '../utils/walletCharge';
 import { COLORS, MODULES, MODULE_ORDER, levelOf, langOf, sectionsText } from './meta';
 import { Chunky, Mascot, Loading } from './ui';
 import KnowsPick from './parts/KnowsPick';
@@ -458,7 +459,7 @@ function Levels({ dash }) {
     const download = async (level) => {
         if (!(await ensureDriveLinked(CERT_DRIVE_REASON))) return;
         setBusy(level); setError('');
-        linguisticApi.certificatePdf(level).then((blob) => downloadWithDrive(blob, `${dash.course?.name || 'English'}_${levelOf(level).label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON })).catch((e) => setError(e.message)).finally(() => setBusy(''));
+        linguisticApi.certificatePdf(level).then((blob) => downloadWithDrive(blob, `${dash.course?.name || 'English'}_${levelOf(level).label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON })).catch((e) => { if (!isWalletCancel(e)) setError(e.message); }).finally(() => setBusy(''));
     };
     return (
         <section className={CARD2} data-lingo-levels>

@@ -49,6 +49,9 @@ const { dayKey } = require('../rewards/config/constants');
 const { courseOf, courseInfo } = require('./courses');
 const speakChecks = require('./speakChecks');
 const { sentenceCount, OPEN_WRITING, LEAST_SENTENCES } = require('./writingCheck');
+// Wallet rules (2026-11-28): what the admin prices under Rewards → Wallet rules → Multilingo is taken here — asked
+// about first, refused when the balance is short, and given back when the request then fails (rewards walletRuleService).
+const { chargeWallet } = require('../rewards/services/walletRuleService');
 
 const router = express.Router();
 const idOf = (x) => String(x?._id ?? x);
@@ -117,7 +120,7 @@ router.get('/placement', async (req, res, next) => {
         res.json({ questions: svc.placementPublic(svc.languageOf(progress)), last: progress.placement, language: svc.languageOf(progress) });
     } catch (err) { next(err); }
 });
-router.post('/placement', async (req, res, next) => {
+router.post('/placement', chargeWallet('multilingo_placement'), async (req, res, next) => {
     try {
         const answers = req.body?.answers;
         if (!answers || typeof answers !== 'object') return bad(res, 'Answer the questions first.');
@@ -181,7 +184,9 @@ router.get('/plan/options', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 // The days are set by itself (2026-11-04): 90 for a Beginner, 60 after the Advanced entry test; any days sent are not used.
-router.post('/plan', async (req, res, next) => {
+// Priced once per course: the roadmap is made by itself when the section is entered, and a later remake of the same
+// course's (after the Advanced entry test) is not charged again.
+router.post('/plan', chargeWallet('multilingo_roadmap', { ref: async (req) => `plan:${courseOf(await svc.progressOf(req.user._id))}` }), async (req, res, next) => {
     try { res.json(await svc.autoPlan(req.user)); } catch (err) { next(err); }
 });
 
@@ -323,7 +328,7 @@ router.post('/lessons/:id/quiz', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-router.post('/lessons/:id/writing/:taskId', async (req, res, next) => {
+router.post('/lessons/:id/writing/:taskId', chargeWallet('multilingo_writing_check'), async (req, res, next) => {
     try {
         const answer = String(req.body?.answer ?? '');
         if (!answer.trim()) return bad(res, 'Write your answer first.');
@@ -339,7 +344,7 @@ router.post('/lessons/:id/writing/:taskId', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-router.post('/lessons/:id/speaking', async (req, res, next) => {
+router.post('/lessons/:id/speaking', chargeWallet('multilingo_speaking_check'), async (req, res, next) => {
     try {
         const lesson = await openLesson(req, res);
         if (!lesson) return;
@@ -358,7 +363,7 @@ router.post('/lessons/:id/speaking', async (req, res, next) => {
 });
 
 // Speak on a topic (talks.js): what the student said, as the browser wrote it down (or as they typed it).
-router.post('/lessons/:id/talk', async (req, res, next) => {
+router.post('/lessons/:id/talk', chargeWallet('multilingo_speaking_check'), async (req, res, next) => {
     try {
         const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 4000) : '';
         if (!text) return bad(res, 'Speak (or type) your talk first.');
@@ -385,7 +390,7 @@ router.get('/daily', async (req, res, next) => {
         res.json({ day: dayKey(), level, language: lang, done: done ? { score: done.score, total: done.total, results: done.detail?.results || [] } : null, questions: qs.map((q) => svc.withSays(course, svc.publicQuestion(q, `daily:${dayKey()}`))) });
     } catch (err) { next(err); }
 });
-router.post('/daily', async (req, res, next) => {
+router.post('/daily', chargeWallet('multilingo_daily', { ref: () => `daily:${dayKey()}` }), async (req, res, next) => {
     try {
         const answers = req.body?.answers;
         if (!answers || typeof answers !== 'object') return bad(res, 'Answer the questions first.');
@@ -545,7 +550,7 @@ router.get('/certificates', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 // Drive linked first (2026-11-05).
-router.get('/certificates/:level/pdf', require('../integrations/google/driveStore').requireDriveForDownload, async (req, res, next) => {
+router.get('/certificates/:level/pdf', require('../integrations/google/driveStore').requireDriveForDownload, chargeWallet('multilingo_certificate'), async (req, res, next) => {
     try {
         if (!LEVELS.includes(req.params.level)) return bad(res, 'That certificate was not found.', 404);
         const progress = await svc.numberCertificates(req.user._id, await svc.progressOf(req.user._id));

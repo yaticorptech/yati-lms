@@ -14,6 +14,7 @@ import {
     Trophy, RotateCcw, Play, History, Star
 } from 'lucide-react';
 import { interviewApi, fmtDate } from './api';
+import { isWalletCancel } from '../utils/walletCharge';
 import { Btn, ErrorBox, Analyzing, Section } from '../learningbio/ui';
 import { ScoreRing, Celebration, CountUp } from './ui';
 import { markReturn } from './scrollMemory';
@@ -57,7 +58,8 @@ function Home() {
 
     const start = () => {
         setStarting(true);
-        interviewApi.aptitudeStart(section).then((s) => navigate(`/interview/aptitude/${s.id}`)).catch((e) => { setError(e); setStarting(false); });
+        // A declined price (wallet rules) is not a fault: nothing was taken, the button is back.
+        interviewApi.aptitudeStart(section).then((s) => navigate(`/interview/aptitude/${s.id}`)).catch((e) => { if (!isWalletCancel(e)) setError(e); setStarting(false); });
     };
 
     if (data === undefined) return <div className="w-full pb-12"><Analyzing label="Getting your questions ready…" /></div>;
@@ -175,7 +177,7 @@ function SetView({ id }) {
     };
     const again = () => {
         setBusy(true);
-        interviewApi.aptitudeStart(set.section).then((s) => navigate(`/interview/aptitude/${s.id}`)).catch((e) => { setError(e); setBusy(false); });
+        interviewApi.aptitudeStart(set.section).then((s) => navigate(`/interview/aptitude/${s.id}`)).catch((e) => { if (!isWalletCancel(e)) setError(e); setBusy(false); });
     };
 
     if (shown === 'result') return <Result set={set} onAgain={again} busy={busy} error={error} />;

@@ -7,6 +7,8 @@
 import { useEffect, useState } from 'react';
 import { linguisticApi } from './api';
 import { Loading, Problem } from './ui';
+import RoadmapNotBuilt from './parts/RoadmapNotBuilt';
+import { isWalletCancel } from '../utils/walletCharge';
 
 /**
  * @param {object}   props.dash    the dashboard (its course)
@@ -20,6 +22,8 @@ export default function PlanQuestion({ dash, onDone }) {
         linguisticApi.setPlan().then(() => { if (live) onDone(); }).catch((e) => { if (live) setError(e); });
         return () => { live = false; };
     }, [tries, onDone]);
-    if (error) return <Problem error={error} onRetry={() => { setError(null); setTries((n) => n + 1); }} />;
+    const again = () => { setError(null); setTries((n) => n + 1); };
+    // Its price declined (wallet rules): offered again, nothing taken.
+    if (error) return isWalletCancel(error) ? <RoadmapNotBuilt course={dash.course?.name || ''} onBuild={again} /> : <Problem error={error} onRetry={again} />;
     return <div data-plan-question><Loading label={`Making your ${dash.course?.name || 'English'} roadmap…`} /></div>;
 }

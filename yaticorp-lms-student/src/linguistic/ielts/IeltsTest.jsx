@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { X, Clock, Play, Square, Loader2, CheckCircle2, XCircle, ArrowLeft, ArrowRight, Volume2, AlertCircle, Timer, Download, Headphones, RotateCcw } from 'lucide-react';
 import { linguisticApi } from '../api';
+import { isWalletCancel } from '../../utils/walletCharge';
 import { englishClip } from '../meta';
 import { loadKokoro } from '../../lib/kokoro';
 import { Loading, Problem } from '../ui';
@@ -714,7 +715,8 @@ export default function IeltsTest() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
             sent.current = false;
-            setSendError(e.message || 'Could not submit. Try again.');
+            // A declined price (wallet rules) is not a fault: the answers stay, nothing was taken.
+            if (!isWalletCancel(e)) setSendError(e.message || 'Could not submit. Try again.');
         } finally { setBusy(false); }
     }, [answers, attemptId, key, section]);
 

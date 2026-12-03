@@ -99,6 +99,7 @@ const GlobalQuiz = React.lazy(() => import('./pages/GlobalQuiz'));
 // organization's English section too (test); its old address redirects below.
 const Announcements = React.lazy(() => import('./pages/Announcements'));
 const CareerPath = React.lazy(() => import('./pages/CareerPath'));
+const Multilingo = React.lazy(() => import('./pages/Multilingo'));
 const Jobs = React.lazy(() => import('./pages/Jobs'));
 const Rewards = React.lazy(() => import('./pages/Rewards'));
 const Organizations = React.lazy(() => import('./pages/Organizations'));
@@ -243,6 +244,7 @@ function App() {
         <Route path="tickets" element={<Tickets />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="career-path" element={<CareerPath />} />
+        <Route path="multilingo" element={<SuperAdminRoute what="Multilingo"><Multilingo /></SuperAdminRoute>} />
         <Route path="jobs" element={<Jobs />} />
         <Route path="rewards" element={<Rewards />} />
         <Route path="global-quiz" element={<GlobalQuiz />} />
