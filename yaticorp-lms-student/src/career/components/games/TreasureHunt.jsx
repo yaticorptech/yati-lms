@@ -13,6 +13,7 @@ import { huntConfig, makeHunt } from '../../data/treasureHunt';
  * shows the answer and the walk goes on anyway. At the end the ❌ opens into treasure. Puzzles: data/treasureHunt.js.
  */
 import { LEGS, MAP_H, MAP_W, NODES, PLACES, chestArt, explorerArt, mapArt } from './treasureMap';
+import unseen from './unseen.js';
 
 const STEP_MS = 230;
 const REVEAL_MS = 2600;
@@ -55,7 +56,7 @@ function Show({ show }) {
 
 export default function TreasureHunt({ progress, onExit }) {
   const cfg = huntConfig(progress.ageBand, progress.levelNo);
-  const [hunt] = useState(() => makeHunt(seeded(freshSeed()), cfg));
+  const [hunt] = useState(() => unseen(() => makeHunt(seeded(freshSeed()), cfg)));
   const [started, setStarted] = useState(false);
   const [at, setAt] = useState(0);            // which place the explorer stands on
   const [spot, setSpot] = useState(NODES[0]); // where the explorer is drawn (it walks the path between places)

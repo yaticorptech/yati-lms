@@ -16,6 +16,8 @@ const mongoose = require('mongoose');
 const { Schema } = mongoose;
 const { TESTS, BOOKING, testOf, publicTest } = require('./content');
 const scoring = require('./scoring');
+// Wallet rules (2026-11-28): a new attempt, and the AI examiner's marking of Writing and Speaking (Rewards → Wallet rules → Multilingo).
+const { chargeWallet } = require('../../rewards/services/walletRuleService');
 
 const SECTIONS = ['listening', 'reading', 'writing', 'speaking'];
 
@@ -52,7 +54,7 @@ router.get('/', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-router.post('/attempts', async (req, res, next) => {
+router.post('/attempts', chargeWallet('multilingo_ielts_attempt'), async (req, res, next) => {
     try {
         const test = testOf(String(req.body?.testId || ''));
         if (!test) return bad(res, 'No such test.', 404);
@@ -97,7 +99,7 @@ router.delete('/attempts/:id/:section', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-router.post('/attempts/:id/:section', async (req, res, next) => {
+router.post('/attempts/:id/:section', chargeWallet('multilingo_ielts_marking', { when: (req) => ['writing', 'speaking'].includes(String(req.params.section)) }), async (req, res, next) => {
     try {
         const { section } = req.params;
         if (!SECTIONS.includes(section)) return bad(res, 'No such section.', 404);

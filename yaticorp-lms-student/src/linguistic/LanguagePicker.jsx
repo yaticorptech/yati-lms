@@ -4,7 +4,11 @@
  * 2026-10-24) — first the language they speak (meanings, translations and
  * tips are shown in it), then the one they want to learn (English, or another
  * language's course, courses.js on the server). Progress in each course is
- * kept; a course not begun asks where to start, in a third dropdown.
+ * kept; a course not begun asks where to start, in a third dropdown: from
+ * scratch, or at Advanced — its entry test first, like the English onboarding
+ * (2026-12-01: the dropdown listed every section of the path, so it read
+ * "Start at Advanced" seven times; a course starts at Beginner on the server,
+ * and Advanced opens only through its test).
  * One language at a time (2026-10-27, user): once a course is started (`locked`),
  * the second dropdown shows it and cannot be changed; only the first can —
  * until every section of it is finished (`finished`, 2026-10-28): then the
@@ -15,9 +19,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { X, Loader2, ChevronDown, Check } from 'lucide-react';
 import { linguisticApi } from './api';
-import { COLORS, langOf, SHOWN_LEVELS as LEVELS } from './meta';
+import { COLORS, langOf } from './meta';
 import { Chunky, Mascot } from './ui';
 
 /** A language's letter in its colour (grey when it cannot be chosen). */
@@ -122,6 +127,7 @@ export default function LanguagePicker({ languages, courses = [], current, cours
     const [speak, setSpeak] = useState(offered || current);
     const [learn, setLearn] = useState(course.code || 'en');
     const [start, setStart] = useState('beginner');
+    const navigate = useNavigate();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     useEffect(() => {
@@ -163,7 +169,11 @@ export default function LanguagePicker({ languages, courses = [], current, cours
         { label: 'Words and sentences · languages of India', items: list.filter((c) => !c.full && groupOf(c.code) !== 'world').map(learnItem) },
         { label: 'Words and sentences · world languages', items: list.filter((c) => !c.full && groupOf(c.code) === 'world').map(learnItem) }
     ];
-    const startGroups = [{ label: '', items: LEVELS.map((l, i) => ({ value: l.id, title: i === 0 ? 'Start from scratch' : `Start at ${l.label}`, sub: i === 0 ? 'Beginner' : null, mark: l.label[0], option: i === 0 ? 'Start from scratch (Beginner)' : `Start at ${l.label}` })) }];
+    // The two ways in (2026-12-01): the first lesson, or the Advanced entry test — passed, Advanced opens; otherwise Beginner.
+    const startGroups = [{ label: '', items: [
+        { value: 'beginner', title: 'Start from scratch', sub: 'Beginner', mark: 'B', option: 'Start from scratch (Beginner)' },
+        { value: 'advanced', title: 'Start at Advanced', sub: 'A short entry test first', mark: 'A', option: 'Start at Advanced (entry test first)' }
+    ] }];
 
     /**
      * Saved in an order the server accepts: the course is never the language
@@ -176,9 +186,12 @@ export default function LanguagePicker({ languages, courses = [], current, cours
         const steps = [];
         if (speak !== current && speak === course.code) steps.push(() => linguisticApi.setCourse('en'));
         if (speak !== current) steps.push(() => linguisticApi.setLanguage(speak));
-        if (learn !== course.code || steps.length > 1) steps.push(() => linguisticApi.setCourse(learn, fresh ? start : null));
+        // Every course starts at Beginner (2026-10-28); "Start at Advanced" then opens the Advanced entry test (one try:
+        // passed, Advanced opens; not passed, they learn from Beginner). No test for this course yet: the first lesson.
+        if (learn !== course.code || steps.length > 1) steps.push(() => linguisticApi.setCourse(learn, fresh ? 'beginner' : null));
         steps.reduce((p, step) => p.then(step), Promise.resolve())
-            .then(onDone)
+            .then(() => (fresh && start === 'advanced' ? linguisticApi.jump('advanced').catch(() => null) : null))
+            .then((jump) => { onDone(); if (jump?.lesson) navigate(`/linguistic/${jump.module}/${jump.lesson}`); })
             .catch((e) => { setError(e.message); setBusy(false); });
     };
 
@@ -210,7 +223,7 @@ export default function LanguagePicker({ languages, courses = [], current, cours
 
                     {fresh && !clash && (
                         <Field label="Where to start" value={start} onChange={setStart} disabled={busy} groups={startGroups} tone={COLORS.purple.face}
-                            hint={start === 'beginner' ? 'The first words and sentences.' : `If you already know some ${chosen.name}.`} attr={{ 'data-start-level': start, 'aria-label': 'Where to start' }} />
+                            hint={start === 'beginner' ? 'The first words and sentences.' : `If you already know ${chosen.name} well: pass the Advanced entry test and Advanced opens. Otherwise you start at Beginner.`} attr={{ 'data-start-level': start, 'aria-label': 'Where to start' }} />
                     )}
                 </div>
 

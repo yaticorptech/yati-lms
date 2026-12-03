@@ -153,9 +153,9 @@
 
   /* ================= parameters + state ================= */
   // YATICORP change, not in the shipped package: `side` and `standAbove` belong to mode 'stand' (see standSpot).
-  var DEFAULTS = { height: 170, mobileHeight: 0, top: 380, gain: 0.55, prints: 16, tilt: 15, mode: 'follow', explain: true, facecam: false, side: 'right', standAbove: '' };
+  var DEFAULTS = { height: 170, mobileHeight: 0, top: 380, gain: 0.55, prints: 16, tilt: 15, mode: 'follow', explain: true, facecam: false, side: 'right', standAbove: '', roamBand: 0, roamX: null };
   var P = Object.assign({}, DEFAULTS);
-  ['height', 'mobileHeight', 'top', 'gain', 'prints', 'tilt', 'mode', 'explain', 'facecam', 'side', 'standAbove'].forEach(function (k) { if (opts[k] !== undefined) P[k] = opts[k]; });
+  ['height', 'mobileHeight', 'top', 'gain', 'prints', 'tilt', 'mode', 'explain', 'facecam', 'side', 'standAbove', 'roamBand', 'roamX'].forEach(function (k) { if (opts[k] !== undefined) P[k] = opts[k]; });
   // YATICORP change, not in the shipped package: sized from the screen. About a quarter of its shorter side, so it
   // is smaller on a small phone and bigger on a large one, up to `mobileHeight` below 640px wide (when set) and
   // `height` above; never taller than a fifth of the screen (a phone on its side) and never under 72px. On phones
@@ -864,10 +864,12 @@
   function measurePopup() {
     popupOpen = false;
     if (!POPUPS) return;
+    // YATICORP change (2026-12-01): a full-screen layer marked data-loop-stage is one Loop is meant to walk on (the
+    // "more games" screen after a win), so it is not a popup to hide from.
     var els = document.querySelectorAll(POPUPS);
-    for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); if (r.width > 4 && r.height > 4) { popupOpen = true; return; } }
+    for (var i = 0; i < els.length; i++) { if (els[i].hasAttribute('data-loop-stage')) continue; var r = els[i].getBoundingClientRect(); if (r.width > 4 && r.height > 4) { popupOpen = true; return; } }
     for (var el = document.elementFromPoint(W / 2, H / 2); el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-      if (root.contains(el)) break;
+      if (root.contains(el) || (el.closest && el.closest('[data-loop-stage]'))) break;
       if (getComputedStyle(el).position === 'fixed') {
         var b = el.getBoundingClientRect();
         if (b.width >= W * 0.9 && b.height >= H * 0.85) popupOpen = true;
@@ -1473,7 +1475,11 @@
     } else {
       if (!roam.target || roam.pause < 0) {
         roam.target = roam.target || new THREE.Vector3();
-        var rc = clearOfAvoid(b.x0 + Math.random() * (b.x1 - b.x0), b.y0 + Math.random() * (b.y1 - b.y0)) || { x: W * 0.8, y: H * 0.88 };
+        // YATICORP change (2026-12-01): roamBand keeps the walk to a strip along the bottom, that fraction of the screen high.
+        var ry0 = P.roamBand ? Math.max(b.y0, b.y1 - H * P.roamBand) : b.y0;
+        // roamX ([from, to] as fractions of the width) keeps it to a column: beside a page's content, never on it.
+        var rx0 = P.roamX ? Math.max(b.x0, W * P.roamX[0]) : b.x0, rx1 = P.roamX ? Math.max(rx0, Math.min(b.x1, W * P.roamX[1])) : b.x1;
+        var rc = (P.roamX ? null : clearOfAvoid(rx0 + Math.random() * (rx1 - rx0), ry0 + Math.random() * (b.y1 - ry0))) || (P.roamX ? { x: rx0 + Math.random() * (rx1 - rx0), y: ry0 + Math.random() * (b.y1 - ry0) } : { x: W * 0.8, y: H * 0.88 });
         toFloor(rc.x, rc.y, roam.target);
         roam.pause = 0;
       }

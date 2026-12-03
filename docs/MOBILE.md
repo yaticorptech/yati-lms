@@ -39,14 +39,18 @@ A phone cannot reach `localhost`. Each app reads its API base from
 `.env.mobile` when built for the app:
 
 ```
-yaticorp-lms-student/.env.mobile   VITE_API_URL=https://<api host>/api
-yaticorp-lms-admin/.env.mobile     VITE_API_URL=https://<api host>/api
-                                   VITE_STUDENT_URL=https://<student site>
+yaticorp-lms-student/.env.mobile   VITE_API_URL=https://api.learn.yaticorp.in/api
+yaticorp-lms-admin/.env.mobile     VITE_API_URL=https://api.learn.yaticorp.in/api
+                                   VITE_STUDENT_URL=https://learn.yaticorp.com
 ```
 
-`.env.mobile` is git-ignored, like every `.env` file. Each of the two web
-app folders has a committed `.env.mobile.example` with placeholders: copy
-each to `.env.mobile` and put the real hosts in before the first build. The API already allows the app origins (`capacitor://localhost` on
+Those are the live hosts (the same API the websites use). `.env.mobile` is
+git-ignored, like every `.env` file, so on a fresh checkout copy the
+committed `.env.mobile.example` from each folder to `.env.mobile` and put
+these values in before the first build. Inside the app the admin's links to
+the student side go to the bundle's own root, not to `VITE_STUDENT_URL`
+(`src/utils/studentUrl.js`); the variable only serves pictures that were
+saved as website links. The API already allows the app origins (`capacitor://localhost` on
 iOS, `https://localhost` on Android) in its CORS rule, so nothing changes on
 the server per app.
 
@@ -102,19 +106,93 @@ npm run cap:assets
 
 ## 6. Publishing
 
-**Apple App Store**: an Apple Developer account, then in Xcode: Product →
-Archive → Distribute App. App Store Connect needs screenshots, a privacy
-policy URL (the site's `/privacy` page) and, because the student app records
-the microphone and uses the camera, the reasons already written into
-`Info.plist`.
+Both stores get the same web bundle. Build it first, after every change:
 
-**Google Play**: a Google Play Console account. In Android Studio: Build →
-Generate Signed Bundle (an `.aab`). Create the upload keystore when asked
-and keep it safe; the same keystore signs every future update. Play will ask
-about the microphone and camera permissions the manifest declares.
+```
+cd yaticorp-lms-student && npm run cap:sync
+```
 
-Versions: bump `version`/`build` in Xcode and `versionCode`/`versionName`
-in `android/app/build.gradle` for each release.
+`capacitor.config.json` must have no `server.cleartext` and no
+`android.allowMixedContent` (those are for Wi-Fi tests, §2a): the store
+builds talk to the API over https only.
+
+### Google Play
+
+A signed release is built on this Mac without Android Studio (JDK 21 and the
+SDK live under the home folder; Gradle is pinned to 8.14.3 in
+`android/gradle/wrapper/gradle-wrapper.properties` — the Android plugin 8.13
+does not run on Gradle 9):
+
+```
+cd yaticorp-lms-student/android
+export JAVA_HOME=~/android-tools/jdk-21/Contents/Home ANDROID_HOME=~/android-sdk
+./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab  → upload to Play
+./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk     → install by hand
+```
+
+**Signing.** `android/keystore.properties` (git-ignored; see
+`keystore.properties.example`) names the upload keystore and its passwords.
+The keystore is outside the repository at `~/yaticorp-keys/yaticorp-upload.jks`
+(alias `yaticorp-upload`), with a copy of `keystore.properties` beside it.
+**Back both up** — a password manager plus an offline copy. Every update
+must be signed with this key; Play App Signing can reset a lost upload key
+only through a support request. Without the properties file a release
+build is unsigned and Play refuses it.
+
+**Each release:** bump `versionCode` (+1 on every upload, Play rejects a
+repeat) and `versionName` in `android/app/build.gradle`.
+
+**Play Console, first time** (one-off developer registration, then):
+
+1. Create app → YATICORPX3, Education, free.
+2. Store listing: title, short and full description from
+   `docs/STORE_LISTING.md`; app icon `store/play/icon-512.png`; feature
+   graphic `store/play/feature-graphic-1024x500.png`; at least two phone
+   screenshots (take them on a phone running the release APK: PNG or JPG,
+   9:16, between 320 and 3840 px on each side); tablet screenshots are
+   optional.
+3. App content: privacy policy `https://learn.yaticorp.com/privacy`; the
+   data-safety form, ads (none), content rating questionnaire, target
+   audience and the permissions declaration — answers in
+   `docs/STORE_LISTING.md`.
+4. Release → Testing → Internal testing → upload the `.aab`, add testers'
+   Google accounts, install from the test link. A personal developer
+   account must run a closed test (12 testers, 14 days) before it can
+   apply for production access; an organisation account goes straight to
+   Production.
+
+### Apple App Store
+
+Needs a Mac with **Xcode** (this Mac has only the command-line tools, so
+the iOS project is prepared here and archived elsewhere) and an Apple
+Developer Program membership.
+
+1. `cd yaticorp-lms-student && npm run cap:sync && npm run cap:ios`.
+2. In Xcode: the `App` target → Signing & Capabilities → your Team (Xcode
+   makes the provisioning profile; bundle id `com.yaticorp.lms`). General →
+   Version `1.0`, Build `1` (raise both for each release).
+3. Pick "Any iOS Device (arm64)" → Product → Archive → Distribute App →
+   App Store Connect → Upload.
+4. App Store Connect: create the app with the same bundle id; listing text
+   from `docs/STORE_LISTING.md`; screenshots for 6.7" and 6.5" iPhones and
+   for the 12.9" iPad (the app runs on iPad — `TARGETED_DEVICE_FAMILY` is
+   `1,2`; set it to `1` in Xcode to ship iPhone-only and skip the iPad
+   shots); privacy policy URL; the App Privacy questionnaire; a demo
+   card number for the reviewer in Review Notes. Export compliance is
+   already answered in `Info.plist` (`ITSAppUsesNonExemptEncryption`
+   = false). The microphone, speech recognition, camera and photo
+   reasons are in `Info.plist` too.
+5. Submit for review. The vendored speech plugin is a Swift package
+   (`native-plugins/speech-recognition/Package.swift`), so iOS has the same
+   native voice and microphone as Android; `cap sync` lists it in
+   `ios/App/CapApp-SPM/Package.swift`.
+
+### Both stores: account deletion
+
+Both stores require that anyone who can create an account in the app can
+also delete it from inside the app (Apple guideline 5.1.1(v); Google Play's
+account-deletion policy also wants a web page for it). The app has sign-up
+(`/signup`) but no "Delete my account" yet — add it before submitting.
 
 ## What behaves differently inside the app
 

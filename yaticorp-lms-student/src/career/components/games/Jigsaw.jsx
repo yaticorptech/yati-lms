@@ -6,12 +6,13 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { jigsawConfig, makeJigsaw, piecePath } from '../../data/bands/jigsaw';
+import { clearSeed, stickySeed } from './stickySeed.js';
 
 /**
  * 🧩 Jigsaw (2026-11-19, Master Minds · Logic — the user's design, replacing Water Sort). One picture a level, cut into
  * interlocking pieces. The picture shows, then hides; 2 peeks to see it again. Drag a piece onto the board (or tap it,
- * then tap where it goes). The right place snaps it in; a wrong place sends it back and is a mistake — 3 mistakes and
- * the puzzle is lost. The lives are counted but not shown (the user asked). data/bands/jigsaw.js.
+ * then tap where it goes). The right place snaps it in; a wrong place sends it back and is a mistake — the 6th mistake
+ * loses the puzzle (2026-12-01, the user; it was the 3rd), and the number is never told. The lives are counted but not shown (the user asked). data/bands/jigsaw.js.
  */
 export default function Jigsaw({ onExit }) {
   const progress = useGameProgress('jigsaw', { bands: SECTION_BANDS.master });
@@ -20,7 +21,6 @@ export default function Jigsaw({ onExit }) {
 
 const SEEN = 'yati:jigsaw-seen';
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch { return []; } };
-const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const B = 600; // the board, in SVG units
 const BASE = (import.meta.env?.BASE_URL || '/').replace(/\/?$/, '/');
 
@@ -40,8 +40,10 @@ function Piece({ id, glow = null, cut, n, s, src }) {
 
 
 function Round({ progress, onExit }) {
-  const cfg = jigsawConfig(progress.difficulty, progress.levelNo);
-  const [level] = useState(() => makeJigsaw(seeded(freshSeed()), cfg, readSeen()));
+  const cfg = jigsawConfig(progress.difficulty, progress.level);
+  // The same picture, cut the same way, until this level is cleared (2026-12-01, the user): a failed level opened
+  // again is the very same puzzle. Its seed is kept per level (stickySeed.js) and dropped once the picture is done.
+  const [level] = useState(() => makeJigsaw(seeded(stickySeed('jigsaw', progress.level)), cfg, readSeen()));
   const { n, cut } = level;
   const s = B / n;
   const src = `${BASE}${level.picture}`;
@@ -74,6 +76,7 @@ function Round({ progress, onExit }) {
   const failed = mistakes >= cfg.lives;
   const [finish, setFinish] = useState(false);
   useEffect(() => { if (!done) return undefined; sfx.right?.(); const t = setTimeout(() => setFinish(true), 1600); return () => clearTimeout(t); }, [done]);
+  useEffect(() => { if (done) clearSeed('jigsaw', progress.level); }, [done, progress.level]);
   useEffect(() => { if (!done) return; try { localStorage.setItem(SEEN, JSON.stringify([...readSeen(), level.picture].slice(-8))); } catch { /* storage off */ } }, [done, level.picture]);
   const over = (done && finish) || failed;
   const peeksUsed = cfg.peeks - peeks;
@@ -119,7 +122,7 @@ function Round({ progress, onExit }) {
   };
 
 
-  const objective = `Look at the picture — it hides after a few seconds. Then drag each piece onto its place on the board (or tap a piece, then tap its place). Corners and edges have flat sides. You can peek at the picture ${cfg.peeks} times. Too many pieces put in the wrong place and the puzzle is lost.`;
+  const objective = `Look at the picture — it hides after a few seconds. Then drag each piece onto its place on the board (or tap a piece, then tap its place). Corners and edges have flat sides. You can peek at the picture ${cfg.peeks === 1 ? 'once' : `${cfg.peeks} times`}. Too many pieces put in the wrong place and the puzzle is lost.`;
 
   return (
     <GameShell

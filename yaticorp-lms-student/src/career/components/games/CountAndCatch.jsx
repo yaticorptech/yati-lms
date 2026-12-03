@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { countConfig, makeCountLevel } from '../../data/bands/countCatch';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 2000;
@@ -25,7 +26,7 @@ export default function CountAndCatch({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = countConfig(progress.ageBand, progress.levelNo);
-  const [rounds] = useState(() => makeCountLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeCountLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [idx, setIdx] = useState(0);

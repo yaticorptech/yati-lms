@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { adjacent, makeMazeLevel, mazeConfig, mazeSolved } from '../../data/bands/numberMaze';
+import unseen from './unseen.js';
 
 /**
  * 🧭 Number Maze (2026-11-19, the user's pick for Rising Brains · Maths; game id "number-pattern-lab", so the server
@@ -22,7 +23,7 @@ const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
 function Round({ progress, onExit }) {
   const cfg = mazeConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [mazes] = useState(() => makeMazeLevel(seeded(freshSeed()), cfg));
+  const [mazes] = useState(() => unseen(() => makeMazeLevel(seeded(freshSeed()), cfg)));
   const [idx, setIdx] = useState(0);
   const [path, setPath] = useState(() => [mazes[0].start]);
   const [solved, setSolved] = useState(0);

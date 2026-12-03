@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 *.swp
 !.env.mobile.example
+
+# Gradle caches (native plugins)
+.gradle/

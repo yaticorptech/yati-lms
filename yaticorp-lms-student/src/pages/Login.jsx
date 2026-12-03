@@ -7,7 +7,7 @@ import React, { useState, useContext, useEffect, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import DeviceLimitDialog from '../components/DeviceLimitDialog';
 import DemoDashboardChooser from '../components/DemoDashboardChooser';
-import { Navigate, Link, useLocation } from 'react-router-dom';
+import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { startCardCamera, cameraTrouble } from '../utils/cardCamera';
 import SupportDialog from '../components/SupportDialog';
@@ -17,6 +17,8 @@ import useBackClose from '../native/useBackClose';
 import { SESSION_ENDED_KEY } from '../utils/sessionExpiry';
 import teacherApi, { enterTeacher, hasTeacherSession, TEACHER_SESSION_ENDED } from '../teacher/teacherSession';
 import parentApi, { enterParent, hasParentSession } from '../parent/parentSession';
+import influencerApi, { enterInfluencer, hasInfluencerSession, PENDING_GOOGLE } from '../influencer/influencerSession';
+import GoogleButton from '../influencer/GoogleButton';
 import { Mail, KeyRound, MessageCircleQuestion, X, CheckCircle2, Send, Eye, EyeOff, ScanLine, Keyboard, Loader2, CameraOff, QrCode, Lock, ArrowRight, ChevronRight, PlayCircle, CreditCard, Info, ShieldCheck, RefreshCw } from 'lucide-react';
 
 // --- Forgot Password Modal ---
@@ -261,6 +263,7 @@ const ForgotPasswordModal = ({ onClose }) => {
 // --- Main Login Page ---
 const Login = () => {
     const { user, login, replaceDevice, enterApp } = useContext(AuthContext);
+    const navigate = useNavigate();
     // A 3rd device: the popup to swap it in (components/DeviceLimitDialog).
     const [deviceConflict, setDeviceConflict] = useState(null);
     // A demo card's scan: its session and switch pass, held while the presenter picks a dashboard (components/DemoDashboardChooser).
@@ -428,11 +431,23 @@ const Login = () => {
     // A teacher is signed in on this device: their dashboard.
     if (hasTeacherSession()) return <Navigate to="/teacher" replace />;
     if (hasParentSession()) return <Navigate to="/parent" replace />;
+    if (hasInfluencerSession()) return <Navigate to="/influencer" replace />;
 
     const failed = (message) => { setError(message); setLoading(false); passwordRef.current?.focus(); };
     const parentSignIn = async (body) => {
         try { enterParent((await parentApi.post('/auth/login', body)).data); }
         catch (err) { failed(err.response?.data?.message || (!err.response ? 'Check your connection and try again.' : 'Sign-in failed')); }
+    };
+    // An influencer (2026-11-24): their email and password, or Google below.
+    const influencerSignIn = async (body) => {
+        try { enterInfluencer((await influencerApi.post('/auth/login', body)).data); }
+        catch (err) { failed(err.response?.data?.message || (!err.response ? 'Check your connection and try again.' : 'Sign-in failed')); }
+    };
+    // Google: signed in, or a new Google account — finish registering on the sign-up page.
+    const onGoogle = (data) => {
+        if (data.token) { enterInfluencer(data); return; }
+        try { sessionStorage.setItem(PENDING_GOOGLE, JSON.stringify({ ticket: data.ticket, email: data.email, name: data.name, picture: data.picture })); } catch { /* storage off */ }
+        navigate('/signup?as=influencer');
     };
     const teacherSignIn = async (body) => {
         try { enterTeacher((await teacherApi.post('/auth/login', body)).data); }
@@ -452,6 +467,8 @@ const Login = () => {
             return;
         }
         setLoading(true);
+        // An email: only influencers sign in with one.
+        if (typed.includes('@')) { await influencerSignIn({ email: typed, password }); return; }
         const res = await login(typed, password, next);
         // On success the page is already on its way to the dashboard: the
         // button keeps saying so until it gets there.
@@ -516,7 +533,7 @@ const Login = () => {
                         <div className="lg-rise" style={{ animationDelay: '0.1s' }}>
                             <img src="/assets/YATICORP.png" alt="YATICORPX3" className="mb-8 h-7 w-auto object-contain lg:hidden" />
                             <h2 className="text-[26px] font-semibold tracking-tight text-white">Welcome back</h2>
-                            <p className="mt-1.5 text-sm text-slate-400">Sign in with your card number or mobile number.</p>
+                            <p className="mt-1.5 text-sm text-slate-400">Sign in with your card number, mobile number or influencer email.</p>
                         </div>
 
                         <form className="lg-rise mt-6 space-y-5" onSubmit={handleLogin} style={{ animationDelay: '0.2s' }}>
@@ -535,14 +552,14 @@ const Login = () => {
                                 (asked 2026-10-29) — no separate Scan / Type step. A teacher without a card
                                 types their mobile number in the same box. */}
                                 <div>
-                                    <label htmlFor="login-card-number" className="mb-2 block text-sm font-semibold text-slate-200">Card or mobile number</label>
+                                    <label htmlFor="login-card-number" className="mb-2 block text-sm font-semibold text-slate-200">Card, mobile number or email</label>
                                     <div className="relative">
                                         <CreditCard size={17} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-500" />
-                                        <input id="login-card-number" type="text" maxLength="20" inputMode="tel" autoComplete="username" value={cardNumber}
-                                            onChange={e => { setCardNumber(e.target.value.replace(/[^0-9A-Za-z+()\s-]/g, '')); setScannedCard(false); setScannedName(''); setCardCheck(''); setCardCheckError(''); checkedNumberRef.current = ''; }}
+                                        <input id="login-card-number" type="text" maxLength="80" inputMode={cardNumber.includes('@') || /[A-Za-z]/.test(cardNumber) ? 'email' : 'tel'} autoComplete="username" value={cardNumber}
+                                            onChange={e => { setCardNumber(e.target.value.replace(/[^0-9A-Za-z+()\s@._-]/g, '')); setScannedCard(false); setScannedName(''); setCardCheck(''); setCardCheckError(''); checkedNumberRef.current = ''; }}
                                             onBlur={checkTypedCard} aria-invalid={cardCheck === 'error'} aria-describedby={cardCheck === 'error' ? 'login-card-check' : undefined}
                                             className={`block w-full appearance-none rounded-xl border bg-[#1a1d30] py-3.5 pr-14 pl-11 font-mono tracking-[0.12em] text-slate-100 shadow-sm placeholder:font-sans placeholder:tracking-normal placeholder-slate-500 transition duration-200 focus:border-indigo-400/60 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 ${scannedCard ? 'border-emerald-400/40' : cardCheck === 'error' ? 'border-red-400/50' : 'border-white/10'}`}
-                                            placeholder="Card number or mobile number" />
+                                            placeholder="Card number, mobile or email" />
                                         {/* Scan, inside the field: the camera opens below and fills the number in. */}
                                         <button ref={scanButtonRef} type="button" disabled={loading}
                                             onClick={() => { setScanError(''); setError(''); setScanning((on) => !on); }}
@@ -606,6 +623,15 @@ const Login = () => {
                                 {!loading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />}
                             </button>
                         </form>
+
+                        {/* Influencers (2026-11-24): Google sign-in. */}
+                        <div className="lg-rise mt-6" style={{ animationDelay: '0.25s' }}>
+                            <div className="mb-4 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                                <span className="h-px flex-1 bg-white/[0.08]" /> Influencer <span className="h-px flex-1 bg-white/[0.08]" />
+                            </div>
+                            <GoogleButton onResult={onGoogle} onError={(m) => m && setError(m)} />
+                            <p className="mt-2 text-center text-xs text-slate-500">Forgot your password? Continue with Google — no password needed.</p>
+                        </div>
 
                         <p className="lg-rise mt-6 text-center text-sm text-slate-400" style={{ animationDelay: '0.3s' }}>
                             Don&apos;t have an account? <Link to={next === '/' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`} state={{ authSwapFrom: 'login' }} className="font-semibold text-indigo-300 hover:text-indigo-200 hover:underline">Sign up here</Link>

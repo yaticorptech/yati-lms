@@ -11,6 +11,7 @@ import { Zap, Target, Timer, Award, Download, MessageSquareText } from 'lucide-r
 import { ensureDriveLinked, downloadWithDrive } from '../integrations/google/driveGate';
 const CERT_DRIVE_REASON = 'So the certificates you earn here are kept in your own Google Drive.';
 import { linguisticApi, announceRewards } from './api';
+import { isWalletCancel } from '../utils/walletCharge';
 import { holdCelebrations } from '../utils/celebrationHold';
 import { COLORS, levelOf, backToPath, rememberLesson, setVoiceCourse } from './meta';
 import { Chunky, Loading, Problem } from './ui';
@@ -31,7 +32,7 @@ function CertificateBanner({ certificate, courseName = 'English', lang }) {
         if (!(await ensureDriveLinked(CERT_DRIVE_REASON))) return;
         setBusy(true); setError('');
         linguisticApi.certificatePdf(certificate.level).then((blob) => downloadWithDrive(blob, `${courseName}_${label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON }))
-            .catch((e) => setError(e.message)).finally(() => setBusy(false));
+            .catch((e) => { if (!isWalletCancel(e)) setError(e.message); }).finally(() => setBusy(false));
     };
     return (
         <div className="lingo-pop flex w-full flex-col items-center gap-3 rounded-2xl border-2 p-4 sm:flex-row sm:text-left" style={{ borderColor: COLORS.gold.face, background: COLORS.gold.light }} data-certificate-earned>

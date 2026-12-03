@@ -233,6 +233,11 @@ const grantStartingCredit = async (userId) => {
   // Not memoised: the scan can come at any time.
   if (user.createdAt && user.createdAt >= await passportCreditFrom()) return null;
   const existing = !user.createdAt || user.createdAt < cutoff || (wallet?.createdAt && wallet.createdAt < cutoff);
+  // An admin removed it (switch off in Users): only an admin or a passport scan gives it again.
+  if (await WalletTransaction.exists({ userId, referenceKey: { $regex: '^starting-credit-undone-' } })) {
+    credited.add(id);
+    return null;
+  }
   if (existing && money(wallet?.available || 0) !== 0) {
     credited.add(id);
     return null;

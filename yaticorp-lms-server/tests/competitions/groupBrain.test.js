@@ -39,7 +39,7 @@ describe('Group Brain rooms', () => {
     test('the ten games are offered', async () => {
         const r = await p[0].call('GET', '/rooms/games');
         // The eleven, then the solo quiz games added 2026-10-29.
-        assert.deepEqual(r.body.games.map((g) => g.id), ['chess', 'memorymatrix', 'patternmaster', 'numberlogic', 'wordlogic', 'sudoku', 'deduction', 'spatialiq', 'sequence', 'finalvault', ...require('../../src/competitions/games/soloquiz').SOLO_QUIZ, ...require('../../src/competitions/games/race').RACE, ...require('../../src/competitions/games/turns').TURNS, ...require('../../src/competitions/games/catalogquiz').CATALOG_QUIZ].filter((id) => !require('../../src/competitions/games').RETIRED.includes(id)));
+        assert.deepEqual(r.body.games.map((g) => g.id), ['chess', 'memorymatrix', 'patternmaster', 'numberlogic', 'wordlogic', 'sudoku', 'deduction', 'spatialiq', 'sequence', 'finalvault', 'tugofwar', ...require('../../src/competitions/games/soloquiz').SOLO_QUIZ, ...require('../../src/competitions/games/race').RACE, ...require('../../src/competitions/games/turns').TURNS, ...require('../../src/competitions/games/catalogquiz').CATALOG_QUIZ, ...require('../../src/competitions/games/soloRooms').SOLO_PLAY].filter((id) => !require('../../src/competitions/games').RETIRED.includes(id)));
         const chess = r.body.games.find((g) => g.id === 'chess');
         assert.deepEqual([chess.minSeats, chess.maxSeats], [2, 2]);
         // Every game for 2 to 6, but the ones for two (Chess, Tic-Tac-Toe, Last Stone).

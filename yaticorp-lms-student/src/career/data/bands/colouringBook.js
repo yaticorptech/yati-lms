@@ -442,12 +442,12 @@ export const coloursOf = (pic) => COLOUR_KEYS.filter((k) => pic.parts.some((p) =
 export const bookConfig = (band, levelNo, shownLevel = levelNo) => {
   const n = Math.max(1, levelNo + (band === 'developing' ? 3 : 0));
   const [minParts, maxParts] = n <= 3 ? [5, 6] : n <= 6 ? [7, 9] : n <= 9 ? [9, 11] : [10, 99];
-  const puzzles = n <= 2 ? 2 : 3;
+  const puzzles = 1; // one picture a level (2026-11-30, the user); later levels: bigger scenes, more crayons, a shorter look
   const extraColours = n <= 3 ? 1 : n <= 6 ? 2 : 3; // crayons that are not in the scene
   // Levels 1–2 (2026-11-18, the user): a single thing — an apple, a sun, a fish — before whole places from level 3.
   // `shownLevel` is the level the student sees (the step inside a band can differ).
   const objects = shownLevel <= 2;
-  return { mode: 'remember', objects, minParts, maxParts, puzzles, extraColours, showMs: 7000, peeks: 2, seconds: puzzles * (Math.min(maxParts, 14) * 6 + 15) };
+  return { mode: 'remember', objects, minParts, maxParts, puzzles, extraColours, showMs: n <= 6 ? 7000 : n <= 12 ? 6000 : 5000, peeks: n <= 9 ? 2 : 1, seconds: puzzles * (Math.min(maxParts, 14) * 6 + 15) };
 };
 
 /** The pictures that fit a level. Never empty. */

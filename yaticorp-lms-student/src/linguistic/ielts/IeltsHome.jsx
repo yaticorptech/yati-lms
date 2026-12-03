@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ExternalLink, Loader2, Sparkles, Clock, Info, RotateCcw, CalendarCheck } from 'lucide-react';
 import { linguisticApi } from '../api';
+import { isWalletCancel } from '../../utils/walletCharge';
 import { Loading, Problem } from '../ui';
 import { BandDial } from './shared';
 import { SECTIONS, fmtBand, bandWord, forgetDrafts } from './sections';
@@ -32,7 +33,7 @@ export default function IeltsHome() {
     const start = async (testId) => {
         setStarting(testId);
         try { const a = await linguisticApi.ieltsStart(testId); setData((d) => ({ ...d, attempts: [a, ...d.attempts] })); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-        catch (e) { setError(e); }
+        catch (e) { if (!isWalletCancel(e)) setError(e); }
         finally { setStarting(false); }
     };
     // Restart (2026-11-17, "reset this to test again"): this attempt gone, and the same test begun afresh.
@@ -44,7 +45,7 @@ export default function IeltsHome() {
             forgetDrafts(a.id);
             const fresh = await linguisticApi.ieltsStart(a.testId);
             setData((d) => ({ ...d, attempts: [fresh, ...d.attempts.filter((x) => x.id !== a.id)] }));
-        } catch (e) { setError(e); }
+        } catch (e) { if (!isWalletCancel(e)) setError(e); }
         finally { setStarting(false); }
     };
     // The first test not taken yet, else the first: what "Start" in the hero begins.
