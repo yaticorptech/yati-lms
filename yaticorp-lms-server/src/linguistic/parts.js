@@ -78,6 +78,14 @@ const secondOf = (source) => ({
 
 /** A lesson's title in its unit: a Words lesson is named after its unit; a translation numbered ("Daily conversation 2: …"). */
 const titleOf = (doc) => {
+    // In a level practised by skill (units.js: Advanced), a unit's Listening and review sit in "Words & grammar" beside
+    // another unit's (2026-12-01, the user: "if the lessons are repeat in same unit correct that" — "Listening … Listening",
+    // "Unit review … Unit review" in one unit): each named after its own unit ("Listening: Making your case"). The English
+    // course's (the one asked about).
+    if ((doc?.review === 'hear' || doc?.review === 'unit') && !doc.course && !String(doc.title || '').includes(':') && require('./units').isTracked(doc.level)) {
+        const name = unitName(doc.level, orderOf(doc), partOf(doc));
+        if (name) return `${doc.title}: ${name}`;
+    }
     const source = sourceOf(doc);
     if (!source || doc.review) return doc.title;
     const part = partOf(doc);

@@ -88,28 +88,31 @@ const lessons = [
     },
     {
         seedKey: 'speaking-advanced-4', module: 'speaking', level: 'advanced', order: 4,
-        title: 'A meeting about plastic waste',
-        summary: 'A student leader and a college official agree on a plan to cut plastic waste.',
+        // Was "A meeting about plastic waste" (plastic banned in the canteen, steel bottles) until 2026-12-01 — the user: "if
+        // any story is repeat, correct it": "A Greener Campus", the same topic's article, already told it. Now old phones,
+        // chargers and batteries collected for recycling; seed.js replaces it where unedited.
+        title: 'A meeting about e-waste',
+        summary: 'A student leader and a college official agree on a plan to collect old phones and batteries for recycling.',
         learn: {
             intro: 'Listen to how Sneha presents the problem, makes a suggestion and answers the official\'s worries politely.',
-            dialogue: dialogue('speaking-advanced-4', 'In the college office: Sneha, the student council leader, meets Dr Ramesh, the administrative officer, to agree on a plan to cut plastic waste.', [{ name: 'Ramesh', voice: 'm' }, { name: 'Sneha', voice: 'f' }], [
-                ['Ramesh', 'Come in, Sneha. You wanted to talk about the plastic waste on campus?'],
-                ['Sneha', 'Yes, sir. Our survey shows that about four hundred plastic bottles are thrown away every day.'],
+            dialogue: dialogue('speaking-advanced-4', 'In the college office: Sneha, the student council leader, meets Dr Ramesh, the administrative officer, to agree on a plan to collect electronic waste.', [{ name: 'Ramesh', voice: 'm' }, { name: 'Sneha', voice: 'f' }], [
+                ['Ramesh', 'Come in, Sneha. You wanted to talk about electronic waste on campus?'],
+                ['Sneha', 'Yes, sir. Our survey shows that about three hundred old phones, chargers and batteries are lying unused in the hostels and labs.'],
                 ['Ramesh', 'That is a lot. What do you suggest?'],
-                ['Sneha', 'We would like plastic bottles to be banned in the canteen, and water filters to be installed on every floor.'],
-                ['Ramesh', 'The filters would be expensive. How would they be paid for?'],
-                ['Sneha', 'Part of the cost could be covered by the alumni association. We have already spoken to them.'],
-                ['Ramesh', 'That is a good start. But what if students do not follow the rule?'],
-                ['Sneha', 'The eco club will run an awareness week first, and steel bottles will be sold at a low price.'],
+                ['Sneha', 'We would like collection boxes to be placed near the library and in every hostel, so that e-waste can be handed in safely.'],
+                ['Ramesh', 'And where would it all go? Batteries must not be thrown away with ordinary rubbish.'],
+                ['Sneha', 'Everything will be collected by a recycling company in Mysuru. We have already spoken to them, and they will take it for free.'],
+                ['Ramesh', 'That is a good start. But what if students do not bring anything?'],
+                ['Sneha', 'The eco club will run an awareness week first, and every student who brings an old phone will be given a sapling to plant.'],
                 ['Ramesh', 'All right. Let us try it for one semester, and the results will be reviewed in March.'],
                 ['Sneha', 'Thank you, sir. I will send you the full plan by Friday.']
             ]),
-            phrases: ['Our survey shows that…', 'Part of the cost could be covered by…', 'Let us try it for one semester.']
+            phrases: ['Our survey shows that…', 'We have already spoken to them.', 'Let us try it for one semester.']
         },
         quiz: [
-            mcq('q1', 'Why has Sneha come to see Dr Ramesh?', ['To talk about plastic waste on campus', 'To ask for a holiday', 'To complain about the canteen food', 'To apply for a scholarship'], 'To talk about plastic waste on campus', '"You wanted to talk about the plastic waste on campus?" — "Yes, sir."'),
-            mcq('q2', 'How many plastic bottles are thrown away every day?', ['About four hundred', 'About forty', 'About four thousand', 'About fourteen'], 'About four hundred', '"…about four hundred plastic bottles are thrown away every day."'),
-            mcq('q3', 'Who could pay for part of the water filters?', ['The alumni association', 'The canteen owner', 'The students\' parents', 'The government'], 'The alumni association', '"Part of the cost could be covered by the alumni association."'),
+            mcq('q1', 'Why has Sneha come to see Dr Ramesh?', ['To talk about electronic waste on campus', 'To ask for a holiday', 'To complain about the canteen food', 'To apply for a scholarship'], 'To talk about electronic waste on campus', '"You wanted to talk about electronic waste on campus?" — "Yes, sir."'),
+            mcq('q2', 'How many old phones, chargers and batteries did the survey find?', ['About three hundred', 'About thirty', 'About three thousand', 'About thirteen'], 'About three hundred', '"…about three hundred old phones, chargers and batteries are lying unused…"'),
+            mcq('q3', 'Who will collect the e-waste?', ['A recycling company in Mysuru', 'The canteen owner', 'The students\' parents', 'The government'], 'A recycling company in Mysuru', '"Everything will be collected by a recycling company in Mysuru."'),
             mcq('q4', 'When will the results be reviewed?', ['In March', 'Next week', 'By Friday', 'After two years'], 'In March', '"…the results will be reviewed in March." (Friday is when Sneha will send the plan.)')
         ],
         speaking: {
@@ -180,8 +183,8 @@ const asks = {
         },
         'speaking-advanced-4': {
             q1: 'ಸ್ನೇಹಾ ಡಾ. ರಮೇಶ್ ಅವರನ್ನು ಭೇಟಿಯಾಗಲು ಏಕೆ ಬಂದಿದ್ದಾಳೆ?',
-            q2: 'ಪ್ರತಿದಿನ ಎಷ್ಟು ಪ್ಲಾಸ್ಟಿಕ್ ಬಾಟಲಿಗಳನ್ನು ಎಸೆಯಲಾಗುತ್ತದೆ?',
-            q3: 'ನೀರಿನ ಫಿಲ್ಟರ್‌ಗಳ ವೆಚ್ಚದ ಒಂದು ಭಾಗವನ್ನು ಯಾರು ಭರಿಸಬಹುದು?',
+            q2: 'ಸಮೀಕ್ಷೆಯಲ್ಲಿ ಎಷ್ಟು ಹಳೆಯ ಫೋನ್‌ಗಳು, ಚಾರ್ಜರ್‌ಗಳು ಮತ್ತು ಬ್ಯಾಟರಿಗಳು ಕಂಡುಬಂದವು?',
+            q3: 'ಇ-ತ್ಯಾಜ್ಯವನ್ನು (e-waste) ಯಾರು ಸಂಗ್ರಹಿಸುತ್ತಾರೆ?',
             q4: 'ಫಲಿತಾಂಶಗಳನ್ನು ಯಾವಾಗ ಪರಿಶೀಲಿಸಲಾಗುವುದು?'
         }
     },

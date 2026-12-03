@@ -171,3 +171,31 @@ test('numbers in an older format are put right: the whole series again, oldest f
         await User.deleteOne({ _id: old.user._id });
     }
 });
+
+// 2026-11-20, the user, of a Language Learning certificate numbered YATI-ENG-B-240100018860 beside a course certificate's
+// YATI240100018860-002: "the certificate number the same as the second".
+test('a Language Learning certificate with the number from before the series gets the next number in it', async () => {
+    const { FORMAT } = require('../../src/services/certificateNumbers');
+    assert.equal(FORMAT.test('YATI-ENG-B-240100018860'), false, 'the old number is not one of the series');
+    assert.equal(FORMAT.test('YATI240100018860-002'), true);
+    const lingo = startApp({ mount: '/api/linguistic', router: require('../../src/linguistic') });
+    const st = await makeUser('CertLingo');
+    drive.link(st.user._id);
+    const card = st.user.cardNumber;
+    const svc = require('../../src/linguistic/service');
+    const { LinguisticProgress } = require('../../src/linguistic/models');
+    try {
+        const p = await svc.progressOf(st.user._id);
+        p.certificates.push({ level: 'beginner', number: `YATI-ENG-B-${card}`, issuedAt: new Date('2026-11-14'), average: 90, course: 'en' });
+        await p.save();
+        const r = await lingo.call(st.token)('GET', '/certificates');
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.deepEqual(r.body.certificates.map((c) => c.number), [`YATI${card}-001`], 'in the student\'s series, as their course certificates');
+        assert.equal((await LinguisticProgress.findOne({ userId: st.user._id }).lean()).certificates[0].number, `YATI${card}-001`, 'kept, so its PDF prints it');
+        assert.equal((await lingo.call(st.token)('GET', '/certificates')).body.certificates[0].number, `YATI${card}-001`, 'the same number again');
+    } finally {
+        await LinguisticProgress.deleteMany({ userId: st.user._id });
+        await require('../../src/models/User').deleteOne({ _id: st.user._id });
+        lingo.server.close();
+    }
+});

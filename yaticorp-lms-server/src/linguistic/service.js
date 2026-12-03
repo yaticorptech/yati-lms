@@ -24,7 +24,7 @@ const { SHOWN: LEVELS } = require('./levels');
 const { getConfig } = require('./config');
 const { gradeQuestion, checkTranslation, normalize } = require('./check');
 const { lessonQuiz, reviewQuiz, hearQuiz, unitQuiz, beforeQuiz, sentenceQuestion, questionById, questionFor, shuffle, seeded } = require('./vocabQuiz');
-const { checkWriting, sentencesOf, wordCount } = require('./writingCheck');
+const { checkWriting, plainOf, sentencesOf, wordCount } = require('./writingCheck');
 const writeGuide = require('./writeGuide');
 const placementQuestions = require('./content/placement');
 const { dayKey, startOfDay } = require('../rewards/config/constants');
@@ -48,12 +48,16 @@ const { fillChoices } = require('./fillChoices');
 const { toHiragana, hasKatakana } = require('./content/sounds/kana');
 const parts = require('./parts');
 /** The lessons of the student's course: all of them, but those their language leaves out (an English speaker's translation). */
+// Titled with the student's own language in the English course (explain.js ownLanguage, 2026-11-21).
+const forStudentNamed = (lessons, progress) => (courseOf(progress) === 'en' && !['kn', 'en'].includes(languageOf(progress)) ? lessons.map((l) => require('./explain').namedFor(l, languageOf(progress))) : lessons);
 const forStudent = (lessons, progress) => { const skip = courseOf(progress) === 'en' ? skipsOf(languageOf(progress)) : []; return skip.length ? lessons.filter((l) => !skip.includes(l.module)) : lessons; };
 /** Every lesson of the course the student is on, each titled as in its unit (parts.js). */
 // A Letters lesson no longer taught (ಗ ಘ … ರ ಲ, taken out 2026-11-14) is left out, though its stub is in the database.
 // A unit's new "Phrases" in English for a language they are not written in (more.js `usable`) is left out too.
 const allLessonsFor = async (progress) => {
     const list = forStudent(await publishedLessons(courseOf(progress)), progress).filter((l) => LEVELS.includes(l.level) && l.review !== 'entry' && alphabet.inUse(l) && require('./more').usable(l, languageOf(progress))).map((l) => ({ ...l, title: parts.titleOf(l) }));
+    // (After its unit's number: "Professional communication 2: Hindi → English".)
+    if (list.length) list.splice(0, list.length, ...forStudentNamed(list, progress));
     carryAdded(progress, list);
     return list;
 };
@@ -136,14 +140,16 @@ const unitPlanOf = (doc, lang) => {
     if (!plan) {
         plan = new Map();
         const order = [...FIRST.flatMap((r) => peers.filter((p) => p.review === r)), ...peers.filter((p) => !FIRST.includes(p.review))];
-        const own = new Map(), claimed = new Set();
+        const own = new Map(), claimed = new Set(), read = new Set();
         for (const p of order) {
             const before = new Set(claimed);
             let o = null;
             try { const raw = serveRaw(p, lang); o = raw && ownOnly(raw, p, lang, before); } catch { o = null; }
             own.set(p.seedKey, o);
             for (const q of (o ? quizOf(o.out) : [])) claimed.add(questionKey(q));
-            plan.set(p.seedKey, { before, avoid: null });
+            plan.set(p.seedKey, { before, avoid: null, sentencesBefore: new Set(read) });
+            // The sentences a lesson of the unit teaches (its items), for the sentence review after them.
+            if (!DRAWN.includes(p.review) && !FIRST.includes(p.review)) for (const it of (o?.out.items || [])) if (it?.source || it?.model) read.add(itemKey(it));
         }
         const filled = new Set();
         for (const p of order) {
@@ -179,8 +185,17 @@ const ownOnly = (lesson, doc, lang, before) => {
 const unrepeat = (lesson, doc, lang, plan) => {
     if (!lesson || !plan) return lesson;
     const { out, hadQuiz } = ownOnly(lesson, doc, lang, plan.before);
+    // A section's sentence review in a unit with the lessons it reviews (Advanced's "Translation 2", 2026-12-01, the user: "if
+    // the lessons are repeat in same unit correct that"): not the sentences those lessons just had — the section's others.
+    if (doc?.review === 'sentences' && plan.sentencesBefore?.size) {
+        const fresh = (it) => !plan.sentencesBefore.has(itemKey(it));
+        if (Array.isArray(out.items)) out.items = out.items.filter(fresh);
+        if (Array.isArray(out.quiz)) out.quiz = out.quiz.filter(fresh);
+    }
     return withQuizTopUp(out, doc, lang, plan.avoid, hadQuiz);
 };
+/** A sentence to translate, by what it says both ways. */
+const itemKey = (it) => { const sq = (x) => require('./hears').squash(String(x || '')); return `${sq(it?.source)}|${sq(it?.model)}`; };
 const noRepeats = (lesson, doc, lang) => unrepeat(lesson, doc, lang, unitPlanOf(doc, lang));
 
 /**
@@ -966,7 +981,7 @@ const publicLesson = (lesson, entry, config) => {
         return { ...Object.fromEntries(Object.entries(out).filter(([, v]) => v)), ...tiles };
     };
     const out = {
-        id: seed, module: lesson.module, moduleLabel: MODULE_LABEL[lesson.module], level: lesson.level, order: lesson.order,
+        id: seed, version: versionOf(lesson), module: lesson.module, moduleLabel: MODULE_LABEL[lesson.module], level: lesson.level, order: lesson.order,
         title: lesson.title, summary: lesson.summary, direction: lesson.direction || null, learn: lesson.learn || {},
         language: lesson.language || 'kn', languageName: lesson.languageName || 'Kannada', ...(lesson.languageFallback ? { languageFallback: lesson.languageFallback } : {}),
         ...(lesson.course ? { course: lesson.course, target: lesson.target, targetName: lesson.targetName, targetLocale: lesson.targetLocale } : {}),
@@ -1189,8 +1204,16 @@ const findQuestion = (lesson, section, id) => {
     return null;
 };
 
-/** One answer judged, with what the student is shown afterwards. */
+/**
+ * One answer judged, with what the student is shown afterwards — its explanation in the student's language in the
+ * English course (2026-11-21, testing Kannada and Hindi: a translation's, the letters' and an assessment's were still
+ * English — their questions are made after the lesson's own are put into the student's language).
+ */
 const judge = (lesson, q, given, section) => {
+    const out = judgeRaw(lesson, q, given, section);
+    return out?.explanation && !lesson?.course && lesson?.language ? { ...out, explanation: require('./explain').sayIn(lesson.language, out.explanation) } : out;
+};
+const judgeRaw = (lesson, q, given, section) => {
     // A sentence filled in with tiles (blanks.js): each blank its own word, in order.
     // Tap what you hear: the words in the order heard (hears.js).
     if (q.type === 'hear') return { correct: require('./hears').heardRight(q, given), answer: q.model, explanation: '' };
@@ -1268,6 +1291,15 @@ const checkPractice = async (user, lesson, section, id, given) => {
  * question. Nothing is saved: the quiz counts when it is submitted
  * (submitQuiz), which judges every answer again.
  */
+/**
+ * A lesson's version: when it was last saved (an administrator's edit, a story replaced by seed.js). The page sends the
+ * version it opened with each answer; another means the lesson changed while it was open (2026-11-27, the user's screen:
+ * "Every Drop Counts" asked, marked against "The Puppy in the Rain" that replaced it) — the page opens it again, fresh,
+ * rather than marking an old question against a new answer. No version sent (an older page): checked as before.
+ */
+const versionOf = (lesson) => (lesson?.updatedAt ? String(new Date(lesson.updatedAt).getTime()) : '');
+const changedSince = (lesson, version) => !!version && !!versionOf(lesson) && String(version) !== versionOf(lesson);
+
 const checkQuizAnswer = (lesson, id, given) => {
     const q = findQuestion(lesson, 'quiz', id);
     return q ? judge(lesson, q, given, 'quiz') : null;
@@ -1434,7 +1466,7 @@ const layoutLine = (line) => {
 };
 const grammarOf = (text, type = null) => {
     // A new line ends a sentence too (2026-10-27: two lines, one without its full stop, were read as one).
-    const lines = String(text || '').split(/\n+/);
+    const lines = plainOf(text).split(/\n+/);
     const kept = ['letter', 'email'].includes(type) ? lines.filter((line) => !layoutLine(line)) : lines;
     const sentences = kept.flatMap((line) => sentencesOf(line.replace(/\s+/g, ' ').trim())).map(checkWritten);
     return { sentences, clean: sentences.filter((s) => !s.mistakes.length).length, total: sentences.length };
@@ -2362,5 +2394,5 @@ module.exports = {
     numberCertificates,
     MODULE_LABEL, LEVEL_LABEL, grammarOf, publishedLessons, progressOf, access, currentLevel, publicLesson, touchLesson, noteMistake, saveAttempt, pay,
     checkPractice, submitQuiz, submitTalk, submitWriting, saveSpeaking, placementPublic, submitPlacement, placementLevel, dailyQuestions, rebuildDaily,
-    noteOpenAll, noteAllCourses, noteDemo, presetDemo, opensAll, startJump, jumpOf, entryAllowed, startUnitJump, unitJumpAllowed, rightAnswerOf, dashboard, moduleView, pathView, notesOf, withAnswerSay, setKnows, withSays, soundsIn, openChest, openMistakes, setPlan, autoPlan, AUTO_DAYS, roadmapView, planChoices, PLAN_DAYS, forStudent, lessonsFor, serve, setCourse, courseView, placedLevel, inCourse, checkQuizAnswer, bankFor, bankWords, setLanguage, chooseLevel, setGoal, setAbout, GOALS, REASONS, languageView, localize, languageOf, findQuestion, judge, streakOf, pointsOf, lessonEntry, isDone, publicQuestion, quizOf, certificateNumber, checkLevel
+    versionOf, changedSince, noteOpenAll, noteAllCourses, noteDemo, presetDemo, opensAll, startJump, jumpOf, entryAllowed, startUnitJump, unitJumpAllowed, rightAnswerOf, dashboard, moduleView, pathView, notesOf, withAnswerSay, setKnows, withSays, soundsIn, openChest, openMistakes, setPlan, autoPlan, AUTO_DAYS, roadmapView, planChoices, PLAN_DAYS, forStudent, lessonsFor, serve, setCourse, courseView, placedLevel, inCourse, checkQuizAnswer, bankFor, bankWords, setLanguage, chooseLevel, setGoal, setAbout, GOALS, REASONS, languageView, localize, languageOf, findQuestion, judge, streakOf, pointsOf, lessonEntry, isDone, publicQuestion, quizOf, certificateNumber, checkLevel
 };
