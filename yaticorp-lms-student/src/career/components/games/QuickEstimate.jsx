@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { estimateConfig, makeEstimateRound } from '../../data/bands/masterMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
@@ -24,7 +25,7 @@ const fmt = (n) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 function Round({ progress, onExit }) {
   const config = estimateConfig(progress.difficulty, progress.levelNo);
-  const [qs] = useState(() => makeEstimateRound(seeded(freshSeed()), config));
+  const [qs] = useState(() => unseen(() => makeEstimateRound(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);   // an option, or 'time' when the clock ran out

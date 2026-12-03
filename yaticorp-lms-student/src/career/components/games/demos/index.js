@@ -5,5 +5,6 @@ import { DEMOS as smartA } from './smartA.jsx';
 import { DEMOS as smartB } from './smartB.jsx';
 import { DEMOS as masterA } from './masterA.jsx';
 import { DEMOS as masterB } from './masterB.jsx';
+import { DEMOS as masterC } from './masterC.jsx';
 
-export const GAME_DEMOS = { ...youngA, ...youngB, ...smartA, ...smartB, ...masterA, ...masterB };
+export const GAME_DEMOS = { ...youngA, ...youngB, ...smartA, ...smartB, ...masterA, ...masterB, ...masterC };

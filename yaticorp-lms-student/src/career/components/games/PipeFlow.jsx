@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makePipePuzzle, pipeConfig, pipeFlows, pipeStars, wetCells } from '../../data/bands/logicNew';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 // Pipe arms at rotation 0 (the tile turns as a whole): N = up, E = right, S = down.
@@ -43,8 +44,8 @@ export default function PipeFlow({ onExit }) {
 }
 
 function Round({ progress, onExit }) {
-  const config = pipeConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [puzzles] = useState(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makePipePuzzle(rng, config)); });
+  const config = pipeConfig(progress.ageBand, progress.difficulty, progress.levelNo, progress.level);
+  const [puzzles] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makePipePuzzle(rng, config)); }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [spins, setSpins] = useState(() => puzzles[0].tiles.map((t) => t.rot)); // keeps counting up, so turns always animate clockwise
@@ -58,10 +59,11 @@ function Round({ progress, onExit }) {
   const tiles = p.tiles.map((t, i) => ({ ...t, rot: spins[i] % 4 }));
   const wet = wetCells(p, tiles);
   const max = puzzles.length * 3;
-  const pass = Math.ceil(max * 0.55);
+  const single = puzzles.length === 1; // one garden a level (2026-11-30, the user): watering it clears the level
+  const pass = single ? 1 : Math.ceil(max * 0.55);
   const score = earned.reduce((a, b) => a + b, 0);
   const over = earned.length >= puzzles.length;
-  const stars = over ? starsForFixed(score, pass, max) : 0;
+  const stars = !over ? 0 : single ? score : starsForFixed(score, pass, max);
   useRecordStars(progress, over, stars, { correct: score, wrong: max - score, hints: 0, score });
 
   const turn = (i) => {
@@ -85,7 +87,7 @@ function Round({ progress, onExit }) {
     }
   };
 
-  const objective = `Tap a pipe to turn it. Join the pipes so water runs from the tap 🚰 to the thirsty plant 🌱. Blue shows where the water reaches. Fewer turns earn more stars — ${puzzles.length} gardens to water.`;
+  const objective = `Tap a pipe to turn it. Join the pipes so water runs from the tap 🚰 to the thirsty plant 🌱. Blue shows where the water reaches. Fewer turns earn more stars${single ? '' : ` — ${puzzles.length} gardens to water`}.`;
 
   return (
     <GameShell
@@ -105,7 +107,7 @@ function Round({ progress, onExit }) {
         detail: `${score} of ${max} garden stars`,
         atEnd: progress.atEnd, onNext: progress.advance, onRetry: progress.retry
       } : null}
-      footer={<p className="text-sm">Garden {Math.min(idx + 1, puzzles.length)} of {puzzles.length} · turns {turns} (best about {p.par})</p>}
+      footer={<p className="text-sm">{single ? '' : `Garden ${Math.min(idx + 1, puzzles.length)} of ${puzzles.length} · `}turns {turns} (best about {p.par})</p>}
     >
       {started && !over && (
         /* A full-screen game on a phone (2026-11-19, the user: "like Candy Crush"): pure dark around, one bright board. */

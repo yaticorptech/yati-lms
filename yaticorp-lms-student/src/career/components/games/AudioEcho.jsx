@@ -8,6 +8,7 @@ import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { CATEGORIES, SOUNDS, echoConfig, makeEchoLevel, scoreSpot, scoreWords } from '../../data/bands/audioEcho';
 import { createEchoEngine } from './audioEchoEngine';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const LEAD_MS = 700;
@@ -37,7 +38,7 @@ export default function AudioEcho({ onExit }) {
 function Round({ progress, onExit }) {
   const config = echoConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const [voice] = useState(ttsReady);
-  const [missions] = useState(() => makeEchoLevel(seeded(freshSeed()), config).map((m) => (m.kind === 'words' && !ttsReady() ? m.fallback : m)));
+  const [missions] = useState(() => unseen(() => makeEchoLevel(seeded(freshSeed()), config).map((m) => (m.kind === 'words' && !ttsReady() ? m.fallback : m))));
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [idx, setIdx] = useState(0);

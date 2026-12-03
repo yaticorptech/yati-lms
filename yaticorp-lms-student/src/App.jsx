@@ -13,7 +13,7 @@ import { AuthContext } from './context/AuthContext';
 import StudentLayout from './layouts/StudentLayout';
 import YatiLoader from './components/YatiLoader';
 import LoopWalker from './components/LoopWalker';
-import { useLoopHidden } from './components/loopVisibility';
+import { useLoopHidden, useLoopOnStage, useLoopStageWalk } from './components/loopVisibility';
 import { useSayPageOnNav } from './components/loopGuide';
 import Login from './pages/Login';
 import { loginPathFor } from './utils/sessionExpiry';
@@ -431,7 +431,11 @@ function App() {
   // A game in play hides Loop without unmounting it (components/loopVisibility).
   // Not in Language Learning (2026-11-07, the user: "remove the side standing mascot from the multilingo section"): its own
   // mascot is in the lessons. Kept loaded, so it is back at once on the next page.
-  const loopHidden = useLoopHidden() || LOOP_QUIET_ON.includes(here) || here === '/linguistic' || here.startsWith('/linguistic/');
+  const loopQuiet = useLoopHidden() || LOOP_QUIET_ON.includes(here) || here === '/linguistic' || here.startsWith('/linguistic/');
+  // Invited onto a screen (the "more games" screen after a win, 2026-12-01): out and walking, above that screen.
+  const loopOnStage = useLoopOnStage();
+  const loopWalk = useLoopStageWalk(); // the column beside that screen's content it walks in; null (a phone): it stands
+  const loopHidden = loopQuiet && !loopOnStage;
   return (
     <>
     {/* At most 120px on a laptop (the package's 170 filled too much of the
@@ -440,7 +444,7 @@ function App() {
         phone, ~101px on a 390px one.
         hint={false}: no "Drag to lead it…" pill in the corner, on any screen.
         On a phone its feet stay above the bottom bar (data-loop-skip). */}
-    {showLoop && <LoopWalker hidden={loopHidden} mode="stand" side="right" greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
+    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? 'roam' : 'stand'} roamX={loopOnStage ? loopWalk : null} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
     <Routes>
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />

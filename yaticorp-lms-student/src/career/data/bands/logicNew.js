@@ -21,10 +21,13 @@ const rotMask = (m, r) => { let x = m; for (let i = 0; i < r; i += 1) x = ((x <<
 export const openings = (tile) => rotMask(SHAPES[tile.shape], tile.rot);
 const STEP = { [N]: [-1, 0, S], [E]: [0, 1, W], [S]: [1, 0, N], [W]: [0, -1, E] };
 
-export const pipeConfig = (ageBand, difficulty, levelNo) => {
-  const s = stepOf(ageBand, difficulty, levelNo);
+export const pipeConfig = (ageBand, difficulty, levelNo, shownLevel = null) => {
+  // 2026-11-30 (the user): one garden a level, harder as the level the student sees goes up — a bigger board and a
+  // longer pipe run. Without that level (tests), the band's own step.
+  const s = shownLevel ? Math.max(1, shownLevel) + (ageBand === 'analytical' ? 3 : 0) : stepOf(ageBand, difficulty, levelNo);
   // 2026-11-19 (the user: "add more pipes", a tall board that fills a phone): more rows than columns.
-  return { cols: s <= 5 ? 5 : 6, rows: s <= 2 ? 6 : s <= 5 ? 7 : 8, puzzles: 3 };
+  const [cols, rows] = s <= 1 ? [4, 5] : s <= 3 ? [5, 6] : s <= 6 ? [5, 7] : s <= 10 ? [6, 7] : [6, 8];
+  return { cols, rows, puzzles: 1, minPath: Math.min(0.5, 0.24 + s * 0.012) };
 };
 
 /** Does water run from the tap (west of the source cell) to the plant (east of the sink cell)? */
@@ -100,7 +103,7 @@ export const makePipePuzzle = (rng, config) => {
       used.delete(r * cols + c);
       return false;
     };
-    if (!walk(source, 0) || path.length < cols + 1) continue;
+    if (!walk(source, 0) || path.length < Math.max(cols + 1, Math.floor(cols * rows * (config.minPath || 0)))) continue;
     // Each path cell's openings: towards its neighbours on the path (the tap is west of the first, the plant east of the last).
     const need = new Map();
     path.forEach(([r, c], i) => {

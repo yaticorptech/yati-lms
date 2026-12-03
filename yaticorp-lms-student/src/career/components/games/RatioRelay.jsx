@@ -8,6 +8,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeRelayLevel, relayConfig } from '../../data/bands/eSmartMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 /** Tries on one leg before the baton is handed on for you. */
@@ -21,7 +22,7 @@ export default function RatioRelay({ onExit }) {
 
 function Round({ progress, onExit }) {
   const cfg = relayConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [relays] = useState(() => makeRelayLevel(seeded(freshSeed()), cfg));
+  const [relays] = useState(() => unseen(() => makeRelayLevel(seeded(freshSeed()), cfg)));
   const [ri, setRi] = useState(0);
   const [li, setLi] = useState(0);
   const [input, setInput] = useState('');

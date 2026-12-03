@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { SHAPE_PIECES, fitPiece, makeShapeLevel, pieceCells, shapeConfig } from '../../data/bands/youngA';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 1500;
@@ -35,7 +36,7 @@ function PieceArt({ cells, colour, size = 22 }) {
 function Round({ progress, onExit }) {
   const config = shapeConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [puzzles] = useState(() => makeShapeLevel(seeded(freshSeed()), config));
+  const [puzzles] = useState(() => unseen(() => makeShapeLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [pIdx, setPIdx] = useState(0);
   const [placed, setPlaced] = useState([]); // [{ id, cells }]

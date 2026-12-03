@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { GAP, makePatternLevel, patternConfig } from '../../data/patternPath';
+import unseen from './unseen.js';
 
 /**
  * Pattern Path (2026-11-18 redesign, the user: "make it attractive"): the young section's pattern game, in pictures.
@@ -76,7 +77,7 @@ function Spot({ style, item, index, filled, right }) {
 
 function Round({ progress, onExit }) {
   const cfg = patternConfig(progress.levelNo);
-  const [rounds] = useState(() => makePatternLevel(seeded(freshSeed()), progress.levelNo));
+  const [rounds] = useState(() => unseen(() => makePatternLevel(seeded(freshSeed()), progress.levelNo)));
   const [index, setIndex] = useState(0);
   const [chosen, setChosen] = useState(null);
   const [score, setScore] = useState(0);

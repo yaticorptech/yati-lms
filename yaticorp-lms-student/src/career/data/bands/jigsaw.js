@@ -17,16 +17,18 @@ export const PICTURES = [
   'games/jigsaw/lily.jpg', 'games/jigsaw/berry-bowl.jpg', 'games/jigsaw/bear.jpg', 'games/jigsaw/fox.jpg', 'games/jigsaw/tiger.jpg', 'games/jigsaw/husky.jpg'
 ];
 
-// 2026-11-20 (the user): a repeating easy → medium → hard cycle — 3×3, 4×4 (easy), 5×5 (medium), 6×6 (hard), then 3×3 again.
-const CYCLE = [3, 4, 5, 6];
+// 2026-11-30 (the user): one picture a level, harder as the level goes up — more pieces (3×3 up to 6×6), then a
+// shorter look at the picture and fewer peeks. (Was a repeating 3×3 → 6×6 cycle, 2026-11-20.) `levelNo` is the level
+// the student sees.
 export const jigsawConfig = (_difficulty, levelNo) => {
-  const n = CYCLE[(Math.max(1, levelNo || 1) - 1) % CYCLE.length];
+  const lv = Math.max(1, levelNo || 1);
+  const n = lv <= 2 ? 3 : lv <= 5 ? 4 : lv <= 9 ? 5 : 6;
   return {
     n,
-    showMs: n <= 4 ? 6000 : 5000, // how long the picture shows at the start
-    peekMs: 3000,
-    peeks: 2,
-    lives: 3
+    showMs: lv <= 5 ? 6000 : lv <= 14 ? 5000 : lv <= 24 ? 4000 : 3000, // how long the picture shows at the start
+    peekMs: lv <= 19 ? 3000 : 2000,
+    peeks: lv <= 14 ? 2 : 1,
+    lives: 6 // the 6th wrong place ends the puzzle (2026-12-01, the user: five are forgiven); never shown
   };
 };
 

@@ -18,7 +18,6 @@ import { intBetween, shuffle } from '../seeded.js';
 export const LETTERS = 'ABCDEFGHIJKLMNOP';
 const clampN = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const t01 = (levelNo) => clampN(((levelNo || 1) - 1) / 29, 0, 1);
-const ramp = (from, to, levelNo) => Math.round(from + (to - from) * t01(levelNo));
 
 /** How a level plays, by band (Master Minds plays 'advanced'), difficulty 1–3 and step 1–30. */
 export const networkConfig = (ageBand, difficulty = 1, levelNo = 1) => {
@@ -27,7 +26,7 @@ export const networkConfig = (ageBand, difficulty = 1, levelNo = 1) => {
   const cols = d === 1 && t < 0.5 ? 3 : 4;
   const rows = d === 3 && t >= 0.5 ? 4 : 3;
   const kinds = d === 1 ? ['path', 'mst', 'path', 'mst'] : d === 2 ? ['path', 'tour', 'mst', 'tour', 'path'] : ['tour', 'mst', 'tour', 'path', 'mst', 'tour'];
-  const rounds = clampN(ramp(4, 5, levelNo) + (d === 3 ? 1 : 0), 4, 6);
+  const rounds = 1; // one network a level (2026-12-01, the user; it was 4 to 6)
   return {
     band: 'advanced',
     cols,

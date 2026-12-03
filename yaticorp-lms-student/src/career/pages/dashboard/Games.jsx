@@ -5,6 +5,7 @@ import api from '../../services/api';
 import useBackClose from '../../../native/useBackClose';
 import { useToast } from '../../components/ui/Toast';
 import GameThumb from '../../components/games/GameThumb';
+import { soloArt, cardArt } from '../../components/games/gameArt';
 // Each game is downloaded when it is first opened, not with the hub: most visits play one or two.
 const MemoryMatch = lazy(() => import('../../components/games/MemoryMatch'));
 const SequenceRecall = lazy(() => import('../../components/games/SequenceRecall'));
@@ -99,6 +100,8 @@ import { statsOf } from '../../components/games/adaptive';
 import { CATALOG, EXTRA, SECTIONS, gamesIn } from '../../components/games/catalog';
 import { MULTIPLAYER } from '../../components/games/multiplayer';
 import MyProgress from '../../components/games/MyProgress';
+import GameDemo from '../../components/games/GameDemo';
+import { coachFor } from '../../components/games/gameCoach';
 import GameProfilePopup from '../../components/games/GameProfilePopup';
 
 /** The student's saved date of birth and class, kept on this device per account (see profileDone below). */
@@ -109,9 +112,11 @@ import { useHideLoop } from '../../../components/loopVisibility';
 import { PlayClockContext, clock, limitWords } from '../../components/games/playClock';
 
 // Group Brain (asked 2026-10-27): the group games, played in rooms with a code.
-import { roomsApi, GROUP_GAMES, DIFFICULTIES, ROOM_SIZES, isTwo } from '../../../competitions/api';
+import { roomsApi, GROUP_GAMES, DIFFICULTIES, ROOM_SIZES, isTwo, groupArt } from '../../../competitions/api';
+import { SOLO_ROOMS } from '../../components/games/soloRooms.js';
 import useGroupTime from '../../../competitions/useGroupTime';
 import Portal from '../../../components/Portal';
+import TugOfWarMenu from '../../../competitions/games/TugOfWarMenu';
 
 /**
  * Today's play time against the admin's daily limit.
@@ -542,8 +547,7 @@ function GameCard({ game, theme, index, reached, stars, recent, onPlay, pill = n
       {/* ---- The words and the two controls ---------------------------- */}
       <span className="relative z-10 flex flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
         <span className={`line-clamp-2 leading-tight font-black sm:block sm:truncate ${tight ? 'mt-0.5 text-[0.9rem] text-[#0e0f2b] sm:-mt-1 sm:text-[1.3rem] sm:tracking-tight' : art || !tight ? 'mt-0.5 text-[0.9rem] text-[#1b1d3a] sm:-mt-1 sm:text-xl' : 'text-sm text-[#173a63] sm:text-base'}`}>{game.name}</span>
-        {/* Two lines at most, and room for two always: every card the same height. */}
-        <span className={`hidden sm:block ${tight ? 'mt-1 line-clamp-2 min-h-[2.4rem] text-[13px] leading-[1.2rem] text-[#1f2340]' : art || !tight ? 'mt-1.5 line-clamp-3 min-h-[3.4rem] text-[13px] leading-snug text-[#2b2f4a]' : 'mt-1.5 line-clamp-2 min-h-[2.1rem] text-xs leading-snug text-slate-500'}`}>{game.blurb}</span>
+        {/* No description under the title on any card (2026-11-21, the user): title, level and the button only. */}
 
         <span className="mt-auto flex items-center justify-between gap-2 pt-2 sm:pt-3.5">
           {/* `chip={false}`: none (a group game that is on); the play button keeps its place on the right. */}
@@ -608,25 +612,8 @@ const GROUP_ACCENTS = {
  */
 // The banner picture's words, for a screen reader.
 const SOLO_HERO_WORDS = 'Individual games — Play solo. Sharpen your skills. A collection of quick, single-player games to improve your memory, logic, vocabulary, maths and speed.';
-// The three games added 2026-11-12 have drawn (SVG) pictures; the rest are photographs.
-const SOLO_SVG = new Set(['picture-logic', 'number-forge', 'logic-detective', 'algorithm-builder', 'probability-lab', 'treasure-path', 'shadow-detective']);
-// Games with a picture in public/games/solo; the rest (the 84 games' new ones, 2026-11-14) draw their GameThumb.
-const SOLO_PICTURE = new Set(['antonym-match', 'binary-blitz', 'clock-read', 'code-breaker', 'colour-match', 'deduction', 'dot-count', 'fraction-match', 'grid-recall', 'idiom-sense', 'last-stone', 'lights-out', 'match-back', 'math-sprint', 'memory-match', 'mini-sudoku', 'missing-operator', 'next-in-sequence', 'number-bonds', 'number-recall', 'odd-one-out', 'percent-snap', 'quick-compare', 'reverse-recall', 'rounding-rush', 'running-total', 'scale-balance', 'seen-before', 'sentence-gap', 'sequence-recall', 'shape-matrix', 'sound-alike', 'speed-sort', 'spelling-fix', 'spin-match', 'spot-the-change', 'synonym-match', 'tense-pick', 'tic-tac-toe', 'typing-sprint', 'word-roots', 'word-scramble', ...SOLO_SVG]);
-// The Young Thinkers pictures cut from the section's design (public/games/young).
-const YOUNG_PICTURE = new Set(['memory-match', 'colour-match', 'animal-pair-safari', 'whats-missing', 'light-up-garden', 'shadow-detective', 'flash-sequence']);
-// Rising Brains (2026-11-16, the user's design): the Memory & Focus pictures cut from it (public/games/smart).
-const SMART_PICTURE = new Set(['sequence-recall', 'number-recall', 'sequence-vault', 'focus-filter', 'dual-image-recall']);
 // Every individual game card (2026-11-16, the user): the group cards' look, size and colours, in the group row's order.
 const CARD_CYCLE = ['gold', 'violet', 'green', 'orange', 'pink', 'violet', 'blue', 'violet', 'teal', 'blue'];
-// Master Minds (2026-11-16): its Memory & Focus pictures (public/games/master); otherwise styled exactly as Rising Brains.
-const MASTER_PICTURE = new Set(['grid-recall', 'reverse-recall', 'departure-board', 'rule-switch', 'interference-recall']);
-const MASTER_SVG = new Set(['departure-board']); // drawn as an SVG poster (2026-11-16)
-// Sudoku Challenge wears Mini Sudoku's picture (2026-11-16, the user: Mini Sudoku removed from Rising Brains).
-const ART_ALIAS = { 'sudoku-challenge': 'mini-sudoku' };
-const soloArt = (game) => {
-  const id = ART_ALIAS[game] || game;
-  return SOLO_PICTURE.has(id) ? `/games/solo/${id}.${SOLO_SVG.has(id) ? 'svg' : 'jpg'}` : null;
-};
 
 /*
  * The three sections' looks (2026-11-14, the 84 games): one design language, three personalities — Young Thinkers
@@ -653,7 +640,7 @@ const SECTION_LOOK = {
 
 const GROUP_ACCENT = {
   chess: 'gold', memorymatrix: 'violet', patternmaster: 'blue', wordlogic: 'pink', sequence: 'green',
-  numberlogic: 'green', spatialiq: 'violet', sudoku: 'orange', deduction: 'blue', finalvault: 'pink',
+  numberlogic: 'green', spatialiq: 'violet', sudoku: 'orange', deduction: 'blue', finalvault: 'pink', tugofwar: 'orange',
   synonymmatch: 'teal', antonymmatch: 'violet', idiomsense: 'orange', sentencegap: 'blue',
   soundalike: 'pink', wordroots: 'green', spellingfix: 'teal', tensepick: 'violet', oddoneout: 'orange',
   percentsnap: 'blue', binaryblitz: 'pink', roundingrush: 'green', fractionmatch: 'teal', quickcompare: 'violet',
@@ -663,9 +650,11 @@ const GROUP_ACCENT = {
   speedsort: 'green', numberbonds: 'teal', mathsprint: 'violet', tictactoe: 'orange', laststone: 'blue'
 };
 // The artwork each group game borrows from the solo games' set.
-const GROUP_THUMBS = { chess: 'chess', memorymatrix: 'grid-recall', sequence: 'sequence-recall', patternmaster: 'next-in-sequence', numberlogic: 'missing-operator', sudoku: 'mini-sudoku', deduction: 'scale-balance', finalvault: 'vault', wordlogic: 'word-scramble', spatialiq: 'spin-match', synonymmatch: 'synonym-match', antonymmatch: 'antonym-match', idiomsense: 'idiom-sense', sentencegap: 'sentence-gap', soundalike: 'sound-alike', wordroots: 'word-roots', spellingfix: 'spelling-fix', tensepick: 'tense-pick', oddoneout: 'odd-one-out', percentsnap: 'percent-snap', binaryblitz: 'binary-blitz', roundingrush: 'rounding-rush', fractionmatch: 'fraction-match', quickcompare: 'quick-compare', scalebalance: 'scale-balance', colourmatch: 'colour-match', dotcount: 'dot-count', clockread: 'clock-read', shapematrix: 'shape-matrix', numberrecall: 'number-recall', reverserecall: 'reverse-recall', seenbefore: 'seen-before', spotthechange: 'spot-the-change', matchback: 'match-back', runningtotal: 'running-total', memorymatch: 'memory-match', lightsout: 'lights-out', codebreaker: 'code-breaker', typingsprint: 'typing-sprint', speedsort: 'speed-sort', numberbonds: 'number-bonds', mathsprint: 'math-sprint', tictactoe: 'tic-tac-toe', laststone: 'last-stone',
+const GROUP_THUMBS = { tugofwar: 'math-sprint', chess: 'chess', memorymatrix: 'grid-recall', sequence: 'sequence-recall', patternmaster: 'next-in-sequence', numberlogic: 'missing-operator', sudoku: 'mini-sudoku', deduction: 'scale-balance', finalvault: 'vault', wordlogic: 'word-scramble', spatialiq: 'spin-match', synonymmatch: 'synonym-match', antonymmatch: 'antonym-match', idiomsense: 'idiom-sense', sentencegap: 'sentence-gap', soundalike: 'sound-alike', wordroots: 'word-roots', spellingfix: 'spelling-fix', tensepick: 'tense-pick', oddoneout: 'odd-one-out', percentsnap: 'percent-snap', binaryblitz: 'binary-blitz', roundingrush: 'rounding-rush', fractionmatch: 'fraction-match', quickcompare: 'quick-compare', scalebalance: 'scale-balance', colourmatch: 'colour-match', dotcount: 'dot-count', clockread: 'clock-read', shapematrix: 'shape-matrix', numberrecall: 'number-recall', reverserecall: 'reverse-recall', seenbefore: 'seen-before', spotthechange: 'spot-the-change', matchback: 'match-back', runningtotal: 'running-total', memorymatch: 'memory-match', lightsout: 'lights-out', codebreaker: 'code-breaker', typingsprint: 'typing-sprint', speedsort: 'speed-sort', numberbonds: 'number-bonds', mathsprint: 'math-sprint', tictactoe: 'tic-tac-toe', laststone: 'last-stone',
   // The 84 games' new group games (2026-11-14).
-  animalpairs: 'animal-pair-safari', rhymes: 'rhyme-detective', numberhop: 'number-hop', missingnumber: 'missing-number-race', analogies: 'analogy-master', equationrush: 'equation-rush', ratiorelay: 'ratio-relay', cipherlab: 'cipher-lab', probability: 'probability-lab', quantarena: 'quantitative-arena', decisions: 'decision-theory-arena' };
+  animalpairs: 'animal-pair-safari', rhymes: 'rhyme-detective', numberhop: 'number-hop', missingnumber: 'missing-number-race', analogies: 'analogy-master', equationrush: 'equation-rush', ratiorelay: 'ratio-relay', cipherlab: 'cipher-lab', probability: 'probability-lab', quantarena: 'quantitative-arena', decisions: 'decision-theory-arena',
+  // Every other individual game, played in a room (2026-11-26): its own thumb.
+  ...Object.fromEntries(SOLO_ROOMS.map((r) => [r.id, r.solo])) };
 const playRoom = (navigate, id) => navigate(`/games/play/${id}`, { state: { from: 'group' } });
 
 // Every solo game's name, by id, for the unlock notes.
@@ -704,6 +693,7 @@ const HOW_TO_PLAY = {
   numberlogic: QUIZ_RULES('number puzzle'),
   deduction: QUIZ_RULES('logic puzzle — read the clues and rule things out'),
   spatialiq: QUIZ_RULES('picture puzzle — rotations, mirrors, folds and nets'),
+  tugofwar: ['Two teams, up to 10 players each: Team Red and Team Blue. Players are put in teams in turn as they join.', 'Both teams get the same sum at the same time. Type the answer and press Pull!', 'The first right answer pulls the rope one step towards that team. A wrong answer makes you wait 2 seconds.', 'Ten sums, 12 seconds each: no right answer in time and the rope stays. The team that pulls the rope over its line wins — level after ten, the next pull wins.'],
   finalvault: ['Five temple chambers, the same puzzles for everyone.', 'Solve each chamber’s puzzle to open the next.', 'Wrong answers cost you time.', 'The first to open the treasure vault wins.'],
   tictactoe: ['Two players take turns placing X and O on a 3×3 board.', 'Three in a row — across, down or diagonally — wins the round.', 'A full board with no line is a draw.', 'Best of five rounds wins the game.'],
   laststone: ['Two players take turns taking 1, 2 or 3 stones from the pile.', 'You must take at least one stone each turn.', 'Think ahead: leave your opponent a pile they cannot win from.', 'Whoever takes the last stone wins the round — best of five wins.']
@@ -711,14 +701,60 @@ const HOW_TO_PLAY = {
 const howToPlay = (id) => {
   if (HOW_TO_PLAY[id]) return HOW_TO_PLAY[id];
   const g = GROUP_GAMES[id];
+  if (g?.table === 'solo') return ['Everyone plays the same three levels of the game, each on their own screen.', g.blurb, 'A cleared level scores 100 points a star. A level you miss can be played again — each miss costs 20.', 'Clear all three before the clock runs out for bonus points. Highest score wins.'];
   if (g?.table === 'race') return ['Everyone gets the same puzzle at the same time.', g.blurb, 'Solve it as fast and as accurately as you can — mistakes cost points.', 'Highest score when everyone has finished wins.'];
   return QUIZ_RULES(`question — ${(g?.blurb || '').replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())}`);
 };
 
-function GroupHub({ zone = null, mine = null }) {
-  // The zone's group games (2026-11-13): those suited to it, in the hub's usual order, then the rest of the zone's.
-  const zoneIds = zone ? [...GROUP_ORDER.filter((id) => GROUP_ZONES[id]?.includes(zone)), ...Object.keys(GROUP_ZONES).filter((id) => !GROUP_ORDER.includes(id) && GROUP_ZONES[id].includes(zone))] : [...GROUP_ORDER.filter((id) => GROUP_ZONES[id]), ...Object.keys(GROUP_ZONES).filter((id) => !GROUP_ORDER.includes(id))];
-  const groupAccess = (id) => (zone ? accessFor(mine, zone, GROUP_TWIN[id] ? statsOf(GROUP_TWIN[id]) : null) : 'available');
+// The catalogue games whose room game is not named after them: both chess games play Chess, the vault its own room.
+const OWN_ROOM_OF = { 'chess-challenge': 'chess', 'chess-master': 'chess', 'final-vault': 'finalvault' };
+/*
+ * The group games, one page (2026-12-03, the user): no sections and no category tabs. Tug of War, then the two best
+ * games of every category of every section (catalog.js ids; Sequence Recall — the sequence-tap game — and Running
+ * Total are a must; Spelling Fix and Sentence Gap taken out, the user). Taken off the page on 2026-12-03 (the user): Equation Rush, Arrow Escape, Synonyms & Antonyms,
+ * Word Search, Percent Snap and Word Ladder — they stay as individual games. Each is played as the room game it
+ * has: its own (MULTIPLAYER), Chess or The Final Vault, or the game itself in a room (solo-<id>).
+ */
+const GROUP_PICKS = [
+  // Young Thinkers: memory, logic, vocabulary, math
+  'memory-match', 'colour-match', 'tic-tac-toe', 'treasure-path', 'typing-sprint', 'math-sprint', 'speed-sort',
+  // Rising Brains
+  'sequence-recall', 'number-recall', 'next-in-sequence', 'chess-challenge', 'running-total',
+  // Master Minds
+  'grid-recall', 'reverse-recall', 'final-vault'
+];
+const CATALOG_TITLE = Object.fromEntries(CATALOG.map((g) => [g.id, g.title]));
+const GROUP_LIST = [{ id: 'tugofwar', title: GROUP_GAMES.tugofwar?.label }, ...GROUP_PICKS.map((c) => ({ id: MULTIPLAYER[c] || OWN_ROOM_OF[c] || `solo-${c}`, title: CATALOG_TITLE[c] }))]
+  .filter((r, i, all) => GROUP_GAMES[r.id] && GROUP_ZONES[r.id] && all.findIndex((x) => x.id === r.id) === i);
+
+/** The Individual ⇄ Group switch: one white card. Off = Individual games, on = Group games. */
+function ModeSwitch({ group, onMode, className = '' }) {
+  return (
+    <div className={`flex items-center justify-center gap-3 bg-white px-4 py-2.5 ${className}`} data-games-mode-switch>
+      <button type="button" onClick={() => onMode('solo')} data-games-mode="solo" aria-pressed={!group}
+        className={`inline-flex items-center gap-1.5 text-sm font-black transition-colors ${group ? 'text-slate-400 hover:text-slate-600' : 'text-violet-700'}`}>
+        <User className="h-4 w-4" />Individual
+      </button>
+      <button type="button" role="switch" aria-checked={group} aria-label="Group games" onClick={() => onMode(group ? 'solo' : 'group')}
+        className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${group ? 'bg-gradient-to-r from-fuchsia-500 to-violet-600' : 'bg-gradient-to-r from-violet-600 to-indigo-600'} shadow-inner`}>
+        <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-300 ${group ? 'translate-x-6' : 'translate-x-0'}`} />
+      </button>
+      <button type="button" onClick={() => onMode('group')} data-games-mode="group" aria-pressed={group}
+        className={`inline-flex items-center gap-1.5 text-sm font-black transition-colors ${group ? 'text-fuchsia-700' : 'text-slate-400 hover:text-slate-600'}`}>
+        <Users className="h-4 w-4" />Group
+      </button>
+    </div>
+  );
+}
+
+function GroupHub({ mine = null, onSolo = null }) {
+  // Tug of War's own way in (2026-12-01): Quick Match, Join a Team, Create a Room.
+  const [tugMenu, setTugMenu] = useState(false);
+  const listed = GROUP_LIST;
+  // The zone a game's room is made in: the student's own where the game is played there, else the game's own section.
+  const zoneFor = (id) => (GROUP_ZONES[id]?.includes(mine) ? mine : GROUP_ZONES[id]?.includes('smart') ? 'smart' : GROUP_ZONES[id]?.[0]) || 'smart';
+  const zoneIds = listed.map((r) => r.id);
+  const titleOf = Object.fromEntries(listed.map((r) => [r.id, r.title]));
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [code, setCode] = useState('');
@@ -777,10 +813,11 @@ function GroupHub({ zone = null, mine = null }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invited]);
 
-  const join = (e) => {
+  // `game`: typed on that game's own Join, so only that game's room opens; the top card's box takes any room's code.
+  const join = (e, game) => {
     e.preventDefault();
     setBusy('join'); setError(null);
-    roomsApi.join(code).then((r) => playRoom(navigate, r.game.id)).catch(fail).finally(() => setBusy(''));
+    roomsApi.join(code, undefined, game).then((r) => playRoom(navigate, r.game.id)).catch(fail).finally(() => setBusy(''));
   };
 
   // Play online: a seat at a table of 2 or 4 at the chosen fee; the page then shows the search.
@@ -788,20 +825,48 @@ function GroupHub({ zone = null, mine = null }) {
     setBusy('online'); setError(null);
     // Create room (2026-11-02): the same card, a private room with a code for friends.
     if (online.room) {
-      roomsApi.create(online.game.id, { difficulty: zone ? ZONE_DIFFICULTY[zone] : 'medium', players: online.players, ...(zone ? { zone } : {}) }).then((r) => { setOnline(null); playRoom(navigate, r.game.id); })
+      roomsApi.create(online.game.id, { difficulty: ZONE_DIFFICULTY[zoneFor(online.game.id)], players: online.players, zone: zoneFor(online.game.id) }).then((r) => { setOnline(null); playRoom(navigate, r.game.id); })
         .catch((e) => { setOnline(null); fail(e); }).finally(() => setBusy(''));
       return;
     }
-    roomsApi.online(online.game.id, online.players, online.fee, zone || undefined).then((r) => { setOnline(null); playRoom(navigate, r.game.id); })
+    roomsApi.online(online.game.id, online.players, online.fee, zoneFor(online.game.id)).then((r) => { setOnline(null); playRoom(navigate, r.game.id); })
       .catch((e) => { setOnline(null); fail(e); }).finally(() => setBusy(''));
   };
   const create = () => {
     setBusy('create'); setError(null);
-    roomsApi.create(picking.id, { difficulty: zone ? ZONE_DIFFICULTY[zone] : level, players: size, ...(zone ? { zone } : {}) }).then((r) => playRoom(navigate, r.game.id)).catch((e) => { setPicking(null); fail(e); }).finally(() => setBusy(''));
+    roomsApi.create(picking.id, { difficulty: ZONE_DIFFICULTY[zoneFor(picking.id)] || level, players: size, zone: zoneFor(picking.id) }).then((r) => playRoom(navigate, r.game.id)).catch((e) => { setPicking(null); fail(e); }).finally(() => setBusy(''));
   };
 
   return (
     <>
+      {/* ---- The top card (2026-12-03, the user): the page's name, the Individual ⇄ Group switch, and a small Join a
+          room card — a code typed here opens the room it belongs to, whichever game that is. ---- */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-fuchsia-600 to-indigo-700 p-4 text-white shadow-[0_18px_40px_-18px_rgba(109,40,217,0.8)] sm:p-5" data-group-header>
+        <span aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+        <div className="relative flex flex-wrap items-center gap-x-5 gap-y-4">
+          <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/40 sm:h-14 sm:w-14"><Users className="h-6 w-6 sm:h-7 sm:w-7" /></span>
+            <div className="min-w-0">
+              <h1 className="text-2xl leading-tight font-black tracking-tight sm:text-3xl">Group Games</h1>
+              <p className="text-sm text-white/85">Make a room, join a friend’s with a code, or play online.</p>
+            </div>
+          </div>
+          <form onSubmit={join} className="w-full rounded-2xl bg-white/15 p-2.5 ring-1 ring-white/30 backdrop-blur sm:w-auto" data-join-room>
+            <p className="flex items-center gap-1.5 px-1 text-[11px] font-black tracking-[0.14em] uppercase"><Link2 className="h-3.5 w-3.5" />Join a room</p>
+            <div className="mt-1.5 flex gap-2">
+              <input value={joinFor || choosing ? '' : code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="CODE" autoCapitalize="characters" autoComplete="off" aria-label="Room code" data-room-code-input
+                className="min-h-11 w-full min-w-0 rounded-xl bg-white px-3 text-center font-mono text-lg font-black tracking-[0.3em] text-slate-900 outline-none placeholder:text-slate-300 focus:ring-2 focus:ring-amber-300 sm:w-40" />
+              <button type="submit" disabled={code.length !== 6 || !!busy || groupOut} data-join-submit
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-4 text-sm font-black text-amber-950 shadow-[0_4px_0_#b45309] active:translate-y-0.5 disabled:opacity-50">
+                {busy === 'join' ? <Loader2 className="h-4 w-4 animate-spin" /> : <DoorOpen className="h-4 w-4" />} Join
+              </button>
+            </div>
+          </form>
+          {/* The same Individual ⇄ Group switch as the individual games page, switched to Group (2026-12-03, the user). */}
+          {onSolo && <ModeSwitch group onMode={(m) => m === 'solo' && onSolo()} className="w-full rounded-2xl shadow-lg sm:w-auto sm:self-stretch" />}
+        </div>
+      </section>
+
       {/* ---- The game I am still in (2026-11-06): on top, plain to see — e.g. all five puzzles done in Final Vault
           while the others play on. Until it ends, no other game can be started; Open takes me back. ---- */}
       {room && (
@@ -847,15 +912,13 @@ function GroupHub({ zone = null, mine = null }) {
         </div>
       )}
 
+      {tugMenu && <TugOfWarMenu zone={zoneFor('tugofwar')} onClose={() => setTugMenu(false)} />}
       {/* ---- Every group game, in the solo games' cards ---- */}
-      <div className={`grid auto-rows-fr grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 ${groupOut ? 'pointer-events-none opacity-50 grayscale' : ''}`} aria-disabled={groupOut || undefined} data-group-games>
+      <div className={`grid auto-rows-fr grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${groupOut ? 'pointer-events-none opacity-50 grayscale' : ''}`} aria-disabled={groupOut || undefined} data-group-games>
         {zoneIds.map((id, i) => {
           const g = GROUP_GAMES[id];
           const off = catalog[id]?.enabled === false;
-          // Its place in the zone (2026-11-13): a zone above is a preview until the game is unlocked (the server checks
-          // every player again when a room is made, joined or started).
-          const access = groupAccess(id);
-          const preview = access === 'preview';
+          const preview = false; // one page for everyone (2026-12-03): every game on it can be played
           const badge = null; // no labels on the group cards (2026-11-14, the user)
           return (
             // As the solo cards (2026-10-31): the pop-in staggered row by row, not down all forty-odd cards (the last
@@ -863,16 +926,16 @@ function GroupHub({ zone = null, mine = null }) {
             // Each card its own 3D stage (2026-11-02): one stage round all forty-odd cards (nine rows) viewed the ones far
             // from its middle at a slant, so their tilt skewed — the solo categories are short, so theirs looked right.
             <div key={id} className="fp-game-stage h-full">
-            <GameCard index={i % 8} theme={GROUP_ACCENTS[GROUP_ACCENT[id]] || CARD_THEMES[i % CARD_THEMES.length]}
-              art={GROUP_ACCENT[id] ? `/games/group/${id}.jpg` : null}
-              game={{ id, thumb: GROUP_THUMBS[id], name: g.label, blurb: g.blurb }}
+            <GameCard index={i % 8} theme={GROUP_ACCENTS[GROUP_ACCENT[id]] || (g.solo ? GROUP_ACCENTS[CARD_CYCLE[i % CARD_CYCLE.length]] : CARD_THEMES[i % CARD_THEMES.length])}
+              art={GROUP_ACCENT[id] || g.solo ? groupArt(id) : null}
+              game={{ id, thumb: GROUP_THUMBS[id], name: titleOf[id] || g.label, blurb: g.blurb }}
               badge={badge}
               pill={false} chip={off ? <span className="whitespace-nowrap">Not available</span>
                 : preview ? <span className="whitespace-nowrap" title={ACCESS_MESSAGE.preview}>Preview</span>
                   : null}
               // Join is always offered (2026-11-14): a friend's room is joined by its code, no solo levels needed.
               action={off || preview ? null : { label: <><Link2 className="h-3.5 w-3.5 shrink-0" />Join</>, onClick: () => { setError(null); setCode(''); setJoinFor({ id, ...g }); } }}
-              playLabel={<span className="whitespace-nowrap">{preview ? 'Preview' : 'Play'}</span>} disabled={off || preview || !!busy} onPlay={(game) => { setError(null); setChoosing(game); }} />
+              playLabel={<span className="whitespace-nowrap">{preview ? 'Preview' : 'Play'}</span>} disabled={off || preview || !!busy} onPlay={(game) => { setError(null); if (game.id === 'tugofwar') setTugMenu(true); else setChoosing(game); }} />
             </div>
           );
         })}
@@ -882,7 +945,7 @@ function GroupHub({ zone = null, mine = null }) {
       {joinFor && (
         <Portal>
           <div className="gs-fade fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 sm:backdrop-blur-md" onClick={() => setJoinFor(null)}>
-            <form onSubmit={join} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Join a ${joinFor.label} room`} data-join-popup
+            <form onSubmit={(e) => join(e, joinFor.id)} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Join a ${joinFor.label} room`} data-join-popup
               className="relative w-full max-w-sm rounded-[28px] border border-white/10 bg-[#0b1020] p-5 text-white shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] sm:p-6">
               <button type="button" onClick={() => setJoinFor(null)} aria-label="Close" className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"><X className="h-4 w-4" /></button>
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-600 text-amber-950 shadow-[0_10px_20px_-6px_rgba(245,158,11,.6)]"><Link2 className="h-5 w-5" /></span>
@@ -990,7 +1053,7 @@ function GroupHub({ zone = null, mine = null }) {
                   onClick={() => { setError(null); setJoining(true); }} />
               </div>
             ) : (
-              <form onSubmit={join} className="relative mt-6 rounded-2xl border border-white/10 bg-white/[.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" data-join-room>
+              <form onSubmit={(e) => join(e, choosing.id)} className="relative mt-6 rounded-2xl border border-white/10 bg-white/[.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" data-join-room>
                 <p className="text-base font-bold">Join a friend’s room</p>
                 <p className="mt-0.5 text-xs text-slate-400">Enter the 6-character code they shared.</p>
                 <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="K7Q2XM" autoFocus autoCapitalize="characters" aria-label="Room code" data-room-code-input
@@ -1431,20 +1494,7 @@ function SectionCards({ active, onOpen, group, onMode }) {
         </div>
 
         {/* Individual ⇄ Group: one switch. Off = Individual games, on = Group games. */}
-        <div className="col-span-3 flex items-center justify-center gap-3 rounded-[20px] bg-white px-4 py-2.5 ring-2 ring-slate-200/80 sm:rounded-[24px] lg:col-span-1 lg:px-5" data-games-mode-switch>
-          <button type="button" onClick={() => onMode('solo')} data-games-mode="solo" aria-pressed={!group}
-            className={`inline-flex items-center gap-1.5 text-sm font-black transition-colors ${group ? 'text-slate-400 hover:text-slate-600' : 'text-violet-700'}`}>
-            <User className="h-4 w-4" />Individual
-          </button>
-          <button type="button" role="switch" aria-checked={group} aria-label="Group games" onClick={() => onMode(group ? 'solo' : 'group')}
-            className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${group ? 'bg-gradient-to-r from-fuchsia-500 to-violet-600' : 'bg-gradient-to-r from-violet-600 to-indigo-600'} shadow-inner`}>
-            <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-300 ${group ? 'translate-x-6' : 'translate-x-0'}`} />
-          </button>
-          <button type="button" onClick={() => onMode('group')} data-games-mode="group" aria-pressed={group}
-            className={`inline-flex items-center gap-1.5 text-sm font-black transition-colors ${group ? 'text-fuchsia-700' : 'text-slate-400 hover:text-slate-600'}`}>
-            <Users className="h-4 w-4" />Group
-          </button>
-        </div>
+        <ModeSwitch group={group} onMode={onMode} className="col-span-3 rounded-[20px] ring-2 ring-slate-200/80 sm:rounded-[24px] lg:col-span-1 lg:px-5" />
       </div>
     </section>
   );
@@ -1527,6 +1577,8 @@ function ProgressSheet({ zone, band, onClose }) {
 
 export default function Games() {
   const [active, setActive] = useState(null);
+  // The demo popup a card opens first (2026-11-30, the user): Continue goes on to the game's level screen, ✕ stays here.
+  const [demoFor, setDemoFor] = useState(null);
   const [categoryKey, setCategoryKey] = useState(CATEGORIES[0].key);
   const ages = useGameZone();
   // Solo games (Brain Boosters, below) or Group games (Group Brain): in the
@@ -1596,6 +1648,7 @@ export default function Games() {
   // Android's back button leaves the game for the hub, the same as the
   // game's own exit — not the Games page, and never the app.
   useBackClose(() => setActive(null), Boolean(active));
+  useBackClose(() => setDemoFor(null), Boolean(demoFor) && !active);
   // Loop the mascot stays away while a game is open, and comes back with the hub.
   useHideLoop(Boolean(active));
   // The day's minutes ran out mid-game: the game closes, the hub says why.
@@ -1697,7 +1750,7 @@ export default function Games() {
       offset: card ? card.getBoundingClientRect().top - base : null
     };
     if (profileDone !== true) return;
-    setActive(game);
+    setDemoFor(game);
   };
   // "Try it" under a result, the daily challenge (2026-11-13): open that game, in its zone.
   const playRef = useRef(play);
@@ -1733,59 +1786,71 @@ export default function Games() {
       {!choosing && profileDone === false && (
         <GameProfilePopup defaultClass={ages.info?.classNumber || null} onSaved={(zone, body) => { rememberProfile(body); setProfileDone(true); ages.update(zone); }} />
       )}
-      {/* Solo or group: asked each time Games opens. Black and gold, as the reference (2026-11-04): a crown, a cube
-          and a bulb for Individual games, a trophy and three players for Group games (public/games/choose). */}
-      {choosing && !active && (
+      {/* The game's demo first (2026-11-30, the user): every card opens this popup; Continue opens the level screen. */}
+      {demoFor && !active && (
         <Portal>
-          <div className="gs-fade fixed inset-0 z-[120] flex touch-none items-center justify-center overflow-hidden overscroll-none bg-black/80 p-3 sm:p-6 sm:backdrop-blur-md" style={{ height: '100dvh' }} data-games-choose>
-            <div role="dialog" aria-modal="true" aria-label="Choose games"
-              className="relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-hidden rounded-[24px] bg-[radial-gradient(90%_60%_at_50%_0%,#2a2216_0%,#0d0c0a_55%,#070707_100%)] px-3 pt-5 pb-4 sm:rounded-[28px] text-white shadow-[0_50px_100px_-30px_rgba(0,0,0,.95)] ring-1 ring-[#e8b04b]/25 sm:px-8 sm:pt-8 sm:pb-8">
-              {/* ✕: closed without choosing, the Individual games show (2026-11-04). */}
-              <button type="button" onClick={() => setMode('solo')} aria-label="Close" data-games-choose-close
-                className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-[#f5c055] ring-1 ring-[#e8b04b]/40 transition hover:bg-[#e8b04b]/15 hover:text-[#ffe39a] sm:top-4 sm:right-4">
+          <div className="gs-fade fixed inset-0 z-[120] flex items-center justify-center overscroll-none bg-black/60 p-3 sm:p-4 sm:backdrop-blur-sm" style={{ height: '100dvh' }} data-game-demo-popup={demoFor.id}
+            onClick={(e) => { if (e.target === e.currentTarget) setDemoFor(null); }}>
+            <div role="dialog" aria-modal="true" aria-labelledby="game-demo-title"
+              className="relative flex max-h-full w-full max-w-lg flex-col overflow-y-auto rounded-3xl bg-white px-4 pt-5 pb-4 text-slate-900 shadow-2xl sm:px-6 sm:pt-6 sm:pb-5">
+              <button type="button" onClick={() => setDemoFor(null)} aria-label="Close" data-game-demo-close
+                className="absolute top-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
-              {/* The heading: a gold pad between two gold lines, GAMES, the question, a gold glow under it. */}
-              <div className="flex items-center justify-center gap-3 sm:gap-5" aria-hidden>
-                <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#e8b04b] sm:w-16" />
-                <Gamepad2 className="h-7 w-7 text-[#f5c055] drop-shadow-[0_2px_8px_rgba(245,192,85,.6)] sm:h-9 sm:w-9" />
-                <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#e8b04b] sm:w-16" />
-              </div>
-              <p className="mt-1 text-center text-[11px] font-semibold tracking-[0.45em] text-slate-300 uppercase sm:text-xs">Games</p>
-              <h2 className="mt-1 text-center text-xl leading-tight font-black tracking-tight sm:mt-1.5 sm:text-4xl">
-                <span className="bg-gradient-to-b from-white to-slate-300 bg-clip-text text-transparent">What do you want to </span>
-                <span className="bg-gradient-to-b from-[#ffe39a] to-[#d99a2b] bg-clip-text text-transparent">play?</span>
-              </h2>
-              <span aria-hidden className="mx-auto mt-3 block h-[3px] w-40 rounded-full bg-[radial-gradient(closest-side,#ffb43a,transparent)] sm:w-64" />
-
-              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-6">
-                {[
-                  ['solo', 'Individual games', 'Quick brain games on your own', User, '/games/choose/solo.jpg'],
-                  ['group', 'Group games', 'Play with friends in a room', Users, '/games/choose/group.jpg']
-                ].map(([m, label, note, Icon, art]) => (
-                  <button key={m} type="button" onClick={() => setMode(m)} data-games-mode={m}
-                    className="group relative flex flex-col overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,#1c1a17,#0b0a09)] p-2 text-left sm:rounded-[24px] sm:p-4 shadow-[0_0_0_1.5px_rgba(232,176,75,.7),0_0_24px_-4px_rgba(232,176,75,.45),0_30px_50px_-20px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_0_1.5px_rgba(255,200,90,.95),0_0_36px_-2px_rgba(255,190,80,.6),0_36px_56px_-20px_rgba(0,0,0,.9)] active:translate-y-0">
-                    {/* The art, its own dark ground faded into the card's. */}
-                    <span className="relative block overflow-hidden rounded-xl sm:rounded-2xl" style={{ aspectRatio: '520 / 370' }}>
-                      <img src={art} alt="" draggable="false" fetchPriority="high" decoding="async"
-                        ref={(el) => { if (el && el.complete) el.style.opacity = '1'; }} onLoad={(e) => { e.currentTarget.style.opacity = '1'; }}
-                        className="absolute inset-0 h-full w-full object-cover opacity-0 transition-[opacity,transform] duration-300 group-hover:scale-105"
-                        style={{ maskImage: 'radial-gradient(75% 80% at 50% 50%, black 60%, transparent 100%)', WebkitMaskImage: 'radial-gradient(75% 80% at 50% 50%, black 60%, transparent 100%)' }} />
-                    </span>
-                    <span className="mt-2 flex items-center gap-2 px-0.5 sm:mt-3 sm:gap-3 sm:px-1">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-b from-[#5a3a17] to-[#2a1a0a] sm:h-12 sm:w-12 sm:rounded-xl text-[#f5c055] shadow-[0_6px_14px_-4px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,220,150,.35),0_0_0_1px_rgba(232,176,75,.35)]">
-                        <Icon className="h-4 w-4 sm:h-6 sm:w-6" />
+              <p className="pr-10 text-[0.68rem] font-black tracking-[0.18em] text-violet-700 uppercase">How to play</p>
+              <h2 id="game-demo-title" className="mt-0.5 pr-10 text-xl leading-tight font-black tracking-tight text-[#1b2456] sm:text-2xl">{demoFor.name}</h2>
+              <div className="mt-3"><GameDemo key={demoFor.id} gameId={demoFor.id} steps={coachFor(demoFor.id, ages.zone === 'young').steps} /></div>
+              <button type="button" autoFocus data-game-demo-continue
+                onClick={() => { const game = demoFor; setDemoFor(null); setActive(game); }}
+                className="mt-4 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 text-base font-black text-white shadow-lg shadow-violet-600/30 transition hover:brightness-110 active:scale-[0.99]">
+                Continue <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+        </Portal>
+      )}
+      {/* Solo or group: asked each time Games opens. Plain since 2026-11-21 (the user): just the question and two
+          choices — one person for Individual, several for Group. */}
+      {choosing && !active && (
+        <Portal>
+          <div className="gs-fade fixed inset-0 z-[120] flex touch-none items-center justify-center overscroll-none bg-black/80 p-4 sm:backdrop-blur-sm" style={{ height: '100dvh' }} data-games-choose>
+            {/* Black glass and gold (2026-12-01, the user's design): a gold-edged dark card, "play?" in gold italics,
+                two glass tiles with an arrow each. */}
+            <div role="dialog" aria-modal="true" aria-labelledby="games-choose-title"
+              className="relative w-full max-w-xl rounded-[1.75rem] p-px shadow-[0_0_60px_-18px_rgba(250,204,21,0.55)]"
+              style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.14) 38%, rgba(250,204,21,0.9) 100%)' }}>
+              <div className="relative overflow-hidden rounded-[calc(1.75rem-1px)] px-4 pt-9 pb-5 text-white sm:px-8 sm:pt-11 sm:pb-8"
+                style={{ background: 'linear-gradient(140deg, #1c1c21 0%, #0b0b0d 45%, #050506 100%)' }}>
+                <span aria-hidden className="pointer-events-none absolute -top-24 -left-16 h-56 w-72 rotate-12 rounded-full bg-white/[0.06] blur-3xl" />
+                {/* ✕: closed without choosing, the Individual games show (2026-11-04). */}
+                <button type="button" onClick={() => setMode('solo')} aria-label="Close" data-games-choose-close
+                  className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-white ring-1 ring-white/20 transition hover:bg-white/15 sm:top-4 sm:right-4 sm:h-11 sm:w-11">
+                  <X className="h-5 w-5" strokeWidth={2.5} />
+                </button>
+                <h2 id="games-choose-title" className="relative px-8 text-center text-[1.7rem] leading-[1.05] font-black tracking-tight sm:text-[2.6rem]">
+                  What do you want to
+                  <span className="mt-1 flex items-center justify-center gap-3 sm:gap-5">
+                    <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-transparent to-amber-400/80" />
+                    <span className="bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 bg-clip-text pr-1 text-[2.3rem] italic text-transparent sm:text-[3.4rem]">play?</span>
+                    <span aria-hidden className="h-px flex-1 bg-gradient-to-l from-transparent to-amber-400/80" />
+                  </span>
+                </h2>
+                <div className="relative mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-6">
+                  {[
+                    ['solo', 'Individual', User],
+                    ['group', 'Group', Users]
+                  ].map(([m, label, Icon]) => (
+                    <button key={m} type="button" onClick={() => setMode(m)} data-games-mode={m}
+                      className="group rounded-3xl p-px transition hover:-translate-y-0.5 hover:shadow-[0_0_34px_-10px_rgba(250,204,21,0.8)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 active:translate-y-0"
+                      style={{ background: 'linear-gradient(100deg, rgba(250,204,21,0.95) 0%, rgba(255,255,255,0.3) 30%, rgba(255,255,255,0.18) 70%, rgba(250,204,21,0.55) 100%)' }}>
+                      <span className="relative flex h-full flex-col items-center gap-2 rounded-[calc(1.5rem-1px)] px-3 py-6 sm:gap-3 sm:py-8"
+                        style={{ background: 'linear-gradient(140deg, #232329 0%, #0d0d10 55%, #08080a 100%)' }}>
+                        <Icon className="h-12 w-12 fill-white text-white sm:h-16 sm:w-16" strokeWidth={1.5} />
+                        <span className="text-lg font-black sm:text-2xl">{label}</span>
                       </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13px] leading-tight font-black text-white sm:text-xl">{label}</span>
-                        <span className="mt-0.5 hidden text-sm text-slate-300 sm:block">{note}</span>
-                      </span>
-                    </span>
-                    <span className="mt-2.5 flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#ffe08a] via-[#f5b53f] to-[#c98316] py-2 text-sm font-black text-[#2a1a05] shadow-[0_0_0_1px_rgba(255,230,160,.6),0_8px_22px_-6px_rgba(245,181,63,.75),inset_0_2px_0_rgba(255,255,255,.55),inset_0_-3px_0_rgba(120,70,0,.35)] transition-transform group-active:scale-[.98] sm:mt-4 sm:gap-2 sm:py-3 sm:text-lg">
-                      <Play className="h-3.5 w-3.5 fill-current sm:h-5 sm:w-5" /> Play
-                    </span>
-                  </button>
-                ))}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -1806,7 +1871,7 @@ export default function Games() {
         {/* The zones for both modes (2026-11-13): individual and group games alike. */}
         {/* Group games: the same three section cards as Individual games (2026-11-14). */}
         {/* The three sections and the Individual ⇄ Group switch, one row (2026-11-16). */}
-        {(group || !choosing) && <SectionCards active={group ? ages.zone : sectionKey} onOpen={group ? ages.pick : openSection} group={group} onMode={setMode} />}
+        {!group && !choosing && <SectionCards active={sectionKey} onOpen={openSection} group={false} onMode={setMode} />}
         {/* A phone (2026-11-18, the user): under the sections, slide all the way to open My progress. */}
         {!group && !choosing && <div className="-mt-1 sm:hidden"><SlideToOpen label="Slide to see My progress" onDone={() => setProgressOpen(true)} /></div>}
         {!group && playTime && left !== null && !outOfTime && (
@@ -1815,7 +1880,7 @@ export default function Games() {
             {outOfTime ? 'Play time used — back at midnight' : `${clock(left)} of play left today`}
           </p>
         )}
-        {group && <GroupHub zone={ages.zone} mine={ages.mine} />}
+        {group && <GroupHub mine={ages.mine} onSolo={() => setMode('solo')} />}
 
         {/* Young Thinkers (2026-11-17, the user): the same plain page as Rising Brains and Master Minds, no picture banner. */}
         {progressOpen && <ProgressSheet zone={ages.zone} band={ages.band} onClose={() => setProgressOpen(false)} />}
@@ -1884,9 +1949,9 @@ export default function Games() {
                 {games.map(({ game, badge }, i) => (
                   <GameCard
                     key={game.id}
-                    game={{ ...game, blurb: `${MULTIPLAYER[game.id] ? '👥 Solo & group · ' : 'Solo · '}${game.blurb}` }}
+                    game={game}
                     theme={GROUP_ACCENTS[CARD_CYCLE[i % CARD_CYCLE.length]]}
-                    art={section.key === 'young' && YOUNG_PICTURE.has(game.id) ? `/games/young/${game.id}.jpg` : section.key === 'smart' && SMART_PICTURE.has(game.id) ? `/games/smart/${game.id}.jpg` : section.key === 'master' && MASTER_PICTURE.has(game.id) ? `/games/master/${game.id}.${MASTER_SVG.has(game.id) ? 'svg' : 'jpg'}` : soloArt(game.id)}
+                    art={cardArt(game.id, section.key)}
                     index={i}
                     reached={levelReached(game.id)}
                     stars={starsForGame(game.id)}

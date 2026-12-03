@@ -199,7 +199,8 @@ function Round({ progress, onExit }) {
   };
 
   const thing = config.objects ? 'picture' : 'scene';
-  const objective = `Look at the coloured ${thing} — it hides after ${config.showMs / 1000} seconds! Then pick a crayon below and colour every part from memory. Forgot a colour? Press Peek to see the coloured ${thing} again for 2 seconds (${config.peeks} peeks). Colour ${config.puzzles} ${thing}s before time runs out!`;
+  const many = config.puzzles === 1 ? `the ${thing}` : `${config.puzzles} ${thing}s`;
+  const objective = `Look at the coloured ${thing} — it hides after ${config.showMs / 1000} seconds! Then pick a crayon below and colour every part from memory. Forgot a colour? Press Peek to see the coloured ${thing} again for 2 seconds (${config.peeks} ${config.peeks === 1 ? 'peek' : 'peeks'}). Colour ${many} before time runs out!`;
 
   const status = reveal
     ? `You coloured ${pic.name}! ${pic.emoji}`
@@ -214,7 +215,7 @@ function Round({ progress, onExit }) {
   return (
     <GameShell
       title="Colouring Book"
-      blurb={`Remember ${config.puzzles} ${thing}s and colour them in.`}
+      blurb={`Remember ${many} and colour ${config.puzzles === 1 ? 'it' : 'them'} in.`}
       tone="bg-gradient-to-br from-pink-500 to-orange-400"
       score={`${solved}/${config.puzzles}`}
       scoreLabel="Coloured"
@@ -233,7 +234,7 @@ function Round({ progress, onExit }) {
               passed,
               stars,
               headline: passed ? `Level ${progress.level} cleared!` : 'Time’s up',
-              detail: `${Math.min(solved, config.puzzles)} of ${config.puzzles} ${thing}s coloured`,
+              detail: config.puzzles === 1 ? `The ${thing} is ${solved ? 'coloured' : 'not finished'}` : `${Math.min(solved, config.puzzles)} of ${config.puzzles} ${thing}s coloured`,
               atEnd: progress.atEnd,
               onNext: progress.advance,
               onRetry: progress.retry
