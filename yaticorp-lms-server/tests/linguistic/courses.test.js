@@ -142,7 +142,7 @@ describe('courses', () => {
         assert.equal(beginner.complete, true);
         // On the path at the end of Section 3 (Beginner's last); numbered in the student's one series (2026-11-11).
         const third = path.levels.find((l) => l.level === 'intermediate');
-        assert.match(third.cert?.certificate?.number || '', /^YATI.+-\d{3,}$/, 'the Beginner certificate, at the end of Section 3');
+        assert.match(third.cert?.certificate?.number || '', /^YATI[^-]+-\d{3,}$/, 'the Beginner certificate, at the end of Section 3');
         assert.equal(path.levels.find((l) => l.level === 'elementary').open, true, 'its assessment passed with the rest: the next section opens (Daily life, 2026-11-14)');
 
         const certs = (await api('GET', '/certificates')).body.certificates;

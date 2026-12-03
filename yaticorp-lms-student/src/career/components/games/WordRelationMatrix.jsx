@@ -8,6 +8,7 @@ import { seeded } from '../../data/seeded';
 import { fitsCell, makeMatrixLevel, matrixConfig } from '../../data/bands/gMatrix';
 import { Chip, Eyebrow, Panel, Status, btnPrimary } from './GVerbalKit';
 import { dropProps, freshSeed } from './gDrag';
+import unseen from './unseen.js';
 
 const key = (r, c) => `${r}-${c}`;
 
@@ -19,7 +20,7 @@ export default function WordRelationMatrix({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = matrixConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [grids] = useState(() => makeMatrixLevel(seeded(freshSeed()), config));
+  const [grids] = useState(() => unseen(() => makeMatrixLevel(seeded(freshSeed()), config)));
   const max = grids.reduce((n, g) => n + g.blanks.length * 2, 0);
   const pass = Math.ceil(max * 0.65);
   const [index, setIndex] = useState(0);

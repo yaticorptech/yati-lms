@@ -5,6 +5,7 @@
  * (orgRoutes.js). Students can reach none of these.
  *
  *   GET    /overview                      lesson counts, students, reviews waiting
+ *   GET    /insights                      super admin only: languages learnt and spoken, activity, top students (insights.js)
  *   GET    /lessons?module&level          lessons, drafts included
  *   GET    /lessons/:id                   one lesson with its answers
  *   POST   /lessons                       create (validate.js)
@@ -23,7 +24,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const mongoose = require('mongoose');
-const { protectAdmin } = require('../middleware/authMiddleware');
+const { protectAdmin, superAdminOnly } = require('../middleware/authMiddleware');
 const { LinguisticLesson, LinguisticProgress, LinguisticSubmission, MODULES, LEVELS } = require('./models');
 const { validateLesson } = require('./validate');
 const { getConfig, updateConfig } = require('./config');
@@ -50,6 +51,11 @@ router.get('/overview', async (_req, res, next) => {
         for (const l of lessons) grid[l.module][l.level][l.status === 'published' ? 'published' : 'draft']++;
         res.json({ grid, lessons: lessons.length, students, pendingReviews: pending });
     } catch (err) { next(err); }
+});
+
+// The super admin's Multilingo page (2026-11-28): figures only, nothing here changes anything.
+router.get('/insights', superAdminOnly, async (_req, res, next) => {
+    try { res.json(await require('./insights').insights()); } catch (err) { next(err); }
 });
 
 router.get('/lessons', async (req, res, next) => {

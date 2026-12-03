@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded, shuffle } from '../../data/seeded';
 import { assocConfig, makeAssocBoard, judgeSet, assocStars } from '../../data/bands/dAssoc';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 /** Solved-group colours, easiest tier first. */
@@ -20,7 +21,7 @@ export default function WordAssociationGrid({ onExit }) {
 function Round({ progress, onExit }) {
   const [config] = useState(() => assocConfig(progress.ageBand, progress.difficulty, progress.levelNo));
   const [rng] = useState(() => seeded(freshSeed()));
-  const [board] = useState(() => makeAssocBoard(rng, config));
+  const [board] = useState(() => unseen(() => makeAssocBoard(rng, config)));
   const [order, setOrder] = useState(() => board.words.map((w) => w.word));
   const [picked, setPicked] = useState([]);
   const [solved, setSolved] = useState([]);       // group ids, in the order found

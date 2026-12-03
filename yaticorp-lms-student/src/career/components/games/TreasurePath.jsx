@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import TreasureHunt from './TreasureHunt';
 import { seeded } from '../../data/seeded';
 import { DIRS, gemsHeld, makePathMap, mapPoints, pathConfig, runProgram } from '../../data/bands/paths';
+import unseen from './unseen.js';
 
 /** One step of the walk on screen. */
 const STEP_MS = 360;
@@ -42,8 +43,7 @@ function Round({ progress, onExit }) {
   const cfg = pathConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = cfg.band === 'foundation';
   const [maps] = useState(() => {
-    const rng = seeded(freshSeed());
-    return Array.from({ length: cfg.maps }, () => makePathMap(rng, cfg));
+    return unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: cfg.maps }, () => makePathMap(rng, cfg)); });
   });
   const [mapIdx, setMapIdx] = useState(0);
   const [program, setProgram] = useState([]);

@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { balloonConfig, makeBalloonLevel } from '../../data/bands/youngB';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 1400;
@@ -22,7 +23,7 @@ const FRESH = { index: 0, popped: [], status: null, missesHere: 0, correct: 0, w
 function Round({ progress, onExit }) {
   const config = balloonConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [rounds] = useState(() => makeBalloonLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeBalloonLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [game, setGame] = useState(FRESH);

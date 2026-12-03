@@ -22,7 +22,11 @@ const GROUP_ZONES = {
     // three (Lost Kingdom, deleted 2026-11-11, aside). Each room's zone still sets its difficulty.
     chess: ALL, memorymatrix: ALL, patternmaster: ALL, wordlogic: ALL, sequence: ALL,
     numberlogic: ALL, numberrecall: ALL, runningtotal: ALL, memorymatch: ALL,
-    typingsprint: ALL, mathsprint: ALL, tictactoe: ALL, finalvault: ALL
+    typingsprint: ALL, mathsprint: ALL, tictactoe: ALL, finalvault: ALL,
+    // 2026-12-01 (the user): Tug of War, a team game of sums, in Rising Brains · Math.
+    tugofwar: Object.freeze(['smart']),
+    // 2026-11-26 (the user): every other individual game as a group game, each in its own section (./soloRooms.js).
+    ...Object.fromEntries(Object.entries(require('./soloRooms').SOLO_ROOMS).map(([id, g]) => [id, Object.freeze([g.section])]))
 };
 
 const zonesOfGroupGame = (game) => GROUP_ZONES[game] || [];

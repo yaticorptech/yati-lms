@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { buyConfig, makeBuyQuestion } from '../../data/bands/masterMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const CARD = ['from-sky-50 to-blue-100 ring-sky-200', 'from-rose-50 to-pink-100 ring-pink-200', 'from-lime-50 to-emerald-100 ring-emerald-200'];
@@ -21,7 +22,7 @@ export default function BestBuy({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = buyConfig(progress.difficulty, progress.levelNo);
-  const [qs] = useState(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.questions }, () => makeBuyQuestion(rng, config)); });
+  const [qs] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.questions }, () => makeBuyQuestion(rng, config)); }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);

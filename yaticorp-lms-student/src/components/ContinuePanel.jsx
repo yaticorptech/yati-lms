@@ -203,6 +203,10 @@ export default function ContinuePanel() {
   // Re-read the URL on every in-app navigation, so typing the preview address
   // works whether the page is reloaded or reached from inside the app.
   const location = useLocation();
+  // In Career Path only (2026-11-21, the user: "when the student logs in, open the dashboard — don't move them to Career
+  // Path's Today's Plan"): it is Career Path's daily puzzle, so it waits for the student to open Career Path rather than
+  // coming up over the Dashboard on signing in.
+  const inCareer = location.pathname === '/career' || location.pathname.startsWith('/career/');
 
   const [activity, setActivity] = useState(null);
   const [next, setNext] = useState(null);
@@ -238,7 +242,7 @@ export default function ContinuePanel() {
       return () => window.clearTimeout(t);
     }
 
-    if (!isCareerPathEnabled) return;
+    if (!isCareerPathEnabled || !inCareer) return;
     if (readSeen(userId)) return;
 
     let cancelled = false;
@@ -264,15 +268,15 @@ export default function ContinuePanel() {
     return () => {
       cancelled = true;
     };
-  }, [user, userId, isCareerPathEnabled, location.search, location.hash]);
+  }, [user, userId, isCareerPathEnabled, inCareer, location.search, location.hash]);
 
   // Opens once the student is free, after a beat so it does not land on the
   // very frame they finish something.
   useEffect(() => {
-    if (!waiting || busy) return undefined;
+    if (!waiting || busy || !inCareer) return undefined;
     const t = window.setTimeout(() => { setWaiting(false); setOpen(true); }, 700);
     return () => window.clearTimeout(t);
-  }, [waiting, busy]);
+  }, [waiting, busy, inCareer]);
 
   // Android's back button closes it, the same as Escape.
   useBackClose(close, open && !leaving);

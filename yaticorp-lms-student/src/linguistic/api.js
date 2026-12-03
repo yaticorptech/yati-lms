@@ -80,10 +80,11 @@ export const linguisticApi = {
     // `ahead`: a unit not open yet — only its audio, so it is ready when it opens (2026-11-13).
     lessonPack: (id, ahead = false) => get(`/lessons/${id}/pack${ahead ? '?ahead=1' : ''}`),
     step: (id, step) => post(`/lessons/${id}/step`, { step }),
-    check: (id, section, qid, given) => checkPost(`/lessons/${id}/check`, { section, id: qid, given }),
+    // `version`: the lesson's, as opened — another one on the server means it changed while open (LESSON_CHANGED, 2026-11-27).
+    check: (id, section, qid, given, version) => checkPost(`/lessons/${id}/check`, { section, id: qid, given, version }),
     /** Check one quiz answer as it is given (nothing saved); the quiz is still submitted whole at the end. */
-    quizCheck: (id, qid, given) => checkPost(`/lessons/${id}/quiz/check`, { id: qid, given }),
-    quiz: (id, answers) => post(`/lessons/${id}/quiz`, { answers }),
+    quizCheck: (id, qid, given, version) => checkPost(`/lessons/${id}/quiz/check`, { id: qid, given, version }),
+    quiz: (id, answers, version) => post(`/lessons/${id}/quiz`, { answers, version }),
     writing: (id, taskId, answer) => post(`/lessons/${id}/writing/${taskId}`, { answer }),
     // Said, not ticked (2026-10-28): the server ticks the checklist from what was said.
     speaking: (id, said, seconds, recorded) => post(`/lessons/${id}/speaking`, { said, seconds, recorded }),

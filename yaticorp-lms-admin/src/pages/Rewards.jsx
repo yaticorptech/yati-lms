@@ -8,9 +8,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import {
-    Gift, Settings2, Award, Wallet, ReceiptText, ArrowDownToLine, ShieldCheck, Lock, Unlock, Loader2, Plus, Trash2, Save, Search,
-    RefreshCw, CheckCircle2, XCircle, AlertTriangle, Flame, Trophy, Coins, Users, ChevronRight, X, Gamepad2, Globe, TrendingUp, Medal
+    Gift, Settings2, Award, Wallet, ReceiptText, ArrowDownToLine, ShieldCheck, Lock, Unlock, Loader2, Plus, Trash2, Save, Search, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Flame, Trophy, Coins, Users, ChevronRight, X, Gamepad2, Globe, TrendingUp, Medal, ChevronUp, ChevronDown
 } from 'lucide-react';
+import ConfirmDialog from '../components/ConfirmDialog';
 import Select from '../components/Select';
 import { Segmented } from '../components/orgUi';
 
@@ -91,18 +91,26 @@ export default function Rewards() {
     const [saving, setSaving] = useState(false);
     const [userId, setUserId] = useState(null);
 
+    // "Lock for students" / "Unlock" ask first (2026-11-28): the popup, open or not.
+    const [askLock, setAskLock] = useState(false);
     const loadSettings = useCallback(() => api.get('/admin/settings').then((r) => setFeatures(r.data)).catch(() => {}), []);
     useEffect(() => { loadSettings(); }, [loadSettings]);
     const toggle = async () => {
         setSaving(true);
         try { const r = await api.put('/admin/settings', { isRewardsEnabled: !(features?.isRewardsEnabled !== false) }); setFeatures(r.data); }
         catch (e) { alert(e.response?.data?.message || 'Failed to update'); }
-        finally { setSaving(false); }
+        finally { setSaving(false); setAskLock(false); }
     };
     const enabled = features ? features.isRewardsEnabled !== false : true;
 
     return (
         <div className="space-y-6">
+            <ConfirmDialog open={askLock} icon={enabled ? Lock : Unlock} tone={enabled ? 'amber' : 'indigo'} busy={saving}
+                title={enabled ? 'Lock rewards for students?' : 'Unlock rewards for students?'}
+                message={enabled
+                    ? 'Students will not see the reward cards, leaderboard or wallet, and no activity earns XP or points while it stays locked. Everything on this page still works, and you can unlock it any time.'
+                    : 'Students will see the reward cards, leaderboard and wallet again, and their activity earns XP and points from now on.'}
+                confirmLabel={enabled ? 'Lock for students' : 'Unlock'} onConfirm={toggle} onClose={() => setAskLock(false)} />
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                     <span className="p-3 rounded-2xl bg-pink-100 text-pink-600"><Gift size={22} /></span>
@@ -113,7 +121,7 @@ export default function Rewards() {
                 </div>
                 <div className="flex items-center gap-3">
                     <span className={`text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded ${enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{enabled ? 'Unlocked' : 'Locked'}</span>
-                    <button onClick={toggle} disabled={saving || !features} className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 ${enabled ? 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>
+                    <button onClick={() => setAskLock(true)} disabled={saving || !features} className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 ${enabled ? 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>
                         {enabled ? <Lock size={16} /> : <Unlock size={16} />}{saving ? 'Saving…' : enabled ? 'Lock for students' : 'Unlock'}
                     </button>
                 </div>
@@ -221,12 +229,16 @@ const WALLET_GROUPS = [
             ['start_global_quiz', 'Start the Global Quiz', 'Once per quiz, when the attempt opens.'],
             ['find_job', 'Find Job', 'Opening a job listing from Career Match or Hidden Opportunities; once per job.'],
             ['apply_part_time', 'Apply for a part-time job', 'Once per job applied for.'],
-            ['rebuild_roadmap', 'Rebuild roadmap', 'Each rebuild from Career Path settings. The first roadmap is free.'],
+            ['build_roadmap', 'Build the first roadmap', 'Once, when Career Path onboarding builds the first roadmap.'],
+            ['rebuild_roadmap', 'Rebuild roadmap', 'Each rebuild from Career Path settings.'],
             ['start_mock_interview', 'Start a mock interview', 'Each new AI mock interview.'],
+            ['start_aptitude_test', 'Start an aptitude test', 'Each aptitude test set started under Interview Prep.'],
             ['find_scholarship', 'Find scholarships', 'Each "Find scholarships for me" search on the Grants page.'],
             ['generate_ideas', 'Rebuild the Ideas list', 'Each rebuild of the Career Path Ideas (recommendations) list.'],
-            ['download_certificate', 'Download a certificate', 'Each certificate PDF, from the course or the profile.'],
-            ['download_competition_certificate', 'Download a competition certificate', 'Each certificate PDF from a finished competition.']
+            ['download_certificate', 'Download a certificate', 'Each certificate PDF, from the course or the profile.']
+            // Not listed: "Download a competition certificate" (download_competition_certificate).
+            // Competition certificates are free (asked 2026-10-27): no route charges it, so a
+            // rule for it would never do anything (removed from the dropdown 2026-11-28).
         ]
     },
     {
@@ -239,6 +251,20 @@ const WALLET_GROUPS = [
             ['build_task_lesson', 'Build a task lesson', 'Each lesson built for a task — including "Different video" and switching language.'],
             ['add_extra_task', 'Add another task', 'Each extra task added to Today\'s Plan after the day\'s plan is done.'],
             ['regenerate_bio', 'Rewrite the learning bio', 'Each manual rewrite of the Learning Bio.']
+        ]
+    },
+    {
+        // Multilingo (the Linguistic section), 2026-11-28. Charged on the server's
+        // linguistic routes; a check or test that fails is refunded.
+        title: 'Multilingo', rules: [
+            ['multilingo_placement', 'Take the placement test', 'Each placement test submitted.'],
+            ['multilingo_roadmap', 'Build a language roadmap', 'Once per language course, when its roadmap (learning plan) is made.'],
+            ['multilingo_daily', 'Daily challenge', "Once a day, when the day's vocabulary challenge is submitted."],
+            ['multilingo_writing_check', 'Check a writing task', 'Each writing task sent for feedback in a lesson.'],
+            ['multilingo_speaking_check', 'Check a speaking task', 'Each speaking task or talk sent in a lesson.'],
+            ['multilingo_ielts_attempt', 'Start an IELTS mock test', 'Each new IELTS attempt.'],
+            ['multilingo_ielts_marking', 'AI marking of IELTS Writing or Speaking', 'Each Writing or Speaking section sent to the AI examiner. Listening and Reading are free.'],
+            ['multilingo_certificate', 'Download a language certificate', 'Each level certificate PDF.']
         ]
     }
 ];
@@ -337,10 +363,21 @@ const XP_GROUPS = [
  * not in force. Only hooks the server really has are in the catalogue, so an
  * added rule always does something.
  */
-function RuleList({ groups, values, saved = {}, query = '', prefix, suffix, step = 1, onSet, addLabel }) {
+// Whole numbers only (2026-11-28, the user: no "0.5", and no "011" when typing over the 0): digits, no leading zeros.
+const digits = (v) => String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+const whole = (v) => String(Math.max(0, Math.round(Number(v) || 0)));
+
+function RuleList({ groups, values, saved = {}, query = '', prefix, suffix, onSet, addLabel }) {
     const [adding, setAdding] = useState(false);
     const [pick, setPick] = useState('');
     const [amount, setAmount] = useState('');
+    // What is being typed in a rule's box, until it loses focus: an emptied box stays empty while typing and shows 0 after.
+    const [drafts, setDrafts] = useState({});
+    // The ▲▼ beside each box, and the arrow keys in it: one whole step, never below 0 (asked back 2026-11-28).
+    const bump = (k, d) => {
+        setDrafts((x) => { const rest = { ...x }; delete rest[k]; return rest; });
+        onSet(k, Math.max(0, Math.round(Number(values[k]) || 0) + d));
+    };
     const all = groups.flatMap((g) => g.rules.map(([k, label, , unearned]) => ({ k, label: unearned ? `${label} (not currently earned)` : label, group: g.title })));
     const missing = all.filter((r) => !(r.k in (values || {})));
     const q = query.trim().toLowerCase();
@@ -379,9 +416,17 @@ function RuleList({ groups, values, saved = {}, query = '', prefix, suffix, step
                                         <div className="min-w-0 flex-1 sm:w-32 sm:flex-none">
                                             <div className="relative">
                                                 {prefix && <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">{prefix}</span>}
-                                                <input type="number" min="0" step={step} value={values[k] ?? 0} onChange={(e) => onSet(k, Number(e.target.value))} aria-label={label}
-                                                    className={`w-full rounded-lg border bg-white py-2 text-sm font-semibold sm:py-1.5 sm:text-right tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 ${prefix ? 'pl-7 pr-2.5' : suffix ? 'pl-2.5 pr-9' : 'px-2.5'} ${changed ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'}`} />
-                                                {suffix && <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">{suffix}</span>}
+                                                <input type="text" inputMode="numeric" pattern="[0-9]*" value={drafts[k] ?? whole(values[k])} aria-label={label}
+                                                    onFocus={(e) => e.target.select()}
+                                                    onChange={(e) => { const d = digits(e.target.value); setDrafts((x) => ({ ...x, [k]: d })); onSet(k, Number(d || 0)); }}
+                                                    onBlur={() => setDrafts((x) => { const rest = { ...x }; delete rest[k]; return rest; })}
+                                                    onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(k, e.key === 'ArrowUp' ? 1 : -1); } }}
+                                                    className={`w-full rounded-lg border bg-white py-2 text-sm font-semibold sm:py-1.5 sm:text-right tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 ${prefix ? 'pl-7 pr-8' : suffix ? 'pl-2.5 pr-14' : 'pl-2.5 pr-8'} ${changed ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'}`} />
+                                                {suffix && <span className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">{suffix}</span>}
+                                                <span className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
+                                                    <button type="button" tabIndex={-1} onClick={() => bump(k, 1)} aria-label={`Increase ${label}`} className="flex h-3.5 w-5 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800"><ChevronUp size={11} /></button>
+                                                    <button type="button" tabIndex={-1} onClick={() => bump(k, -1)} disabled={!Number(values[k])} aria-label={`Decrease ${label}`} className="flex h-3.5 w-5 items-center justify-center border-t border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"><ChevronDown size={11} /></button>
+                                                </span>
                                             </div>
                                             {changed && <p className="mt-0.5 text-[10px] font-semibold text-amber-700 sm:text-right">was {unit(saved[k])}</p>}
                                         </div>
@@ -408,7 +453,7 @@ function RuleList({ groups, values, saved = {}, query = '', prefix, suffix, step
                     </div>
                     <div className="w-28">
                         <label className={LABEL}>{prefix ? `Amount (${prefix})` : 'XP'}</label>
-                        <input type="number" min="0" step={step} value={amount} onChange={(e) => setAmount(e.target.value)} className={INPUT} placeholder="0" />
+                        <input type="text" inputMode="numeric" pattern="[0-9]*" value={amount} onChange={(e) => setAmount(digits(e.target.value))} className={INPUT} placeholder="0" />
                     </div>
                     <button type="button" onClick={add} disabled={!pick} className={BTN2}><Plus size={14} /> Add</button>
                     <button type="button" onClick={() => setAdding(false)} className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700">Cancel</button>
@@ -537,7 +582,7 @@ function Rules() {
         wallet: (
             <Card icon={Wallet} title="Wallet rules" sub="What a feature costs from the student's wallet balance. 0 = free. Students are asked before anything is taken; a short balance is refused, and a feature that fails is refunded." tone="emerald">
                 {search('Search wallet rules…')}
-                <RuleList groups={WALLET_GROUPS} values={cfg.walletRules || {}} saved={was.walletRules || {}} query={query} prefix={cur === 'INR' ? '₹' : cur} step={0.5} onSet={(k, v) => setRule('walletRules', k, v)} addLabel="Add wallet rule" />
+                <RuleList groups={WALLET_GROUPS} values={cfg.walletRules || {}} saved={was.walletRules || {}} query={query} prefix={cur === 'INR' ? '₹' : cur} onSet={(k, v) => setRule('walletRules', k, v)} addLabel="Add wallet rule" />
             </Card>
         ),
         credit: (

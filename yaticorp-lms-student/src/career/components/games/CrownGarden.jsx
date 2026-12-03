@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { gardenClashes, gardenConfig, gardenSolved, gardenStars, makeGarden } from '../../data/bands/logic2';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const GARDENS = ['#fecdd3', '#bae6fd', '#bbf7d0', '#fde68a', '#ddd6fe', '#fed7aa', '#a5f3fc', '#f5d0fe'];
@@ -23,7 +24,7 @@ export default function CrownGarden({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = gardenConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [boards] = useState(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeGarden(rng, config)); });
+  const [boards] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeGarden(rng, config)); }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [marks, setMarks] = useState(() => Array(config.size * config.size).fill(0));

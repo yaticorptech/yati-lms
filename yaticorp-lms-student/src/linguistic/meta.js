@@ -282,15 +282,17 @@ let playing = null; let asked = 0;
  * (aiVoiceOn false). VITE_AI_VOICE=on (in .env.development.local) brings them back in development; a build has them.
  */
 const ENV = import.meta.env || {};
-// Always on (2026-11-17, the user: "in Multilingo use the TTS voice, not the device voice") — in development too.
-const AI_VOICE = true; void ENV;
+// Off in development again (2026-11-26, the user: "use the device voice for the testing — the TTS takes so much time
+// to make the voice"): `npm run dev` reads everything in the device's voice, with no audio packs; a build keeps the AI
+// voice (2026-11-17, "in Multilingo use the TTS voice"). VITE_AI_VOICE=on in .env.development.local turns it on in dev.
+const AI_VOICE = !ENV.DEV || ENV.VITE_AI_VOICE === 'on';
 // On (2026-11-06, user: "use the tts inside this project"). Set false to fall back to the device voice.
 const SERVER_VOICE_ON = AI_VOICE;
 // Where it is needed (2026-11-17, "use tts where it is needed"): in development too, a language the device has no
 // voice of its own for (Kannada on a Mac, read by a Hindi stand-in that drops its sounds) goes to the AI voice; one
 // it can say keeps the device's voice. If the voice service does not answer, play() falls back to the device anyway.
 const deviceHasOwn = (lang) => typeof window !== 'undefined' && !!window.speechSynthesis && !!voiceFor(lang);
-const usesServerVoice = (lang) => SERVER_LANGS.has(norm(lang).split('-')[0]) && (SERVER_VOICE_ON || !deviceHasOwn(lang));
+const usesServerVoice = (lang) => AI_VOICE && SERVER_LANGS.has(norm(lang).split('-')[0]) && (SERVER_VOICE_ON || !deviceHasOwn(lang));
 const base = (lang) => norm(lang).split('-')[0];
 /*
  * The Hindi stories in Kokoro's voices (2026-11-18, the user: "use Kokoro for the Hindi stories section completely"):
@@ -520,7 +522,7 @@ export const prefetch = (items) => {
 };
 // What a lesson screen can read aloud: speechText.js (pure, so the server's audio script uses it too).
 export { stepSpeech, readingSpeech, comicWords, comicSpeech } from './speechText';
-import { sentencesOf, courseSpeech } from './speechText';
+import { sentencesOf, courseSpeech, spokenForm } from './speechText';
 /** The course being learnt ('kn', 'en', …): a course in an Indian language reads only its own language. */
 let voiceCourse = 'en';
 export const setVoiceCourse = (target) => { voiceCourse = target || 'en'; };
@@ -588,6 +590,8 @@ export const play = (src, text, lang = 'en-IN', on = {}) => {
         a.play().catch(() => {});
         return a;
     }
+    // A capital letter alone (a word tile "A"): said as "a", not "capital A" (2026-11-27).
+    if (text) text = spokenForm(text);
     // `any`: a tile read in its own language whatever the course is (the matching pairs, 2026-11-16).
     if (text && !on.any) {
         const r = courseSpeech(text, lang, voiceCourse);
@@ -695,7 +699,8 @@ const deviceSay = (text, lang, onEnd, { rate = null, gender = null, onFail = nul
         stopAll();
         // Its own voice, or for Kannada a Telugu, Hindi or Marathi one reading it in those letters (2026-10-31).
         const r = readerFor(lang, gender);
-        const u = new SpeechSynthesisUtterance(r ? r.map(text) : text);
+        const said = spokenForm(text);
+        const u = new SpeechSynthesisUtterance(r ? r.map(said) : said);
         u.lang = r ? r.lang : lang;
         try { if (r) u.voice = r.voice; } catch { /* not one of this browser's voices: its own pick */ }
         // A woman or a man speaking (2026-11-07): with no voice of theirs on the device, the one there higher or lower.

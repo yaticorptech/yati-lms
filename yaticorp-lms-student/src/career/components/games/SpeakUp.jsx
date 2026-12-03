@@ -7,6 +7,7 @@ import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import useSpeech, { sayAloud } from './useSpeech';
 import { PASS_MARK, makeSpeakLevel, scoreInterview, scoreReading, scoreRetell, scoreTwister, speakTier, words } from '../../data/bands/speakUp';
+import unseen from './unseen.js';
 
 /**
  * 🎤 Speak Up (2026-11-19, Master Minds · Vocabulary — the user's four speaking games in one, for adults). Every level:
@@ -30,7 +31,7 @@ const readSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(SE
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
 function Round({ progress, onExit }) {
-  const [rounds] = useState(() => makeSpeakLevel(seeded(freshSeed()), speakTier(progress.difficulty, progress.levelNo), readSeen()));
+  const [rounds] = useState(() => unseen(() => makeSpeakLevel(seeded(freshSeed()), speakTier(progress.difficulty, progress.levelNo), readSeen())));
   const [idx, setIdx] = useState(0);
   const [scores, setScores] = useState([]); // best score per round
   const [started, setStarted] = useState(false);

@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { contextConfig, makeContextLevel, scoreClues, scoreMeaning } from '../../data/bands/dContext';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 
@@ -19,7 +20,7 @@ const START = { index: 0, phase: 'clues', tapped: [], choice: null, cluePts: 0, 
 
 function Round({ progress, onExit }) {
   const [config] = useState(() => contextConfig(progress.ageBand, progress.difficulty, progress.levelNo));
-  const [rounds] = useState(() => makeContextLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeContextLevel(seeded(freshSeed()), config)));
   const [game, setGame] = useState(START);
   const [started, setStarted] = useState(false);
 

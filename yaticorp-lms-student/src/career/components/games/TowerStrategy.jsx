@@ -9,6 +9,7 @@ import ringRed from '../../assets/tower/ring-red.png';
 import ringBlue from '../../assets/tower/ring-blue.png';
 import ringYellow from '../../assets/tower/ring-yellow.png';
 import { canMove, makeTowerPuzzle, moveBlock, towerConfig, towersSolved } from '../../data/bands/logicNew';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const SLACK = 4; // a puzzle counts as "solved well" within the best number of moves + SLACK
@@ -37,7 +38,7 @@ export default function TowerStrategy({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = towerConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [puzzles] = useState(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeTowerPuzzle(rng, config)); });
+  const [puzzles] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeTowerPuzzle(rng, config)); }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [towers, setTowers] = useState(() => puzzles[0].towers);

@@ -193,14 +193,17 @@ module.exports = [
         summary: 'A help-desk call: listening, apologising and solving the problem.',
         learn: {
             intro: 'Listen to how Ananya stays calm, apologises and offers a clear solution.',
+            // Until 2026-12-01 a wrong pair of shoes for a wedding this Sunday, order number 4528… — the user: "if any story is
+            // repeat, correct it": Section 8's "Calling customer care" (sections/services.js) told the same call again. Now a
+            // mobile data pack that did not start; seed.js replaces it where unedited.
             dialogue: dialogue('speaking-advanced-2', 'Workplace communication: a customer calls a help desk.', [{ name: 'Ananya', voice: 'f' }, { name: 'Mr Rao', voice: 'm' }], [
-                ['Ananya', 'Good morning, thank you for calling QuickBuy. This is Ananya. How may I help you?'],
-                ['Mr Rao', 'Good morning. I ordered a pair of shoes last week, but I received the wrong size.'],
-                ['Ananya', 'I\'m sorry to hear that, sir. Could you please give me your order number?'],
-                ['Mr Rao', 'Yes, it\'s four five two eight one.'],
-                ['Ananya', 'Thank you. I can see that you ordered size nine, but size eight was sent. I apologise for the mistake.'],
-                ['Mr Rao', 'I need them for a wedding this Sunday. Can you fix this quickly?'],
-                ['Ananya', 'Certainly. I\'ll arrange a free exchange today. Our delivery partner will bring size nine and collect the wrong pair by Friday.'],
+                ['Ananya', 'Good morning, thank you for calling Vega Mobile. This is Ananya. How may I help you?'],
+                ['Mr Rao', 'Good morning. Yesterday I recharged my phone for a monthly data pack, but the data is still not working.'],
+                ['Ananya', 'I\'m sorry to hear that, sir. Could you please give me your mobile number?'],
+                ['Mr Rao', 'Yes, it\'s nine eight four five, two one six, three zero seven.'],
+                ['Ananya', 'Thank you. I can see that you paid two hundred and ninety-nine rupees, but the pack was not started because of a system error. I apologise for the mistake.'],
+                ['Mr Rao', 'I have an online interview tomorrow morning. Can you fix this quickly?'],
+                ['Ananya', 'Certainly. I\'ve started the pack now, and I\'ve added two GB of extra data free for the trouble. Please restart your phone in ten minutes.'],
                 ['Mr Rao', 'That\'s a relief. Thank you.'],
                 ['Ananya', 'You\'re welcome. Is there anything else I can help you with?'],
                 ['Mr Rao', 'No, that\'s all. Thanks for your help.'],
@@ -209,11 +212,11 @@ module.exports = [
             phrases: ['How may I help you?', 'I apologise for the mistake.', 'Is there anything else I can help you with?']
         },
         quiz: [
-            mcq('q1', 'What was the customer\'s problem?', ['He received the wrong size', 'The shoes were late', 'The shoes were broken', 'He was charged twice'], 'He received the wrong size', '"…I received the wrong size."'),
-            mcq('q2', 'What size did he order?', ['Nine', 'Eight', 'Ten', 'Seven'], 'Nine', '"…you ordered size nine, but size eight was sent."'),
-            mcq('q3', 'When will the new pair arrive?', ['By Friday', 'Next week', 'On Sunday', 'This evening'], 'By Friday', '"…bring size nine and collect the wrong pair by Friday."'),
+            mcq('q1', 'What was the customer\'s problem?', ['His data pack was not working', 'His phone was broken', 'His bill was too high', 'He could not make calls'], 'His data pack was not working', '"…the data is still not working."'),
+            mcq('q2', 'Why was the pack not started?', ['Because of a system error', 'He did not pay', 'He gave the wrong number', 'His phone was too old'], 'Because of a system error', '"…the pack was not started because of a system error."'),
+            mcq('q3', 'What did Ananya give him for the trouble?', ['Two GB of extra data, free', 'A new SIM card', 'A full refund', 'A free phone'], 'Two GB of extra data, free', '"…I\'ve added two GB of extra data free for the trouble."'),
             mcq('q4', 'Which phrase shows the agent being polite?', ['"I apologise for the mistake."', '"That\'s not my problem."', '"Call later."', '"You chose wrong."'], '"I apologise for the mistake."', 'An apology shows respect for the customer.'),
-            mcq('q5', 'Why does the customer need the shoes quickly?', ['For a wedding this Sunday', 'For a job interview', 'For a trip abroad', 'For school'], 'For a wedding this Sunday', 'He says he needs them for a wedding this Sunday.')
+            mcq('q5', 'Why does the customer need the data quickly?', ['He has an online interview tomorrow morning', 'He is going on a trip abroad', 'He wants to watch a cricket match', 'He has a wedding on Sunday'], 'He has an online interview tomorrow morning', 'He says he has an online interview tomorrow morning.')
         ],
         speaking: {
             prompt: 'You work at a help desk. A customer says their order is late. Apologise, ask for the details, and offer a solution.',

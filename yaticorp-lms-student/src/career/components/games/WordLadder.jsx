@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { changedAt, ladderConfig, makeLadderLevel } from '../../data/bands/wordLadder';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 1900;
@@ -35,7 +36,7 @@ export default function WordLadder({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = ladderConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [list] = useState(() => makeLadderLevel(seeded(freshSeed()), config));
+  const [list] = useState(() => unseen(() => makeLadderLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [step, setStep] = useState(0); // rungs climbed on this ladder

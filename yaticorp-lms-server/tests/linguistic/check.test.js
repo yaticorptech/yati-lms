@@ -144,4 +144,13 @@ describe('rule-based writing feedback', () => {
     test('too short for the task', () => {
         assert.match(tips(checkWriting('I wake up early.', { type: 'paragraph', minWords: 30 })), /you have 4 words, and this task needs at least 30/);
     });
+    // The user's screen (2026-11-27): a "**…?**" title was told to end with a full stop it could never get — stuck on Continue.
+    test('markdown marks are not English to correct: a **bold** title with its "?", a heading, bullets', () => {
+        const { checkWritten } = require('../../src/linguistic/talkCheck');
+        const { plainOf, sentencesOf } = require('../../src/linguistic/writingCheck');
+        const text = '**How Can We Save Water at Home?**\nWe can save water at home in many ways.\n- We should fix leaking taps.\n# Last tip\n1. We must not waste water.';
+        assert.equal(checkWriting(text, { type: 'paragraph' }).ok, true);
+        const marked = plainOf(text).split(/\n+/).flatMap(sentencesOf).map(checkWritten).filter((x) => x.mistakes.length).map((x) => x.text);
+        assert.deepEqual(marked, ['Last tip'], 'only the heading with no full stop — a mistake the student can put right');
+    });
 });

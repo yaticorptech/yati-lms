@@ -34,7 +34,7 @@ const inLanguage = (lesson, doc, code) => {
     if (!lesson || !code || code === 'en' || doc?.course) return lesson;
     const map = textsOf(code);
     if (!map || !map.size) return lesson;
-    const out = { ...lesson };
+    const out = namedFor({ ...lesson }, code);
     if (doc?.module === 'grammar' && lesson.title) out.title = say(map, lesson.title);
     if (lesson.learn) {
         out.learn = { ...lesson.learn };
@@ -61,4 +61,18 @@ const inLanguage = (lesson, doc, code) => {
 /** The languages with explanations of their own. */
 const codes = () => { try { return fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).map((f) => f.replace(/\.js$/, '')); } catch { return []; } };
 
-module.exports = { inLanguage, textsOf, codes };
+/**
+ * The student's own language named where the English course says "Kannada" (2026-11-21, testing Hindi: a Hindi speaker's
+ * translation lessons, Hindi sentences in them, were titled "Kannada → English"). Its sentences are the student's language.
+ */
+const ownLanguage = (text, code) => (typeof text === 'string' && code && !['kn', 'en'].includes(code) && /\bKannada\b/.test(text)
+    ? text.replace(/\bKannada\b/g, require('./languages').infoOf(code).name) : text);
+/** A lesson's title and summary with the student's language named (ownLanguage). */
+const namedFor = (lesson, code) => {
+    const title = ownLanguage(lesson?.title, code), summary = ownLanguage(lesson?.summary, code);
+    return title === lesson?.title && summary === lesson?.summary ? lesson : { ...lesson, title, summary };
+};
+/** One text in the student's language `code` where it is written there, else as it is. */
+const sayIn = (code, text) => { if (!code || code === 'en') return text; const map = textsOf(code); return map ? say(map, text) : text; };
+
+module.exports = { inLanguage, textsOf, codes, sayIn, ownLanguage, namedFor };

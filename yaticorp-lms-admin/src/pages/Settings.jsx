@@ -8,6 +8,7 @@ import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { Shield, Key, Plus, Trash2, Smartphone, Bell, ChevronRight, ArrowLeft, CheckCircle2, Eye, EyeOff, Compass, Lock, Unlock, Briefcase, Gift, Languages } from 'lucide-react';
 import PasswordStrengthChecker from '../components/PasswordStrengthChecker';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 /**
  * One feature switch, stated in plain words.
@@ -73,6 +74,8 @@ const Settings = () => {
     // document on first read, so there is always something to show.
     const [features, setFeatures] = useState(null);
     const [savingFeature, setSavingFeature] = useState(null);
+    // A Lock / Unlock asks first (2026-11-28): the switch waiting for a yes — { key, title, next }.
+    const [askFeature, setAskFeature] = useState(null);
 
     // 2FA Setup State
     const [qrCode, setQrCode] = useState(null);
@@ -113,6 +116,7 @@ const Settings = () => {
             alert(err.response?.data?.message || 'Failed to update settings');
         } finally {
             setSavingFeature(null);
+            setAskFeature(null);
         }
     };
 
@@ -230,6 +234,14 @@ const Settings = () => {
                         <div className="text-slate-500 text-sm">Loading settings…</div>
                     ) : (
                         <div className="divide-y divide-slate-100">
+                            <ConfirmDialog open={!!askFeature} icon={askFeature?.next ? Unlock : Lock} tone={askFeature?.next ? 'indigo' : 'amber'}
+                                busy={!!askFeature && savingFeature === askFeature.key}
+                                title={askFeature ? `${askFeature.next ? 'Unlock' : 'Lock'} ${askFeature.title} for students?` : ''}
+                                message={askFeature ? (askFeature.next
+                                    ? `${askFeature.title} will be visible to every student again.`
+                                    : `${askFeature.title} will be hidden from every student. Their saved progress is kept and comes back when you unlock it.`) : ''}
+                                confirmLabel={askFeature?.next ? 'Unlock' : 'Lock'}
+                                onConfirm={() => askFeature && toggleFeature(askFeature.key, askFeature.next)} onClose={() => setAskFeature(null)} />
                             <div className="pb-6">
                                 <FeatureRow
                                     icon={Compass}
@@ -237,7 +249,7 @@ const Settings = () => {
                                     description="The AI roadmap section: goals, planner, skills, badges and the mentor chat."
                                     enabled={features.isCareerPathEnabled !== false}
                                     saving={savingFeature === 'isCareerPathEnabled'}
-                                    onToggle={(next) => toggleFeature('isCareerPathEnabled', next)}
+                                    onToggle={(next) => setAskFeature({ key: 'isCareerPathEnabled', title: 'Career Path', next })}
                                 />
                             </div>
                             <div className="py-6">
@@ -247,7 +259,7 @@ const Settings = () => {
                                     description="The job board: search and recommendations, skill-gap analysis and location matching."
                                     enabled={features.isJobsEnabled !== false}
                                     saving={savingFeature === 'isJobsEnabled'}
-                                    onToggle={(next) => toggleFeature('isJobsEnabled', next)}
+                                    onToggle={(next) => setAskFeature({ key: 'isJobsEnabled', title: 'Jobs', next })}
                                 />
                             </div>
                             <div className="py-6">
@@ -257,7 +269,7 @@ const Settings = () => {
                                     description="English learning: vocabulary, grammar, reading and writing, speaking and listening, and Kannada–English translation. Lessons are managed on the Language Learning page."
                                     enabled={features.isLinguisticEnabled !== false}
                                     saving={savingFeature === 'isLinguisticEnabled'}
-                                    onToggle={(next) => toggleFeature('isLinguisticEnabled', next)}
+                                    onToggle={(next) => setAskFeature({ key: 'isLinguisticEnabled', title: 'Language Learning', next })}
                                 />
                             </div>
                             <div className="pt-6">
@@ -267,7 +279,7 @@ const Settings = () => {
                                     description="Streaks, XP, leaderboard, badges, reward points and the wallet. Rules and payouts are managed on the Rewards page."
                                     enabled={features.isRewardsEnabled !== false}
                                     saving={savingFeature === 'isRewardsEnabled'}
-                                    onToggle={(next) => toggleFeature('isRewardsEnabled', next)}
+                                    onToggle={(next) => setAskFeature({ key: 'isRewardsEnabled', title: 'Rewards', next })}
                                 />
                             </div>
                         </div>

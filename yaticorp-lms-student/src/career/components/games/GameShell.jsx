@@ -4,10 +4,12 @@ import { ArrowLeft, Brain, Layers, Pause, Play, RotateCcw, Star, Target, Timer, 
 import { LevelIntro, LevelResult } from './LevelPanels';
 import HowToPlay from './HowToPlay';
 import MissionArt from '../plan/MissionArt';
-import GameCelebration from '../../../components/GameCelebration';
+import GameWinScreens from '../../../components/GameWinScreens';
 import { starsForGame, starsOn, gameXpTable, GAME_XP } from './levels';
 import { useReportPlaying } from './playClock';
 import { pickRival, rivalSeconds, timeText } from './rivalNames';
+import { useGroupPlay } from './groupPlay.js';
+import GroupLevelResult from './GroupLevelResult';
 
 /**
  * The frame every game sits in: who you are playing, how you are doing, which
@@ -201,7 +203,13 @@ export default function GameShell({
   const masterMind = progress?.ageBand === 'advanced';
   // Neither the briefing nor the result: the level is being played, and only
   // this counts against the day's play time (see playClock.js).
-  useReportPlaying(!intro && !result);
+  // In a room (2026-11-26, ./groupPlay.js): the room's own verdict and clock, no solo celebration, no way out but the room's.
+  const group = useGroupPlay();
+  // In a room there is no briefing and no demo (2026-12-01, the user: "no demo, no level — the game starts at once"):
+  // the level's own Start is pressed for the player as soon as it is drawn.
+  const autoStart = group && intro?.onStart ? intro.onStart : null;
+  useEffect(() => { if (autoStart) autoStart(); }, [autoStart]);
+  useReportPlaying(!group && !intro && !result);
 
   /* After a cleared level (2026-11-17, the user): the student's own time, and another player's quicker one to aim at —
      "You finished in 1 min · Ananya completed this in 50 seconds" — a different Indian first name each time. */
@@ -241,7 +249,7 @@ export default function GameShell({
     setCheerClosed(false);
     setCheerXp(null);
   }
-  const cheering = Boolean(result?.passed) && !cheerClosed;
+  const cheering = !group && Boolean(result?.passed) && !cheerClosed;
   // The XP the server pays for the level's stars arrives a moment later: it
   // goes on the celebration (and the games page holds its toast back).
   const gameId = progress?.gameId;
@@ -355,18 +363,21 @@ export default function GameShell({
 
         {!playing ? (
           <div className="p-3 sm:p-6">
-            {intro ? <LevelIntro {...intro} tone={tone} /> : <><LevelResult {...result} headline={result.passed && !result.atEnd ? `Level ${progress?.level ?? ''} cleared` : result.headline} tone={tone} finishLine={finishLine} /></>}
+            {intro ? (group ? null : <LevelIntro {...intro} tone={tone} />) : <><LevelResult {...result} headline={result.passed && !result.atEnd ? `Level ${progress?.level ?? ''} cleared` : result.headline} tone={tone} finishLine={finishLine} /></>}
             {cheering && (
-              <GameCelebration
-                eyebrow={result.atEnd ? 'Every level cleared' : 'Level complete'}
-                title={result.atEnd ? result.headline : `Level ${progress?.level ?? ''} cleared`}
-                subtitle={title}
-                detail={result.detail}
+              <GameWinScreens
+                gameId={progress?.gameId}
+                title={title}
+                level={progress?.level ?? 1}
+                secs={took?.secs ?? 0}
                 stars={typeof result.stars === 'number' ? result.stars : null}
                 xp={cheerXp}
-                times={times}
-                primary={!result.atEnd && result.onNext ? { label: 'Next level', onClick: () => { setCheerClosed(true); result.onNext(); } } : null}
+                rival={took?.rival || null}
+                ageBand={progress?.ageBand}
+                atEnd={result.atEnd}
+                onNext={!result.atEnd && result.onNext ? () => { setCheerClosed(true); result.onNext(); } : null}
                 onClose={() => setCheerClosed(true)}
+                onExit={onExit}
               />
             )}
           </div>
@@ -424,6 +435,7 @@ export default function GameShell({
             type="button"
             onClick={onExit}
             aria-label="Back to all games"
+            hidden={!!group}
             className="fp-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.5)] ring-1 ring-white/45 ring-inset backdrop-blur transition-colors hover:bg-white/30"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -476,7 +488,7 @@ export default function GameShell({
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
             </button>
           )}
-          {result && (
+          {result && !group && (
             <button
               type="button"
               onClick={onRestart}
@@ -514,20 +526,23 @@ export default function GameShell({
           without a single one of them having to say so. */}
       {intro || result ? (
         <div className="p-3 sm:p-6">
-          {intro ? <LevelIntro {...intro} tone={tone} /> : <><LevelResult {...result} headline={result.passed && !result.atEnd ? `Level ${progress?.level ?? ''} cleared` : result.headline} tone={tone} finishLine={finishLine} /></>}
+          {intro ? (group ? null : <LevelIntro {...intro} tone={tone} />) : group ? <GroupLevelResult result={result} group={group} /> : <><LevelResult {...result} headline={result.passed && !result.atEnd ? `Level ${progress?.level ?? ''} cleared` : result.headline} tone={tone} finishLine={finishLine} /></>}
           {cheering && (
-            <GameCelebration
-              eyebrow={result.atEnd ? 'Every level cleared' : 'Level complete'}
-              title={result.atEnd ? result.headline : `Level ${progress?.level ?? ''} cleared`}
-              subtitle={title}
-              detail={result.detail}
-              stars={typeof result.stars === 'number' ? result.stars : null}
-              xp={cheerXp}
-              times={times}
-              primary={!result.atEnd && result.onNext ? { label: 'Next level', onClick: () => { setCheerClosed(true); result.onNext(); } } : null}
-              onClose={() => setCheerClosed(true)}
-            />
-          )}
+              <GameWinScreens
+                gameId={progress?.gameId}
+                title={title}
+                level={progress?.level ?? 1}
+                secs={took?.secs ?? 0}
+                stars={typeof result.stars === 'number' ? result.stars : null}
+                xp={cheerXp}
+                rival={took?.rival || null}
+                ageBand={progress?.ageBand}
+                atEnd={result.atEnd}
+                onNext={!result.atEnd && result.onNext ? () => { setCheerClosed(true); result.onNext(); } : null}
+                onClose={() => setCheerClosed(true)}
+                onExit={onExit}
+              />
+            )}
         </div>
       ) : (
         <div className={`relative overflow-hidden ${dark ? 'gs-darkwrap bg-[#05060b] p-0 sm:p-6' : 'bg-surface-50 p-4 sm:p-6'}`}>

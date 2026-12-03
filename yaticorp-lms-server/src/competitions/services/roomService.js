@@ -43,6 +43,12 @@ const roomOptions = (game, raw = {}) => {
     if (game === 'chess') return { difficulty, clockMinutes: CHESS_CLOCK[difficulty], players: 2 };
     // A game for two (Tic-Tac-Toe, Last Stone): always 2.
     if (engine(game).maxSeats === 2) return { difficulty, players: 2 };
+    // Tug of War (2026-12-01): two equal teams, so an even room; a name for each team, and public or private.
+    if (game === 'tugofwar') {
+        const players = Number(raw.players ?? 4);
+        if (!Number.isInteger(players) || players < 2 || players > 20 || players % 2) throw new PlayError('Tug of War is for 1 to 10 players a team.');
+        return { difficulty, players, teamNames: engine(game).namesFor({ teamNames: Array.isArray(raw.teamNames) ? raw.teamNames : [] }), teams: {} };
+    }
     const players = Number(raw.players ?? 4);
     // Any number the maker types (2026-10-31), from 2 up to what the game seats.
     if (!Number.isInteger(players) || players < 2 || players > engine(game).maxSeats) throw new PlayError(`A room is for 2 to ${engine(game).maxSeats} players.`);
@@ -127,7 +133,7 @@ const createRoom = async (user, gameId, rawOptions) => {
         try {
             const game = await PlayGame.create({
                 kind: 'room', game: gameId, code: games.newCode(), hostId: user._id,
-                options: { ...roomOptions(gameId, rawOptions), zone },
+                options: { ...roomOptions(gameId, rawOptions), zone, ...(gameId === 'tugofwar' ? { teams: { [String(user._id)]: Number(rawOptions?.team) === 1 ? 1 : 0 } } : {}) },
                 seats: [{ userId: user._id, name: user.name || 'Player', side: 0, joinedAt: new Date(), lastSeenAt: new Date(), ready: true }],
                 joinDeadline: new Date(Date.now() + ROOM_HOURS * 3600 * 1000)
             });
@@ -144,13 +150,17 @@ const createRoom = async (user, gameId, rawOptions) => {
  * to join (not started, not full), and the player in no other open room.
  * Someone already in it just goes back to it.
  */
-const joinRoom = async (user, rawCode) => {
+const joinRoom = async (user, rawCode, rawTeam, onlyGame = null) => {
     const code = games.normal(rawCode);
     // Group games: 30 minutes of play a day (career/controllers/gameController.js), then closed until midnight.
     { const gc = require('../../career/controllers/gameController'); if (await gc.groupTimeUp(user._id)) throw new PlayError(await gc.groupTimeUpMessage(user._id), 403); }
     if (!/^[A-Z0-9]{6}$/.test(code)) throw new PlayError('Enter the 6-character room code.');
     let game = await PlayGame.findOne({ code, kind: 'room' });
     if (!game) throw new PlayError('No room has that code. Check it with the person who made the room.', 404);
+    // Typed on one game's own Join (2026-12-03, the user): a code for another game's room does not get in from there.
+    if (onlyGame && ROOM_GAMES.includes(onlyGame) && game.game !== onlyGame) {
+        throw new PlayError(`That code is for a ${engine(game.game).label} room, not ${engine(onlyGame).label}. Enter it in “Join a room” at the top of Group Games.`, 409);
+    }
     game = await games.catchUp(game);
     for (let tries = 0; tries < 4; tries += 1) {
         if (games.seatOf(game, user._id) >= 0) return presentRoom(game, user._id);
@@ -167,11 +177,26 @@ const joinRoom = async (user, rawCode) => {
         if (other) throw busyError(other);
         const side = game.seats.length ? Math.max(...game.seats.map((s) => s.side)) + 1 : 0;
         const seats = [...game.seats.map((s) => s.toObject()), { userId: user._id, name: user.name || 'Player', side, joinedAt: new Date(), lastSeenAt: new Date(), ready: false }];
-        const saved = await games.commit(game, { seats });
+        // Tug of War: the team asked for while it has room, else the one with fewer players.
+        const saved = await games.commit(game, { seats, ...(game.game === 'tugofwar' ? { options: { ...(game.options || {}), teams: { ...(game.options?.teams || {}), [String(user._id)]: pickTeam(game, rawTeam) } } } : {}) });
         if (saved) return presentRoom(saved, user._id);
         game = await games.catchUp(await PlayGame.findById(game._id));
     }
     throw new PlayError('Could not join just now. Try again.', 409);
+};
+
+/* ── Tug of War's teams (2026-12-01) ─────────────────────────────────── */
+const teamCounts = (game, exceptUserId = null) => {
+    const seats = game.seats.filter((s) => !exceptUserId || !sameId(s.userId, exceptUserId));
+    const teams = engine('tugofwar').teamsFor(seats, game.options || {});
+    return [teams.filter((t) => t === 0).length, teams.filter((t) => t === 1).length];
+};
+const pickTeam = (game, rawTeam, userId = null) => {
+    const cap = Math.ceil(sizeOf(game) / 2);
+    const count = teamCounts(game, userId);
+    const want = Number(rawTeam);
+    if ((want === 0 || want === 1) && count[want] < cap) return want;
+    return count[0] <= count[1] ? 0 : 1;
 };
 
 /** Change a waiting room: `change(game, seat)` returns the fields to write. */
@@ -195,6 +220,28 @@ const setReady = (gameId, userId, ready) => change(gameId, userId, (game, seat) 
     return { seats: game.seats.map((s, i) => (i === seat ? { ...s.toObject(), ready: !!ready } : s.toObject())) };
 });
 
+/** Tug of War: move to the other team before the start, while it has room. */
+const setTeam = (gameId, userId, rawTeam) => change(gameId, userId, (game) => {
+    if (game.game !== 'tugofwar') throw new PlayError('This game has no teams.');
+    const want = Number(rawTeam);
+    if (want !== 0 && want !== 1) throw new PlayError('Pick Team Red or Team Blue.');
+    if (teamCounts(game, userId)[want] >= Math.ceil(sizeOf(game) / 2)) throw new PlayError('That team is full.', 409);
+    return { options: { ...(game.options || {}), teams: { ...(game.options?.teams || {}), [String(userId)]: want } } };
+});
+
+/**
+ * Quick Match (2026-12-01, the user: "like online Ludo"): a seat at an online table of the size asked for, free. The table fills by
+ * itself — other players looking for a match, and test players seated a few seconds apart, dealt to both teams — and
+ * starts as soon as it is full (./onlineService.js findTable, addTester; the test players play through ./testBots.js).
+ */
+const quickMatch = (user, gameId, raw = {}) => {
+    if (gameId !== 'tugofwar') throw new PlayError('Quick Match is for Tug of War.');
+    // The size the player asked for: 1 to 5 a team (ten test players stand by), 2 a team when not said.
+    const perTeam = raw.perTeam == null ? 2 : Number(raw.perTeam);
+    if (!Number.isInteger(perTeam) || perTeam < 1 || perTeam > 5) throw new PlayError('Pick 1 to 5 players a team.');
+    return require('./onlineService').findTable(user, gameId, { players: perTeam * 2, fee: 0, zone: raw.zone });
+};
+
 /** The host starts the game: enough players in, and every one ready. */
 const startRoom = (gameId, userId) => change(gameId, userId, async (game) => {
     if (!sameId(game.hostId, userId)) throw new PlayError('Only the player who made the room can start it.', 403);
@@ -206,6 +253,7 @@ const startRoom = (gameId, userId) => change(gameId, userId, async (game) => {
     if (away.length) throw new PlayError(`${away.map((s) => s.name).join(', ')} ${away.length === 1 ? 'has' : 'have'} lost connection. Wait for them, or remove them from the room.`);
     // Checked again at the start: a class changed since joining, or a room code passed round, cannot get past the zone.
     await checkSeatsZone(game);
+    if (game.game === 'tugofwar' && teamCounts(game).some((n) => n === 0)) throw new PlayError('Both teams need at least one player.');
     const seats = game.seats.map((s, i) => ({ ...s.toObject(), side: i }));
     // The admin's own questions for this game join the ones it makes.
     return { status: 'active', start: async () => { game.options = { ...(game.options || {}), extraQuestions: await require('../groupbrain/questions').forGame(game.game) }; return games.begin(game, seats); } };
@@ -283,4 +331,4 @@ const catalogue = async () => {
     });
 };
 
-module.exports = { openRoomOf, hasLeft, SIZES, sizeOf, ROOM_HOURS, createRoom, joinRoom, setReady, startRoom, leaveRoom, removePlayer, myRoom, history, leaderboard, profile, catalogue, roomOptions, isId };
+module.exports = { openRoomOf, hasLeft, SIZES, sizeOf, ROOM_HOURS, createRoom, joinRoom, setTeam, quickMatch, setReady, startRoom, leaveRoom, removePlayer, myRoom, history, leaderboard, profile, catalogue, roomOptions, isId };

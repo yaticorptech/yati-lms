@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { recordStars } from './levels';
 import { recordSession } from './adaptive';
+import { useGroupPlay } from './groupPlay.js';
 
 /**
  * Bank the stars for a finished level, once — and (2026-11-13) record the session for the adaptive engine and the
@@ -15,8 +16,11 @@ import { recordSession } from './adaptive';
 export default function useRecordStars(progress, over, stars, metrics = null) {
   const started = useRef(Date.now());
   const done = useRef(false);
+  // In a room (./groupPlay.js): the stars go to the room, once, and nothing is banked in the solo records.
+  const group = useGroupPlay();
   useEffect(() => {
     if (!over) { done.current = false; return; }
+    if (group) { if (!done.current) { done.current = true; group.report(stars); } return; }
     if (stars > 0) recordStars(progress.gameId, progress.level, stars);
     if (done.current) return;
     done.current = true;

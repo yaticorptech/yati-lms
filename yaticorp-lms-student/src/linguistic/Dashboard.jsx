@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import { ensureDriveLinked, downloadWithDrive } from '../integrations/google/driveGate';
 const CERT_DRIVE_REASON = 'So the certificates you earn here are kept in your own Google Drive.';
 import { linguisticApi } from './api';
+import { isWalletCancel } from '../utils/walletCharge';
 import { COLORS, MODULES, MODULE_ORDER, levelOf, langOf, sectionsText } from './meta';
 import { Chunky, Mascot, Loading } from './ui';
 import KnowsPick from './parts/KnowsPick';
@@ -25,7 +26,13 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 /** The level card: in the scene on a wide screen (over the one drawn there), a card of its own on a phone. */
 function LevelBadge({ dash, overlay }) {
-    const row = (dash.levels || []).find((l) => l.level === dash.level) || dash.levels?.[0] || { completed: 0, total: 0 };
+    // The whole part it is named for, as the path's card counts it (2026-11-21, the user: "14 / 59 lessons" here, "14 of 275
+    // Advanced lessons · Sections 4–10" on the path — "why is it different?"): Beginner is Sections 1–3, Advanced 4–10.
+    const word = levelOf(dash.level).label;
+    const part = (dash.levels || []).filter((l) => levelOf(l.level).label === word && l.total > 0);
+    const row = part.length
+        ? { completed: part.reduce((n, l) => n + l.completed, 0), total: part.reduce((n, l) => n + l.total, 0) }
+        : (dash.levels || []).find((l) => l.level === dash.level) || dash.levels?.[0] || { completed: 0, total: 0 };
     const v = pct(row.completed, row.total);
     // In the scene everything is sized by its height (cqh), which stays put however much of it is cropped.
     const size = (px, cqh, max) => (overlay ? { fontSize: `clamp(${px}px, ${cqh}cqh, ${max}px)` } : undefined);
@@ -458,7 +465,7 @@ function Levels({ dash }) {
     const download = async (level) => {
         if (!(await ensureDriveLinked(CERT_DRIVE_REASON))) return;
         setBusy(level); setError('');
-        linguisticApi.certificatePdf(level).then((blob) => downloadWithDrive(blob, `${dash.course?.name || 'English'}_${levelOf(level).label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON })).catch((e) => setError(e.message)).finally(() => setBusy(''));
+        linguisticApi.certificatePdf(level).then((blob) => downloadWithDrive(blob, `${dash.course?.name || 'English'}_${levelOf(level).label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON })).catch((e) => { if (!isWalletCancel(e)) setError(e.message); }).finally(() => setBusy(''));
     };
     return (
         <section className={CARD2} data-lingo-levels>

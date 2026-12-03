@@ -6,6 +6,7 @@ import useRecordStars from './useRecordStars';
 import { sfx } from './gameSfx';
 import { seeded } from '../../data/seeded';
 import { makeLevel, oddConfig } from '../../data/oddPictures';
+import unseen from './unseen.js';
 
 /**
  * 🧩 Odd One Out, in pictures (2026-11-18, the user: "too basic — use four images as options, keep changing the
@@ -95,7 +96,7 @@ const describe = (face) => {
 function Round({ progress, onExit }) {
   const young = progress.ageBand === 'foundation' || progress.ageBand === 'developing';
   const cfg = oddConfig(progress.levelNo, young);
-  const [rounds] = useState(() => makeLevel(seeded(freshSeed()), { rounds: cfg.rounds, young, levelNo: progress.levelNo }));
+  const [rounds] = useState(() => unseen(() => makeLevel(seeded(freshSeed()), { rounds: cfg.rounds, young, levelNo: progress.levelNo })));
   const [index, setIndex] = useState(0);
   const [chosen, setChosen] = useState(null);
   const [score, setScore] = useState(0);

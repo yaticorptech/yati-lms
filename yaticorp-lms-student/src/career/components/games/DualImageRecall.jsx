@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeDualLevel, dualConfig, checkChanges, checkBoth } from '../../data/bands/cDual';
+import unseen from './unseen.js';
 
 const TICK = 100;
 const BLANK_MS = 900;
@@ -71,7 +72,7 @@ const makeReducer = (rounds, config) => {
 
 function Round({ progress, onExit }) {
   const config = dualConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [rounds] = useState(() => makeDualLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeDualLevel(seeded(freshSeed()), config)));
   const [reducer] = useState(() => makeReducer(rounds, config));
   const [s, dispatch] = useReducer(reducer, { ms: 0, round: 0, phase: 'studyA', phaseAt: 0, picked: [], res: null, perfect: 0, hits: 0, wrong: 0 });
   const [started, setStarted] = useState(false);

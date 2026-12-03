@@ -8,6 +8,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { dashConfig, makeDashLevel } from '../../data/bands/eSmartMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const COLORS = ['#6366f1', '#f59e0b', '#10b981', '#ef4444', '#0ea5e9', '#a855f7'];
@@ -22,7 +23,7 @@ export default function DataDash({ onExit, gameId = 'data-dash', section = 'smar
 
 function Round({ progress, onExit }) {
   const cfg = dashConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [sets] = useState(() => makeDashLevel(seeded(freshSeed()), cfg));
+  const [sets] = useState(() => unseen(() => makeDashLevel(seeded(freshSeed()), cfg)));
   const [si, setSi] = useState(0);
   const [qi, setQi] = useState(0);
   const [input, setInput] = useState('');
