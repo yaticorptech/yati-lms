@@ -88,6 +88,9 @@ app.post('/api/teacher/plagiarism/sources', express.json({ limit: '21mb' }));
 app.use('/api/teacher', express.json({ limit: '3mb' }));
 // The Certificate Builder sends its logo, signatures and seal as pictures in the request (2026-10-31).
 app.use(['/api/competitions/admin/certificates', '/api/competitions/org/certificates'], express.json({ limit: '6mb' }));
+// An influencer's profile carries their channel logo (src/influencers).
+app.use('/api/influencer', express.json({ limit: '2mb' }));
+app.use('/api/admin/influencer-campaigns', express.json({ limit: '2mb' }));   // product cover images
 app.use(express.json());
 
 // const { globalLimiter } = require('./src/middleware/rateLimiter');
@@ -108,7 +111,10 @@ app.use('/api/auth/demo', require('./src/routes/demoDashboardRoutes'));   // a d
 app.use('/api/auth', require('./src/routes/authRoutes'));       // All credential/auth routes
 app.use('/api/admin/teachers', require('./src/teacher/admin'));   // before /api/admin's own routes
 app.use('/api/admin/demo-cards', require('./src/routes/demoCardRoutes'));   // presentation cards (Admin → Demo cards)
+app.use('/api/admin/influencers', require('./src/influencers/admin'));   // Admin → Influencers → Applications
+app.use('/api/admin/influencer-campaigns', require('./src/influencers/adminCampaigns'));   // Products, Quotes, Script approval, Video verify
 app.use('/api/admin', require('./src/routes/adminRoutes'));
+app.use('/api/influencer', require('./src/influencers'));   // influencer sign-up (Google), profile, approval
 app.use('/api/user', require('./src/routes/userRoutes'));
 app.use('/api/sync', require('./src/routes/syncRoutes'));
 app.use('/api/certificates', require('./src/routes/certificateRoutes'));
