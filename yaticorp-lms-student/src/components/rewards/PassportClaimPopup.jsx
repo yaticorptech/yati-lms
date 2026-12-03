@@ -2,7 +2,9 @@
  * The "claim your wallet bonus" popup, over the dashboard, for a signed-in
  * student whose card has no AI Passport linked yet. It comes:
  *  - at once, with the ID filled in, when the passport's QR link opened the app;
- *  - otherwise once a day until they link one ("Later" hides it for a day).
+ *  - otherwise at every sign-in until the reward is claimed ("Later" hides it until the next sign-in).
+ *    Claimed means the reward reached the wallet — a book linked to the card whose
+ *    reward never arrived still shows it, with that book's ID filled in.
  * Not while the profile-picture gate is up, nor while an admin views as the student, nor for a
  * demo (presentation) card (2026-11-19: nothing pops up over a presentation).
  */
@@ -12,7 +14,9 @@ import { AuthContext } from '../../context/AuthContext';
 import api from '../../utils/api';
 import { ADMIN_VIEW_KEY } from '../../utils/sessionExpiry';
 import PassportClaim from './PassportClaim';
+import useLive from '../../live/useLive';
 import { isDemoCard } from '../../utils/demoSwitch';
+import { isAvatarPicture } from '../../utils/avatarPicture';
 import { getPendingPassport, clearPendingPassport, dismissPassportPopup, popupDismissedRecently } from './passportPending';
 
 const adminIsViewing = () => { try { return !!localStorage.getItem(ADMIN_VIEW_KEY); } catch { return false; } };
@@ -22,7 +26,9 @@ export default function PassportClaimPopup() {
     const [status, setStatus] = useState(null);
     const [code, setCode] = useState('');
     const [show, setShow] = useState(false);
-    const ready = Boolean(user && user.profilePicture && !adminIsViewing() && !isDemoCard(user));
+    // After the photo gate (same rule as ProfilePictureGate: an org student's avatar is not a photo).
+    const hasPhoto = Boolean(user?.profilePicture) && !(user?.organizationId && isAvatarPicture(user.profilePicture));
+    const ready = Boolean(user && hasPhoto && !adminIsViewing() && !isDemoCard(user));
 
     useEffect(() => {
         if (!ready) return undefined;
@@ -32,8 +38,8 @@ export default function PassportClaimPopup() {
             if (!pending && popupDismissedRecently()) return;
             api.get('/user/passport').then((r) => {
                 if (!alive) return;
-                if (r.data.linked) { clearPendingPassport(); return; }
-                setStatus(r.data); setCode(pending); setShow(true);
+                if (r.data.claimed) { clearPendingPassport(); return; }
+                setStatus(r.data); setCode(pending || r.data.code || ''); setShow(true);
             }).catch(() => {});
         };
         // A moment after the dashboard settles, not over its first paint.
@@ -41,7 +47,18 @@ export default function PassportClaimPopup() {
         // The QR link opened while signed in: bring it up now.
         window.addEventListener('yati:passport-pending', check);
         return () => { alive = false; clearTimeout(t); window.removeEventListener('yati:passport-pending', check); };
-    }, [ready]);
+    }, [ready, user?._id]);
+
+    // Live: an admin approving (or declining) a request changes the wallet stream. Approved →
+    // the popup steps aside and the app's "added to your wallet" celebration shows; declined →
+    // the popup shows the note. No refresh.
+    useLive('wallet', () => {
+        if (!show) return;
+        api.get('/user/passport').then((r) => {
+            if (r.data.claimed) { clearPendingPassport(); setShow(false); setStatus(null); return; }
+            setStatus(r.data);
+        }).catch(() => {});
+    }, { enabled: ready && show });
 
     useEffect(() => {
         if (!show) return undefined;

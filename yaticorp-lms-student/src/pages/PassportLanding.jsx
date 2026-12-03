@@ -12,7 +12,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BookMarked, CreditCard, ScanLine, X, Loader2, CheckCircle2, AlertCircle, Gift, ArrowRight, Wallet, UserPlus } from 'lucide-react';
 import api from '../utils/api';
 import { AuthContext } from '../context/AuthContext';
-import { cleanPassport, clearPendingPassport } from '../components/rewards/passportPending';
+import { cleanPassport, clearPendingPassport, setPendingPassport } from '../components/rewards/passportPending';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const spaced = (d) => String(d || '').replace(/\D/g, '').slice(0, 12).replace(/(\d{4})(?=\d)/g, '$1 ');
@@ -75,6 +75,15 @@ export default function PassportLanding() {
     const [error, setError] = useState('');
     const [result, setResult] = useState(null);
     const step = result ? 2 : passport ? 1 : 0;
+
+    // Signed in and the QR link carried the ID: the wallet popup over the dashboard
+    // claims it on this account in one tap — no card step.
+    useEffect(() => {
+        if (!user || !fromLink) return;
+        setPendingPassport(fromLink);
+        navigate('/', { replace: true });
+        setTimeout(() => window.dispatchEvent(new Event('yati:passport-pending')), 0);
+    }, [user, fromLink, navigate]);
 
     const claim = async (body) => {
         setBusy(true); setError(''); setScanning(false);

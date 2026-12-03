@@ -4,10 +4,11 @@
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import StudentDevicesCard from '../components/StudentDevicesCard';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
-import { UserCheck, UserSearch, Upload, Download, QrCode, Lock, Camera, Keyboard, Eye, EyeOff, Copy } from 'lucide-react';
+import { UserCheck, UserSearch, Upload, Download, QrCode, Lock, Camera, Keyboard, Eye, EyeOff, Copy, Gift, Loader2, BookMarked } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import PasswordStrengthChecker from '../components/PasswordStrengthChecker';
 import { Html5Qrcode } from 'html5-qrcode';
@@ -21,6 +22,33 @@ import { studentAppUrl } from '../utils/studentUrl';
 const STUDENT_APP = studentAppUrl('http://localhost:5173');
 
 // The same four actions on the table row and on the phone card.
+/**
+ * Wallet balance without an AI Passport book (superadmins). Switch on adds it, switch
+ * off takes it back out (each confirmed first); on reads "Claimed". Its own column.
+ */
+const WalletSwitch = ({ user, onToggle }) => (
+    <span className="inline-flex items-center gap-2.5" onClick={(e) => e.stopPropagation()}>
+        <button
+            type="button"
+            role="switch"
+            aria-checked={!!user.bonusClaimed}
+            aria-label={`Wallet balance without passport for ${user.name}`}
+            onClick={() => onToggle(user)}
+            title={user.bonusClaimed ? 'Claimed — switch off to take the balance back' : user.bonusRequested ? `${user.name} asked for the wallet balance` : 'Add the wallet balance without an AI Passport'}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 ${user.bonusClaimed ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-slate-300 hover:bg-slate-400'}`}
+        >
+            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${user.bonusClaimed ? 'translate-x-[22px]' : 'translate-x-0.5'}`} />
+        </button>
+        <span className="flex flex-col leading-tight">
+            <span className={`text-xs font-bold ${user.bonusClaimed ? 'text-emerald-600' : 'text-slate-500'}`}>{user.bonusClaimed ? 'Claimed' : 'Not claimed'}</span>
+            {!user.bonusClaimed && user.bonusRequested && <span className="mt-0.5 w-fit rounded-full bg-amber-500 px-1.5 py-px text-[10px] font-bold text-white">Asked</span>}
+            {user.passportCode
+                ? <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-500" title="AI Passport linked to this student's card"><BookMarked size={11} className="shrink-0 text-emerald-600" aria-hidden /><span className="font-mono tracking-wide text-slate-700">{user.passportCode}</span></span>
+                : <span className="mt-0.5 text-[11px] text-slate-400">No passport</span>}
+        </span>
+    </span>
+);
+
 const UserActions = ({ user, onManage, onEdit, onToggle, onDelete, onOpenDashboard }) => (
     <>
         {/* Superadmins only (onOpenDashboard is absent otherwise), and only
@@ -257,6 +285,36 @@ const Users = () => {
         }
     };
     const dashboardAction = admin?.role === 'superadmin' ? openStudentDashboard : undefined;
+
+    // Welcome bonus without an AI Passport (superadmins): confirm, credit, and the
+    // student's open app shows "claimed" live.
+    const [bonusFor, setBonusFor] = useState(null);
+    const [bonusBusy, setBonusBusy] = useState(false);
+    const giveBonus = async () => {
+        if (!bonusFor || bonusBusy) return;
+        setBonusBusy(true);
+        try {
+            const removing = !!bonusFor.bonusClaimed;
+            const { data } = removing
+                ? await api.delete(`/admin/users/${bonusFor._id}/welcome-bonus`)
+                : await api.post(`/admin/users/${bonusFor._id}/welcome-bonus`);
+            const amt = `₹${Number((removing ? data.amount : data.reward?.amount) || 0).toLocaleString('en-IN')}`;
+            setAlertType('success');
+            setAlertMessage(removing ? `${amt} removed from ${bonusFor.name}'s wallet — now not claimed.` : `${amt} added to ${bonusFor.name}'s wallet balance.`);
+            setBonusFor(null);
+            fetchUsers();
+            window.dispatchEvent(new Event('admin-balance-requests-changed'));
+        } catch (err) {
+            setAlertType('error');
+            setAlertMessage(err.response?.data?.message || (bonusFor.bonusClaimed ? 'The wallet balance could not be removed.' : 'The wallet balance could not be credited.'));
+            setBonusFor(null);
+            fetchUsers();
+        } finally {
+            setBonusBusy(false);
+            setShowAlert(true);
+        }
+    };
+    const bonusAction = admin?.role === 'superadmin' ? setBonusFor : undefined;
 
     const toggleStatus = async (user) => {
         const newStatus = user.status === 'active' ? 'blocked' : 'active';
@@ -620,6 +678,21 @@ const Users = () => {
                 buttons need about 960px on their own, more than the content
                 area has beside a title until well past a laptop screen. */}
             <div className="flex flex-col gap-4 bg-white p-4 sm:p-5 lg:p-6 rounded-2xl shadow-sm border border-slate-200">
+                {/* Students who asked for the wallet balance (no AI Passport book): visible right here. */}
+                {bonusAction && users.some((u) => u.bonusRequested && !u.bonusClaimed) && (() => {
+                    const asked = users.filter((u) => u.bonusRequested && !u.bonusClaimed);
+                    return (
+                        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700"><Gift size={17} aria-hidden /></span>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-sm font-bold text-slate-800">{asked.length} {asked.length === 1 ? 'student is' : 'students are'} asking for the wallet balance</p>
+                                <p className="truncate text-xs text-slate-600">{asked.slice(0, 4).map((u) => u.name).join(', ')}{asked.length > 4 ? ` +${asked.length - 4} more` : ''} — no AI Passport book. Use the switch on their row, or review all requests.</p>
+                            </div>
+                            <button type="button" onClick={() => setSearch(asked.length === 1 ? (asked[0].email || asked[0].name || '') : '')} className={`min-h-[36px] rounded-lg px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 ${asked.length === 1 ? '' : 'hidden'}`}>Show</button>
+                            <Link to="/ai-passports" className="inline-flex min-h-[36px] items-center rounded-lg bg-amber-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-amber-700">Review requests</Link>
+                        </div>
+                    );
+                })()}
                 <div className="min-w-0">
                     <h1 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">User Management</h1>
                     <p className="text-sm text-slate-500 mt-1">Manage platform students, roles, and course enrollments.</p>
@@ -686,13 +759,14 @@ const Users = () => {
                         must, with the actions pinned to the right edge so they
                         never fall off the end. */}
                     <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse min-w-[860px]">
+                    <table className="w-full text-left border-collapse min-w-[960px]">
                         <thead>
                             <tr className="bg-slate-50 border-b border-slate-200 text-sm tracking-wide text-slate-500 uppercase">
                                 <th className="px-4 2xl:px-6 py-4 font-semibold">User Details</th>
                                 <th className="px-4 2xl:px-6 py-4 font-semibold">Card Number</th>
                                 <th className="px-4 2xl:px-6 py-4 font-semibold">Organization</th>
-                                <th className="px-4 2xl:px-6 py-4 font-semibold">Status</th>
+                                <th className="px-4 2xl:px-6 py-4 font-semibold whitespace-nowrap">Status</th>
+                                {bonusAction && <th className="px-4 2xl:px-6 py-4 font-semibold whitespace-nowrap">Wallet balance <span className="block text-[10px] font-medium normal-case tracking-normal text-slate-400">Without passport</span></th>}
                                 <th className="sticky right-0 bg-slate-50 px-4 2xl:px-6 py-4 font-semibold text-right">Actions</th>
                             </tr>
                         </thead>
@@ -719,9 +793,14 @@ const Users = () => {
                                             <span className="text-sm text-slate-400">—</span>
                                         )}
                                     </td>
-                                    <td className="px-4 2xl:px-6 py-4">
+                                    <td className="px-4 2xl:px-6 py-4 whitespace-nowrap">
                                         <StatusBadge status={user.status} />
                                     </td>
+                                    {bonusAction && (
+                                        <td className="px-4 2xl:px-6 py-4 whitespace-nowrap">
+                                            <WalletSwitch user={user} onToggle={bonusAction} />
+                                        </td>
+                                    )}
                                     <td className="sticky right-0 bg-white group-hover:bg-slate-50 transition-colors px-4 2xl:px-6 py-4 text-right whitespace-nowrap space-x-3" onClick={(e) => e.stopPropagation()}>
                                         <UserActions user={user} onManage={openUserModal} onEdit={openEditModal} onToggle={toggleStatus} onDelete={confirmDeleteUser} onOpenDashboard={dashboardAction} />
                                     </td>
@@ -743,6 +822,12 @@ const Users = () => {
                                     <span className="shrink-0"><StatusBadge status={user.status} /></span>
                                 </div>
                                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                                    {bonusAction && (
+                                        <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+                                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Wallet balance<span className="block normal-case tracking-normal font-medium">Without passport</span></dt>
+                                            <dd><WalletSwitch user={user} onToggle={bonusAction} /></dd>
+                                        </div>
+                                    )}
                                     <div className="min-w-0">
                                         <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Card Number</dt>
                                         <dd className="font-mono text-slate-600 break-all">{user.cardNumber || '—'}</dd>
@@ -1564,6 +1649,39 @@ const Users = () => {
                 message="Are you sure you want to permanently delete this student? This will remove all their data, clear their enrollments, and free up their card for reuse."
                 itemName={userToDelete?.name}
             />
+
+            {/* Give the welcome bonus (no AI Passport) */}
+            {bonusFor && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget && !bonusBusy) setBonusFor(null); }}
+                    onKeyDown={(e) => { if (e.key === 'Escape' && !bonusBusy) setBonusFor(null); }}>
+                    <div role="dialog" aria-modal="true" aria-labelledby="bonus-title" className="w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl">
+                        {bonusFor.bonusClaimed ? (
+                            <div className="bg-gradient-to-br from-rose-50 via-white to-white px-6 pt-6 pb-4">
+                                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-700"><Gift size={22} aria-hidden /></span>
+                                <h2 id="bonus-title" className="mt-4 text-lg font-black text-slate-900">Remove wallet balance?</h2>
+                                <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                                    Takes the claimed starting balance back out of <span className="font-bold text-slate-800">{bonusFor.name}</span>'s wallet. It can be added again later. If they have spent some of it, whatever is left is taken back.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="bg-gradient-to-br from-amber-50 via-white to-emerald-50 px-6 pt-6 pb-4">
+                                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700"><Gift size={22} aria-hidden /></span>
+                                <h2 id="bonus-title" className="mt-4 text-lg font-black text-slate-900">Add wallet balance?</h2>
+                                <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                                    Adds the starting balance (Rewards → Reward rules) to <span className="font-bold text-slate-800">{bonusFor.name}</span>'s wallet without an AI Passport. They see it on their screen right away.
+                                </p>
+                                {bonusFor.bonusRequested && <p className="mt-2 text-xs font-semibold text-amber-700">This student asked for it — their request will be marked approved.</p>}
+                            </div>
+                        )}
+                        <div className="flex justify-end gap-2 px-6 py-4">
+                            <button type="button" onClick={() => setBonusFor(null)} disabled={bonusBusy} className="min-h-[40px] rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">Cancel</button>
+                            <button type="button" autoFocus onClick={giveBonus} disabled={bonusBusy} className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-sm font-bold text-white shadow-sm disabled:opacity-60 ${bonusFor.bonusClaimed ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
+                                {bonusBusy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Gift size={15} aria-hidden />} {bonusFor.bonusClaimed ? (bonusBusy ? 'Removing…' : 'Remove balance') : (bonusBusy ? 'Adding…' : 'Add balance')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             </>, document.body)}
         </div >
     );

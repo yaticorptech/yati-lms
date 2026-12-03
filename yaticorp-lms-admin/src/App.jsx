@@ -81,6 +81,9 @@ const Users = React.lazy(() => import('./pages/Users'));
 const Teachers = React.lazy(() => import('./pages/Teachers'));
 const VerifyCards = React.lazy(() => import('./pages/VerifyCards'));
 const AIPassports = React.lazy(() => import('./pages/AIPassports'));
+const InfluencerApplications = React.lazy(() => import('./pages/InfluencerApplications'));
+const InfluencerProducts = React.lazy(() => import('./pages/influencers/InfluencerProducts'));
+const InfluencerQuoteBoard = React.lazy(() => import('./pages/influencers/QuoteBoard'));
 const DemoCards = React.lazy(() => import('./pages/DemoCards'));
 const WalletRecharge = React.lazy(() => import('./pages/WalletRecharge'));
 const OverallAnalytics = React.lazy(() => import('./pages/OverallAnalytics'));
@@ -226,6 +229,12 @@ function App() {
       <Route path="/" element={<PlatformRoute><AdminLayout /></PlatformRoute>}>
         <Route index element={<Dashboard />} />
         <Route path="verify-cards" element={<SuperAdminRoute what="card verification"><VerifyCards /></SuperAdminRoute>} />
+        <Route path="influencers/applications" element={<InfluencerApplications />} />
+        <Route path="influencers/products" element={<InfluencerProducts />} />
+        <Route path="influencers/quotes" element={<InfluencerQuoteBoard key="quotes" desk="quotes" />} />
+        <Route path="influencers/scripts" element={<InfluencerQuoteBoard key="scripts" desk="scripts" />} />
+        <Route path="influencers/videos" element={<InfluencerQuoteBoard key="videos" desk="videos" />} />
+        <Route path="influencers" element={<Navigate to="/influencers/applications" replace />} />
         <Route path="ai-passports" element={<SuperAdminRoute what="AI Passports"><AIPassports /></SuperAdminRoute>} />
         <Route path="demo-cards" element={<SuperAdminRoute what="demo cards"><DemoCards /></SuperAdminRoute>} />
         <Route path="wallet-recharge" element={<SuperAdminRoute what="wallet recharges"><WalletRecharge /></SuperAdminRoute>} />

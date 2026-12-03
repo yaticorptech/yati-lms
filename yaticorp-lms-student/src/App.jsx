@@ -19,6 +19,7 @@ import Login from './pages/Login';
 import { loginPathFor } from './utils/sessionExpiry';
 import { hasTeacherSession, enterEmbedded } from './teacher/teacherSession';
 import { hasParentSession } from './parent/parentSession';
+import { hasInfluencerSession } from './influencer/influencerSession';
 // A guardian answering a part-time job permission request. Outside the auth
 // guard on purpose: a parent has no account and arrives from a link.
 const GuardianReview = React.lazy(() => import('./opportunities/application/GuardianReview'));
@@ -97,6 +98,8 @@ const ProtectedRoute = ({ children }) => {
   if (!user && hasTeacherSession()) return <Navigate to="/teacher" replace />;
   // And a parent on the parent dashboard (2026-11-19).
   if (!user && hasParentSession()) return <Navigate to="/parent" replace />;
+  // And an influencer on their portal (2026-11-24).
+  if (!user && hasInfluencerSession()) return <Navigate to="/influencer" replace />;
   if (!user) return <Navigate to={loginPathFor(`${location.pathname}${location.search}${location.hash}`)} replace />;
   return children;
 };
@@ -115,6 +118,9 @@ const TeacherSso = () => {
   enterEmbedded(token, teacher, query.get('embed') === '1');
   return <Navigate to={next.startsWith('/teacher') ? next : '/teacher'} replace />;
 };
+/* The influencer portal (src/influencer, 2026-11-24): profile set-up, admin approval, then the dashboard. */
+const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
+const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
 const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
 // A sidebar (Overview, Institution ▾, AI Card ▾) and a child switcher (2026-11-19): parent/ParentLayout.jsx.
@@ -427,7 +433,7 @@ function App() {
   useSayPageOnNav(here, new URLSearchParams(search).get('tab'), LOOP_PAGES, LOOP_TABS);
   // Yati is the students' companion: not on the teacher dashboard either.
   // Nor on the public certificate check (2026-11-11, the user: "remove mascot from this page").
-  const showLoop = !LOOP_HIDDEN_ON.includes(here) && !here.startsWith('/teacher') && !here.startsWith('/parent') && here !== '/verify' && !here.startsWith('/verify/') && !here.startsWith('/apply/');
+  const showLoop = !LOOP_HIDDEN_ON.includes(here) && !here.startsWith('/teacher') && !here.startsWith('/parent') && !here.startsWith('/influencer') && here !== '/verify' && !here.startsWith('/verify/') && !here.startsWith('/apply/');
   // A game in play hides Loop without unmounting it (components/loopVisibility).
   // Not in Language Learning (2026-11-07, the user: "remove the side standing mascot from the multilingo section"): its own
   // mascot is in the lessons. Kept loaded, so it is back at once on the next page.
@@ -586,6 +592,7 @@ function App() {
         </Route>
         </Route>
       </Route>
+      <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
       <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
         <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />
         {PARENT_PAGES.map(([path, Page]) => <Route key={path} path={path} element={<React.Suspense fallback={parentLoading}><Page /></React.Suspense>} />)}
