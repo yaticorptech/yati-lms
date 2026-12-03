@@ -165,7 +165,7 @@ const setup2FA = async (req, res) => {
         console.log(`[2FA Setup] Generating secret for ${admin.email}`);
         const secret = speakeasy.generateSecret({ 
             length: 20, 
-            name: `YATICORP_LMS (${admin.email})`,
+            name: `YATICORPX3 (${admin.email})`,
             otpauth_url: true 
         });
 

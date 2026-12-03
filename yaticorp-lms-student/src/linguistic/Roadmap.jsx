@@ -16,6 +16,8 @@ import { linguisticApi } from './api';
 import { COLORS } from './meta';
 import { Bar, Loading, Panel, Problem } from './ui';
 import { planLabel, planStatus } from './parts/plan';
+import RoadmapNotBuilt from './parts/RoadmapNotBuilt';
+import { isWalletCancel } from '../utils/walletCharge';
 
 const KIND = { lesson: 'Lesson', story: 'Story', speaking: 'Speaking', listening: 'Listening', review: 'Review', checkpoint: 'Checkpoint', talk: 'Speak on a topic' };
 
@@ -64,7 +66,8 @@ export default function Roadmap() {
         .then((d) => { setData(d); setError(null); }).catch((e) => { setError(e); setData(null); }), [reload]);
     useEffect(() => { load(); }, [load]);
     if (data === undefined) return <Loading label="Opening your roadmap…" />;
-    if (!data) return <Problem error={error} onRetry={load} />;
+    // The roadmap's price declined (wallet rules): offered again, nothing taken.
+    if (!data) return isWalletCancel(error) ? <RoadmapNotBuilt onBuild={load} /> : <Problem error={error} onRetry={load} />;
 
     const course = data.course?.name || 'English';
     const p = data.plan;

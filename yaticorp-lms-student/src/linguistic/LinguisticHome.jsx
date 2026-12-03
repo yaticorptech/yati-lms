@@ -18,6 +18,7 @@ import { Check, Lock, Crown, Trophy, BookOpen, X, Download, Dumbbell, Star, Mic,
 import { ensureDriveLinked, downloadWithDrive } from '../integrations/google/driveGate';
 const CERT_DRIVE_REASON = 'So the certificates you earn here are kept in your own Google Drive.';
 import { linguisticApi, announceRewards } from './api';
+import { isWalletCancel } from '../utils/walletCharge';
 import { COLORS, MODULES, shortDirection, blurbOf, levelOf, hasAssessment, lastLesson, sectionsText } from './meta';
 import { Bar, Chunky, Loading, Mascot, Problem, Panel } from './ui';
 import JumpTest from './parts/JumpTest';
@@ -209,7 +210,7 @@ function TrophyNode({ section, certificateMinAverage, courseName = 'English' }) 
     const download = async () => {
         if (!(await ensureDriveLinked(CERT_DRIVE_REASON))) return;
         setBusy(true); setError('');
-        linguisticApi.certificatePdf(section.level).then((blob) => downloadWithDrive(blob, `${courseName}_${section.label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON })).catch((e) => setError(e.message)).finally(() => setBusy(false));
+        linguisticApi.certificatePdf(section.level).then((blob) => downloadWithDrive(blob, `${courseName}_${section.label}_Certificate.pdf`, { title: 'Certificate', reason: CERT_DRIVE_REASON })).catch((e) => { if (!isWalletCancel(e)) setError(e.message); }).finally(() => setBusy(false));
     };
     return (
         <div className="flex flex-col items-center pt-4" data-trophy={section.level} data-earned={got}>

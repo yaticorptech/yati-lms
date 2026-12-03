@@ -2,14 +2,30 @@ import Foundation
 import Capacitor
 import Speech
 
-@objc(SpeechRecognition)
-public class SpeechRecognition: CAPPlugin {
+/**
+ * The upstream plugin's iOS code (ios/Plugin/Plugin.swift + Plugin.m), restated as a
+ * Swift-only CAPBridgedPlugin so Swift Package Manager can build it (SPM does not allow a
+ * target that mixes Swift and Objective-C). Behaviour changes, matching the vendored
+ * Android code: an error after listening started reaches the page as a `listeningState`
+ * event with `error` and the numeric `code`, not only as a rejected call.
+ */
+@objc(SpeechRecognitionPlugin)
+public class SpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SpeechRecognitionPlugin"
+    public let jsName = "SpeechRecognition"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getSupportedLanguages", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "isListening", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "checkPermissions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestPermissions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "removeAllListeners", returnType: CAPPluginReturnPromise)
+    ]
 
     let defaultMatches = 5
     let messageMissingPermission = "Missing permission"
-    let messageAccessDenied = "User denied access to speech recognition"
-    let messageRestricted = "Speech recognition restricted on this device"
-    let messageNotDetermined = "Speech recognition not determined on this device"
     let messageAccessDeniedMicrophone = "User denied access to microphone"
     let messageOngoing = "Ongoing speech recognition"
     let messageUnknown = "Unknown error occured"
@@ -21,22 +37,16 @@ public class SpeechRecognition: CAPPlugin {
 
     @objc func available(_ call: CAPPluginCall) {
         guard let recognizer = SFSpeechRecognizer() else {
-            call.resolve([
-                "available": false
-            ])
+            call.resolve(["available": false])
             return
         }
-        call.resolve([
-            "available": recognizer.isAvailable
-        ])
+        call.resolve(["available": recognizer.isAvailable])
     }
 
     @objc func start(_ call: CAPPluginCall) {
-        if self.audioEngine != nil {
-            if self.audioEngine!.isRunning {
-                call.reject(self.messageOngoing)
-                return
-            }
+        if let engine = self.audioEngine, engine.isRunning {
+            call.reject(self.messageOngoing)
+            return
         }
 
         let status: SFSpeechRecognizerAuthorizationStatus = SFSpeechRecognizer.authorizationStatus()
@@ -60,8 +70,9 @@ public class SpeechRecognition: CAPPlugin {
                 self.recognitionTask = nil
             }
 
-            self.audioEngine = AVAudioEngine.init()
-            self.speechRecognizer = SFSpeechRecognizer.init(locale: Locale(identifier: language))
+            let engine = AVAudioEngine()
+            self.audioEngine = engine
+            self.speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: language))
 
             let audioSession: AVAudioSession = AVAudioSession.sharedInstance()
             do {
@@ -70,55 +81,58 @@ public class SpeechRecognition: CAPPlugin {
                 do {
                     try audioSession.setActive(true, options: AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation)
                 } catch {
-                      call.reject("Microphone is already in use by another application.")
-                      return
+                    call.reject("Microphone is already in use by another application.")
+                    return
                 }
             } catch {
-
+                // The category could not be set; recognition is still attempted.
             }
 
-            self.recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
-            self.recognitionRequest?.shouldReportPartialResults = partialResults
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = partialResults
+            self.recognitionRequest = request
 
-            let inputNode: AVAudioInputNode = self.audioEngine!.inputNode
+            let inputNode: AVAudioInputNode = engine.inputNode
             let format: AVAudioFormat = inputNode.outputFormat(forBus: 0)
 
-            self.recognitionTask = self.speechRecognizer?.recognitionTask(with: self.recognitionRequest!, resultHandler: { (result, error) in
-                if result != nil {
-                    let resultArray: NSMutableArray = NSMutableArray()
+            self.recognitionTask = self.speechRecognizer?.recognitionTask(with: request, resultHandler: { (result, error) in
+                if let result = result {
+                    var matches: [String] = []
                     var counter: Int = 0
-
-                    for transcription: SFTranscription in result!.transcriptions {
+                    for transcription: SFTranscription in result.transcriptions {
                         if maxResults > 0 && counter < maxResults {
-                            resultArray.add(transcription.formattedString)
+                            matches.append(transcription.formattedString)
                         }
-                        counter+=1
+                        counter += 1
                     }
 
                     if partialResults {
-                        self.notifyListeners("partialResults", data: ["matches": resultArray])
+                        self.notifyListeners("partialResults", data: ["matches": matches])
                     } else {
-                        call.resolve([
-                            "matches": resultArray
-                        ])
+                        call.resolve(["matches": matches])
                     }
 
-                    if result!.isFinal {
-                        self.audioEngine!.stop()
-                        self.audioEngine?.inputNode.removeTap(onBus: 0)
+                    if result.isFinal {
+                        engine.stop()
+                        engine.inputNode.removeTap(onBus: 0)
                         self.notifyListeners("listeningState", data: ["status": "stopped"])
                         self.recognitionTask = nil
                         self.recognitionRequest = nil
                     }
                 }
 
-                if error != nil {
-                    self.audioEngine!.stop()
-                    self.audioEngine?.inputNode.removeTap(onBus: 0)
+                if let error = error {
+                    engine.stop()
+                    engine.inputNode.removeTap(onBus: 0)
                     self.recognitionRequest = nil
                     self.recognitionTask = nil
-                    self.notifyListeners("listeningState", data: ["status": "stopped"])
-                    call.reject(error!.localizedDescription)
+                    let nsError = error as NSError
+                    self.notifyListeners("listeningState", data: [
+                        "status": "stopped",
+                        "error": error.localizedDescription,
+                        "code": nsError.code
+                    ])
+                    call.reject(error.localizedDescription, String(nsError.code))
                 }
             })
 
@@ -126,9 +140,9 @@ public class SpeechRecognition: CAPPlugin {
                 self.recognitionRequest?.append(buffer)
             }
 
-            self.audioEngine?.prepare()
+            engine.prepare()
             do {
-                try self.audioEngine?.start()
+                try engine.start()
                 self.notifyListeners("listeningState", data: ["status": "started"])
                 if partialResults {
                     call.resolve()
@@ -152,22 +166,16 @@ public class SpeechRecognition: CAPPlugin {
 
     @objc func isListening(_ call: CAPPluginCall) {
         let isListening = self.audioEngine?.isRunning ?? false
-        call.resolve([
-            "listening": isListening
-        ])
+        call.resolve(["listening": isListening])
     }
 
     @objc func getSupportedLanguages(_ call: CAPPluginCall) {
-        let supportedLanguages: Set<Locale>! = SFSpeechRecognizer.supportedLocales() as Set<Locale>
-        let languagesArr: NSMutableArray = NSMutableArray()
-
+        let supportedLanguages: Set<Locale> = SFSpeechRecognizer.supportedLocales()
+        var languages: [String] = []
         for lang: Locale in supportedLanguages {
-            languagesArr.add(lang.identifier)
+            languages.append(lang.identifier)
         }
-
-        call.resolve([
-            "languages": languagesArr
-        ])
+        call.resolve(["languages": languages])
     }
 
     @objc override public func checkPermissions(_ call: CAPPluginCall) {
@@ -192,16 +200,10 @@ public class SpeechRecognition: CAPPlugin {
                 switch status {
                 case .authorized:
                     AVAudioSession.sharedInstance().requestRecordPermission { (granted: Bool) in
-                        if granted {
-                            call.resolve(["speechRecognition": "granted"])
-                        } else {
-                            call.resolve(["speechRecognition": "denied"])
-                        }
+                        call.resolve(["speechRecognition": granted ? "granted" : "denied"])
                     }
-                    break
                 case .denied, .restricted, .notDetermined:
                     self.checkPermissions(call)
-                    break
                 @unknown default:
                     self.checkPermissions(call)
                 }

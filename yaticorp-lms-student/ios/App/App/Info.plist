@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Yaticorp</string>
+	<string>YATICORPX3</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -74,5 +74,9 @@
 	<string>Choose a profile photo or a document to upload.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save badges and certificates you download.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>The mock interview turns your spoken answers into text.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
