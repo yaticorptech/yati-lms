@@ -17,6 +17,8 @@ const mongoose = require('mongoose');
 const { AptitudeSet } = require('./models');
 const { levelOf } = require('./studentContext');
 const { makeSet, sectionsFor, titleFor, SECTION_IDS, SET_SIZE } = require('./aptitude');
+// Wallet rule (optional, 2026-11-28): a new set may be priced under Rewards → Wallet rules → "Start an aptitude test".
+const { chargeWallet } = require('../rewards/services/walletRuleService');
 
 const router = express.Router();
 
@@ -65,7 +67,7 @@ router.get('/', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-router.post('/sets', async (req, res, next) => {
+router.post('/sets', chargeWallet('start_aptitude_test'), async (req, res, next) => {
     try {
         const section = String(req.body?.section || 'mixed');
         if (section !== 'mixed' && !SECTION_IDS.includes(section)) return res.status(400).json({ message: 'Pick a valid section.' });

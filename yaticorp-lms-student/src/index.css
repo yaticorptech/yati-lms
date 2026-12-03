@@ -1004,3 +1004,8 @@ body.teacher-ui { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sa
 .gw-bob { animation: gw-bob 2.6s ease-in-out infinite; }
 .gw-spark { animation: gw-spark 2.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .gw-bob, .gw-spark { animation: none; } }
+
+/* No spinner arrows on number inputs (2026-11-27). */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }

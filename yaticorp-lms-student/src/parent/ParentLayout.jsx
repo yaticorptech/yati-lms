@@ -198,7 +198,7 @@ export default function ParentLayout() {
                 <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5">
                     <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={20} /></button>
                     <Link to="/parent" className="hidden shrink-0 items-center gap-2.5 sm:flex lg:w-56">
-                        <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-7 max-w-[7.5rem] object-contain" />
+                        <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" />
                         <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700"><HeartHandshake size={13} /> Parent</span>
                     </Link>
                     <div className="min-w-0 flex-1">{me && <ChildSwitcher onAdd={() => setAdding(true)} />}</div>
@@ -215,7 +215,7 @@ export default function ParentLayout() {
                         <div className="absolute inset-0 bg-slate-900/40" />
                         <aside onClick={(e) => e.stopPropagation()} className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
                             <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4">
-                                <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-7 object-contain" />
+                                <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" />
                                 <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
                             </div>
                             <div className="min-h-0 flex-1"><Sidebar onNavigate={() => setDrawer(false)} onSignOut={() => { setDrawer(false); setAsking(true); }} /></div>
