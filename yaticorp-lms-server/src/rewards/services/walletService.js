@@ -114,9 +114,9 @@ const validateMethod = (method) => {
  */
 // eslint-disable-next-line no-unused-vars
 const requestWithdrawal = async ({ user, amount, method }) => {
-  // Wallet money stays inside the LMS: it pays for courses and the features
+  // Wallet money stays inside YATICORPX3: it pays for courses and the features
   // priced under Wallet rules, and is never paid out to a bank or UPI.
-  throw fail('Wallet balance cannot be withdrawn. Use it to enroll in courses and for features inside the LMS.', 410, 'WITHDRAWALS_OFF');
+  throw fail('Wallet balance cannot be withdrawn. Use it to enroll in courses and for features inside YATICORPX3.', 410, 'WITHDRAWALS_OFF');
 };
 
 /**
@@ -233,6 +233,11 @@ const grantStartingCredit = async (userId) => {
   // Not memoised: the scan can come at any time.
   if (user.createdAt && user.createdAt >= await passportCreditFrom()) return null;
   const existing = !user.createdAt || user.createdAt < cutoff || (wallet?.createdAt && wallet.createdAt < cutoff);
+  // An admin removed it (switch off in Users): only an admin or a passport scan gives it again.
+  if (await WalletTransaction.exists({ userId, referenceKey: { $regex: '^starting-credit-undone-' } })) {
+    credited.add(id);
+    return null;
+  }
   if (existing && money(wallet?.available || 0) !== 0) {
     credited.add(id);
     return null;

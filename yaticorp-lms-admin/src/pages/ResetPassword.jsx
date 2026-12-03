@@ -48,8 +48,9 @@ const ResetPassword = () => {
             </div>
 
             <div className="mx-auto w-full max-w-md z-10 text-center">
-                <h2 className="mt-2 sm:mt-6 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                    YATICORP <span className="text-indigo-400">LMS-ADMIN</span>
+                <img src="/assets/yaticorp-x3-light.svg" alt="Yaticorp X3" className="mx-auto h-8 sm:h-10 w-auto mt-2 sm:mt-6" />
+                <h2 className="mt-5 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    <span className="text-indigo-400">LMS-ADMIN</span>
                 </h2>
                 <p className="mt-2 text-sm text-slate-400">Choose a new password</p>
             </div>

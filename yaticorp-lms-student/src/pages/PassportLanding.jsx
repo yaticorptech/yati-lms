@@ -12,7 +12,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BookMarked, CreditCard, ScanLine, X, Loader2, CheckCircle2, AlertCircle, Gift, ArrowRight, Wallet, UserPlus } from 'lucide-react';
 import api from '../utils/api';
 import { AuthContext } from '../context/AuthContext';
-import { cleanPassport, clearPendingPassport } from '../components/rewards/passportPending';
+import { cleanPassport, clearPendingPassport, setPendingPassport } from '../components/rewards/passportPending';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const spaced = (d) => String(d || '').replace(/\D/g, '').slice(0, 12).replace(/(\d{4})(?=\d)/g, '$1 ');
@@ -76,6 +76,15 @@ export default function PassportLanding() {
     const [result, setResult] = useState(null);
     const step = result ? 2 : passport ? 1 : 0;
 
+    // Signed in and the QR link carried the ID: the wallet popup over the dashboard
+    // claims it on this account in one tap — no card step.
+    useEffect(() => {
+        if (!user || !fromLink) return;
+        setPendingPassport(fromLink);
+        navigate('/', { replace: true });
+        setTimeout(() => window.dispatchEvent(new Event('yati:passport-pending')), 0);
+    }, [user, fromLink, navigate]);
+
     const claim = async (body) => {
         setBusy(true); setError(''); setScanning(false);
         try {
@@ -108,7 +117,7 @@ export default function PassportLanding() {
             <span aria-hidden className="pointer-events-none absolute -top-40 right-1/4 -z-10 h-[28rem] w-[34rem] rounded-full bg-violet-600/25 blur-[130px]" />
             <span aria-hidden className="pointer-events-none absolute -bottom-48 -left-32 -z-10 h-[26rem] w-[26rem] rounded-full bg-amber-500/15 blur-[130px]" />
             <main className="w-full max-w-sm rounded-[28px] bg-[#232740] p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)] ring-1 ring-white/[0.08] sm:p-7">
-                <img src="/assets/YATICORP.png" alt="YATICORP" className="mx-auto mb-5 h-7 w-auto object-contain" />
+                <img src="/assets/YATICORP.png" alt="YATICORPX3" className="mx-auto mb-5 h-7 w-auto object-contain" />
                 <Steps at={step} />
 
                 {/* ── Done ── */}

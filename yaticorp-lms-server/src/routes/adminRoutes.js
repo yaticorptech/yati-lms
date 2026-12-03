@@ -94,6 +94,11 @@ router.get('/passports/batches', protectAdmin, superAdminOnly, passportCtrl.list
 router.get('/passports/stickers', protectAdmin, superAdminOnly, passportCtrl.downloadStickers);
 router.post('/passports/lookup', protectAdmin, superAdminOnly, passportCtrl.lookupPassport);
 router.post('/passports/:id/status', protectAdmin, superAdminOnly, passportCtrl.setStatus);
+// Welcome bonus without a passport book: students' requests, and a direct credit from the students list.
+router.get('/passport-requests', protectAdmin, superAdminOnly, passportCtrl.listRequests);
+router.post('/passport-requests/:id/approve', protectAdmin, superAdminOnly, passportCtrl.approveRequest);
+router.post('/passport-requests/:id/reject', protectAdmin, superAdminOnly, passportCtrl.rejectRequest);
+router.route('/users/:id/welcome-bonus').post(protectAdmin, superAdminOnly, passportCtrl.grantUser).delete(protectAdmin, superAdminOnly, passportCtrl.revokeUser);
 router.route('/admins/:id').put(protectAdmin, superAdminOnly, updateAdmin).delete(protectAdmin, superAdminOnly, deleteAdmin);
 
 // Support Ticket Routes

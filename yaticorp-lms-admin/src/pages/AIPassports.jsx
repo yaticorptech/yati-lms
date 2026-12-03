@@ -6,7 +6,7 @@
  * Server: src/controllers/passportController.js.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookMarked, ScanLine, Keyboard, Loader2, CheckCircle2, AlertCircle, Search, Plus, Upload, ChevronLeft, ChevronRight, Link2, Gift, Ban, RotateCcw, CreditCard, User, QrCode, Download, Printer } from 'lucide-react';
+import { BookMarked, ScanLine, Keyboard, Loader2, CheckCircle2, AlertCircle, Search, Plus, Upload, ChevronLeft, ChevronRight, Link2, Gift, Ban, RotateCcw, CreditCard, User, QrCode, Download, Printer, Inbox, Check, X, Clock } from 'lucide-react';
 import api from '../utils/api';
 import { useQrReader } from '../utils/qrReader';
 
@@ -189,6 +189,130 @@ function QrGenerator({ onCreated }) {
     );
 }
 
+/**
+ * Welcome-bonus requests: students whose card came without an AI Passport book ask
+ * for the bonus from their wallet popup. Approve pays it at once (the student sees
+ * it live); decline can carry a short reason the student reads.
+ */
+const REQ_TABS = [['pending', 'Waiting'], ['approved', 'Approved'], ['rejected', 'Declined']];
+function BonusRequests() {
+    const [tab, setTab] = useState('pending');
+    const [data, setData] = useState(null);
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState('');
+    const [declining, setDeclining] = useState(null);
+    const [note, setNote] = useState('');
+    const [flash, setFlash] = useState('');
+
+    const load = useCallback(() => api.get('/admin/passport-requests', { params: { status: tab } })
+        .then((r) => { setData(r.data); setError(''); })
+        .catch((err) => setError(errorOf(err, 'Could not load the requests.'))), [tab]);
+    useEffect(() => {
+        load();
+        // New requests come in while the page is open.
+        const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 15000);
+        return () => clearInterval(t);
+    }, [load]);
+
+    const approve = async (row) => {
+        setBusy(row._id); setError(''); setFlash('');
+        try {
+            const r = await api.post(`/admin/passport-requests/${row._id}/approve`);
+            setFlash(`${inr(r.data.reward?.amount)} credited to ${row.userId?.name || 'the student'}.`);
+            load();
+            window.dispatchEvent(new Event('admin-balance-requests-changed'));
+        } catch (err) { setError(errorOf(err, 'The balance could not be credited.')); load(); } finally { setBusy(''); }
+    };
+    const decline = async (e) => {
+        e.preventDefault();
+        const row = declining;
+        setBusy(row._id); setError(''); setFlash('');
+        try {
+            await api.post(`/admin/passport-requests/${row._id}/reject`, { note });
+            setDeclining(null); setNote('');
+            load();
+            window.dispatchEvent(new Event('admin-balance-requests-changed'));
+        } catch (err) { setError(errorOf(err, 'The request could not be declined.')); } finally { setBusy(''); }
+    };
+
+    const rows = data?.rows || [];
+    return (
+        <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200" aria-labelledby="bonus-requests-title">
+            <div className="flex flex-wrap items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><Inbox size={19} aria-hidden /></span>
+                <div className="min-w-0 flex-1">
+                    <h2 id="bonus-requests-title" className="flex items-center gap-2 text-sm font-black text-slate-900">
+                        Wallet-balance requests
+                        {data?.pending > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{data.pending}</span>}
+                    </h2>
+                    <p className="text-xs text-slate-500">Students with a card but no AI Passport book. Approving adds {data ? inr(data.reward) : 'the balance'} to their wallet — they see it instantly.</p>
+                </div>
+                <div role="tablist" aria-label="Request status" className="flex rounded-xl bg-slate-100 p-1">
+                    {REQ_TABS.map(([key, label]) => (
+                        <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setData(null); setFlash(''); }}
+                            className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-colors ${tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{label}</button>
+                    ))}
+                </div>
+            </div>
+
+            {flash && <p role="status" className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><CheckCircle2 size={16} aria-hidden /> {flash}</p>}
+            {error && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden /> {error}</p>}
+
+            <div className="mt-4">
+                {!data && !error ? (
+                    <p className="flex items-center gap-2 py-6 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+                ) : rows.length === 0 ? (
+                    <p className="rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-500">{tab === 'pending' ? 'No one is waiting. New requests show up here on their own.' : 'Nothing here yet.'}</p>
+                ) : (
+                    <ul className="divide-y divide-slate-100">
+                        {rows.map((row) => {
+                            const u = row.userId || {};
+                            return (
+                                <li key={row._id} className="flex flex-wrap items-center gap-3 py-3">
+                                    {u.profilePicture
+                                        ? <img src={u.profilePicture} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
+                                        : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"><User size={17} aria-hidden /></span>}
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-bold text-slate-900">{u.name || 'Deleted student'}</p>
+                                        <p className="truncate text-xs text-slate-500">
+                                            <span className="font-mono">{spaced(row.cardNumber || u.cardNumber)}</span>{u.email ? <> · {u.email}</> : null}{u.phone ? <> · {u.phone}</> : null}
+                                        </p>
+                                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                                            <Clock size={11} aria-hidden /> Asked {fmt(row.createdAt)}
+                                            {row.decidedAt && <> · {row.status === 'approved' ? 'approved' : 'declined'} {fmt(row.decidedAt)}{row.decidedBy?.name ? ` by ${row.decidedBy.name}` : ''}</>}
+                                            {row.status === 'approved' && row.amount > 0 && <> · {inr(row.amount)}</>}
+                                            {row.note && <> · “{row.note}”</>}
+                                        </p>
+                                    </div>
+                                    {row.status === 'pending' && (
+                                        declining?._id === row._id ? (
+                                            <form onSubmit={decline} className="flex w-full items-center gap-2 sm:w-auto">
+                                                <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Reason (optional)" aria-label="Reason for declining"
+                                                    className="min-h-[38px] flex-1 rounded-xl border border-slate-200 px-3 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-rose-400 sm:w-52" />
+                                                <button type="submit" disabled={busy === row._id} className="min-h-[38px] rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60">Decline</button>
+                                                <button type="button" onClick={() => { setDeclining(null); setNote(''); }} className="min-h-[38px] px-2 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</button>
+                                            </form>
+                                        ) : (
+                                            <div className="flex items-center gap-2">
+                                                <button type="button" onClick={() => { setDeclining(row); setNote(''); }} disabled={!!busy}
+                                                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"><X size={14} aria-hidden /> Decline</button>
+                                                <button type="button" onClick={() => approve(row)} disabled={!!busy}
+                                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
+                                                    {busy === row._id ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Check size={14} aria-hidden />} Approve {data ? inr(data.reward) : ''}
+                                                </button>
+                                            </div>
+                                        )
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </div>
+        </section>
+    );
+}
+
 export default function AIPassports() {
     const [state, setState] = useState('all');
     const [q, setQ] = useState('');
@@ -287,6 +411,8 @@ export default function AIPassports() {
                     ))}
                 </dl>
             </div>
+
+            <BonusRequests />
 
             <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
                 <div className="space-y-6">

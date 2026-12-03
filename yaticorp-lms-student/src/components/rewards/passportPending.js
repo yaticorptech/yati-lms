@@ -12,8 +12,9 @@ export const setPendingPassport = (code) => { try { localStorage.setItem(KEY, cl
 export const getPendingPassport = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
 export const clearPendingPassport = () => { try { localStorage.removeItem(KEY); } catch { /* storage off */ } };
 
-/** "Later" hides the popup for a day; a scanned QR link brings it back at once. */
-export const dismissPassportPopup = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* storage off */ } };
+/** "Later" hides the popup until the next sign-in (a new login token); a scanned QR link brings it back at once. */
+const sessionMark = () => { try { return (localStorage.getItem('studentToken') || '').slice(-24); } catch { return ''; } };
+export const dismissPassportPopup = () => { try { localStorage.setItem(DISMISS_KEY, sessionMark()); } catch { /* storage off */ } };
 export const popupDismissedRecently = () => {
-    try { return Date.now() - Number(localStorage.getItem(DISMISS_KEY) || 0) < 24 * 60 * 60 * 1000; } catch { return false; }
+    try { const m = sessionMark(); return Boolean(m) && localStorage.getItem(DISMISS_KEY) === m; } catch { return false; }
 };

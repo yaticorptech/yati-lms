@@ -24,6 +24,8 @@ router.put('/update-password', protectUser, updatePassword);
 // AI Passport: the book's QR links to the student's card and pays the welcome reward once.
 router.get('/passport', protectUser, require('../controllers/passportController').myPassport);
 router.post('/passport/claim', protectUser, authLimiter, require('../controllers/passportController').claimMine);
+// No passport book: ask an admin for the welcome bonus.
+router.post('/passport/request', protectUser, authLimiter, require('../controllers/passportController').requestMine);
 // Profile picture upload (server-side → Bunny Storage → MongoDB). A file over
 // the limit, or not an image, gets a message the student can act on rather
 // than a bare server error.
@@ -55,6 +57,15 @@ router.post('/progress/update', protectUser, updateProgress);
 // these are gated on login alone and never on an enrollment record.
 router.get('/bundles', protectUser, getBundles);
 router.get('/bundles/:id', protectUser, getBundleContent);
+
+// A demo card signed in without its switch pass (number and password, or a browser that lost it):
+// a fresh pass, so the Switch dashboard bar still shows (services/demoDashboards.js).
+router.get('/demo-pass', protectUser, async (req, res) => {
+    if (!require('../services/fullAccess').hasFullAccess(req.user)) return res.status(404).json({ message: 'Not a demo card.' });
+    const dashboards = require('../services/demoDashboards');
+    await dashboards.linkStudent(req.user);
+    res.json({ demoSwitch: dashboards.switchPass(req.user.cardNumber) });
+});
 
 // 360: my program, section and mentor, once my organization opens it (src/three60).
 router.use('/360', protectUser, require('../three60').student);

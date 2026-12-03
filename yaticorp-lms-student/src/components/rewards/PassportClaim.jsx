@@ -8,7 +8,7 @@
  *                     scan, or with the ID filled in when the QR link opened the app.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, ScanLine, X, Loader2, CheckCircle2, AlertCircle, Gift, Sparkles } from 'lucide-react';
+import { BookMarked, ScanLine, X, Loader2, CheckCircle2, AlertCircle, Gift, Sparkles, Send, Clock } from 'lucide-react';
 import api from '../../utils/api';
 import { clearPendingPassport } from './passportPending';
 
@@ -36,6 +36,58 @@ function Camera({ id, onRead, onFail }) {
         };
     }, [id]);
     return <div id={id} className="mx-auto w-full max-w-xs overflow-hidden rounded-xl bg-slate-900" />;
+}
+
+/**
+ * No AI Passport book (an older card): ask an admin for the welcome bonus instead.
+ * Pending → a waiting note; the bonus arrives live when an admin approves (the wallet
+ * stream), and the app's celebration says so. Declined → the note, and they can ask again.
+ */
+function RequestBonus({ request, onRequested }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const send = async () => {
+        if (busy) return;
+        setBusy(true); setError('');
+        try {
+            const r = await api.post('/user/passport/request');
+            onRequested?.(r.data.request);
+        } catch (err) {
+            setError(err.response?.data?.message || (!err.response ? 'Check your connection and try again.' : 'Your request could not be sent. Please try again.'));
+        } finally { setBusy(false); }
+    };
+    if (request?.status === 'pending') {
+        return (
+            <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
+                <span className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <Clock size={17} aria-hidden />
+                    <span aria-hidden className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-amber-500 ring-2 ring-amber-50" />
+                </span>
+                <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-800">Request sent — waiting for admin</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-600">The balance is added to your wallet the moment it is approved. You can keep using the app; no need to refresh.</p>
+                </div>
+            </div>
+        );
+    }
+    return (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+            {request?.status === 'rejected' && (
+                <p className="mb-2.5 flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"><AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden /> Your last request was declined{request.note ? `: ${request.note}` : '.'} You can ask again.</p>
+            )}
+            <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-slate-800">No AI Passport book?</p>
+                    <p className="text-xs leading-relaxed text-slate-600">Already have a card? Ask an admin to add the wallet balance.</p>
+                </div>
+                <button type="button" onClick={send} disabled={busy}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3.5 text-xs font-bold text-violet-700 shadow-sm hover:border-violet-300 hover:bg-violet-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-60">
+                    {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} {busy ? 'Sending…' : 'Request admin'}
+                </button>
+            </div>
+            {error && <p role="alert" className="mt-2 text-xs font-semibold text-rose-700">{error}</p>}
+        </div>
+    );
 }
 
 /** Scan only: the camera reads the QR and links it. A code that came in from the QR link is confirmed with one tap. */
@@ -98,14 +150,21 @@ export default function PassportClaim({ variant = 'card', initialCode = '', stat
     const [open, setOpen] = useState(false);
     const [done, setDone] = useState(null);
 
+    // The popup re-reads the status live (an admin's decision); follow it.
+    useEffect(() => { if (given) setStatus(given); }, [given]);
+
     useEffect(() => {
-        if (given) return;
-        api.get('/user/passport').then((r) => setStatus(r.data)).catch(() => setStatus(null));
+        if (given) return undefined;
+        const load = () => api.get('/user/passport').then((r) => setStatus(r.data)).catch(() => {});
+        load();
+        // A live wallet change (an admin approved the bonus) is announced as this event.
+        window.addEventListener('yati:progress-changed', load);
+        return () => window.removeEventListener('yati:progress-changed', load);
     }, [given]);
 
     const finished = (data) => {
         setDone(data);
-        setStatus((s) => ({ ...(s || {}), linked: true, code: data.passportCode, rewardedAt: data.reward?.paid ? new Date().toISOString() : s?.rewardedAt, rewardAmount: data.reward?.amount || 0 }));
+        setStatus((s) => ({ ...(s || {}), linked: true, claimed: true, code: data.passportCode, rewardedAt: data.reward?.paid ? new Date().toISOString() : s?.rewardedAt, rewardAmount: data.reward?.amount || 0 }));
         setOpen(false);
         onClaimed?.(data);
     };
@@ -129,19 +188,24 @@ export default function PassportClaim({ variant = 'card', initialCode = '', stat
             <div>
                 <div className="relative overflow-hidden bg-gradient-to-br from-violet-700 via-violet-600 to-indigo-600 px-6 pt-7 pb-6 text-white">
                     <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 100% 0%, rgba(255,255,255,0.12) 0 7rem, transparent 7rem), radial-gradient(circle at 0% 100%, rgba(251,191,36,0.28), transparent 60%)' }} />
-                    <p className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ring-1 ring-white/20"><Sparkles size={12} aria-hidden /> Welcome bonus</p>
+                    <p className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ring-1 ring-white/20"><Sparkles size={12} aria-hidden /> Wallet balance</p>
                     <h2 id="passport-popup-title" className="relative mt-3 text-2xl font-black leading-tight">{status.reward > 0 ? <>Claim {inr(status.reward)}</> : 'Link your AI Passport'}</h2>
-                    <p className="relative mt-1.5 text-sm leading-relaxed text-violet-100">Scan the QR on the <span className="font-bold text-white">last page of your AI Passport</span> book. It links the book to your card and adds the bonus to your wallet — once.</p>
+                    <p className="relative mt-1.5 text-sm leading-relaxed text-violet-100">Scan the QR on the <span className="font-bold text-white">last page of your AI Passport</span> book. It links the book to your card and adds the balance to your wallet — once.</p>
                 </div>
                 <div className="p-5 sm:p-6">
-                    <ClaimForm idBase="popup-passport" initialCode={initialCode} autoScan={!initialCode} reward={status.reward} onDone={finished} onCancel={onClose} />
+                    <ClaimForm idBase="popup-passport" initialCode={initialCode} autoScan={!initialCode && status.request?.status !== 'pending'} reward={status.reward} onDone={finished} onCancel={onClose} />
+                    {!initialCode && !status.linked && (
+                        <div className="mt-4 border-t border-slate-100 pt-4">
+                            <RequestBonus request={status.request} onRequested={(request) => setStatus((s) => ({ ...s, request }))} />
+                        </div>
+                    )}
                 </div>
             </div>
         );
     }
 
     // ── The wallet box ──
-    if (status.linked) {
+    if (status.claimed ?? status.linked) {
         return (
             <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><CheckCircle2 size={19} aria-hidden /></span>
@@ -172,6 +236,11 @@ export default function PassportClaim({ variant = 'card', initialCode = '', stat
             {open && (
                 <div className="border-t border-amber-100 bg-white/70 p-3.5">
                     <ClaimForm idBase="wallet-passport" autoScan compact reward={status.reward} onDone={finished} onCancel={() => setOpen(false)} />
+                </div>
+            )}
+            {!status.linked && (
+                <div className="border-t border-amber-100 bg-white/60 p-3.5">
+                    <RequestBonus request={status.request} onRequested={(request) => setStatus((s) => ({ ...s, request }))} />
                 </div>
             )}
         </div>
