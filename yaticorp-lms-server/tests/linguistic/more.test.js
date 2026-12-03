@@ -206,6 +206,7 @@ test('a new lesson with nothing in it in this course (no words, no questions) is
         const l = svc.serve(d, progress);
         assert.ok(['words', 'quiz', 'items', 'writing'].some((f) => (l[f] || []).length), `${d.title} has something to learn`);
         // Never English on both sides in a Spanish course ("Write this in Spanish: This is my son." with English tiles).
-        for (const it of [...(l.items || []), ...(l.quiz || [])]) assert.notEqual(String(it.source).toLowerCase(), String(it.model).toLowerCase(), `${d.title}: ${it.source}`);
+        // (A sentence to translate: a story's questions have no source and model.)
+        for (const it of [...(l.items || []), ...(l.quiz || [])].filter((x) => x.source && x.model)) assert.notEqual(String(it.source).toLowerCase(), String(it.model).toLowerCase(), `${d.title}: ${it.source}`);
     }
 });

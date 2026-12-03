@@ -56,6 +56,16 @@ function LessonPage() {
 
     const load = useCallback(() => linguisticApi.lesson(lessonId).then((l) => { setLesson(l); setError(null); }).catch((e) => { setError(e); setLesson(null); }), [lessonId]);
     useEffect(() => { load(); }, [load]);
+    // The lesson changed while it was open (2026-11-27, the user's screen: an old story's question marked against the
+    // new story): opened again, fresh, from its start — once; a second time the message stays.
+    const reopened = useRef(false);
+    const whenChanged = (e) => {
+        if (e?.code === 'LESSON_CHANGED' && !reopened.current) {
+            reopened.current = true;
+            load().then(() => setRun((r) => ({ n: r.n + 1, from: 'start' })));
+        }
+        throw e;
+    };
     // Opening a lesson keeps the course's audio coming down behind it (2026-11-13): already downloaded or just
     // finished, the next units follow in the background so the student never waits for them.
     useEffect(() => { focusLesson(lessonId); startBackgroundAudio(); }, [lessonId]);
@@ -99,11 +109,13 @@ function LessonPage() {
     const runSteps = run.from === 'quiz' && quizFrom > 0 ? steps.slice(quizFrom).filter((s) => !s.afterQuiz || run.write) : steps;
     const retry = () => { const write = !!done?.summary?.outOfHearts; setDone(null); setRun((r) => ({ n: r.n + 1, from: 'quiz', write })); linguisticApi.step(id, 'quiz').catch(() => {}); };
 
-    const check = (step, given, value) => {
-        if (step.kind === 'question') return step.section === 'quiz' ? linguisticApi.quizCheck(id, step.q.id, given) : linguisticApi.check(id, step.section, step.q.id, given);
+    const check = (step, given, value) => Promise.resolve(checkNow(step, given, value)).catch(whenChanged);
+    const checkNow = (step, given, value) => {
+        const v = lesson.version;
+        if (step.kind === 'question') return step.section === 'quiz' ? linguisticApi.quizCheck(id, step.q.id, given, v) : linguisticApi.check(id, step.section, step.q.id, given, v);
         if (step.kind === 'translate') {
-            return step.section === 'quiz' ? linguisticApi.quizCheck(id, step.item.id, given)
-                : linguisticApi.check(id, 'items', step.item.id, given).then((r) => { announceRewards(r.events); return r; });
+            return step.section === 'quiz' ? linguisticApi.quizCheck(id, step.item.id, given, v)
+                : linguisticApi.check(id, 'items', step.item.id, given, v).then((r) => { announceRewards(r.events); return r; });
         }
         if (step.kind === 'write') return linguisticApi.writing(id, step.task.id, given);
         if (step.kind === 'speak') return linguisticApi.speaking(id, value.said, value.seconds, value.recorded);
@@ -116,7 +128,7 @@ function LessonPage() {
             announceRewards(r.events);
             setDone({ r: { ...r, talk: true, results: r.sentences.map((s, i) => ({ id: `s${i}`, prompt: F('Sentence {0}', i + 1), given: s.text, correct: !s.mistakes.length, answer: s.corrected, explanation: [...new Set(s.mistakes.map((m) => m.why))].join(' ') })) }, summary });
         })
-        : linguisticApi.quiz(id, summary.answers).then((r) => { announceRewards(r.events); setDone({ r, summary }); }));
+        : linguisticApi.quiz(id, summary.answers, lesson.version).then((r) => { announceRewards(r.events); setDone({ r, summary }); }).catch(whenChanged));
 
     if (done) {
         const { r, summary } = done;

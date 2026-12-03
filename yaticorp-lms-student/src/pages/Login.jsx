@@ -9,6 +9,7 @@ import DeviceLimitDialog from '../components/DeviceLimitDialog';
 import DemoDashboardChooser from '../components/DemoDashboardChooser';
 import { Navigate, Link, useLocation } from 'react-router-dom';
 import api from '../utils/api';
+import { startCardCamera, cameraTrouble } from '../utils/cardCamera';
 import SupportDialog from '../components/SupportDialog';
 import AuthBrandPanel from '../components/AuthBrandPanel';
 import { isNative } from '../native/platform';
@@ -108,13 +109,13 @@ const ForgotPasswordModal = ({ onClose }) => {
             if (cancelled) return undefined;
             const inst = new Html5Qrcode(FORGOT_SCANNER_ID);
             scannerRef.current = inst;
-            return inst.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 200, height: 200 } },
-                (text) => { if (!cancelled) resolveScan(text); }, () => {});
-        }).catch(() => {
+            return startCardCamera(inst, Html5Qrcode, 200, (text) => { if (!cancelled) resolveScan(text); });
+        }).catch((err) => {
             if (cancelled) return;
             scannerRef.current = null;
             setScanning(false);
-            setError('The camera is not available. Type your card number instead.');
+            // What stopped the camera, and what to do (2026-11-21): not one line for every reason.
+            setError(cameraTrouble(err));
             setMode('manual');
         });
         return () => { cancelled = true; stopScanner(); };
@@ -400,17 +401,14 @@ const Login = () => {
             if (cancelled) return undefined;
             const inst = new Html5Qrcode(SCANNER_ID);
             scannerRef.current = inst;
-            return inst.start(
-                { facingMode: 'environment' },
-                { fps: 10, qrbox: { width: 220, height: 220 } },
-                (decodedText) => { if (!cancelled) resolveScan(decodedText); },
-                () => {}   // a frame without a code is not an error
-            );
-        }).catch(() => {
+            // The back camera on a phone, the laptop's own where there is none (utils/cardCamera.js).
+            return startCardCamera(inst, Html5Qrcode, 220, (decodedText) => { if (!cancelled) resolveScan(decodedText); });
+        }).catch((err) => {
             if (cancelled) return;
             scannerRef.current = null;
             setScanning(false);
-            setScanError('The camera is not available. Type your card number instead.');
+            // What stopped the camera, and what to do (2026-11-21): not one line for every reason.
+            setScanError(cameraTrouble(err));
         });
         return () => { cancelled = true; stopScanner(); };
         // eslint-disable-next-line react-hooks/exhaustive-deps

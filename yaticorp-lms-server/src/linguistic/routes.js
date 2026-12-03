@@ -53,6 +53,8 @@ const { sentenceCount, OPEN_WRITING, LEAST_SENTENCES } = require('./writingCheck
 const router = express.Router();
 const idOf = (x) => String(x?._id ?? x);
 const bad = (res, message, status = 400) => res.status(status).json({ message });
+// The lesson changed while it was open (an update, a new story): the page opens it again (service.js `changedSince`).
+const changed = (res) => res.status(409).json({ code: 'LESSON_CHANGED', message: 'This lesson has just been updated. It opens again with the new questions.' });
 
 // IELTS mock tests (2026-11-17): their own content and records, ahead of the lessons' seeding.
 router.use('/ielts', require('./ielts/routes'));
@@ -294,6 +296,7 @@ router.post('/lessons/:id/check', async (req, res, next) => {
         if (!given.trim()) return bad(res, 'Type or choose an answer first.');
         const lesson = await openLesson(req, res);
         if (!lesson) return;
+        if (svc.changedSince(lesson, req.body?.version)) return changed(res);
         const out = await svc.checkPractice(req.user, lesson, section, String(req.body?.id || ''), given);
         if (!out) return bad(res, 'That question is not in this lesson.');
         res.json(svc.withAnswerSay(lesson, out));
@@ -306,6 +309,7 @@ router.post('/lessons/:id/quiz/check', async (req, res, next) => {
         if (!given.trim()) return bad(res, 'Type or choose an answer first.');
         const lesson = await openLesson(req, res);
         if (!lesson) return;
+        if (svc.changedSince(lesson, req.body?.version)) return changed(res);
         const out = svc.checkQuizAnswer(lesson, String(req.body?.id || ''), given);
         if (!out) return bad(res, 'That question is not in this quiz.');
         res.json(svc.withAnswerSay(lesson, out));
@@ -319,6 +323,7 @@ router.post('/lessons/:id/quiz', async (req, res, next) => {
         const lesson = await openLesson(req, res);
         if (!lesson) return;
         if (lesson.review === 'talk') return bad(res, 'This lesson is a talk: speak on its topic instead.');
+        if (svc.changedSince(lesson, req.body?.version)) return changed(res);
         res.json(await svc.submitQuiz(req.user, lesson, answers));
     } catch (err) { next(err); }
 });

@@ -31,6 +31,20 @@ const MISSPELT = {
     communciation: 'communication', interveiw: 'interview', intrview: 'interview', applicaton: 'application', mesage: 'message', plz: 'please', pls: 'please'
 };
 
+/**
+ * The writing without the marks of chat apps and markdown (2026-11-27, the user: "continue will not move to the next
+ * question"): a title typed "**How Can We Save Water at Home?**" was told to end with a full stop — its "?" sat behind the
+ * "**" — and could never be put right, so the task came back for ever. Bold and italic stars, heading hashes, list bullets
+ * and numbers are not English to correct: taken off before the checks (what the student wrote is kept as written).
+ */
+const plainOf = (text) => String(text || '').split('\n').map((line) => line
+    .replace(/^\s*#{1,6}\s+/, '')
+    .replace(/^\s*>\s?/, '')
+    .replace(/^\s*(?:[-*•▪◦]|\d{1,2}[.)])\s+/, ''))
+    .join('\n')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/\*+/g, '');
+
 const sentencesOf = (text) => String(text).replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
 const wordCount = (text) => (String(text).trim().match(/[\p{L}\p{N}'’-]+/gu) || []).length;
 // A paragraph, email or letter needs three sentences or more (2026-10-28): each ends with a full stop (or ? or !)
@@ -46,7 +60,7 @@ const sentenceCount = (text) => (String(text || '').match(/[^.!?\n]+[.!?]+/g) ||
  *          ok — no tip that a sentence task must pass (used to accept a sentence)
  */
 const checkWriting = (text, task = {}) => {
-    const raw = String(text || '');
+    const raw = plainOf(text);
     const t = raw.trim();
     const findings = [];
     const tip = (s) => findings.push({ kind: 'tip', text: s });
@@ -104,4 +118,4 @@ const checkWriting = (text, task = {}) => {
     return { findings, ok: !blocking, words: n };
 };
 
-module.exports = { checkWriting, wordCount, sentencesOf, sentenceCount, OPEN_WRITING, LEAST_SENTENCES, MISSPELT };
+module.exports = { checkWriting, plainOf, wordCount, sentencesOf, sentenceCount, OPEN_WRITING, LEAST_SENTENCES, MISSPELT };

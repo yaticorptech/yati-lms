@@ -85,7 +85,8 @@ describe('each unit its own example', () => {
             assert.ok(g.parts.every((p) => p.name && p.say && p.example), `${t.prompt}: its parts`);
             if (t.model) for (const p of g.parts.filter((x) => !/^(Respected|Dear) (Sir|Madam),$/.test(x.example))) assert.ok(!t.model.includes(p.example), `${t.prompt}: "${p.example}" is its answer`);
         }
-        assert.match(guide.guideOf('paragraph', 'kn', one.find((t) => /morning routine/.test(t.prompt))).example, /^My evenings/);
+        // ("My Morning" became "The Big Jackfruit" on 2026-12-01: its task a favourite food, its example a fruit.)
+        assert.match(guide.guideOf('paragraph', 'kn', one.find((t) => /favourite food/.test(t.prompt))).example, /^My favourite fruit/);
         assert.doesNotMatch(guide.guideOf('paragraph', 'kn', one.find((t) => /manage money/.test(t.prompt))).example, /grandmother/);
     });
 
