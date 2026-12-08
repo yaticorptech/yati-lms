@@ -343,13 +343,14 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     }, [autoNext, quitting, index]);
 
     // Enter checks and continues (but makes a new line in long writing, and still presses the app's other buttons).
+    // A key of the on-screen keyboard (2026-12-04, the letters test: Enter after tapping 不 pressed 不 again) is not one.
     useEffect(() => {
         const onKey = (e) => {
             if (e.key === 'Escape') { setQuitting(false); return; }
             if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
             const t = e.target;
             if (t?.closest?.('[data-multiline], [data-quit]')) return;
-            if ((t?.tagName === 'BUTTON' || t?.tagName === 'A') && !t.closest('[data-option], [data-pair], [data-tiles], [data-placed], [data-continue]')) return;
+            if ((t?.tagName === 'BUTTON' || t?.tagName === 'A') && !t.closest('[data-option], [data-pair], [data-tiles], [data-placed], [data-continue], [data-letter-keys]')) return;
             e.preventDefault();
             primaryRef.current();
         };
