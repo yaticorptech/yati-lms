@@ -1,5 +1,8 @@
 import { Lock, LockOpen, Delete, Check, ArrowLeft, ArrowRight, Lightbulb, Bot } from 'lucide-react';
 import { Fish } from '../FocusFilter';
+import { TapArt, PlantArt } from '../PipeFlow';
+
+const IDLE_HAND = [90, 92, false];
 
 /**
  * Game-specific demos for Rising Brains (Classes 6–10), group smartA — see GameDemo.jsx. Each draw(f, ex) is a pure
@@ -476,24 +479,66 @@ const towerStrategy = (f) => {
   };
 };
 
-/* ---- Pipe Flow: tap pipes to turn them; water flows tap → plant ------------------------------------------------- */
-const pipeFlowDemo = (f) => {
-  const turned = Math.min(3, Math.max(0, f - 1));
-  const done = turned === 3;
-  const cells = [['─', 0], ['┐', 1], ['│', 2], ['└', 3]];
+/* ---- Pipe Flow (2026-12-04, like the game): a 3 × 2 board of pipe tiles, the tap on the left, the plant on the
+ * right. Each tap turns one tile a quarter clockwise; blue shows how far the water reaches; joined up, it blooms. */
+const PIPE_ARMS = { straight: [0, 2], elbow: [0, 1], tee: [0, 1, 2] }; // 0 N, 1 E, 2 S, 3 W at rotation 0
+const PIPE_PATH = ['M50 50 V0', 'M50 50 H100', 'M50 50 V100', 'M50 50 H0'];
+const PIPE_PUZZLES = [
+  { source: 0, sink: 1, tiles: [['straight', 1], ['elbow', 1], ['tee', 0], ['elbow', 1], ['elbow', 3], ['straight', 0]], taps: [1, 4, 5] },
+  { source: 1, sink: 0, tiles: [['elbow', 2], ['elbow', 0], ['straight', 1], ['straight', 0], ['elbow', 2], ['tee', 1]], taps: [3, 4, 1] },
+  { source: 0, sink: 1, tiles: [['elbow', 0], ['tee', 2], ['straight', 0], ['elbow', 0], ['straight', 1], ['straight', 0]], taps: [0, 0, 5] }
+];
+const armsOf = (shape, rot) => PIPE_ARMS[shape].map((a) => (a + rot) % 4);
+const pipeWet = (p, rots) => {
+  const wet = new Set();
+  const queue = [[p.source, 0, 3]]; // row, col, the side the water comes in from (3 = W)
+  while (queue.length) {
+    const [r, c, from] = queue.shift();
+    if (r < 0 || r > 1 || c < 0 || c > 2) continue;
+    const i = r * 3 + c;
+    const arms = armsOf(p.tiles[i][0], rots[i]);
+    if (!arms.includes(from) || wet.has(i)) continue;
+    wet.add(i);
+    arms.forEach((a) => { if (a !== from) queue.push([r + [-1, 0, 1, 0][a], c + [0, 1, 0, -1][a], (a + 2) % 4]); });
+  }
+  const s = p.sink * 3 + 2;
+  return { wet, flows: wet.has(s) && armsOf(p.tiles[s][0], rots[s]).includes(1) };
+};
+const pipeTileX = (c) => 27 + (c + 0.5) * 15.33;
+const pipeTileY = (r) => 31 + (r + 0.5) * 20.5;
+
+const pipeFlowDemo = (f, ex) => {
+  const p = PIPE_PUZZLES[ex];
+  const n = p.taps.length;
+  const done = Math.min(n, Math.max(0, f)); // taps made so far
+  const spins = p.tiles.map(([, rot], i) => rot + p.taps.slice(0, done).filter((t) => t === i).length);
+  const { wet, flows } = pipeWet(p, spins.map((s) => s % 4));
+  const tapping = f >= 1 && f <= n ? p.taps[f - 1] : null;
   return {
     body: (
-      <div className="flex h-full items-center justify-center gap-1 bg-gradient-to-b from-lime-100 to-emerald-200 px-2 pt-8 pb-2">
-        <span className="text-2xl">🚰</span>
-        <div className="grid grid-cols-2 gap-1">
-          {cells.map(([g, i]) => <span key={i} className={`grid h-12 w-12 place-items-center rounded-lg bg-amber-50 font-mono text-3xl font-black ring-1 ring-amber-200 transition ${i < turned + 1 && done ? 'text-sky-500' : i <= turned ? 'text-sky-500' : 'text-slate-400'}`} style={{ transform: i <= turned ? 'none' : 'rotate(90deg)' }}>{g}</span>)}
-        </div>
-        <span className={`text-2xl transition ${done ? 'scale-125' : ''}`}>{done ? '🌻' : '🌱'}</span>
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-700 to-slate-900">
+        <div className="absolute rounded-2xl bg-gradient-to-b from-slate-400 to-slate-500 ring-2 ring-white/25" style={{ left: '25%', top: '28%', width: '50%', height: '47%' }} />
+        {p.tiles.map(([shape], i) => {
+          const r = Math.floor(i / 3); const c = i % 3; const w = wet.has(i);
+          return (
+            <span key={i} className={`absolute rounded-lg ring-1 transition ${w ? 'bg-gradient-to-br from-sky-100 to-sky-200 ring-sky-400' : 'bg-gradient-to-br from-slate-100 to-slate-200 ring-slate-300'} ${tapping === i ? 'scale-95' : ''}`}
+              style={{ left: `${27 + c * 15.33 + 0.6}%`, top: `${31 + r * 20.5 + 0.8}%`, width: '14.1%', height: '18.9%' }}>
+              <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full transition-transform duration-300 ease-out" style={{ transform: `rotate(${spins[i] * 90}deg)` }} aria-hidden>
+                {PIPE_ARMS[shape].map((a) => <path key={a} d={PIPE_PATH[a]} stroke="#334155" strokeWidth="30" strokeLinecap="round" />)}
+                {PIPE_ARMS[shape].map((a) => <path key={`w${a}`} d={PIPE_PATH[a]} stroke={w ? '#0ea5e9' : '#f8fafc'} strokeWidth="17" strokeLinecap="round" />)}
+                <circle cx="50" cy="50" r="13" fill={w ? '#38bdf8' : '#cbd5e1'} />
+              </svg>
+            </span>
+          );
+        })}
+        <span className="absolute h-[16%] w-[12%] -translate-y-1/2" style={{ left: '15%', top: `${pipeTileY(p.source)}%` }}><TapArt /></span>
+        <span className={`absolute h-[16%] w-[12%] -translate-y-1/2 transition-transform duration-500 ${flows ? 'scale-125' : ''}`} style={{ left: '73%', top: `${pipeTileY(p.sink)}%` }}><PlantArt bloom={flows} /></span>
+        <p className={`absolute inset-x-[10%] bottom-[5%] rounded-xl py-1 text-center text-xs font-black ${flows ? 'bg-emerald-400 text-emerald-950' : 'bg-white/10 text-white'}`}>{flows ? 'Water is flowing! 🌻' : `Turns ${done}`}</p>
       </div>
     ),
-    hand: f >= 1 && f <= 3 ? [f === 1 ? 57 : f === 2 ? 42 : 57, f === 1 ? 45 : 70, true] : [92, 94, false],
-    step: f === 0 ? 0 : done ? 2 : 1,
-    phase: done ? 'Water flows — it blooms!' : f === 0 ? 'Join tap to plant' : 'Tap to turn a pipe'
+    hand: tapping !== null ? [pipeTileX(tapping % 3), pipeTileY(Math.floor(tapping / 3)), true] : IDLE_HAND,
+    step: f === 0 ? 0 : flows ? 2 : 1,
+    phase: flows ? 'Water reaches the plant!' : f === 0 ? 'Join the tap to the plant' : 'Tap a pipe to turn it'
   };
 };
 

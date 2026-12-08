@@ -19,7 +19,8 @@ const TONE = ['blue', 'green', 'purple', 'orange', 'red'];
 
 /**
  * One letter: its sound in English letters above it, the letter big; tapped, heard. `wide`: a few characters long.
- * `pinyin` (Chinese A–Z, 2026-10-31): how the characters are said, under them.
+ * `pinyin` (Chinese, 2026-10-31; pinyin initials and finals since 2026-12-04): the example character and how it is said, under it;
+ * the numbers 一–十 carry their figure 1–10 there instead.
  */
 /*
  * English letters said by their names (2026-11-13, every card alike): the AI voice (Kokoro) is given the letter

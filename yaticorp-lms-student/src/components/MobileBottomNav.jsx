@@ -142,6 +142,12 @@ function MeTab({ user, rewards, onOpenWallet, three60Points = null, rankingName 
               )}
             </div>
           )}
+
+          {/* Required by Google Play and the App Store (pages/legal/DeleteAccount.jsx). */}
+          <Link to="/delete-account" role="menuitem" onClick={() => setOpen(false)}
+            className="mt-1 block rounded-2xl px-3 py-2 text-center text-xs font-medium text-slate-400 hover:text-rose-600 active:text-rose-600">
+            Delete my account
+          </Link>
         </div>
       )}
     </div>

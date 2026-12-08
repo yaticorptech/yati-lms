@@ -12,7 +12,7 @@ export const COACH = {
     steps: [
       'Read A : B — work out how the two words are linked.',
       'Pick the word that links to C in exactly the same way.',
-      'Tag the relation (synonym, part → whole, cause → effect …) for the bonus — Classes 9–10 must get it right.'
+      'Tag the relation (synonym, part → whole, cause → effect …) for the bonus — at the harder levels you must get it right.'
     ],
     tip: 'Say the link as a sentence: “a petal is part of a flower”, then test each tile in the same sentence.'
   },

@@ -24,6 +24,8 @@ import { hasInfluencerSession } from './influencer/influencerSession';
 // guard on purpose: a parent has no account and arrives from a link.
 const GuardianReview = React.lazy(() => import('./opportunities/application/GuardianReview'));
 const Privacy = React.lazy(() => import('./pages/legal/Privacy'));
+// Delete my account: in the app, and the web address Google Play asks for (pages/legal/DeleteAccount.jsx).
+const DeleteAccount = React.lazy(() => import('./pages/legal/DeleteAccount'));
 const Terms = React.lazy(() => import('./pages/legal/Terms'));
 const Jobs = React.lazy(() => import('./pages/Jobs'));
 const Scholarships = React.lazy(() => import('./pages/Scholarships'));
@@ -477,6 +479,7 @@ function App() {
       <Route path="/passport/:code?" element={<React.Suspense fallback={<CareerFallback />}><PassportLanding /></React.Suspense>} />
       <Route path="/verify/:number?" element={<React.Suspense fallback={<CareerFallback />}><VerifyPage /></React.Suspense>} />
       <Route path="/privacy" element={<React.Suspense fallback={<CareerFallback />}><Privacy /></React.Suspense>} />
+      <Route path="/delete-account" element={<React.Suspense fallback={<CareerFallback />}><DeleteAccount /></React.Suspense>} />
       <Route path="/terms" element={<React.Suspense fallback={<CareerFallback />}><Terms /></React.Suspense>} />
       <Route path="/preview/:courseId" element={<React.Suspense fallback={<CareerFallback />}><CoursePreview /></React.Suspense>} />
       <Route path="/learning-bio/shared/:code" element={<React.Suspense fallback={<YatiLoader fullScreen label="Loading Learning Bio" />}><SharedBioPage /></React.Suspense>} />

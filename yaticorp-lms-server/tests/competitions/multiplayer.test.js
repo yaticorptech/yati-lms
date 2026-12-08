@@ -48,7 +48,8 @@ test('every other individual game is a room game too, the same list in the stude
     );
     // Every catalogue game has a room game: its own (MULTIPLAYER), Chess or The Final Vault, or one of these.
     const own = { 'chess-challenge': 'chess', 'chess-master': 'chess', 'final-vault': 'finalvault' };
-    for (const g of CATALOG) {
+    // Reverse Recall and Treasure Path are not group games (2026-12-04, the user).
+    for (const g of CATALOG.filter((x) => !['reverse-recall', 'treasure-path'].includes(x.id))) {
         const room = MULTIPLAYER[g.id] || own[g.id] || `solo-${g.id}`;
         assert.ok(ROOM_GAMES.includes(room), `${g.id} has no room game`);
         assert.ok(GROUP_ZONES[room].includes(g.section), `${room} is not played in ${g.section}`);

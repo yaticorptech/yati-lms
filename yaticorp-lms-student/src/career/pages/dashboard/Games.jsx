@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Brain, Puzzle, Type, Zap, Play, Gamepad2, Layers, Star, Sparkles, History, Timer, Moon, User, Users, Loader2, Link2, DoorOpen, Globe, Trophy, X, ChevronRight, Check, Info, Lock, Plus, ArrowLeft, Smile, Lightbulb, Crown, TrendingUp } from 'lucide-react';
+import { Brain, Puzzle, Type, Zap, Play, Gamepad2, Layers, Star, Sparkles, History, Timer, User, Users, Loader2, Link2, DoorOpen, Globe, Trophy, X, ChevronRight, Check, Info, Lock, Plus, ArrowLeft, Smile, Lightbulb, Crown, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
 import useBackClose from '../../../native/useBackClose';
 import { useToast } from '../../components/ui/Toast';
@@ -841,30 +841,43 @@ function GroupHub({ mine = null, onSolo = null }) {
     <>
       {/* ---- The top card (2026-12-03, the user): the page's name, the Individual ⇄ Group switch, and a small Join a
           room card — a code typed here opens the room it belongs to, whichever game that is. ---- */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-fuchsia-600 to-indigo-700 p-4 text-white shadow-[0_18px_40px_-18px_rgba(109,40,217,0.8)] sm:p-5" data-group-header>
-        <span aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
-        <div className="relative flex flex-wrap items-center gap-x-5 gap-y-4">
-          <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/40 sm:h-14 sm:w-14"><Users className="h-6 w-6 sm:h-7 sm:w-7" /></span>
+      {/* Light card (2026-12-05, the user): the same soft violet-to-pink wash, glow and dot grid as the individual page's top card. */}
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#f3efff] via-[#fbf9ff] to-[#fff0f6] p-3 shadow-[0_24px_50px_-30px_rgba(76,29,149,0.55)] ring-1 ring-violet-200/70 sm:p-4" data-group-header>
+        <span aria-hidden className="pointer-events-none absolute -top-24 -left-16 h-56 w-72 rounded-full bg-violet-300/40 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute -right-16 -bottom-28 h-60 w-80 rounded-full bg-amber-200/50 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-40 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200/30 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.35]" style={{ backgroundImage: 'radial-gradient(rgba(124,58,237,.18) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+        {/* One row of equal-height tiles — the name, Join a room, the Individual ⇄ Group switch — and under a thin line, today's play time. */}
+        <div className="relative grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-4">
+          <div className="flex min-w-0 items-center gap-3.5 rounded-[20px] bg-white/75 px-4 py-3 shadow-[0_8px_20px_-14px_rgba(76,29,149,.45)] ring-1 ring-white backdrop-blur sm:col-span-2 sm:rounded-[24px] lg:col-span-1">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white shadow-md sm:h-14 sm:w-14"><Users className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} /></span>
             <div className="min-w-0">
-              <h1 className="text-2xl leading-tight font-black tracking-tight sm:text-3xl">Group Games</h1>
-              <p className="text-sm text-white/85">Make a room, join a friend’s with a code, or play online.</p>
+              <h1 className="text-xl leading-tight font-black tracking-tight text-slate-900 sm:text-2xl">Group Games</h1>
+              <p className="text-sm text-slate-500">Make a room, join a friend’s with a code, or play online.</p>
             </div>
           </div>
-          <form onSubmit={join} className="w-full rounded-2xl bg-white/15 p-2.5 ring-1 ring-white/30 backdrop-blur sm:w-auto" data-join-room>
-            <p className="flex items-center gap-1.5 px-1 text-[11px] font-black tracking-[0.14em] uppercase"><Link2 className="h-3.5 w-3.5" />Join a room</p>
+          <form onSubmit={join} className="flex flex-col justify-center rounded-[20px] bg-white/75 p-2.5 shadow-[0_8px_20px_-14px_rgba(76,29,149,.45)] ring-1 ring-white backdrop-blur sm:rounded-[24px] sm:px-3.5" data-join-room>
+            <p className="flex items-center gap-1.5 px-1 text-[11px] font-black tracking-[0.14em] text-violet-700 uppercase"><Link2 className="h-3.5 w-3.5" />Join a room</p>
             <div className="mt-1.5 flex gap-2">
               <input value={joinFor || choosing ? '' : code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="CODE" autoCapitalize="characters" autoComplete="off" aria-label="Room code" data-room-code-input
-                className="min-h-11 w-full min-w-0 rounded-xl bg-white px-3 text-center font-mono text-lg font-black tracking-[0.3em] text-slate-900 outline-none placeholder:text-slate-300 focus:ring-2 focus:ring-amber-300 sm:w-40" />
+                className="min-h-11 w-full min-w-0 rounded-xl bg-white px-3 text-center font-mono text-lg font-black tracking-[0.3em] text-slate-900 ring-1 ring-violet-200 outline-none placeholder:text-slate-300 focus:ring-2 focus:ring-violet-500 sm:w-40" />
               <button type="submit" disabled={code.length !== 6 || !!busy || groupOut} data-join-submit
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-4 text-sm font-black text-amber-950 shadow-[0_4px_0_#b45309] active:translate-y-0.5 disabled:opacity-50">
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 text-sm font-black text-white shadow-md shadow-violet-500/25 transition hover:brightness-110 active:translate-y-0.5 disabled:opacity-50">
                 {busy === 'join' ? <Loader2 className="h-4 w-4 animate-spin" /> : <DoorOpen className="h-4 w-4" />} Join
               </button>
             </div>
           </form>
           {/* The same Individual ⇄ Group switch as the individual games page, switched to Group (2026-12-03, the user). */}
-          {onSolo && <ModeSwitch group onMode={(m) => m === 'solo' && onSolo()} className="w-full rounded-2xl shadow-lg sm:w-auto sm:self-stretch" />}
+          {onSolo && <ModeSwitch group onMode={(m) => m === 'solo' && onSolo()} className="rounded-[20px] bg-white/75 shadow-[0_8px_20px_-14px_rgba(76,29,149,.45)] ring-1 ring-white backdrop-blur sm:rounded-[24px] lg:px-5" />}
         </div>
+        {/* Today's play time, in the card's footer like the individual page. */}
+        {groupLeft !== null && !groupOut && (
+          <div className="relative mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-violet-200/60 pt-3 lg:mt-4 lg:pt-4">
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/80 py-1.5 pr-4 pl-1.5 text-xs font-black text-fuchsia-700 shadow-sm ring-1 ring-violet-100 sm:text-sm" data-group-time>
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white"><Timer className="h-4 w-4" /></span>{`${clock(groupLeft)} of play left today`}
+            </p>
+          </div>
+        )}
       </section>
 
       {/* ---- The game I am still in (2026-11-06): on top, plain to see — e.g. all five puzzles done in Final Vault
@@ -890,12 +903,6 @@ function GroupHub({ mine = null, onSolo = null }) {
         </section>
       )}
 
-      {/* The group games banner: removed (2026-11-17, the user). Rooms are joined from each card's Join; today's play time stays, plainly. */}
-      {groupLeft !== null && !groupOut && (
-        <p className="flex items-center gap-1.5 text-xs font-black text-violet-700" data-group-time>
-          <Timer className="h-3.5 w-3.5" />{`${clock(groupLeft)} of play left today`}
-        </p>
-      )}
 
       {error && (
         <p role="alert" className="flex flex-wrap items-center gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 ring-inset">
@@ -1407,7 +1414,6 @@ function ZonePicker({ zone, mine, band, info, onPick }) {
                     return <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${on ? 'bg-white/25 text-white' : `${z.soft} ${z.ink}`}`}>{tag}</span>;
                   })()}
                 </span>
-                <span className={`block text-xs font-bold ${on ? 'text-white/85' : 'text-ink-500'}`}>{z.classes} · {z.ages}</span>
                 <span className={`mt-1 hidden text-[13px] leading-snug sm:block ${on ? 'text-white/90' : 'text-ink-500'}`}>{z.tagline}</span>
               </span>
             </button>
@@ -1416,7 +1422,7 @@ function ZonePicker({ zone, mine, band, info, onPick }) {
       </div>
       <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink-500" data-game-band>
         {zone === mine
-          ? <>Playing at <span className="font-black text-ink-700">{b.label}</span> difficulty ({b.classes}{info?.source === 'level' ? ', from your school level' : ''}).</>
+          ? <>Playing at <span className="font-black text-ink-700">{b.label}</span> difficulty{info?.source === 'level' ? ', from your school level' : ''}.</>
           : mine
             ? <>{ZONES.findIndex((x) => x.key === zone) < ZONES.findIndex((x) => x.key === mine)
                 ? <>{zoneByKey(zone).name} is open for practice.</>
@@ -1440,7 +1446,7 @@ const SECTION_CARD = {
   smart: { Icon: Lightbulb, grad: 'from-sky-400 via-blue-500 to-indigo-600', face: 'bg-sky-50/70', glow: 'shadow-[0_14px_30px_-14px_rgba(59,130,246,.55)]' },
   master: { Icon: Crown, grad: 'from-violet-500 via-purple-500 to-fuchsia-500', face: 'bg-violet-50/70', glow: 'shadow-[0_14px_30px_-14px_rgba(139,92,246,.55)]' }
 };
-function SectionCards({ active, onOpen, group, onMode }) {
+function SectionCards({ active, onOpen, group, onMode, footer = null }) {
   return (
     <section data-section-cards>
       {/* A phone (2026-11-17, the user's picture): the three sections and the Individual ⇄ Group toggle as four tabs in
@@ -1471,21 +1477,31 @@ function SectionCards({ active, onOpen, group, onMode }) {
         </button>
       </div>
 
-      {/* One row (2026-11-16, the user): the three sections, then the Individual ⇄ Group switch after Master Minds. */}
-      <div className="hidden grid-cols-3 gap-2 sm:grid sm:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:gap-4">
+      {/* One card (2026-12-04, the user): the three sections and the Individual ⇄ Group switch in one row across the
+          top; under them, in the same card, the play time left today and My progress. */}
+      {/* Made attractive (2026-12-04, the user: same places, a nicer card): a soft violet-to-pink wash with glowing shapes
+          behind glass cards; the open section filled with its own colours. */}
+      <div className="relative hidden overflow-hidden rounded-[28px] bg-gradient-to-br from-[#f3efff] via-[#fbf9ff] to-[#fff0f6] p-3 shadow-[0_24px_50px_-30px_rgba(76,29,149,0.55)] ring-1 ring-violet-200/70 sm:block lg:p-4" data-games-top-card>
+      <span aria-hidden className="pointer-events-none absolute -top-24 -left-16 h-56 w-72 rounded-full bg-violet-300/40 blur-3xl" />
+      <span aria-hidden className="pointer-events-none absolute -right-16 -bottom-28 h-60 w-80 rounded-full bg-amber-200/50 blur-3xl" />
+      <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-40 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200/30 blur-3xl" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.35]" style={{ backgroundImage: 'radial-gradient(rgba(124,58,237,.18) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+      <div className="relative grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:gap-4">
         <div className="contents" role="tablist" aria-label="Game sections">
           {SECTIONS.map((sec) => {
-            const { Icon, grad, face, glow } = SECTION_CARD[sec.key];
+            const { Icon, grad, glow } = SECTION_CARD[sec.key];
             const on = active === sec.key;
             return (
               <button key={sec.key} type="button" role="tab" aria-selected={on} onClick={() => onOpen(sec.key)} data-open-section={sec.key}
-                className={`group rounded-[20px] p-[2px] text-left transition duration-300 sm:rounded-[24px] ${on ? `bg-gradient-to-br ${grad} ${glow} -translate-y-0.5` : 'bg-slate-200/80 hover:-translate-y-0.5 hover:bg-slate-300/80'}`}>
-                <span className={`flex h-full flex-col items-center gap-2 rounded-[18px] px-2 py-3 text-center sm:flex-row sm:gap-3.5 sm:rounded-[22px] sm:px-4 sm:py-4 sm:text-left ${on ? face : 'bg-white'}`}>
-                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-md transition group-hover:scale-105 sm:h-14 sm:w-14 ${grad}`}>
+                className={`group relative overflow-hidden rounded-[20px] text-left transition duration-300 sm:rounded-[24px] ${on ? `bg-gradient-to-br ${grad} ${glow} -translate-y-0.5 ring-2 ring-white/70` : 'bg-white/75 shadow-[0_8px_20px_-14px_rgba(76,29,149,.45)] ring-1 ring-white backdrop-blur hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_14px_28px_-16px_rgba(76,29,149,.55)]'}`}>
+                {on && <span aria-hidden className="gs-shine pointer-events-none absolute inset-0" />}
+                {on && <span aria-hidden className="pointer-events-none absolute -top-8 -right-6 h-24 w-24 rounded-full bg-white/20" />}
+                <span className="relative flex h-full flex-col items-center gap-2 px-2 py-3 text-center sm:flex-row sm:gap-3.5 sm:px-4 sm:py-4 sm:text-left">
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white shadow-md transition group-hover:scale-105 group-hover:rotate-[-4deg] sm:h-14 sm:w-14 ${on ? 'bg-white/25 ring-1 ring-white/50' : `bg-gradient-to-br ${grad}`}`}>
                     <Icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] leading-tight font-black tracking-tight text-slate-900 sm:text-lg xl:text-xl">{sec.name}</span>
+                    <span className={`block text-[13px] leading-tight font-black tracking-tight sm:text-lg xl:text-xl ${on ? 'text-white drop-shadow-sm' : 'text-slate-900'}`}>{sec.name}</span>
                   </span>
                 </span>
               </button>
@@ -1493,8 +1509,14 @@ function SectionCards({ active, onOpen, group, onMode }) {
           })}
         </div>
 
-        {/* Individual ⇄ Group: one switch. Off = Individual games, on = Group games. */}
-        <ModeSwitch group={group} onMode={onMode} className="col-span-3 rounded-[20px] ring-2 ring-slate-200/80 sm:rounded-[24px] lg:col-span-1 lg:px-5" />
+        {/* Individual ⇄ Group: one switch, after Master Minds. Off = Individual games, on = Group games. */}
+        <ModeSwitch group={group} onMode={onMode} className="col-span-3 rounded-[20px] bg-white/75 shadow-[0_8px_20px_-14px_rgba(76,29,149,.45)] ring-1 ring-white backdrop-blur sm:rounded-[24px] lg:col-span-1 lg:px-5" />
+      </div>
+        {footer && (
+          <div className="relative mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-violet-200/60 pt-3 lg:mt-4 lg:pt-4">
+            {footer}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1579,7 +1601,6 @@ export default function Games() {
   const [active, setActive] = useState(null);
   // The demo popup a card opens first (2026-11-30, the user): Continue goes on to the game's level screen, ✕ stays here.
   const [demoFor, setDemoFor] = useState(null);
-  const [categoryKey, setCategoryKey] = useState(CATEGORIES[0].key);
   const ages = useGameZone();
   // Solo games (Brain Boosters, below) or Group games (Group Brain): in the
   // address (?mode=group), so a room's Back lands on the group games.
@@ -1598,12 +1619,6 @@ export default function Games() {
   const [progressOpen, setProgressOpen] = useState(false);
   // The three sections are tabs (2026-11-14): one is always open — the asked one, else the student's own.
   const sectionKey = asked || ages.mine || 'young';
-  // Switching section always opens its first category, Memory & Focus (2026-11-16, the user).
-  const [categoryFor, setCategoryFor] = useState(sectionKey);
-  if (categoryFor !== sectionKey) {
-    setCategoryFor(sectionKey);
-    setCategoryKey(CATEGORIES[0].key);
-  }
   useEffect(() => { if (!group && !choosing && ages.zone !== sectionKey) ages.pick(sectionKey); }, [sectionKey, ages, group, choosing]);
   // Date of birth and class (2026-11-17): asked after Individual / Group is chosen, until given (GET /games/profile).
   // null while checking: no game opens until the details are known to be saved (the user: "without answering this
@@ -1871,98 +1886,69 @@ export default function Games() {
         {/* The zones for both modes (2026-11-13): individual and group games alike. */}
         {/* Group games: the same three section cards as Individual games (2026-11-14). */}
         {/* The three sections and the Individual ⇄ Group switch, one row (2026-11-16). */}
-        {!group && !choosing && <SectionCards active={sectionKey} onOpen={openSection} group={false} onMode={setMode} />}
-        {/* A phone (2026-11-18, the user): under the sections, slide all the way to open My progress. */}
-        {!group && !choosing && <div className="-mt-1 sm:hidden"><SlideToOpen label="Slide to see My progress" onDone={() => setProgressOpen(true)} /></div>}
-        {!group && playTime && left !== null && !outOfTime && (
-          <p className={`-mt-2 hidden items-center gap-1.5 text-xs font-black lg:flex ${outOfTime ? 'text-slate-500' : 'text-violet-700'}`}>
-            {outOfTime ? <Moon className="h-3.5 w-3.5" /> : <Timer className="h-3.5 w-3.5" />}
-            {outOfTime ? 'Play time used — back at midnight' : `${clock(left)} of play left today`}
-          </p>
-        )}
-        {group && <GroupHub mine={ages.mine} onSolo={() => setMode('solo')} />}
-
-        {/* Young Thinkers (2026-11-17, the user): the same plain page as Rising Brains and Master Minds, no picture banner. */}
-        {progressOpen && <ProgressSheet zone={ages.zone} band={ages.band} onClose={() => setProgressOpen(false)} />}
-        {!group && !choosing && sectionKey && (() => {
-          const category = CATEGORIES.find((c) => c.key === categoryKey) || CATEGORIES[0];
-          const section = SECTIONS.find((x) => x.key === ages.zone) || SECTIONS[1];
-          const look = SECTION_LOOK[section.key];
-          const games = zoneGames(category);
-          return (
-            <>
-            {/* A phone (2026-11-14, as before the sections): the category chips on their own, one row scrolling sideways. */}
-            <div className="flex gap-2 overflow-x-auto px-0.5 pt-1 pb-2 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Game categories" data-solo-categories-phone>
-              {CATEGORIES.map((c) => {
-                const Icon = c.icon;
-                const on = c.key === category.key;
-                return (
-                  <button key={c.key} type="button" role="tab" aria-selected={on} onClick={(e) => {
-                      setCategoryKey(c.key);
-                      // The tab tapped slides into view, with a little of the next one showing (2026-11-16,
-                      // "it should automatically scroll when I click the next one").
-                      const tab = e.currentTarget; const strip = tab.parentElement;
-                      if (strip && strip.scrollWidth > strip.clientWidth) {
-                        const left = tab.offsetLeft - strip.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
-                        strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
-                      }
-                    }}
-                    className={`inline-flex shrink-0 items-center gap-2.5 rounded-full py-2 pr-5 pl-2 text-sm font-black transition-colors ${on ? `bg-gradient-to-r text-white shadow-md ${c.band} ${c.glow}` : 'bg-white text-ink-700 ring-1 ring-line-200 hover:ring-violet-300'}`}>
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-full ${on ? 'bg-white/25' : 'bg-violet-50 text-violet-600'}`}>
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-            {/* My progress (2026-11-17, every section): the progress popup, as the Young Thinkers banner had it. */}
-            {/* Tablets only: on a phone it is the slide switch beside the sections. */}
-            <div className="mb-2 hidden justify-end sm:flex lg:hidden">
-              <button type="button" onClick={() => setProgressOpen(true)} data-my-progress
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 py-2 pr-4 pl-2 text-xs font-black text-white shadow-md transition hover:brightness-110 sm:text-sm">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/25"><TrendingUp className="h-4 w-4" /></span>My progress
-              </button>
-            </div>
-            {/* Wider screens: the category tabs on their own row, apart from the cards' panel (2026-11-16, the user). */}
-            <div className="mb-3 hidden gap-2 overflow-x-auto pb-1 lg:flex" role="tablist" aria-label="Game categories" data-solo-categories>
-              {CATEGORIES.map((c) => {
-                const Icon = c.icon;
-                const on = c.key === category.key;
-                return (
-                  <button key={c.key} type="button" role="tab" aria-selected={on} onClick={() => setCategoryKey(c.key)} data-games-category={c.key}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl py-2 pr-4 pl-2 text-left text-xs font-black transition-colors sm:rounded-full sm:text-sm ${on ? `bg-gradient-to-r text-white shadow-md ${look.tabOn}` : look.tab}`}>
-                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${on ? 'bg-white/25' : 'bg-white shadow-sm'}`}>
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 leading-tight">{c.name}</span>
-                  </button>
-                );
-              })}
+        {!group && !choosing && (
+          <SectionCards active={sectionKey} onOpen={openSection} group={false} onMode={setMode} footer={<>
+            {playTime && left !== null && !outOfTime && (
+              <p className="inline-flex items-center gap-2 rounded-full bg-white/80 py-1.5 pr-4 pl-1.5 text-xs font-black text-violet-700 shadow-sm ring-1 ring-violet-100 sm:text-sm">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white"><Timer className="h-4 w-4" /></span>{`${clock(left)} of play left today`}
+              </p>
+            )}
+            {sectionKey && (
               <button type="button" onClick={() => setProgressOpen(true)} data-my-progress
                 className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 py-2 pr-4 pl-2 text-xs font-black text-white shadow-md transition hover:brightness-110 sm:text-sm">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/25"><TrendingUp className="h-4 w-4" /></span>My progress
               </button>
-            </div>
-            <section className={`rounded-[26px] p-3.5 sm:p-5 ${look.panel}`} data-section={section.key}>
-              <div key={`${section.key}-${category.key}`} data-solo-games className={`fp-game-stage grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5`}>
-                {games.map(({ game, badge }, i) => (
-                  <GameCard
-                    key={game.id}
-                    game={game}
-                    theme={GROUP_ACCENTS[CARD_CYCLE[i % CARD_CYCLE.length]]}
-                    art={cardArt(game.id, section.key)}
-                    index={i}
-                    reached={levelReached(game.id)}
-                    stars={starsForGame(game.id)}
-                    recent={game.id === recentId}
-                    onPlay={play}
-                    badge={null}
-                    disabled={!badge.playable}
-                    playLabel={badge.kind === 'preview' ? 'Preview' : null}
-                  />
-                ))}
-              </div>
+            )}
+          </>} />
+        )}
+        {/* A phone (2026-11-18, the user): under the sections, slide all the way to open My progress. */}
+        {!group && !choosing && <div className="-mt-1 sm:hidden"><SlideToOpen label="Slide to see My progress" onDone={() => setProgressOpen(true)} /></div>}
+        {group && <GroupHub mine={ages.mine} onSolo={() => setMode('solo')} />}
+
+        {/* Young Thinkers (2026-11-17, the user): the same plain page as Rising Brains and Master Minds, no picture banner. */}
+        {progressOpen && <ProgressSheet zone={ages.zone} band={ages.band} onClose={() => setProgressOpen(false)} />}
+        {/* Every category on one page (2026-12-04, the user): no category tabs — each category's name, then its games,
+            then the next category below, in all three sections. */}
+        {!group && !choosing && sectionKey && (() => {
+          const section = SECTIONS.find((x) => x.key === ages.zone) || SECTIONS[1];
+          const look = SECTION_LOOK[section.key];
+          return (
+            <>
+            {/* My progress: in the top card on a desktop (2026-12-04); on a phone, the slide switch under the sections. */}
+            <section className="space-y-8 sm:space-y-10" data-section={section.key}>
+              {CATEGORIES.map((category) => {
+                const games = zoneGames(category);
+                if (!games.length) return null;
+                const Icon = category.icon;
+                return (
+                  <div key={`${section.key}-${category.key}`} data-games-category={category.key}>
+                    <h2 className="mb-3 flex items-center gap-2.5">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r text-white shadow-md ${category.band}`}>
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className={`text-lg font-black sm:text-xl ${look.title}`}>{category.name}</span>
+                    </h2>
+                    <div data-solo-games className="fp-game-stage grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                      {games.map(({ game, badge }, i) => (
+                        <GameCard
+                          key={game.id}
+                          game={game}
+                          theme={GROUP_ACCENTS[CARD_CYCLE[i % CARD_CYCLE.length]]}
+                          art={cardArt(game.id, section.key)}
+                          index={i}
+                          reached={levelReached(game.id)}
+                          stars={starsForGame(game.id)}
+                          recent={game.id === recentId}
+                          onPlay={play}
+                          badge={null}
+                          disabled={!badge.playable}
+                          playLabel={badge.kind === 'preview' ? 'Preview' : null}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </section>
             </>
           );

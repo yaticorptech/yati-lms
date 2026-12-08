@@ -60,8 +60,8 @@ function Typed({ big, numeric, send, dark, paused }) {
     const ref = useRef(null);
     useEffect(() => { ref.current?.focus(); }, []);
     return (
-        <form className="mx-auto flex max-w-sm flex-col items-center gap-4" onSubmit={(e) => { e.preventDefault(); if (value.trim() && !paused) { send({ value }); setValue(''); } }}>
-            <p className="rounded-2xl bg-slate-900 px-6 py-3 text-center text-3xl font-black tracking-wide text-white sm:text-4xl" data-prompt>{big}</p>
+        <form className="mx-auto flex max-w-lg flex-col items-center gap-4" onSubmit={(e) => { e.preventDefault(); if (value.trim() && !paused) { send({ value }); setValue(''); } }}>
+            <p className={`rounded-2xl bg-slate-900 px-6 py-3 text-center font-black tracking-wide text-white ${String(big).length > 12 ? 'text-xl leading-snug sm:text-2xl' : 'text-3xl sm:text-4xl'}`} data-prompt>{big}</p>
             <input ref={ref} value={value} onChange={(e) => setValue(e.target.value)} inputMode={numeric ? 'numeric' : 'text'} autoComplete="off" autoCapitalize="off" spellCheck="false"
                 aria-label={numeric ? 'Your answer' : 'Type the word'} className={`w-full rounded-2xl border-2 px-4 py-3 text-center text-2xl font-bold outline-none focus:border-indigo-500 ${dark ? 'border-white/20 bg-white/10 text-white placeholder:text-white/30' : 'border-slate-200'}`} />
             <button type="submit" disabled={!value.trim() || paused} className={`${btn} w-full bg-indigo-600 text-white hover:bg-indigo-700`}>Enter</button>

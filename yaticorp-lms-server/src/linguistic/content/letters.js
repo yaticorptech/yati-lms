@@ -273,16 +273,25 @@ const KOREAN = [
     { id: 'combined', title: 'Combined vowels', letters: jamo(pairsOf('ㅐ:ae ㅔ:e ㅒ:yae ㅖ:ye ㅘ:wa ㅙ:wae ㅚ:oe ㅝ:wo ㅞ:we ㅟ:wi ㅢ:ui')) },
     { id: 'syllables', title: 'First syllables', letters: pairsOf('가:ga 나:na 다:da 라:ra 마:ma 바:ba 사:sa 아:a 자:ja 하:ha') }
 ];
-// Chinese has no alphabet: its sounds are learnt with pinyin — the four tones, then the first characters. First, the
-// English letters as China says them, A 诶 … Z 贼德 (asked 2026-10-31, from a chart the student showed), each with its
-// pinyin under it ("character:letter:pinyin"; X is ài kè sī: 艾 is ài, the second chart's "yī" was a slip). Seven corrected
-// on 2026-12-01 from the user's table: M 艾马→艾姆, N 艾娜→艾恩, O 哦→欧, R 艾儿→阿尔, U 伊吾→优, W 豆贝尔维→达不溜, Y 吾艾→歪. `wide`: up to four characters a letter, so the chart gives them bigger tiles.
-const namesOf = (text) => text.trim().split(/\s+/).map((p) => { const [char, say, pinyin] = p.split(':'); return { ...L(char, say), pinyin: pinyin.replace(/_/g, ' ') }; });
+// Chinese has no alphabet: its sounds are learnt with pinyin, as every school in China teaches it (2026-12-04, the user:
+// "give the correct letters for the Chinese learner"; the English letters as China says them, A 诶 … Z 贼德, were here
+// before). The 23 initials (声母) and 24 finals (韵母) of the Hanyu Pinyin scheme, each with the scheme's own example
+// character under it ("pinyin:sound:character:its pinyin"), which the voice says, so the letter is heard as Chinese
+// and not as an English letter. Then the four tones, the numbers and the first characters.
+// Three examples changed (2026-12-07, the user: "did you give the correct pronunciation … it must be working properly"),
+// each one the device's Chinese voice read with another sound: 欸 is read āi (ei then sounded the same as ai 哀), so 诶 éi;
+// 勒 is read lēi, so 乐 lè; 耶 is read yé, so 椰 yē (one reading only). The rest are the scheme's own and read as written.
+// `hanzi` and `reads`: the character and its pinyin, which its questions pair it with (2026-12-05, the user: "ask the
+// question in English letters and the answer in Chinese, or the vice versa" — "ui" was asked with "ui" for its answer).
+const pinyinOf = (text) => text.trim().split(/\s+/).map((p) => { const [char, say, eg, pinyin] = p.split(':'); return { ...L(char, say, '', eg), pinyin: `${eg} ${pinyin}`, hanzi: eg, reads: pinyin }; });
 const CHINESE = [
-    { id: 'alphabet', title: 'The alphabet A–Z', wide: true, letters: namesOf(`诶:A:ēi 比:B:bǐ 西:C:xī 迪:D:dí 伊:E:yī 艾弗:F:ài_fú 吉:G:jí 艾尺:H:ài_chǐ 艾:I:ài 杰:J:jié 开:K:kāi 艾勒:L:ài_lè 艾姆:M:ài_mǔ
-        艾恩:N:ài_ēn 欧:O:ōu 屁:P:pì 吉吾:Q:jí_wú 阿尔:R:ā_ěr 艾丝:S:ài_sī 提:T:tí 优:U:yōu 维:V:wéi 达不溜:W:dá_bù_liū 艾克斯:X:ài_kè_sī 歪:Y:wāi 贼德:Z:zéi_dé`) },
+    { id: 'initials', title: 'Pinyin initials 声母', letters: pinyinOf(`b:bo:玻:bō p:po:坡:pō m:mo:摸:mō f:fo:佛:fó d:de:得:dé t:te:特:tè n:ne:讷:nè l:le:乐:lè g:ge:哥:gē k:ke:科:kē h:he:喝:hē
+        j:ji:基:jī q:qi:欺:qī x:xi:希:xī zh:zhi:知:zhī ch:chi:蚩:chī sh:shi:诗:shī r:ri:日:rì z:zi:资:zī c:ci:雌:cí s:si:思:sī y:yi:衣:yī w:wu:乌:wū`) },
+    { id: 'finals', title: 'Pinyin finals 韵母', letters: pinyinOf(`a:a:啊:ā o:o:喔:ō e:e:鹅:é i:i:衣:yī u:u:乌:wū ü:ü:迂:yū ai:ai:哀:āi ei:ei:诶:éi ui:ui:威:wēi ao:ao:熬:áo ou:ou:欧:ōu iu:iu:优:yōu
+        ie:ie:椰:yē üe:üe:约:yuē er:er:儿:ér an:an:安:ān en:en:恩:ēn in:in:因:yīn un:un:温:wēn ün:ün:晕:yūn ang:ang:昂:áng eng:eng:鞥:ēng ing:ing:英:yīng ong:ong:轰:hōng`) },
     { id: 'tones', title: 'The four tones', letters: pairsOf('妈:mā_(1st_tone,_high) 麻:má_(2nd,_rising) 马:mǎ_(3rd,_dip) 骂:mà_(4th,_falling) 吗:ma_(no_tone)') },
-    { id: 'numbers', title: 'Numbers 一–十', letters: pairsOf('一:yī 二:èr 三:sān 四:sì 五:wǔ 六:liù 七:qī 八:bā 九:jiǔ 十:shí') },
+    // Each number with its figure under it (2026-12-04, "here you add the numbers"), so 四 is seen to be 4.
+    { id: 'numbers', title: 'Numbers 一–十', letters: pairsOf('一:yī 二:èr 三:sān 四:sì 五:wǔ 六:liù 七:qī 八:bā 九:jiǔ 十:shí').map((l, i) => ({ ...l, pinyin: String(i + 1) })) },
     { id: 'first-1', title: 'First characters 1', letters: pairsOf('人:rén 大:dà 小:xiǎo 中:zhōng 上:shàng 下:xià 口:kǒu 日:rì 月:yuè 水:shuǐ') },
     { id: 'first-2', title: 'First characters 2', letters: pairsOf('火:huǒ 山:shān 天:tiān 女:nǚ 子:zǐ 我:wǒ 你:nǐ 他:tā 好:hǎo 不:bù') }
 ];

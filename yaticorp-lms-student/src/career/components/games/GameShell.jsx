@@ -270,6 +270,42 @@ export default function GameShell({
   const xpTable = gameXpTable();
   const xpLeft = xpTable ? Math.max(0, (xpTable[3] || 0) - (xpTable[earnedHere] || 0)) : null;
 
+  /* In a group room (2026-12-04, the user: "not like the individual games — white screen, how to play on the left;
+     make it how the group games were at first"): the first group games' pattern — no game band, no How to play, the
+     game on the room's dark arena panel, its score and time in a slim dark bar. The room's page above carries the
+     game's name, the players and the clock. */
+  if (group) {
+    const chip = 'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-black tabular-nums ring-1 ring-white/15 sm:text-sm';
+    return (
+      <section data-mascot-target="game" data-group-shell className="overflow-hidden rounded-3xl border border-[#4b46b8]/50 bg-[#10142f]/90 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,.85)]">
+        {playing && (score !== undefined || seconds !== undefined || best || onPause) && (
+          <div className="flex flex-wrap items-center justify-center gap-2 border-b border-white/10 px-3 py-2.5">
+            {score !== undefined && <span className={chip}><span className="font-bold text-white/60 uppercase">{scoreLabel}</span>{score}</span>}
+            {seconds !== undefined && <span className={`${chip} ${seconds <= 10 ? 'text-rose-300 ring-rose-400/50' : ''}`}><Timer className="h-3.5 w-3.5" />{seconds}s</span>}
+            {best ? <span className={`${chip} text-amber-200`}><Trophy className="h-3.5 w-3.5" />{best}</span> : null}
+            {onPause && (
+              <button type="button" onClick={onPause} aria-label={paused ? 'Resume' : 'Pause'} data-game-pause className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15 hover:bg-white/20">
+                {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              </button>
+            )}
+          </div>
+        )}
+        {playing && meterFrom(score) !== null && (
+          <div className="h-1 w-full bg-white/10" role="presentation">
+            <div className="h-full rounded-r-full bg-gradient-to-r from-indigo-400 to-fuchsia-400 transition-[width] duration-500 ease-out" style={{ width: `${meterFrom(score)}%` }} />
+          </div>
+        )}
+        <div className="p-2 sm:p-5">
+          {intro ? null : result ? <GroupLevelResult result={result} group={group} /> : (
+            <div className={`flex min-h-[16rem] items-center justify-center rounded-[22px] px-3 py-5 sm:min-h-[24rem] sm:px-7 sm:py-8 ${dark ? 'bg-[#05060b]' : 'bg-white text-slate-900 shadow-[0_18px_40px_-24px_rgba(0,0,0,.9)]'}`} data-group-board>
+              <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.1]">{children}</div>{paused && <PauseCover onResume={onPause} />}</div>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   if (premium) {
     const playing = !intro && !result;
     const levelLabel = 'Level'; // no easy / medium / hard shown (2026-11-17, the user)
