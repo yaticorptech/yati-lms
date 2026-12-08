@@ -45,6 +45,8 @@ const HUB = {
 // Extra Curricular: NCC, NSS, Scouts & Guides and the organization's clubs.
 const ExtraCurricular = React.lazy(() => import('./nccnss/ExtraCurricular'));
 const Student360 = React.lazy(() => import('./pages/Student360'));
+// Tips & Tricks (2026-12-07): AI tools with links, keyboard shortcuts and short tips.
+const TipsTricks = React.lazy(() => import('./tips/TipsTricks'));
 const CompetitionDetail = React.lazy(() => import('./competitions/CompetitionDetail'));
 // Games hours set by the student's organization (2026-11-14).
 import GamesGate from './components/GamesGate';
@@ -380,6 +382,7 @@ const LOOP_PAGES = {
   '/interview': { label: 'Job Preparation', text: 'Get interview-ready: practise common questions, then take an AI mock interview by voice and get feedback to improve.' },
   '/jobs': { label: 'Jobs', text: 'Jobs that match your skills and goal. Filter by type and location, apply, and save the ones you like.' },
   '/institution': { label: 'Institution', text: 'Your record at your college: your admission and attendance in each subject.' },
+  '/tips': { label: 'Tips & Tricks', text: 'Keyboard shortcuts for Windows and Mac, everyday hacks for study, money and health, handy AI tools with a link to each, and quick tips for studying, careers and staying safe online.' },
   '/360': { label: 'Student Ranking', text: 'Your Student Ranking activities and marks. Upload proof for each activity, and your ranking teacher checks it and gives the marks.' },
   '/games': { label: 'Games', text: "Quick memory, logic, word and number games. Each level's stars earn you XP, within today's play time." },
   '/competitions': { label: 'Competitions', text: 'Play Chess, rapid-fire rounds, coding clashes and IQ puzzles in competitions, for your college, and take part in quizzes and hackathons.' },
@@ -504,6 +507,7 @@ function App() {
         <Route path="competitions/leaderboard" element={<EnglishOnly><React.Suspense fallback={<CareerFallback />}><HUB.leaderboard /></React.Suspense></EnglishOnly>} />
         <Route path="competitions/results" element={<EnglishOnly><React.Suspense fallback={<CareerFallback />}><HUB.results /></React.Suspense></EnglishOnly>} />
         <Route path="360" element={<React.Suspense fallback={<CareerFallback />}><Student360 /></React.Suspense>} />
+        <Route path="tips" element={<React.Suspense fallback={<CareerFallback />}><TipsTricks /></React.Suspense>} />
         <Route path="institution" element={<React.Suspense fallback={<CareerFallback />}><Institution /></React.Suspense>} />
         <Route path="extracurricular" element={<React.Suspense fallback={<CareerFallback />}><ExtraCurricular /></React.Suspense>} />
         <Route path="extracurricular/:id" element={<React.Suspense fallback={<CareerFallback />}><ExtraCurricular /></React.Suspense>} />
