@@ -310,6 +310,29 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
         storyHi = { byKey: index, byText };
     }).catch(() => {});
 }
+/*
+ * The Letters audio inside the app (2026-12-07, the user: "letters must speak at once, without the download"): every
+ * Indian-language course's letters and its Letters lessons' sentences, made small and shipped in public/linguistic/
+ * letters (the server's scripts/bundleLetterAudio.js). A clip found there plays at once, needs no download and no voice
+ * service. A course whose letters the server has recorded again since (letterRev newer) asks the server, as before.
+ */
+const LETTERS_DIR = `${ENV.BASE_URL || '/'}linguistic/letters/`;
+let lettersBundle = null; // { revs: { lang: rev }, clips: { "lang|text": file } }
+const lettersBundleP = typeof window !== 'undefined' && typeof fetch === 'function'
+    ? fetch(`${LETTERS_DIR}index.json`).then((r) => (r.ok ? r.json() : null)).then((x) => { lettersBundle = x?.clips ? x : null; }).catch(() => {})
+    : Promise.resolve();
+/** Resolves once the bundled letters' index has loaded (or could not be). */
+export const lettersBundleReady = () => lettersBundleP;
+/** The bundled clip of `text` (a URL in the app), or null. Only the plain voice; never English (Kokoro). */
+const bundledClip = (text, lang, voice) => {
+    if (!lettersBundle || !text || !plainVoice(voice)) return null;
+    const l = base(lang);
+    if (l === 'en' || letterRev(l) > (Number(lettersBundle.revs?.[l]) || 0)) return null;
+    const f = lettersBundle.clips[`${l}|${String(text).normalize('NFC').trim()}`];
+    return f ? `${LETTERS_DIR}${f}` : null;
+};
+/** Whether every one of these [text, lang] is in the app already (the letters page then needs no download screen). */
+export const allBundled = (items) => items.length > 0 && items.every(([t, l, v]) => bundledClip(t, l, v));
 /** The Kokoro recording of a Hindi story line (its own speaker's voice when there is one), or null. */
 const storyClip = (text, lang, voice) => {
     if (!storyHi || !text || base(lang) !== 'hi') return null;
@@ -381,6 +404,8 @@ const toDevice = async (key, blob) => {
 };
 const serverClip = (text, lang, voice) => {
     const key = clipKey(text, lang, voice);
+    const inApp = !clips.has(key) && bundledClip(text, lang, voice);
+    if (inApp) return Promise.resolve(inApp);
     if (!clips.has(key)) {
         const job = fromDevice(key).then((kept) => kept || makeClip(text, lang, voice)
             .then((blob) => { toDevice(key, blob); return blob; }))
@@ -461,6 +486,7 @@ export const downloadClips = async (items, on = {}) => {
     };
     // 1. Already made: on the device, or on the server.
     await run(todo, width, async (text, lang, key, voice) => {
+        if (bundledClip(text, lang, voice)) return tick(); // in the app already
         if (clips.has(key)) { await clips.get(key); return tick(); }
         if (await fromDevice(key)) return tick();
         const blob = usesKokoro(lang) ? null : await keptOnServer(text, lang, voice);
@@ -511,7 +537,7 @@ const pump = () => {
 export const prefetch = (items) => {
     const mine = [];
     for (const [text, lang = 'en-IN', voice] of items || []) {
-        if (!text || !String(text).trim() || !usesServerVoice(lang) || storyClip(text, lang, voice)) continue;
+        if (!text || !String(text).trim() || !usesServerVoice(lang) || storyClip(text, lang, voice) || bundledClip(text, lang, voice)) continue;
         const key = clipKey(text, lang, voice);
         if (clips.has(key) || queue.some((q) => q.key === key)) continue;
         const job = { key, text, lang, voice };
@@ -627,7 +653,8 @@ export const play = (src, text, lang = 'en-IN', on = {}) => {
     // Or a language the device has no voice for at all (Hindi on a laptop with none, 2026-11-17): the server's voice, in a
     // local run too — rather than an English voice handed Devanagari, which says nothing.
     const noDeviceVoice = SERVER_LANGS.has(base(lang)) && typeof window !== 'undefined' && !!window.speechSynthesis && voices.length > 0 && !readerFor(lang);
-    if (text && (usesServerVoice(lang) || noDeviceVoice)) {
+    // A clip inside the app (the Letters audio) plays in a local run too, ahead of the device's voice.
+    if (text && (usesServerVoice(lang) || noDeviceVoice || bundledClip(text, lang, spec))) {
         stopAll();
         on.onLoading?.(true);
         serverClip(text, lang, spec).then((url) => {
