@@ -8,7 +8,8 @@ const IDS = ['chess', 'rapidfire', 'codeclash', 'brainsprint'];
 // competition or game made before then can still be read, played to its end
 // and timed out. (Quiz and Hackathon are challenges, not games: no matches.)
 // Code Breaker retired from group games (2026-11-14, the user): old results still read, no new rooms.
-const RETIRED = ['uno', 'ludo', 'carrom', 'codebreaker'];
+// Reverse Recall and Treasure Path removed from group games (2026-12-04, the user), the same way.
+const RETIRED = ['uno', 'ludo', 'carrom', 'codebreaker', 'reverserecall', 'solo-reverse-recall', 'solo-treasure-path'];
 // Group Brain (asked 2026-10-27): the games students play in rooms of their
 // own — Chess, and the ones played only in rooms. Their order is the
 // order the Games page shows them in.

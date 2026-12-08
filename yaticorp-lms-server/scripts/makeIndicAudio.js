@@ -23,7 +23,6 @@ require('dotenv').config();
 // No time limit here (2026-11-12): the service finishes a clip even after a caller gives up, and it would be lost.
 process.env.TTS_TIMEOUT_MS = '0';
 const path = require('path');
-const Module = require('module');
 const mongoose = require('mongoose');
 
 const STUDENT = path.join(__dirname, '..', '..', 'yaticorp-lms-student');
@@ -35,27 +34,8 @@ const STORIES = args.includes('--stories');
 const LETTERS = args.includes('--letters');
 const ONLY = (opt('--courses') || '').split(',').map((c) => c.trim()).filter(Boolean);
 
-/** The student app's own lesson builder and speech list, as CommonJS. */
-const loadAppLogic = async () => {
-    const esbuild = require(path.join(STUDENT, 'node_modules', 'esbuild'));
-    const src = path.join(STUDENT, 'src', 'linguistic');
-    const out = await esbuild.build({
-        stdin: {
-            contents: `export { buildLesson } from ${JSON.stringify(path.join(src, 'session', 'logic.js'))};
-                       export { stepSpeech, chartSpeech } from ${JSON.stringify(path.join(src, 'speechText.js'))};`,
-            resolveDir: src, loader: 'js'
-        },
-        bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'error',
-        // say.js takes only PRAISE from meta.js (which brings React and the API client): a stand-in.
-        plugins: [{ name: 'meta-stub', setup(b) {
-            b.onResolve({ filter: /^\.\/meta$/ }, () => ({ path: 'meta-stub', namespace: 'stub' }));
-            b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export const PRAISE = ["Well done!"];', loader: 'js' }));
-        } }]
-    });
-    const m = new Module('app-logic'); m.paths = Module._nodeModulePaths(STUDENT);
-    m._compile(out.outputFiles[0].text, path.join(src, 'app-logic.js'));
-    return m.exports;
-};
+/** The student app's own lesson builder and speech list, as CommonJS (appLogic.js). */
+const loadAppLogic = () => require('./appLogic').loadAppLogic(STUDENT);
 
 const LEVEL_ORDER = ['beginner', 'intermediate', 'advanced'];
 const MODULE_ORDER = ['vocabulary', 'grammar', 'reading', 'speaking', 'translation'];

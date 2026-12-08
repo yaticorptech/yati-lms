@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import influencerApi from './influencerSession';
+import { isNative } from '../native/platform';
 
 let gisPromise = null;
 const loadGis = () => {
@@ -59,8 +60,20 @@ const GoogleMark = () => (
 );
 
 /** The button itself. onResult gets the server's answer; onError a message. */
+// Google refuses to sign in inside an app's web view, so in the Android/iOS app
+// the button opens the website's sign-in in the system browser instead.
+const SITE_LOGIN = 'https://learn.yaticorp.com/login';
+
 export default function GoogleButton({ onResult, onError, label = 'Continue with Google', disabled = false }) {
     const [busy, setBusy] = useState(false);
+    if (isNative()) {
+        return (
+            <a href={SITE_LOGIN} target="_blank" rel="noreferrer"
+                className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 ring-1 ring-black/5">
+                <GoogleMark /> {label} (opens browser)
+            </a>
+        );
+    }
     const click = async () => {
         setBusy(true);
         onError?.('');

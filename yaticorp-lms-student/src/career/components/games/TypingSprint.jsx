@@ -198,7 +198,9 @@ function Round({ progress, onExit }) {
   const objective = {
     keys: `Type each letter or word before its 8 seconds run out. Get ${config.target} of ${total} right.`,
     items: config.caseless
-      ? `Type each word before its 8 seconds run out. ${total} words — get ${config.target} right to win.`
+      ? config.stage >= 3
+        ? `Type each ${config.stage === 4 ? 'pair of sentences' : 'sentence'} with its full stops before the time runs out. ${total} to type — get ${config.target} right to win.`
+        : `Type each ${config.stage + 3}-letter word before its 8 seconds run out. ${total} words — get ${config.target} right to win.`
       : `Type each sentence exactly — capitals and full stops too — before its time runs out. ${config.target} of ${total} to win.`,
     speed: `Type ${config.passages} passages. Your score mixes speed (WPM) and accuracy — accuracy counts more. Reach ${config.target}.`
   }[config.mode];
