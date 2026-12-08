@@ -130,11 +130,14 @@ export default function LanguagePicker({ languages, courses = [], current, cours
     const navigate = useNavigate();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    // One language at a time (2026-12-07, the user: "give a popup, a short message, so he chooses correctly"): a new
+    // language to learn is confirmed first — once started it stays until every section of it is finished.
+    const [confirming, setConfirming] = useState(false);
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        const onKey = (e) => { if (e.key === 'Escape') { if (confirming) setConfirming(false); else onClose(); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [onClose]);
+    }, [onClose, confirming]);
 
     const list = courses.length ? courses : [{ code: 'en', name: 'English', native: 'English', full: true, begun: true }];
     const chosen = list.find((c) => c.code === learn) || list[0];
@@ -180,8 +183,10 @@ export default function LanguagePicker({ languages, courses = [], current, cours
      * spoken, so swapping the two (Kannada → Hindi into Hindi → Kannada) steps
      * through English for a moment.
      */
-    const save = () => {
+    const save = (sure = false) => {
         if (!changed || clash) return;
+        if (learn !== course.code && !sure) { setConfirming(true); return; }
+        setConfirming(false);
         setBusy(true); setError('');
         const steps = [];
         if (speak !== current && speak === course.code) steps.push(() => linguisticApi.setCourse('en'));
@@ -230,11 +235,25 @@ export default function LanguagePicker({ languages, courses = [], current, cours
                 {error && <p className="mt-3 text-sm font-bold" style={{ color: COLORS.red.ink }} role="alert">{error}</p>}
                 <div className="mt-5 flex gap-3">
                     <Chunky variant="ghost" color="blue" onClick={onClose} className="flex-1" disabled={busy}>Cancel</Chunky>
-                    <Chunky color="green" onClick={save} disabled={busy || !changed || clash} className="flex-1" data-picker-save>
+                    <Chunky color="green" onClick={() => save()} disabled={busy || !changed || clash} className="flex-1" data-picker-save>
                         {busy ? <><Loader2 size={18} className="animate-spin" /> Saving…</> : 'Save'}
                     </Chunky>
                 </div>
             </div>
+            {confirming && (
+                <div className="fixed inset-0 z-[91] flex items-center justify-center bg-black/30 p-4" onClick={(e) => { e.stopPropagation(); setConfirming(false); }}>
+                    <div className="lingo-pop w-full max-w-sm rounded-3xl bg-white p-5 text-center shadow-2xl" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-labelledby="lingo-one-lang" data-one-language>
+                        <Mascot pose="curious-question" className="mx-auto h-20 w-20" />
+                        <h3 id="lingo-one-lang" className="mt-2 text-xl font-extrabold text-[#3c3c3c]">Learn {chosen.name}?</h3>
+                        <p className="mt-2 text-[15px] font-semibold text-[#777]">You can learn only <b className="text-[#3c3c3c]">one language at a time</b>.</p>
+                        <p className="mt-1 text-[15px] font-semibold text-[#777]">Once you start {chosen.name}, you cannot change it until you finish all its sections. Then you can choose your next language.</p>
+                        <div className="mt-5 flex gap-3">
+                            <Chunky variant="ghost" color="blue" onClick={() => setConfirming(false)} className="flex-1">Go back</Chunky>
+                            <Chunky color="green" onClick={() => save(true)} className="flex-1" data-one-language-yes>Yes, learn {chosen.name}</Chunky>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>,
         document.body
     );

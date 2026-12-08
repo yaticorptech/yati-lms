@@ -885,12 +885,13 @@ function LetterTest({ q, value, onChange, locked, wrong }) {
             <div className="mx-auto w-full max-w-[14rem]">
                 <AnswerBox inputRef={ref} value={value} onChange={onChange} locked={locked} rows={1} lang={code} wrong={wrong} placeholder="?" label={q.prompt} center keysOnly />
             </div>
+            {/* A key tapped leaves the cursor in the box, as the language keyboards do, so Enter checks (2026-12-04). */}
             {!locked && (own
                 ? <LetterKeys code={code} inputRef={ref} value={value} onChange={onChange} />
                 : (
                     <div className="grid grid-cols-6 gap-1.5 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-2.5 sm:grid-cols-9" lang={code} data-letter-keys={code}>
                         {(q.keys || []).map((k) => (
-                            <button key={k} type="button" onClick={() => onChange(k)} aria-pressed={value === k}
+                            <button key={k} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(k); ref.current?.focus({ preventScroll: true }); }} aria-pressed={value === k}
                                 className="lingo-tile flex min-h-11 items-center justify-center text-xl text-[#4b4b4b]" style={value === k ? { borderColor: COLORS.blue.face, background: COLORS.blue.light } : undefined} data-letter-key={k}>
                                 {k}
                             </button>

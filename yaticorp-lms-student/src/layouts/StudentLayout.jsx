@@ -19,7 +19,7 @@ import Marks360Chip from '../components/Marks360Chip';
 import useCampusOpen from '../campus/useCampusOpen';
 import useExtraOpen from '../nccnss/useExtraOpen';
 import InstallAppButton from '../components/InstallAppButton';
-import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Trash2 } from 'lucide-react';
+import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Lightbulb, Trash2 } from 'lucide-react';
 import api from '../utils/api';
 import SupportDialog from '../components/SupportDialog';
 import { useRewards } from '../context/useRewards';
@@ -668,7 +668,9 @@ const StudentLayout = () => {
             { to: '/enrolled-courses', label: 'My Courses', icon: BookOpen, exact: true },
             // English learning; withdrawn like the others when an admin locks it.
             // Opens on its dashboard (2026-10-26), and stays lit on every page of the section.
-            isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', icon: Globe }
+            isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', icon: Globe },
+            // Tips & Tricks (2026-12-07): AI tools, keyboard shortcuts and quick tips, for every student.
+            { to: '/tips', label: 'Tips & Tricks', icon: Lightbulb }
         ].filter(Boolean) },
         { title: 'Career', items: [
             isCareerPathEnabled && { to: '/career', label: 'Career Path', icon: Compass },

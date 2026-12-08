@@ -44,6 +44,12 @@ const seed = async () => {
     }
     // The Letters lessons' titles kept as alphabet.js names them (2026-10-31).
     for (const st of require('./alphabet').stubs()) await LinguisticLesson.updateOne({ seedKey: st.seedKey, title: { $ne: st.title } }, { $set: { title: st.title } });
+    // And the letters test's line on the path with its course's pass mark (2026-12-07: 50% for the world's languages, 70% for
+    // India's) — where it still says one this file wrote (an administrator's edit stands).
+    const { EXAM_SUMMARIES } = require('./alphabet');
+    for (const st of require('./alphabet').stubs().filter((x) => x.review === 'lettersExam')) {
+        await LinguisticLesson.updateOne({ seedKey: st.seedKey, summary: { $in: EXAM_SUMMARIES.filter((x) => x !== st.summary) } }, { $set: { summary: st.summary } });
+    }
     // And the picture stories' (2026-11-07: story 2 became Meera's Kite; the courses still telling the old one keep its title).
     const { LANGS: COMIC_LANGS } = require('./content/comicLangs');
     for (const st of require('./comics').stubs()) {
