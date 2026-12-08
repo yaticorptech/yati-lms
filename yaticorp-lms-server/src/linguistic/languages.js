@@ -167,4 +167,4 @@ const localizePlacement = (q, code) => {
     return own ? { ...out, prompt: own, promptEn: q.prompt } : out;
 };
 
-module.exports = { CODES, KANNADA, packOf, languages, infoOf, languageOf, localize, localizePlacement, skipsOf };
+module.exports = { CODES, INDIA, WORLD, KANNADA, packOf, languages, infoOf, languageOf, localize, localizePlacement, skipsOf };
