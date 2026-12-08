@@ -434,7 +434,7 @@ export default function GamePage() {
     const myStanding = (game.standings || []).find((p) => p.you) || null;
     const winnerList = (game.standings || []).filter((p) => p.place === 1);
     const winnerNames = winnerList.map((p) => p.name).join(' & ');
-    const winnerCount = winnerList.length;
+    const winnerTeam = teamGame && view?.winner != null ? view?.teams?.[view.winner]?.name || null : null;
 
     // An online table still looking for players: the dark page of the reference picture (2026-10-29),
     // edge to edge under the top bar; every other state keeps the light page.
@@ -620,8 +620,23 @@ export default function GamePage() {
             {cheer && room && game.status === 'finished' && game.standings?.length > 0 && (
                 <GameCelebration
                     eyebrow={`Group Brain · ${game.label}`}
-                    title={iWon ? 'Congratulations, you won!' : `${winnerNames || 'The game is over'} ${winnerCount > 1 ? 'share the win!' : 'won!'}`}
-                    subtitle={iWon ? 'First place — brilliant thinking!' : myStanding ? `You finished ${ordinal(myStanding.place)}. Well played!` : game.label}
+                    // 2026-12-04 (the user): the team's name first, its players' names under it, then "won the match".
+                    // 2026-12-05 (the user): the winner reading it sees "You won the match!" in big; everyone else the winner's name.
+                    title={iWon ? (
+                        teamGame ? (
+                            <>
+                                {winnerTeam && <span className="block text-2xl text-amber-200 sm:text-3xl">{winnerTeam}</span>}
+                                <span className="mt-1 block">Your team won the match!</span>
+                            </>
+                        ) : 'You won the match!'
+                    ) : winnerNames ? (
+                        <>
+                            {winnerTeam && <span className="block">{winnerTeam}</span>}
+                            <span className={`block ${winnerTeam ? 'mt-1 text-2xl text-amber-200 sm:text-3xl' : ''}`}>{winnerNames}</span>
+                            <span className="mt-1 block text-2xl sm:text-3xl">{tie ? 'drew the match!' : 'won the match!'}</span>
+                        </>
+                    ) : 'The game is over'}
+                    subtitle={iWon ? 'Congratulations — brilliant thinking!' : myStanding ? `You finished ${ordinal(myStanding.place)}. Well played!` : game.label}
                     detail={myStanding ? `You earned +${myStanding.xp} XP.` : outcome?.reason}
                     xp={myStanding?.xp || null}
                     primary={{ label: 'See the results', onClick: () => setCheer(false) }}

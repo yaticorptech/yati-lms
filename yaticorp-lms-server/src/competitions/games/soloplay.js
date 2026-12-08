@@ -15,7 +15,9 @@
 const { GameError } = require('./contract');
 const { makeStageEngine } = require('./stageCore');
 const { zoneOf } = require('./zones');
-const { SOLO_ROOMS, SOLO_PLAY } = require('./soloRooms');
+const { SOLO_ROOMS: LISTED, RETIRED_SOLO, SOLO_PLAY } = require('./soloRooms');
+// The retired ones too, so a room made before they were removed still plays to its end.
+const SOLO_ROOMS = { ...LISTED, ...RETIRED_SOLO };
 
 // One puzzle, no levels (2026-12-01, the user: "group games — no level at all, the game starts at once and everyone
 // sees the same puzzle"): the individual game at one step of the section's difficulty. It was three levels (3, 6, 9).

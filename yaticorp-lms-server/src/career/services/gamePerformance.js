@@ -119,74 +119,167 @@ const reachedAt = (events, need, count = (e) => Number(e.stars) || 0) => {
     return null;
 };
 
+/*
+ * Achievements as ladders (2026-12-04, the user: "as he completes the task give him more tasks, so he plays every
+ * time"): every kind has tiers. Tier 1 keeps its original key; each tier earned is kept as a badge, and the next
+ * tier at once becomes the open challenge (key `<kind>-<tier>`), so there is always something new to reach for.
+ */
+const LADDER = {
+    levels: [1, 10, 25, 50, 100, 200, 400],
+    stars: [CATEGORY_STARS, 75, 150, 300, 500, 800],
+    streak: [STREAK, 5, 8, 12, 20],
+    bests: [1, 5, 15, 30, 60, 100],
+    days: [DAYS, 10, 20, 40, 75, 120, 200],
+    group: [GROUP_GAMES, 10, 25, 50, 100],
+    specialist: [SPECIALIST_LEVELS, 25, 50, 100, 200],
+    wins: [1, 5, 15, 30, 60],
+    explorer: [3, 8, 15, 25, 40],
+    inARow: [3, 7, 14, 30, 60]
+};
+const ROMAN = ['', '', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII'];
+const CAT_WORDS = { memory: 'Memory & Focus', logic: 'Logic & Deduction', vocab: 'Vocabulary & Linguistics', math: 'Math & Speed Processing' };
+/** The time (ms) the n-th of a list of times, oldest first, came — or null. */
+const nth = (times, n) => (times.length >= n ? times[n - 1] : null);
+
 const achievementsFor = ({ played, allSessions, events, group, categories }) => {
     const list = [];
-    const add = (key, title, description, have, need, at = null) => {
-        const earned = have >= need;
-        list.push({ key, title, description, earned, at: earned ? at : null, progress: { have: Math.min(have, need), need } });
+    /**
+     * One ladder: `tiers` (the need of each), `have`, `title(tier)` and `text(need)`, and `at(need)` → when it was
+     * reached (ms, ISO or null). Earned tiers are listed, then the next one as the open challenge.
+     */
+    const ladder = ({ key, tiers, have, title, text, at = () => null }) => {
+        tiers.forEach((need, i) => {
+            const tier = i + 1;
+            const earned = have >= need;
+            const prevEarned = i === 0 || have >= tiers[i - 1];
+            if (!earned && !prevEarned) return;                   // only the very next challenge is shown
+            const when = earned ? at(need) : null;
+            list.push({
+                key: tier === 1 ? key : `${key}-${tier}`, family: key, tier, tiers: tiers.length,
+                title: title(tier), description: text(need), earned,
+                at: when == null ? null : typeof when === 'string' ? when : iso(when),
+                progress: { have: Math.min(have, need), need }
+            });
+        });
     };
 
-    // First Game Completed: a level cleared (or a session passed).
+    // Levels completed: the first, then more and more.
     const cleared = played.reduce((n, d) => n + (d.cleared || 0), 0);
     const firstPass = allSessions.find((s) => s.passed);
     const firstClear = events.find((e) => e.first);
-    add('first-game', 'First Game Completed', 'Complete your first level in any brain game.', cleared > 0 || firstPass ? 1 : 0, 1,
-        iso(firstClear?.createdAt) || iso(firstPass?.at));
+    const clearTimes = events.filter((e) => e.first).map((e) => new Date(e.createdAt).getTime());
+    ladder({
+        key: 'first-game', tiers: LADDER.levels, have: Math.max(cleared, firstPass ? 1 : 0),
+        title: (t) => (t === 1 ? 'First Game Completed' : `Level Climber${ROMAN[t - 1]}`),
+        text: (n) => (n === 1 ? 'Complete your first level in any brain game.' : `Complete ${n} levels in brain games.`),
+        at: (n) => (n === 1 ? iso(firstClear?.createdAt) || iso(firstPass?.at) : nth(clearTimes, n))
+    });
 
     // A champion of each category: its stars.
     const CHAMPIONS = [
         ['memory', 'memory-champion', 'Memory Champion'], ['logic', 'logic-explorer', 'Logic Explorer'],
         ['vocab', 'word-master', 'Word Master'], ['math', 'number-ninja', 'Number Ninja']
     ];
-    for (const [cat, key, title] of CHAMPIONS) {
+    for (const [cat, key, name] of CHAMPIONS) {
         const catEvents = events.filter((e) => categoryOf(e.gameId) === cat);
-        add(key, title, `Earn ${CATEGORY_STARS} stars in ${({ memory: 'Memory & Focus', logic: 'Logic & Deduction', vocab: 'Vocabulary & Linguistics', math: 'Math & Speed Processing' })[cat]} games.`,
-            categories[cat].stars, CATEGORY_STARS, reachedAt(catEvents, CATEGORY_STARS));
+        ladder({
+            key, tiers: LADDER.stars, have: categories[cat].stars,
+            title: (t) => `${name}${ROMAN[t]}`, text: (n) => `Earn ${n} stars in ${CAT_WORDS[cat]} games.`,
+            at: (n) => reachedAt(catEvents, n)
+        });
     }
 
-    // Accuracy Streak: the most recent sessions with an accuracy, in a row at 90% or more.
+    // Accuracy Streak: the longest run of sessions in a row at 90% or more (a run once made stays made).
     const withAcc = allSessions.filter((s) => accuracyOf(s) != null);
-    let run = 0;
-    for (let i = withAcc.length - 1; i >= 0 && withAcc[i].accuracy >= STREAK_ACCURACY; i -= 1) run += 1;
-    const streak = withAcc.slice(withAcc.length - run);
-    add('accuracy-streak', 'Accuracy Streak', `Score ${STREAK_ACCURACY}% accuracy or better in ${STREAK} games in a row.`, run, STREAK,
-        run >= STREAK ? iso(streak[STREAK - 1].at) : null);
+    let run = 0; let best = 0; const runReached = new Map();
+    for (const s of withAcc) {
+        run = s.accuracy >= STREAK_ACCURACY ? run + 1 : 0;
+        if (run > best) { best = run; if (!runReached.has(run)) runReached.set(run, s.at); }
+    }
+    ladder({
+        key: 'accuracy-streak', tiers: LADDER.streak, have: best,
+        title: (t) => `Accuracy Streak${ROMAN[t]}`, text: (n) => `Score ${STREAK_ACCURACY}% accuracy or better in ${n} games in a row.`,
+        at: (n) => runReached.get(n) ?? null
+    });
 
-    // Personal Best: a session that beat every earlier one in the same game (its score, else its accuracy/performance).
-    let pb = null;
+    // Personal Best: sessions that beat every earlier one in the same game.
+    const bests = [];
     for (const d of played) {
-        const ss = sessionsOf(d);
         let top = null;
-        for (const s of ss) {
+        for (const s of sessionsOf(d)) {
             const mark = Number.isFinite(s.score) ? s.score : markOf(s);
-            if (top != null && mark > top && (!pb || s.at < pb)) pb = s.at;
+            if (top != null && mark > top) bests.push(s.at);
             top = top == null ? mark : Math.max(top, mark);
         }
     }
-    add('personal-best', 'Personal Best', 'Beat your own best result in a game.', pb ? 1 : 0, 1, iso(pb));
+    bests.sort((x, y) => x - y);
+    ladder({
+        key: 'personal-best', tiers: LADDER.bests, have: bests.length,
+        title: (t) => `Personal Best${ROMAN[t]}`,
+        text: (n) => (n === 1 ? 'Beat your own best result in a game.' : `Beat your own best result ${n} times.`),
+        at: (n) => nth(bests, n)
+    });
 
-    // Consistency Champion: different days with play (sessions and star improvements).
+    // Consistency Champion: different days with play; Daily Streak: days in a row.
     const firstOfDay = new Map();
     for (const t of [...allSessions.map((s) => s.at), ...events.map((e) => new Date(e.createdAt).getTime())].sort((a, b) => a - b)) {
         const k = dayKey(new Date(t));
         if (!firstOfDay.has(k)) firstOfDay.set(k, t);
     }
-    const days = [...firstOfDay.entries()];
-    add('consistency-champion', 'Consistency Champion', `Play brain games on ${DAYS} different days.`, days.length, DAYS,
-        days.length >= DAYS ? iso(days[DAYS - 1][1]) : null);
+    const dayTimes = [...firstOfDay.values()];
+    ladder({
+        key: 'consistency-champion', tiers: LADDER.days, have: dayTimes.length,
+        title: (t) => `Consistency Champion${ROMAN[t]}`, text: (n) => `Play brain games on ${n} different days.`,
+        at: (n) => nth(dayTimes, n)
+    });
+    let inRow = 0; let bestRow = 0; const rowReached = new Map(); let prevDay = null;
+    for (const t of dayTimes) {
+        const day = new Date(t); day.setHours(12, 0, 0, 0);
+        inRow = prevDay != null && Math.round((day - prevDay) / 86400000) === 1 ? inRow + 1 : 1;
+        prevDay = day;
+        if (inRow > bestRow) { bestRow = inRow; if (!rowReached.has(inRow)) rowReached.set(inRow, t); }
+    }
+    ladder({
+        key: 'daily-streak', tiers: LADDER.inARow, have: bestRow,
+        title: (t) => `Daily Streak${ROMAN[t]}`, text: (n) => `Play brain games ${n} days in a row.`,
+        at: (n) => rowReached.get(n) ?? null
+    });
 
-    // Multiplayer Challenger: group games played.
-    const groupDates = group?.finishedAt || [];
-    add('multiplayer-challenger', 'Multiplayer Challenger', `Play ${GROUP_GAMES} group games.`, group?.played || 0, GROUP_GAMES,
-        groupDates.length >= GROUP_GAMES ? iso(groupDates[GROUP_GAMES - 1]) : null);
+    // Game Explorer: different games tried.
+    const firstPlay = played.map((d) => {
+        const ss = sessionsOf(d);
+        const ev = events.find((e) => e.gameId === d.gameId);
+        const ts = [ss[0]?.at, ev ? new Date(ev.createdAt).getTime() : null].filter(Number.isFinite);
+        return ts.length ? Math.min(...ts) : null;
+    }).filter((t) => t != null).sort((x, y) => x - y);
+    ladder({
+        key: 'game-explorer', tiers: LADDER.explorer, have: played.length,
+        title: (t) => `Game Explorer${ROMAN[t]}`, text: (n) => `Play ${n} different brain games.`,
+        at: (n) => nth(firstPlay, n)
+    });
+
+    // Multiplayer Challenger: group games played; Group Winner: group games won.
+    const groupDates = (group?.finishedAt || []).map((t) => new Date(t).getTime());
+    ladder({
+        key: 'multiplayer-challenger', tiers: LADDER.group, have: group?.played || 0,
+        title: (t) => `Multiplayer Challenger${ROMAN[t]}`, text: (n) => `Play ${n} group games.`,
+        at: (n) => nth(groupDates, n)
+    });
+    ladder({
+        key: 'group-winner', tiers: LADDER.wins, have: group?.wins || 0,
+        title: (t) => `Group Winner${ROMAN[t]}`, text: (n) => (n === 1 ? 'Win a group game.' : `Win ${n} group games.`)
+    });
 
     // Category Specialist: levels completed in one category.
     const byCat = Object.entries(categories).map(([k, c]) => [k, c.completed]).sort((a, b) => b[1] - a[1]);
     const [bestCat, levels] = byCat[0] || [null, 0];
-    add('category-specialist', 'Category Specialist', `Complete ${SPECIALIST_LEVELS} levels in one category.`, levels, SPECIALIST_LEVELS,
-        bestCat ? reachedAt(events.filter((e) => categoryOf(e.gameId) === bestCat), SPECIALIST_LEVELS, (e) => (e.first ? 1 : 0)) : null);
+    ladder({
+        key: 'category-specialist', tiers: LADDER.specialist, have: levels,
+        title: (t) => `Category Specialist${ROMAN[t]}`, text: (n) => `Complete ${n} levels in one category.`,
+        at: (n) => (bestCat ? reachedAt(events.filter((e) => categoryOf(e.gameId) === bestCat), n, (e) => (e.first ? 1 : 0)) : null)
+    });
 
     return list;
 };
 
-module.exports = { buildPerformance, CATEGORY_STARS, SPECIALIST_LEVELS, STREAK, STREAK_ACCURACY, DAYS, GROUP_GAMES };
+module.exports = { buildPerformance, LADDER, CATEGORY_STARS, SPECIALIST_LEVELS, STREAK, STREAK_ACCURACY, DAYS, GROUP_GAMES };

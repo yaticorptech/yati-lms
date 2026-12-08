@@ -12,7 +12,6 @@ const SOLO_ROOMS = {
     'solo-shadow-detective': { solo: 'shadow-detective', label: 'Shadow Match', section: 'young', category: 'memory' },
     'solo-flash-sequence': { solo: 'flash-sequence', label: 'Flash Sequence', section: 'young', category: 'memory' },
     'solo-picture-logic': { solo: 'picture-logic', label: 'Colouring Book', section: 'young', category: 'logic' },
-    'solo-treasure-path': { solo: 'treasure-path', label: 'Treasure Path', section: 'young', category: 'logic' },
     'solo-odd-one-out': { solo: 'odd-one-out', label: 'Odd One Out', section: 'young', category: 'logic' },
     'solo-shape-builder': { solo: 'shape-builder', label: 'Shape Builder', section: 'young', category: 'logic' },
     'solo-spelling-fix': { solo: 'spelling-fix', label: 'Spelling Fix', section: 'young', category: 'vocab' },
@@ -40,11 +39,9 @@ const SOLO_ROOMS = {
     'solo-data-dash': { solo: 'data-dash', label: 'Data Dash', section: 'smart', category: 'math' },
     'solo-mental-math-circuit': { solo: 'mental-math-circuit', label: 'Mental Math Circuit', section: 'smart', category: 'math' },
     // Master Minds
-    'solo-reverse-recall': { solo: 'reverse-recall', label: 'Reverse Recall', section: 'master', category: 'memory' },
     'solo-departure-board': { solo: 'departure-board', label: 'Departure Board', section: 'master', category: 'memory' },
     'solo-rule-switch': { solo: 'rule-switch', label: 'Rule Switch', section: 'master', category: 'memory' },
     'solo-interference-recall': { solo: 'interference-recall', label: 'Interference Recall', section: 'master', category: 'memory' },
-    'solo-network-logic': { solo: 'network-logic', label: 'Network Logic', section: 'master', category: 'logic' },
     'solo-jigsaw': { solo: 'jigsaw', label: 'Jigsaw', section: 'master', category: 'logic' },
     'solo-arrow-escape': { solo: 'arrow-escape', label: 'Arrow Escape', section: 'master', category: 'logic' },
     'solo-synonym-match': { solo: 'synonym-match', label: 'Synonyms & Antonyms', section: 'master', category: 'vocab' },
@@ -58,4 +55,10 @@ const SOLO_ROOMS = {
     'solo-speed-distance': { solo: 'speed-distance', label: 'Speed, Time & Distance', section: 'master', category: 'math' }
 };
 
-module.exports = { SOLO_ROOMS, SOLO_PLAY: Object.keys(SOLO_ROOMS) };
+// Removed from group games (2026-12-04, the user): no new rooms, but a room already made still loads and its results read.
+const RETIRED_SOLO = {
+    'solo-treasure-path': { solo: 'treasure-path', label: 'Treasure Path', section: 'young', category: 'logic' },
+    'solo-reverse-recall': { solo: 'reverse-recall', label: 'Reverse Recall', section: 'master', category: 'memory' }
+};
+
+module.exports = { SOLO_ROOMS, RETIRED_SOLO, SOLO_PLAY: Object.keys(SOLO_ROOMS) };
