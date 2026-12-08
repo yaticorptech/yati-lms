@@ -10,7 +10,7 @@
  * whole when it is served. Its unit (order 0) comes before the topics' units (units.js).
  */
 const { groupsOf, kagunita } = require('./content/letters');
-const { infoOf } = require('./languages');
+const { infoOf, WORLD } = require('./languages');
 const courses = require('./courses');
 const { shuffle, seeded } = require('./vocabQuiz');
 
@@ -23,9 +23,16 @@ const SUMMARY = 'Each letter, its sound, and the letter heard.';
  * each heard, then tapped on the language's keyboard. Its pass mark keeps Section 1 shut along the path (service.js access).
  */
 const EXAM_PASS = 70;
+// The world's languages (Spanish … Korean: languages.js WORLD) pass at 50% (2026-12-07, the user: "put the 50% for the
+// international languages … do this only in international languages"); English ("in english keep it 70%") and the
+// languages of India stay at 70%.
+const EXAM_PASS_WORLD = 50;
+const examPassOf = (code) => (code && code !== 'en' && WORLD.includes(code) ? EXAM_PASS_WORLD : EXAM_PASS);
 const EXAM_SIZE = 15;
 const EXAM_TITLE = 'Letters test';
-const EXAM_SUMMARY = `Type each letter on the keyboard. Pass it (${EXAM_PASS}%) to start Section 1.`;
+const examSummary = (pass) => `Type each letter on the keyboard. Pass it (${pass}%) to start Section 1.`;
+/** The test's line on the path, every pass mark it has had: a stored summary still one of these is brought up to date (seed.js). */
+const EXAM_SUMMARIES = [EXAM_PASS, EXAM_PASS_WORLD].map(examSummary);
 
 /** Every course's Letters lessons, and its letters test, as stubs. */
 const stubs = () => courses.courseCodes().flatMap((code) => [
@@ -38,7 +45,7 @@ const stubs = () => courses.courseCodes().flatMap((code) => [
     ...(groupsOf(code).length ? [{
         course: code === 'en' ? null : code, level: 'beginner', status: 'published', updatedBy: 'Course content', direction: null, learn: {},
         seedKey: `${code === 'en' ? '' : `${code}:`}letters-beginner-exam`, review: 'lettersExam', module: 'vocabulary', order: 0,
-        title: EXAM_TITLE, summary: EXAM_SUMMARY, passingScore: EXAM_PASS
+        title: EXAM_TITLE, summary: examSummary(examPassOf(code)), passingScore: examPassOf(code)
     }] : [])
 ]);
 /** A Letters lesson's place in its unit: its group's number. */
@@ -103,9 +110,12 @@ const ASK_WORDS = {
 };
 
 const ASK = {
-    en: { sound: (x) => `How does “${x}” sound?`, letter: (s) => `Which letter sounds “${s}”?`, hear: 'Listen, and pick the letter you hear', intro: (l) => `The letters of ${l}: match each one to its sound, then a short quiz. (Every letter is on the Letters chart.)` },
-    kn: { sound: (x) => `“${x}” ಹೇಗೆ ಉಚ್ಚರಿಸಲಾಗುತ್ತದೆ?`, letter: (s) => `“${s}” ಎಂದು ಉಚ್ಚರಿಸುವ ಅಕ್ಷರ ಯಾವುದು?`, hear: 'ಕೇಳಿ, ನೀವು ಕೇಳಿದ ಅಕ್ಷರವನ್ನು ಆರಿಸಿ', intro: (l) => `${l} ಅಕ್ಷರಗಳು: ಪ್ರತಿಯೊಂದನ್ನೂ ಅದರ ಉಚ್ಚಾರದೊಂದಿಗೆ ಹೊಂದಿಸಿ, ನಂತರ ಒಂದು ಚಿಕ್ಕ ರಸಪ್ರಶ್ನೆ.` },
-    hi: { sound: (x) => `“${x}” कैसे बोला जाता है?`, letter: (s) => `कौन-सा अक्षर “${s}” बोला जाता है?`, hear: 'सुनिए, और जो अक्षर सुनाई दे उसे चुनिए', intro: (l) => `${l} के अक्षर: हर अक्षर को उसकी ध्वनि से मिलाइए, फिर एक छोटा क्विज़।` },
+    en: { sound: (x) => `How does “${x}” sound?`, letter: (s) => `Which letter sounds “${s}”?`, hear: 'Listen, and pick the letter you hear', intro: (l) => `The letters of ${l}: match each one to its sound, then a short quiz. (Every letter is on the Letters chart.)`,
+        toChar: (x) => `Which Chinese character goes with “${x}”?`, toPinyin: (c) => `Which pinyin goes with “${c}”?` },
+    kn: { sound: (x) => `“${x}” ಹೇಗೆ ಉಚ್ಚರಿಸಲಾಗುತ್ತದೆ?`, letter: (s) => `“${s}” ಎಂದು ಉಚ್ಚರಿಸುವ ಅಕ್ಷರ ಯಾವುದು?`, hear: 'ಕೇಳಿ, ನೀವು ಕೇಳಿದ ಅಕ್ಷರವನ್ನು ಆರಿಸಿ', intro: (l) => `${l} ಅಕ್ಷರಗಳು: ಪ್ರತಿಯೊಂದನ್ನೂ ಅದರ ಉಚ್ಚಾರದೊಂದಿಗೆ ಹೊಂದಿಸಿ, ನಂತರ ಒಂದು ಚಿಕ್ಕ ರಸಪ್ರಶ್ನೆ.`,
+        toChar: (x) => `“${x}” ಗೆ ಸರಿಯಾದ ಚೀನೀ ಅಕ್ಷರ ಯಾವುದು?`, toPinyin: (c) => `“${c}” ಗೆ ಸರಿಯಾದ ಪಿನ್‌ಯಿನ್ ಯಾವುದು?` },
+    hi: { sound: (x) => `“${x}” कैसे बोला जाता है?`, letter: (s) => `कौन-सा अक्षर “${s}” बोला जाता है?`, hear: 'सुनिए, और जो अक्षर सुनाई दे उसे चुनिए', intro: (l) => `${l} के अक्षर: हर अक्षर को उसकी ध्वनि से मिलाइए, फिर एक छोटा क्विज़।`,
+        toChar: (x) => `“${x}” का सही चीनी अक्षर कौन-सा है?`, toPinyin: (c) => `“${c}” का सही पिनयिन कौन-सा है?` },
     ta: { sound: (x) => `“${x}” எப்படி ஒலிக்கும்?`, letter: (s) => `“${s}” என ஒலிக்கும் எழுத்து எது?`, hear: 'கேளுங்கள், கேட்ட எழுத்தைத் தேர்ந்தெடுங்கள்', intro: (l) => `${l} எழுத்துகள்: ஒவ்வொன்றையும் அதன் ஒலியுடன் பொருத்துங்கள், பிறகு ஒரு சிறிய வினாடி வினா.` },
     te: { sound: (x) => `“${x}” ఎలా పలుకుతారు?`, letter: (s) => `“${s}” అని పలికే అక్షరం ఏది?`, hear: 'వినండి, మీరు విన్న అక్షరాన్ని ఎంచుకోండి', intro: (l) => `${l} అక్షరాలు: ప్రతి అక్షరాన్ని దాని ధ్వనితో జత చేయండి, తర్వాత ఒక చిన్న క్విజ్.` },
     ml: { sound: (x) => `“${x}” എങ്ങനെ ഉച്ചരിക്കും?`, letter: (s) => `“${s}” എന്ന് ഉച്ചരിക്കുന്ന അക്ഷരം ഏത്?`, hear: 'കേൾക്കുക, കേട്ട അക്ഷരം തിരഞ്ഞെടുക്കുക', intro: (l) => `${l} അക്ഷരങ്ങൾ: ഓരോന്നും അതിന്റെ ശബ്ദവുമായി ചേർക്കുക, പിന്നെ ഒരു ചെറിയ ക്വിസ്.` },
@@ -125,16 +135,19 @@ const ASK = {
     ja: { sound: (x) => `「${x}」はどう読みますか？`, letter: (s) => `「${s}」と読むのはどれですか？`, hear: '聞いて、聞こえた文字を選んでください', intro: (l) => `${l}の文字：それぞれを読み方と合わせてから、短いクイズ。` },
     ko: { sound: (x) => `“${x}”는 어떻게 읽나요?`, letter: (s) => `“${s}”로 읽는 글자는 무엇인가요?`, hear: '듣고, 들은 글자를 고르세요', intro: (l) => `${l} 글자: 각각 소리와 짝지은 다음 짧은 퀴즈.` }
 };
-const askIn = (helper) => ASK[helper] || ASK.en;
+const askIn = (helper) => ({ toChar: ASK.en.toChar, toPinyin: ASK.en.toPinyin, ...(ASK[helper] || ASK.en) });
 
 /** The letters test's questions and its first page, in the student's own language (English where not written yet). */
 const EXAM = {
     en: { hear: 'Listen, and tap the letter on the keyboard', sound: (s) => `Type the letter that sounds “${s}”`,
-        intro: (l) => `The ${l} letters test: listen to ${EXAM_SIZE} letters, and tap each one on the ${l} keyboard. Get ${EXAM_PASS}% or more to start Section 1. You can take it again as many times as you like.` },
+        toChar: (x) => `Tap the Chinese character for “${x}”`, toPinyin: (c) => `Tap the pinyin for “${c}”`,
+        intro: (l, pass) => `The ${l} letters test: listen to ${EXAM_SIZE} letters, and tap each one on the ${l} keyboard. Get ${pass}% or more to start Section 1. You can take it again as many times as you like.` },
     kn: { hear: 'ಕೇಳಿ, ಆ ಅಕ್ಷರವನ್ನು ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಒತ್ತಿ', sound: (s) => `“${s}” ಎಂದು ಉಚ್ಚರಿಸುವ ಅಕ್ಷರವನ್ನು ಟೈಪ್ ಮಾಡಿ`,
-        intro: (l) => `${l} ಅಕ್ಷರಗಳ ಪರೀಕ್ಷೆ: ${EXAM_SIZE} ಅಕ್ಷರಗಳನ್ನು ಕೇಳಿ, ಪ್ರತಿಯೊಂದನ್ನೂ ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಒತ್ತಿ. ವಿಭಾಗ 1 ಆರಂಭಿಸಲು ${EXAM_PASS}% ಅಥವಾ ಹೆಚ್ಚು ಪಡೆಯಿರಿ. ಎಷ್ಟು ಬಾರಿ ಬೇಕಾದರೂ ಮತ್ತೆ ಬರೆಯಬಹುದು.` },
+        toChar: (x) => `“${x}” ಗೆ ಸರಿಯಾದ ಚೀನೀ ಅಕ್ಷರವನ್ನು ಒತ್ತಿ`, toPinyin: (c) => `“${c}” ಗೆ ಸರಿಯಾದ ಪಿನ್‌ಯಿನ್ ಅನ್ನು ಒತ್ತಿ`,
+        intro: (l, pass) => `${l} ಅಕ್ಷರಗಳ ಪರೀಕ್ಷೆ: ${EXAM_SIZE} ಅಕ್ಷರಗಳನ್ನು ಕೇಳಿ, ಪ್ರತಿಯೊಂದನ್ನೂ ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಒತ್ತಿ. ವಿಭಾಗ 1 ಆರಂಭಿಸಲು ${pass}% ಅಥವಾ ಹೆಚ್ಚು ಪಡೆಯಿರಿ. ಎಷ್ಟು ಬಾರಿ ಬೇಕಾದರೂ ಮತ್ತೆ ಬರೆಯಬಹುದು.` },
     hi: { hear: 'सुनिए, और वह अक्षर कीबोर्ड पर दबाइए', sound: (s) => `“${s}” बोला जाने वाला अक्षर टाइप कीजिए`,
-        intro: (l) => `${l} अक्षरों की परीक्षा: ${EXAM_SIZE} अक्षर सुनिए, और हर एक को कीबोर्ड पर दबाइए। खंड 1 शुरू करने के लिए ${EXAM_PASS}% या अधिक लाइए। जितनी बार चाहें फिर से दे सकते हैं।` },
+        toChar: (x) => `“${x}” का सही चीनी अक्षर दबाइए`, toPinyin: (c) => `“${c}” का सही पिनयिन दबाइए`,
+        intro: (l, pass) => `${l} अक्षरों की परीक्षा: ${EXAM_SIZE} अक्षर सुनिए, और हर एक को कीबोर्ड पर दबाइए। खंड 1 शुरू करने के लिए ${pass}% या अधिक लाइए। जितनी बार चाहें फिर से दे सकते हैं।` },
     ta: { hear: 'கேட்ட எழுத்தைத் தட்டச்சு செய்யுங்கள்', sound: (s) => `“${s}” என ஒலிக்கும் எழுத்தைத் தட்டச்சு செய்யுங்கள்` },
     te: { hear: 'మీరు విన్న అక్షరాన్ని టైప్ చేయండి', sound: (s) => `“${s}” అని పలికే అక్షరాన్ని టైప్ చేయండి` },
     ml: { hear: 'കേട്ട അക്ഷരം ടൈപ്പ് ചെയ്യുക', sound: (s) => `“${s}” എന്ന് ഉച്ചരിക്കുന്ന അക്ഷരം ടൈപ്പ് ചെയ്യുക` },
@@ -146,7 +159,7 @@ const examIn = (helper) => ({ ...EXAM.en, ...(EXAM[helper] || {}) });
 const examLetters = (code) => {
     const seen = new Set();
     return groupsOf(code).flatMap((g) => g.letters || []).filter((l) => l.char && !seen.has(l.char) && seen.add(l.char))
-        .map((l) => ({ char: l.char, say: l.say || '', ...(l.speak ? { speak: l.speak } : {}) }));
+        .map((l) => ({ char: l.char, say: l.say || '', ...(l.speak ? { speak: l.speak } : {}), ...(l.hanzi ? { hanzi: l.hanzi, reads: l.reads } : {}) }));
 };
 
 /**
@@ -158,14 +171,27 @@ const examOf = (lesson, seed) => {
     const rnd = seeded(`${seed}:exam`);
     const e = examIn(lesson.language);
     const writeIn = lesson.target || 'en';
+    const plainKeys = all.filter((x) => !x.hanzi).map((x) => x.char);
+    const pinyinKeys = all.filter((x) => x.hanzi).map((x) => x.char);
+    const hanziKeys = [...new Set(all.filter((x) => x.hanzi).map((x) => x.hanzi))];
     return shuffle(all.map((_, i) => i), rnd).slice(0, Math.min(EXAM_SIZE, all.length)).map((i, n) => {
         const l = all[i];
         const same = all.filter((x) => x.char !== l.char && x.say && x.say === l.say).map((x) => x.char);
         const base = { type: 'spelling', kind: 'letterType', answer: l.char, accepted: same, writeIn, explanation: `${l.char} — ${l.say || l.char}` };
+        const heard = { say: l.speak || l.char, sayLang: lesson.targetLocale || 'en-IN' };
+        // A pinyin letter (2026-12-05, the user: "ask the question in English letters and the answer in Chinese, or the vice
+        // versa"): "ui" asked, 威 tapped among the characters; or 威 asked, "ui" tapped among the pinyin — in turn. Heard as
+        // its character either way; "can't hear it" shows its pinyin (wēi), never the answer.
+        if (l.hanzi) {
+            return n % 2 === 0
+                ? { ...base, id: `X~${i}~char`, prompt: e.toChar(l.char), ...heard, meaning: l.reads, answer: l.hanzi, accepted: [], explanation: `${l.char} — ${l.hanzi} ${l.reads}`, keys: hanziKeys }
+                : { ...base, id: `X~${i}~pinyin`, prompt: e.toPinyin(l.hanzi), ...heard, meaning: l.reads, accepted: all.filter((x) => x.char !== l.char && x.hanzi === l.hanzi).map((x) => x.char), explanation: `${l.hanzi} — ${l.char}`, keys: pinyinKeys };
+        }
         // Every question heard (2026-11-12, user: "voice will come and the learning language's keyboard will come … the user
         // will recognise the sound of the letter and choose the correct letter from the keyboard"). `keys`: the course's
-        // letters, for a language with no keyboard of its own on the device (English, Chinese).
-        return { ...base, id: `X~${i}~hear`, prompt: e.hear, say: l.speak || l.char, sayLang: lesson.targetLocale || 'en-IN', ...(l.say ? { meaning: l.say } : {}), keys: all.map((x) => x.char) };
+        // letters, for a language with no keyboard of its own on the device (English, Chinese) — each keyboard in one
+        // script (Chinese: its characters; the pinyin have their own).
+        return { ...base, id: `X~${i}~hear`, prompt: e.hear, ...heard, ...(l.say ? { meaning: l.say } : {}), keys: plainKeys };
     });
 };
 
@@ -179,7 +205,7 @@ const build = (stub, helper) => {
     if (stub.review === 'lettersExam') {
         return {
             ...stub, language: own.code, languageName: own.name, ...(stub.course ? { target: code, targetName: info.name } : {}), targetLocale: info.locale || 'en-IN',
-            words: [], letters: examLetters(code), passingScore: EXAM_PASS, learn: { intro: examIn(own.code).intro(info.name) }
+            words: [], letters: examLetters(code), passingScore: examPassOf(code), learn: { intro: examIn(own.code).intro(info.name, examPassOf(code)) }
         };
     }
     return {
@@ -192,7 +218,8 @@ const build = (stub, helper) => {
         ...(group?.twins ? { twins: true } : {}),
         // Every letter asked by its word (the joined letters, 2026-11-14): never by its sound in English letters.
         ...(group?.wordsOnly ? { wordsOnly: true } : {}),
-        words: (group?.letters || []).map((l) => ({ word: l.char, kannada: l.say, pos: '', example: l.example || '', locale: info.locale || 'en-IN', ...(l.speak ? { speak: l.speak } : {}), ...(l.twin ? { twin: l.twin } : {}),
+        // A pinyin letter's partner is its character, not its sound in English letters ("ui" with 威, 2026-12-05).
+        words: (group?.letters || []).map((l) => ({ word: l.char, kannada: l.hanzi || l.say, ...(l.hanzi ? { hanzi: true } : {}), pos: '', example: l.example || '', locale: info.locale || 'en-IN', ...(l.speak ? { speak: l.speak } : {}), ...(l.twin ? { twin: l.twin } : {}),
             ...(l.word ? {
                 for: l.word, pic: l.pic, forSay: code === 'en' ? `${l.speak || l.say} for ${l.word}` : `${l.speak || l.char}, ${l.word}`,
                 ...(l.sentence ? { sentence: l.sentence } : {}), ...(l.wordSay ? { forSound: l.wordSay } : {}), ...(l.sentenceSay ? { sentenceSound: l.sentenceSay } : {}), ...(l.sentenceEn ? { sentenceEn: l.sentenceEn } : {}),
@@ -261,8 +288,8 @@ const quizOf = (lesson, seed) => {
         const inside = w.inside && inQuestion(w, i);
         if (inside) return inside;
         if (w.for && !w.inside && (worded.length >= 4 || lesson.wordsOnly)) return byWord(w, i, n);
-        if (kind === 'sound') return { id: `L~${i}~sound`, type: 'mcq', kind: 'letterSound', prompt: a.sound(w.word), options: shuffle([w.kannada, ...others(i, 'kannada')], rnd), answer: w.kannada, explanation: `${w.word} — ${w.kannada}` };
-        if (kind === 'letter') return { id: `L~${i}~letter`, type: 'mcq', kind: 'soundLetter', prompt: a.letter(w.kannada), options: shuffle([w.word, ...others(i, 'word')], rnd), answer: w.word, explanation: `${w.word} — ${w.kannada}` };
+        if (kind === 'sound') return { id: `L~${i}~sound`, type: 'mcq', kind: 'letterSound', prompt: w.hanzi ? a.toChar(w.word) : a.sound(w.word), options: shuffle([w.kannada, ...others(i, 'kannada')], rnd), answer: w.kannada, explanation: `${w.word} — ${w.kannada}` };
+        if (kind === 'letter') return { id: `L~${i}~letter`, type: 'mcq', kind: 'soundLetter', prompt: w.hanzi ? a.toPinyin(w.kannada) : a.letter(w.kannada), options: shuffle([w.word, ...others(i, 'word')], rnd), answer: w.word, explanation: `${w.word} — ${w.kannada}` };
         return { id: `L~${i}~hear`, type: 'mcq', kind: 'listen', prompt: a.hear, say: w.speak || w.word, sayLang: w.locale, audio: null, meaning: w.kannada, options: shuffle([w.word, ...others(i, 'word')], rnd), answer: w.word, explanation: `${w.word} — ${w.kannada}` };
     });
 };
@@ -339,4 +366,4 @@ const chartOf = (code) => {
     return { course: { code, name: info.name, native: info.native }, locale: info.locale || 'en-IN', groups: groupsOf(code), table: kagunita(code) };
 };
 
-module.exports = { stubs, build, quizOf, examOf, placeOf, inUse, groupAt, chartOf, SUMMARY, EXAM_PASS, EXAM_TITLE };
+module.exports = { stubs, build, quizOf, examOf, placeOf, inUse, groupAt, chartOf, SUMMARY, EXAM_PASS, EXAM_PASS_WORLD, examPassOf, EXAM_SUMMARIES, EXAM_TITLE };

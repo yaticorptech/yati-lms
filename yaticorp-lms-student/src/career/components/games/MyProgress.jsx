@@ -98,7 +98,7 @@ const CATEGORY_LOOK = {
     vocab: { name: 'Vocabulary & Linguistics', Icon: BookOpen, grad: 'from-emerald-500 to-teal-500', soft: 'bg-emerald-50', ring: '#10b981', text: 'text-emerald-700' },
     math: { name: 'Math & Speed Processing', Icon: Calculator, grad: 'from-amber-500 to-orange-500', soft: 'bg-amber-50', ring: '#f59e0b', text: 'text-amber-700' }
 };
-const ACH_EMOJI = { 'first-game': '🎉', 'memory-champion': '🧠', 'logic-explorer': '🧩', 'word-master': '📚', 'number-ninja': '🥷', 'accuracy-streak': '🎯', 'personal-best': '🏆', 'consistency-champion': '📅', 'multiplayer-challenger': '👥', 'category-specialist': '🎖️' };
+const ACH_EMOJI = { 'first-game': '🎉', 'memory-champion': '🧠', 'logic-explorer': '🧩', 'word-master': '📚', 'number-ninja': '🥷', 'accuracy-streak': '🎯', 'personal-best': '🏆', 'consistency-champion': '📅', 'multiplayer-challenger': '👥', 'category-specialist': '🎖️', 'daily-streak': '🔥', 'game-explorer': '🧭', 'group-winner': '🥇' };
 
 /** The account's own record (2026-11-14, GET /games/performance): every device's play, kept on the server. */
 function usePerformance(tick) {
@@ -197,7 +197,10 @@ export default function MyProgress({ zone, band, inSheet = false }) {
     const perf = usePerformance(tick);
     // Achievements from the account's saved record when it has answered (every device), else this browser's.
     const badges = perf?.achievements?.length
-        ? perf.achievements.map((x) => ({ key: x.key, emoji: ACH_EMOJI[x.key] || '🏅', title: x.title, text: x.description, earned: x.earned, progress: x.progress?.need ? Math.min(1, x.progress.have / x.progress.need) : 0 }))
+        // Challenges still open first (closest to done on top), then the badges earned (2026-12-04: a new tier opens as soon
+        // as one is earned, so there is always a next challenge).
+        ? perf.achievements.map((x) => ({ key: x.key, emoji: ACH_EMOJI[x.family || x.key] || '🏅', title: x.title, text: x.description, earned: x.earned, tier: x.tier || 1, progress: x.progress?.need ? Math.min(1, x.progress.have / x.progress.need) : 0, have: x.progress?.have ?? 0, need: x.progress?.need ?? 0 }))
+            .sort((a, b) => (a.earned - b.earned) || (a.earned ? b.tier - a.tier : b.progress - a.progress))
         : achievements(all, { zone, levelsCleared: cleared, threeStarLevels: threeStarLevels() });
     const earned = badges.filter((b) => b.earned).length;
     const z = zoneByKey(zone);
@@ -285,9 +288,18 @@ export default function MyProgress({ zone, band, inSheet = false }) {
                             <li key={b.key} className={`flex min-w-0 items-center gap-3 rounded-xl p-2.5 ring-1 ${b.earned ? 'bg-gradient-to-r from-amber-50 to-white ring-amber-200' : 'bg-slate-50/60 ring-slate-100'}`} data-achievement={b.key} data-earned={b.earned}>
                                 <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl ${b.earned ? 'bg-white shadow-sm' : 'bg-white/70 opacity-50 grayscale'}`}>{b.emoji}</span>
                                 <span className="min-w-0 flex-1">
-                                    <span className={`block truncate text-sm font-black ${b.earned ? 'text-amber-900' : 'text-slate-700'}`}>{b.title}</span>
+                                    <span className="flex min-w-0 items-center gap-1.5">
+                                        <span className={`truncate text-sm font-black ${b.earned ? 'text-amber-900' : 'text-slate-700'}`}>{b.title}</span>
+                                        {!b.earned && b.tier > 1 && <span className="shrink-0 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-black text-violet-700 uppercase">New challenge</span>}
+                                        {b.earned && b.tier > 1 && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-700">Level {b.tier}</span>}
+                                    </span>
                                     <span className="block text-xs leading-snug text-slate-500">{b.text}</span>
-                                    {!b.earned && b.progress > 0 && <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-200"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${Math.round(b.progress * 100)}%` }} /></span>}
+                                    {!b.earned && (b.need > 1 || b.progress > 0) && (
+                                        <span className="mt-1.5 flex items-center gap-2">
+                                            <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${Math.round(b.progress * 100)}%` }} /></span>
+                                            {b.need > 1 && <span className="shrink-0 text-[10px] font-black text-slate-500 tabular-nums">{b.have}/{b.need}</span>}
+                                        </span>
+                                    )}
                                 </span>
                             </li>
                         ))}

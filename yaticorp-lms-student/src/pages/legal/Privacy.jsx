@@ -160,6 +160,8 @@ export default function Privacy() {
           remain available to you. Payout records are kept as long as tax and accounting rules require.
           Server logs are kept for a short period for security. When an account is deleted we remove or
           anonymise the personal data we hold, except where we must keep it by law.
+          You can delete your account yourself at any time: in the app open the menu and tap <strong>Delete my
+          account</strong>, or go to <a className="font-semibold text-indigo-600 hover:underline" href="/delete-account">learn.yaticorp.com/delete-account</a>.
         </p>
       </Section>
 

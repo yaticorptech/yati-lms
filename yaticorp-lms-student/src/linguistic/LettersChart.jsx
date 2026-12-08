@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { linguisticApi } from './api';
 import { useNavigate } from 'react-router-dom';
-import { COLORS, play, canSpeakIn, prefetch, setVoiceCourse } from './meta';
+import { COLORS, play, canSpeakIn, prefetch, setVoiceCourse, lettersBundleReady, allBundled } from './meta';
 import AudioPack, { needsPack, lettersPackId } from './AudioPack';
 import { chartSpeech } from './speechText';
 import { Loading, Problem, Panel } from './ui';
@@ -19,7 +19,8 @@ const TONE = ['blue', 'green', 'purple', 'orange', 'red'];
 
 /**
  * One letter: its sound in English letters above it, the letter big; tapped, heard. `wide`: a few characters long.
- * `pinyin` (Chinese A–Z, 2026-10-31): how the characters are said, under them.
+ * `pinyin` (Chinese, 2026-10-31; pinyin initials and finals since 2026-12-04): the example character and how it is said, under it;
+ * the numbers 一–十 carry their figure 1–10 there instead.
  */
 /*
  * English letters said by their names (2026-11-13, every card alike): the AI voice (Kokoro) is given the letter
@@ -47,7 +48,8 @@ export default function LettersChart() {
     const [heard, setHeard] = useState('');
     const [packed, setPacked] = useState(false); // the letters' audio is on the device
     const navigate = useNavigate();
-    const load = () => linguisticApi.letters().then((c) => { setChart(c); setError(null); }).catch((e) => { setError(e); setChart(null); });
+    // With the index of the letters inside the app (lettersBundleReady), so the download screen is passed over at once.
+    const load = () => Promise.all([linguisticApi.letters(), lettersBundleReady()]).then(([c]) => { setChart(c); setError(null); }).catch((e) => { setError(e); setChart(null); });
     useEffect(() => { load(); }, []);
     // Every letter's sound made ahead, so a tap plays at once (2026-11-05).
     useEffect(() => {
@@ -58,7 +60,8 @@ export default function LettersChart() {
     if (!chart) return <Problem error={error} onRetry={load} />;
     setVoiceCourse(chart.course.code);
     // Every letter's sound downloaded first, as a unit's audio is (2026-11-11).
-    if (!packed && needsPack(lettersPackId(chart.course.code))) return <AudioPack chart={chart} onReady={() => setPacked(true)} onCancel={() => navigate('/linguistic')} />;
+    // Not when every letter's sound is inside the app (2026-12-07): no download, the page opens at once.
+    if (!packed && needsPack(lettersPackId(chart.course.code)) && !allBundled(chartSpeech(chart, { table: false }))) return <AudioPack chart={chart} onReady={() => setPacked(true)} onCancel={() => navigate('/linguistic')} />;
     const english = chart.course.code === 'en';
     // A sound not made yet takes the AI voice up to a minute (2026-11-17, "some letters have no voice"): said so, not silent.
     const hear = (char, speak) => {

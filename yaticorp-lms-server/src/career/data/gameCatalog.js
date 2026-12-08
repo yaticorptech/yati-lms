@@ -85,7 +85,6 @@ const RAW = {
         ],
         logic: [
             ['chess-master', 'Chess Master'],
-            ['network-logic', 'Network Logic'],
             ['final-vault', 'The Final Vault'],
             ['jigsaw', 'Jigsaw'],
             ['arrow-escape', 'Arrow Escape']
@@ -146,7 +145,9 @@ const CLASSIC_CATEGORY = Object.freeze({
   'letter-builder': 'vocab', 'number-hop': 'math', 'count-and-catch': 'math',
   // Removed from Rising Brains on 2026-11-30 (the user); its records stay.
   'dual-image-recall': 'memory', 'tower-strategy': 'logic', 'analogy-master': 'vocab',
-  'ratio-relay': 'math'
+  'ratio-relay': 'math',
+  // Removed from Master Minds on 2026-12-04 (the user); its records stay.
+  'network-logic': 'logic'
 });
 
 const BY_ID = new Map(CATALOG.map((g) => [g.id, g]));

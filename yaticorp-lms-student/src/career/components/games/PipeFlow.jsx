@@ -14,7 +14,7 @@ const ARMS = { straight: ['N', 'S'], elbow: ['N', 'E'], tee: ['N', 'E', 'S'] };
 const ARM_PATH = { N: 'M50 50 V0', E: 'M50 50 H100', S: 'M50 50 V100', W: 'M50 50 H0' };
 
 /* A fat tap and a fat potted plant (2026-11-19, the user: "plain, no circle, fat and clearly visible"). */
-const TapArt = () => (
+export const TapArt = () => (
   <svg viewBox="0 0 48 48" className="h-full w-full" aria-hidden>
     <rect x="17" y="3" width="14" height="6" rx="3" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2" />
     <rect x="21" y="8" width="6" height="8" fill="#94a3b8" stroke="#1e293b" strokeWidth="2" />
@@ -23,7 +23,7 @@ const TapArt = () => (
     <path d="M36 40 q5 6 0 7 q-5 -1 0 -7 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="1.5" />
   </svg>
 );
-const PlantArt = ({ bloom }) => (
+export const PlantArt = ({ bloom }) => (
   <svg viewBox="0 0 48 48" className="h-full w-full" aria-hidden>
     <path d="M24 30 V16" stroke="#166534" strokeWidth="4" strokeLinecap="round" />
     <path d="M24 22 C12 22 8 14 8 8 C18 8 24 13 24 22 Z" fill="#22c55e" stroke="#14532d" strokeWidth="2" strokeLinejoin="round" />

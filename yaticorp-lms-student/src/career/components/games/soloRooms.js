@@ -10,6 +10,8 @@ import { CATALOG } from './catalog.js';
 import { MULTIPLAYER } from './multiplayer.js';
 
 const OWN_ROOM = ['chess-challenge', 'chess-master', 'final-vault'];
+// Not group games at all (2026-12-04, the user): played on their own only.
+const NO_ROOM = ['reverse-recall', 'treasure-path'];
 const EMOJI = { memory: '🧠', logic: '🧩', vocab: '🔤', math: '🔢' };
 
 /** What each game asks, in a line (its card's words on the Games page). */
@@ -75,7 +77,7 @@ const BLURBS = {
 };
 
 /** [{ id: 'solo-number-hop', solo: 'number-hop', label, section, category, emoji, blurb }] in the catalogue's order. */
-export const SOLO_ROOMS = Object.freeze(CATALOG.filter((g) => !MULTIPLAYER[g.id] && !OWN_ROOM.includes(g.id)).map((g) => Object.freeze({
+export const SOLO_ROOMS = Object.freeze(CATALOG.filter((g) => !MULTIPLAYER[g.id] && !OWN_ROOM.includes(g.id) && !NO_ROOM.includes(g.id)).map((g) => Object.freeze({
     id: `solo-${g.id}`, solo: g.id, label: g.title, section: g.section, category: g.category, emoji: EMOJI[g.category] || '🎮', blurb: BLURBS[g.id] || ''
 })));
 const BY_ROOM = Object.fromEntries(SOLO_ROOMS.map((r) => [r.id, r]));

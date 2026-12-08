@@ -109,7 +109,7 @@ const RAW = {
         ],
         logic: [ // 2026-11-19 (the user): only these two
             ['chess-master', 'Chess Master', 'new'],
-            ['network-logic', 'Network Logic', 'new'],
+            // Network Logic removed from Master Minds (2026-12-04, the user).
             ['final-vault', 'The Final Vault', 'new'], // 2026-11-19: the group game, played solo
             ['jigsaw', 'Jigsaw', 'new'], // 2026-11-19: replaces Water Sort
             ['arrow-escape', 'Arrow Escape', 'new'] // 2026-11-19: clear the arrows in the right order
