@@ -19,7 +19,7 @@ export const COACH = {
   'focus-filter': {
     steps: [
       'Fish rows: answer which way the MIDDLE fish swims — ignore the others.',
-      'On a golden 🐠 row (Classes 9–10), answer the opposite way.',
+      'On a golden 🐠 row (harder levels), answer the opposite way.',
       'Search boards: tap every target symbol among the look-alikes before time runs out.'
     ],
     tip: 'Fix your eyes on the centre spot before each row appears, and on the boards sweep row by row instead of jumping around.'

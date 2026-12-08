@@ -21,6 +21,24 @@ const { getAnnouncementsForUser, clearUserNotifications } = require('../controll
 router.get('/profile', protectUser, getUserProfile);
 router.put('/profile', protectUser, updateUserProfile);
 router.put('/update-password', protectUser, updatePassword);
+// Delete my account (required by Google Play and the App Store). The password
+// confirms it is the student; a wrong one is a 400, not a 401, so the app shows
+// the message instead of signing the student out.
+router.delete('/me', protectUser, authLimiter, async (req, res) => {
+    try {
+        const { password } = req.body || {};
+        if (typeof password !== 'string' || !password) return res.status(400).json({ message: 'Enter your password to delete your account.' });
+        const User = require('../models/User');
+        const user = await User.findById(req.user._id);
+        if (!user) return res.status(404).json({ message: 'Your account could not be found.' });
+        if (!(await user.matchPassword(password))) return res.status(400).json({ code: 'WRONG_PASSWORD', message: 'That password is not right.' });
+        await require('../services/accountDeletion').deleteStudentAccount(user._id);
+        res.json({ message: 'Your account and its data have been deleted.' });
+    } catch (error) {
+        console.error('[delete account]', error);
+        res.status(500).json({ message: 'Could not delete your account. Try again, or write to support.' });
+    }
+});
 // AI Passport: the book's QR links to the student's card and pays the welcome reward once.
 router.get('/passport', protectUser, require('../controllers/passportController').myPassport);
 router.post('/passport/claim', protectUser, authLimiter, require('../controllers/passportController').claimMine);

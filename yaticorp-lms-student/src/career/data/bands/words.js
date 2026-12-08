@@ -7,6 +7,7 @@
  * Every item carries `level` 1–3, matched against progress.difficulty (zones.js bounds it per band, so the
  * young bands live mostly on 1, borrowing from 2).
  */
+import { TYPE_3, TYPE_4, TYPE_5, TYPE_SENTENCE, TYPE_TWO } from './typingLadder.js';
 import BRAIN_WORDS from '../brainWords.js';
 import { buildSpellings, misspell } from '../genSpellings.js';
 import { BANDS } from '../../components/games/zones.js';
@@ -463,9 +464,13 @@ export const typingConfig = (ageBand, difficulty, levelNo) => {
   const pool = itemsFor(TYPING[band], difficulty, r);
   switch (band) {
     case 'foundation':
-      return { band, mode: 'keys', caseless: true, keyboard: true, seconds: lerp(120, 90, r), target: lerp(5, 10, r), pool };
-    case 'developing':
-      return { band, mode: 'items', caseless: true, keyboard: true, seconds: lerp(120, 90, r), target: lerp(5, 8, r), pool };
+    case 'developing': {
+      // The young ladder (2026-12-04, the user): 3-letter words, then 4, then 5, then a sentence, then two sentences,
+      // each a fifth of the band's levels. Typed in a box (the on-screen keyboard has space and full stop).
+      const stage = Math.min(4, Math.floor(r * 5));
+      const list = [TYPE_3, TYPE_4, TYPE_5, TYPE_SENTENCE, TYPE_TWO][stage];
+      return { band, stage, mode: 'items', caseless: true, keyboard: true, seconds: 120, target: [6, 6, 6, 4, 3][stage], pool: list.map((text) => ({ text, level: stage + 1 })) };
+    }
     case 'intermediate':
       return { band, mode: 'items', caseless: false, seconds: lerp(100, 75, r), target: lerp(3, 6, r) + (difficulty - 1), pool };
     case 'analytical':

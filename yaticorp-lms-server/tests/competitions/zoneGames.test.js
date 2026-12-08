@@ -86,7 +86,7 @@ const CHECK = {
     },
     memorymatrix: (zone, { state }, seed) => {
         const rounds = roundsOf('memorymatrix', state, seed);
-        const limit = { young: [3, 4, 2, 5], smart: [4, 7, 2, 49], master: [5, 7, 7, 49] }[zone];
+        const limit = { young: [3, 4, 2, 5], smart: [4, 7, 2, 49], master: [6, 6, 6, 6] }[zone];
         assert.equal(rounds.length, { young: 6, smart: 8, master: 10 }[zone]);
         for (const r of rounds) {
             assert.ok(r.size >= limit[0] && r.size <= limit[1], `${zone}: grid ${r.size}`);
@@ -94,7 +94,7 @@ const CHECK = {
             assert.equal(new Set(r.cells).size, r.count);
             assert.ok(r.cells.every((c) => c >= 0 && c < r.size * r.size));
         }
-        if (zone === 'master') assert.ok(Math.max(...rounds.map((r) => r.size)) === 7, 'master grows to 7×7');
+        if (zone === 'master') assert.ok(rounds.every((r) => r.size === 6 && r.count === 6), 'master: a fixed 6×6 grid, 6 cells (2026-12-04)');
     },
     sequence: (zone, { state }, seed) => {
         const rounds = roundsOf('sequence', state, seed).filter((r) => r.kind === 'sequence');
@@ -187,7 +187,7 @@ const CHECK = {
     },
     wordlogic: () => {},
     idiomsense: () => {},
-    typingsprint: (zone, { state }) => assert.ok(state.shared.stages.every((st) => /^[a-z]+$/.test(st.word))),
+    typingsprint: (zone, { state }) => { const w = state.shared.stages.map((st) => st.word); assert.deepEqual(w.slice(0, 9).map((x) => x.length), [3, 3, 3, 4, 4, 4, 5, 5, 5]); assert.equal(new Set(w).size, w.length); },
     mathsprint: (zone, { state }) => {
         for (const st of state.shared.stages) {
             const m = st.text.match(/^(\d+) ([+−×÷]) (\d+)(?: ([+−]) (\d+))?$/);

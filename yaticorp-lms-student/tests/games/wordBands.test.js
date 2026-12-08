@@ -113,7 +113,9 @@ test('typing: plain typeable ASCII, unique, foundation is letters then short wor
 
 test('typing config: young rounds are slower; advanced scores accuracy above speed', () => {
   assert.ok(typingConfig('foundation', 1, 1).seconds >= typingConfig('analytical', 1, 1).seconds);
-  assert.equal(typingConfig('foundation', 1, 1).mode, 'keys');
+  // Since the ladder (2026-12-04) young rounds are typed items in a box, with the on-screen keyboard.
+  assert.equal(typingConfig('foundation', 1, 1).mode, 'items');
+  assert.ok(typingConfig('foundation', 1, 1).keyboard);
   assert.equal(typingConfig('advanced', 2, 1).mode, 'speed');
   assert.equal(typingConfig(null, 1, 1).band, 'analytical');
   // 100% accurate and slow beats fast and sloppy.

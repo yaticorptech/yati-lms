@@ -103,7 +103,7 @@ export const SKILL_LABELS = { memory: 'Memory', reasoning: 'Reasoning', spatial:
  */
 export const GROUP_GAMES = {
     chess: { label: 'Chess', emoji: '♟️', blurb: 'Full chess rules — castling, promotion, checkmate — with a clock each and the move list.', players: '2 players', tone: 'from-slate-700 to-slate-900', table: 'chess' },
-    memorymatrix: { label: 'Memory Matrix', emoji: '🟦', blurb: 'Cells light up, then go dark: pick the same ones. The grid grows as you go.', players: '2 to 20 players', tone: 'from-sky-500 to-indigo-600', table: 'memorymatrix' },
+    memorymatrix: { label: 'Grid Recall', emoji: '🟦', blurb: 'Cells light up, then go dark: pick the same ones.', players: '2 to 20 players', tone: 'from-sky-500 to-indigo-600', table: 'memorymatrix' },
     patternmaster: { label: 'Pattern Master', emoji: '🔷', blurb: 'Find the missing shape, arrow or number in each sequence.', players: '2 to 20 players', tone: 'from-fuchsia-500 to-violet-600', table: 'quiz' },
     numberlogic: { label: 'Number Logic', emoji: '🔣', blurb: 'Number series, missing numbers and signs, and number puzzles.', players: '2 to 20 players', tone: 'from-blue-500 to-cyan-600', table: 'quiz' },
     wordlogic: { label: 'Word Logic', emoji: '📚', blurb: 'Anagrams, analogies, odd one out, opposites and spelling.', players: '2 to 20 players', tone: 'from-emerald-500 to-teal-600', table: 'quiz' },
@@ -142,7 +142,7 @@ export const GROUP_GAMES = {
     runningtotal: { label: 'Running Total', emoji: '➕', blurb: 'Numbers arrive one at a time. Keep the total.', players: '2 to 20 players', tone: 'from-amber-500 to-orange-600', table: 'quiz' },
     memorymatch: { label: 'Memory Match', emoji: '🃏', blurb: 'The same deck for everyone: turn two cards at a time and pair them all.', players: '2 to 20 players', tone: 'from-pink-500 to-fuchsia-600', table: 'race' },
     lightsout: { label: 'Lights Out', emoji: '💡', blurb: 'Turn every light off — a tap flips its neighbours too.', players: '2 to 20 players', tone: 'from-amber-400 to-yellow-600', table: 'race' },
-    typingsprint: { label: 'Typing Sprint', emoji: '⌨️', blurb: 'Type the same words, exactly and fast.', players: '2 to 20 players', tone: 'from-sky-500 to-blue-700', table: 'race' },
+    typingsprint: { label: 'Typing Sprint', emoji: '⌨️', blurb: 'Short words, longer words, then sentences — type them exactly and fast.', players: '2 to 20 players', tone: 'from-sky-500 to-blue-700', table: 'race' },
     speedsort: { label: 'Speed Sort', emoji: '🔢', blurb: 'Tap the numbers from smallest to largest.', players: '2 to 20 players', tone: 'from-emerald-500 to-teal-600', table: 'race' },
     numberbonds: { label: 'Number Bonds', emoji: '🧷', blurb: 'Tap the two tiles that make the target.', players: '2 to 20 players', tone: 'from-orange-500 to-amber-600', table: 'race' },
     mathsprint: { label: 'Math Sprint', emoji: '🧮', blurb: 'The same sums for everyone, typed against the clock.', players: '2 to 20 players', tone: 'from-indigo-500 to-blue-600', table: 'race' },

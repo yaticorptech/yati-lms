@@ -24,7 +24,8 @@ const START = { easy: 3, medium: 4, hard: 5 };
 const ZONE = {
     young: { rounds: 6, startSize: 3, maxSize: 4, extra: -2 },
     smart: { rounds: 8, startSize: 4, maxSize: 7, extra: 0 },
-    master: { rounds: 10, startSize: 5, maxSize: 7, extra: 1 }
+    // Grid Recall's room (Master Minds, 2026-12-04, the user): a 6×6 grid all match, 6 cells to remember each round.
+    master: { rounds: 10, startSize: 6, maxSize: 6, count: 6 }
 };
 
 /** `k` different cells of an n×n grid, in order. */
@@ -39,14 +40,14 @@ const pickCells = (rng, n, k) => {
 
 module.exports = makeRoundEngine({
     id: 'memorymatrix',
-    label: 'Memory Matrix',
+    label: 'Grid Recall',
     emoji: '🟦',
-    summary: 'Cells light up, then go dark: pick the same ones. The grid grows as you go.',
+    summary: 'Cells light up, then go dark: pick the same ones.',
     maxSeats: 20,
     setup: (o) => ZONE[zoneOf(o)] || { rounds: 8, startSize: START[o.difficulty] },
     round: (g, index, rng) => {
         const size = Math.min(g.maxSize || 7, g.startSize + Math.floor(index / 3));
-        const count = Math.max(2, Math.min(size * size - 2, size + 1 + (index % 3) + (g.extra || 0)));
+        const count = g.count || Math.max(2, Math.min(size * size - 2, size + 1 + (index % 3) + (g.extra || 0)));
         return { size, count, cells: pickCells(rng, size, count), showMs: 1500 + 250 * count, answerMs: 8000 + 1000 * count };
     },
     // Others' taps stay hidden while answering (only how many): everyone's show at the reveal (asked 2026-10-29).

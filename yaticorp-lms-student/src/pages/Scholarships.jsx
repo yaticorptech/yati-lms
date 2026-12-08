@@ -11,7 +11,7 @@ import scholarshipView from './scholarshipView';
 import ScholarshipProfileForm from '../components/ScholarshipProfileForm';
 import { Link } from 'react-router-dom';
 import {
-  GraduationCap, Search, X, ExternalLink, ArrowRight, CalendarDays, BadgeCheck, Sparkles, Coins, ShieldCheck, Compass, Building2, Loader2, RotateCw
+  GraduationCap, Search, X, ExternalLink, ArrowRight, CalendarDays, BadgeCheck, Sparkles, Coins, ShieldCheck, Compass, Loader2, RotateCw
 } from 'lucide-react';
 import api from '../career/services/api';
 import AiBudgetNotice from '../career/components/AiBudgetNotice';
@@ -23,10 +23,22 @@ import { isWalletCancel } from '../utils/walletCharge';
 import './scholarships.css';
 import GeminiCreditTip from '../components/GeminiCreditTip';
 
-// A hue per card, round the wheel: the stripe along its top, its cap tile and its Apply button share it.
-const HUES = [
-  { grad: 'from-violet-600 to-indigo-600', shadow: 'shadow-violet-500/25', hover: 'hover:shadow-violet-500/15' }
-];
+// "₹10,000 for Class 9-10 (Note: check guidelines)" → main text plus the
+// bracketed aside, shown smaller underneath so the fact itself reads first.
+const splitNote = (text) => {
+  const t = (text || '').trim();
+  if (!t) return null;
+  const m = t.match(/^(.*?)\s*\((.+)\)\s*\.?$/);
+  if (m && m[1]) return { main: m[1], note: m[2].replace(/^note:\s*/i, '') };
+  return { main: t, note: null };
+};
+
+// Prose into short points: one per sentence or semicolon-separated clause.
+const toPoints = (text) =>
+  (text || '')
+    .split(/(?<=[.!?])\s+(?=[A-Z₹])|;\s*/)
+    .map((p) => p.trim().replace(/\.$/, ''))
+    .filter(Boolean);
 
 // A deadline that reads as a real date gets a "soon" flag when it is inside a
 // month; anything the mentor wrote as prose ("Rolling", "Every March") is
@@ -285,88 +297,110 @@ export default function Scholarships() {
             const days = daysUntil(s.deadline);
             const soon = days !== null && days >= 0 && days <= 30;
             const passed = days !== null && days < 0;
-            const hue = HUES[i % HUES.length];
+            const amount = splitNote(s.amount);
+            const deadline = splitNote(s.deadline);
+            const who = toPoints(s.eligibility);
+            const why = toPoints(s.why);
             return (
               <li
                 key={`${s.name}-${i}`}
-                className={`group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-5 pt-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_30px_-16px_rgba(30,27,75,0.2)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${hue.hover}`}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10"
               >
-                {/* The card's colour, as a stripe along its top. */}
-                <span aria-hidden className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${hue.grad}`} />
-                {/* Head: the cap tile, the name, and who gives it. */}
-                <div className="flex items-start gap-3">
-                  <span className={`sch-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${hue.grad} text-white shadow-md ${hue.shadow}`}>
-                    <GraduationCap size={19} strokeWidth={2.2} />
+                {/* Head: a tinted band with the icon, name and provider. */}
+                <div className="flex items-start gap-3 bg-gradient-to-br from-indigo-50 via-violet-50 to-white px-5 pt-5 pb-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30">
+                    <GraduationCap size={19} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[0.95rem] leading-snug font-black text-indigo-950">{s.name}</h3>
+                    <h3 className="text-[0.95rem] leading-snug font-bold text-indigo-950">{s.name}</h3>
                     {s.provider && (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-500">
-                        <Building2 size={12} className="shrink-0" />
-                        <span className="min-w-0 truncate" title={s.provider}>{s.provider}</span>
+                      <p className="mt-1 inline-flex max-w-full rounded-md bg-white/80 px-2 py-0.5 text-[0.7rem] font-medium text-indigo-700 ring-1 ring-indigo-100" title={s.provider}>
+                        <span className="truncate">{s.provider}</span>
                       </p>
                     )}
                   </div>
                 </div>
 
-                {/* The two facts, as labelled rows on one left edge. */}
-                {(s.amount || s.deadline) && (
-                  <dl className="mt-4 divide-y divide-slate-100 rounded-xl bg-slate-50/80 ring-1 ring-slate-100 ring-inset">
-                    {s.amount && (
-                      <div className="flex items-start gap-3 px-3 py-2.5">
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600"><Coins size={14} /></span>
-                        <div className="min-w-0">
-                          <dt className="text-[0.65rem] font-black tracking-wider text-slate-400 uppercase">Amount</dt>
-                          <dd className="text-sm leading-snug font-bold text-emerald-700">{s.amount}</dd>
+                <div className="flex flex-1 flex-col px-5 pb-5">
+                  {/* Key facts, each in its own coloured tile. */}
+                  {(amount || deadline) && (
+                    <dl className="mt-4 space-y-2">
+                      {amount && (
+                        <div className="flex gap-3 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2.5">
+                          <Coins size={16} className="mt-0.5 shrink-0 text-emerald-600" />
+                          <div className="min-w-0">
+                            <dt className="text-[0.68rem] font-bold tracking-wide text-emerald-600 uppercase">Amount</dt>
+                            <dd className="text-sm leading-snug font-semibold text-emerald-900">{amount.main}</dd>
+                            {amount.note && <dd className="mt-0.5 text-xs text-emerald-700/70">{amount.note}</dd>}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                    {s.deadline && (
-                      <div className="flex items-start gap-3 px-3 py-2.5">
-                        <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${passed ? 'bg-slate-100 text-slate-400' : soon ? 'sch-soon bg-amber-100 text-amber-600' : 'bg-violet-100 text-violet-600'}`}><CalendarDays size={14} /></span>
-                        <div className="min-w-0">
-                          <dt className="text-[0.65rem] font-black tracking-wider text-slate-400 uppercase">
-                            {passed ? 'Deadline passed' : soon ? `Closes in ${days} ${days === 1 ? 'day' : 'days'}` : 'Deadline'}
-                          </dt>
-                          <dd className={`text-sm leading-snug font-bold ${passed ? 'text-slate-500' : soon ? 'text-amber-800' : 'text-indigo-950'}`}>{s.deadline}</dd>
+                      )}
+                      {deadline && (
+                        <div className={`flex gap-3 rounded-xl border-l-4 px-3 py-2.5 ${passed ? 'border-slate-300 bg-slate-50' : soon ? 'border-rose-500 bg-rose-50' : 'border-amber-500 bg-amber-50'}`}>
+                          <CalendarDays size={16} className={`mt-0.5 shrink-0 ${passed ? 'text-slate-400' : soon ? 'text-rose-600' : 'text-amber-600'}`} />
+                          <div className="min-w-0 flex-1">
+                            <dt className={`flex flex-wrap items-center gap-2 text-[0.68rem] font-bold tracking-wide uppercase ${passed ? 'text-slate-400' : soon ? 'text-rose-600' : 'text-amber-600'}`}>
+                              Deadline
+                              {(soon || passed) && (
+                                <span className={`rounded-full px-2 py-px text-[0.62rem] tracking-normal normal-case ${passed ? 'bg-slate-200 text-slate-600' : 'bg-rose-600 text-white'}`}>
+                                  {passed ? 'Passed' : `Closes in ${days} ${days === 1 ? 'day' : 'days'}`}
+                                </span>
+                              )}
+                            </dt>
+                            <dd className={`text-sm leading-snug font-semibold ${passed ? 'text-slate-400 line-through' : 'text-amber-950'}`}>{deadline.main}</dd>
+                            {deadline.note && <dd className="mt-0.5 text-xs text-amber-800/60">{deadline.note}</dd>}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </dl>
-                )}
+                      )}
+                    </dl>
+                  )}
 
-                {s.eligibility && (
-                  <div className="mt-4">
-                    <p className="flex items-center gap-1.5 text-[0.65rem] font-black tracking-wider text-slate-400 uppercase">
-                      <BadgeCheck size={13} className="text-emerald-500" /> Who can apply
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.eligibility}</p>
-                  </div>
-                )}
-                {s.why && (
-                  <div className="mt-3 rounded-xl bg-violet-50/70 px-3 py-2.5 ring-1 ring-violet-100 ring-inset">
-                    <p className="flex items-center gap-1.5 text-[0.65rem] font-black tracking-wider text-violet-700 uppercase"><Sparkles size={12} /> Why it fits you</p>
-                    <p className="mt-1 text-[0.8rem] leading-relaxed text-slate-700">{s.why}</p>
-                  </div>
-                )}
+                  {who.length > 0 && (
+                    <section className="mt-4">
+                      <h4 className="flex items-center gap-2 text-[0.8rem] font-bold text-sky-800">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-sky-100 text-sky-600"><BadgeCheck size={13} /></span>
+                        Who can apply
+                      </h4>
+                      <ul className="mt-2 space-y-1.5 pl-1">
+                        {who.map((pt, k) => (
+                          <li key={k} className="flex gap-2.5 text-[0.82rem] leading-relaxed text-slate-700">
+                            <span aria-hidden className="mt-[0.5rem] h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {why.length > 0 && (
+                    <section className="mt-4 rounded-xl bg-gradient-to-br from-violet-50 to-fuchsia-50 px-3.5 py-3 ring-1 ring-violet-100">
+                      <h4 className="flex items-center gap-2 text-[0.8rem] font-bold text-violet-800">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-violet-600 text-white"><Sparkles size={12} /></span>
+                        Why it fits you
+                      </h4>
+                      <ul className="mt-2 space-y-1.5">
+                        {why.map((pt, k) => (
+                          <li key={k} className="flex gap-2.5 text-[0.82rem] leading-relaxed text-violet-950/80">
+                            <span aria-hidden className="mt-[0.5rem] h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
 
-                {/* Every entry that reaches this page has an application link
-                    that answered: the server drops the rest rather than
-                    listing a scholarship it cannot send anyone to. There is no
-                    linkless branch here any more because there is no linkless
-                    entry — the old one told the student to go and search for
-                    the page themselves, which is the job the page exists to
-                    do. */}
-                <div className="mt-auto pt-4">
-                  <a
-                    href={s.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r ${hue.grad} px-4 py-2.5 text-sm font-black text-white shadow-md ${hue.shadow} transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-lg active:scale-[0.98]`}
-                  >
-                    Apply
-                    <ExternalLink size={14} className="transition-transform group-hover/btn:translate-x-0.5" />
-                  </a>
+                  {/* Every entry that reaches this page has an application link
+                      that answered: the server drops the rest. */}
+                  <div className="mt-auto pt-5">
+                    <a
+                      href={s.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition-all hover:shadow-lg hover:brightness-110 active:scale-[0.99]"
+                    >
+                      Apply
+                      <ExternalLink size={14} className="transition-transform group-hover/btn:translate-x-0.5" />
+                    </a>
+                  </div>
                 </div>
               </li>
             );

@@ -15,14 +15,19 @@ const FLIP_SCRIPT = [
   { open: [], done: [], tap: null },
   { open: [0], done: [], tap: 0 },
   { open: [0, 1], done: [], tap: 1, miss: true },
+  { open: [], done: [], tap: null },
   { open: [3], done: [], tap: 3 },
-  { open: [], done: [1, 3], tap: 1 },
-  { open: [], done: [1, 3, 0, 4], tap: 4 },
-  { open: [], done: [0, 1, 2, 3, 4, 5], tap: 5 },
+  { open: [3, 1], done: [], tap: 1 },
+  { open: [0], done: [1, 3], tap: 0 },
+  { open: [0, 4], done: [1, 3], tap: 4 },
+  { open: [2], done: [0, 1, 3, 4], tap: 2 },
+  { open: [2, 5], done: [0, 1, 3, 4], tap: 5 },
   { open: [], done: [0, 1, 2, 3, 4, 5], tap: null }
 ];
-const FLIP_PHASE = ['Tap a card', 'Tap a card', 'Not a pair', 'Remember where…', 'A pair!', 'A pair!', 'All pairs found!', 'All pairs found!'];
-const FLIP_STEP = [0, 0, 1, 1, 1, 1, 2, 2];
+const FLIP_PHASE = ['Tap a card', 'Tap a card', 'Not a pair', 'They turn back — remember them', 'Tap a card', 'A pair!', 'You remembered it…', 'A pair!', 'Tap a card', 'A pair!', 'All pairs found!'];
+const FLIP_STEP = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2];
+const FLIP_MOVES = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4];
+const FLIP_PAIR = [false, false, false, false, false, true, false, true, false, true, false]; // the open two are a pair
 const PERMS = [[0, 1, 2, 3, 4, 5], [2, 0, 4, 5, 1, 3], [3, 5, 1, 0, 2, 4]];
 const cardPos = (slot) => [22 + (slot % 3) * 28, 34 + Math.floor(slot / 3) * 41];
 
@@ -31,7 +36,7 @@ function flipDemo(f, ex, renderCard) {
   const perm = PERMS[ex];
   const slots = [0, 1, 2, 3, 4, 5].map((slot) => {
     const logical = perm.indexOf(slot);
-    return { logical, open: s.open.includes(logical), done: s.done.includes(logical), miss: !!s.miss && s.open.includes(logical) };
+    return { logical, open: s.open.includes(logical), done: s.done.includes(logical) || (FLIP_PAIR[f] && s.open.includes(logical)), miss: !!s.miss && s.open.includes(logical) };
   });
   return {
     body: (
@@ -130,7 +135,7 @@ const TTT = [
 export const DEMOS = {
   // Memory Match: violet card backs, picture faces, a miss turns red, matched pairs go green.
   'memory-match': {
-    frames: 8,
+    frames: 11,
     draw: (f, ex) => {
       const faces = [['🐶', '🍎', '⭐'], ['🐱', '🚗', '🎈'], ['🍌', '🐸', '⚽']][ex];
       const pic = (l) => faces[[0, 1, 2, 1, 0, 2][l]];
@@ -140,7 +145,7 @@ export const DEMOS = {
           {c.open || c.done ? pic(c.logical) : ''}
         </div>
       ));
-      const moves = [0, 0, 1, 1, 2, 3, 4, 4][f];
+      const moves = FLIP_MOVES[f];
       return { ...out, body: <>{out.body}<span className="absolute top-1.5 right-2 z-20 rounded-full bg-white/95 px-2 py-0.5 text-xs font-black text-indigo-700 ring-1 ring-indigo-100">Moves {moves}/6</span></> };
     }
   },
