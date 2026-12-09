@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { linguisticApi } from './api';
 import { useNavigate } from 'react-router-dom';
-import { COLORS, play, canSpeakIn, prefetch, setVoiceCourse } from './meta';
+import { COLORS, play, canSpeakIn, prefetch, setVoiceCourse, lettersBundleReady, allBundled } from './meta';
 import AudioPack, { needsPack, lettersPackId } from './AudioPack';
 import { chartSpeech } from './speechText';
 import { Loading, Problem, Panel } from './ui';
@@ -19,7 +19,8 @@ const TONE = ['blue', 'green', 'purple', 'orange', 'red'];
 
 /**
  * One letter: its sound in English letters above it, the letter big; tapped, heard. `wide`: a few characters long.
- * `pinyin` (Chinese A–Z, 2026-10-31): how the characters are said, under them.
+ * `pinyin` (Chinese, 2026-10-31; pinyin initials and finals since 2026-12-04): the example character and how it is said, under it;
+ * the numbers 一–十 carry their figure 1–10 there instead.
  */
 /*
  * English letters said by their names (2026-11-13, every card alike): the AI voice (Kokoro) is given the letter
@@ -43,10 +44,12 @@ function Letter({ char, say, speak, pinyin = '', locale, color, small = false, w
 export default function LettersChart() {
     const [chart, setChart] = useState(undefined);
     const [error, setError] = useState(null);
+    const [voiceNote, setVoiceNote] = useState('');
     const [heard, setHeard] = useState('');
     const [packed, setPacked] = useState(false); // the letters' audio is on the device
     const navigate = useNavigate();
-    const load = () => linguisticApi.letters().then((c) => { setChart(c); setError(null); }).catch((e) => { setError(e); setChart(null); });
+    // With the index of the letters inside the app (lettersBundleReady), so the download screen is passed over at once.
+    const load = () => Promise.all([linguisticApi.letters(), lettersBundleReady()]).then(([c]) => { setChart(c); setError(null); }).catch((e) => { setError(e); setChart(null); });
     useEffect(() => { load(); }, []);
     // Every letter's sound made ahead, so a tap plays at once (2026-11-05).
     useEffect(() => {
@@ -57,9 +60,17 @@ export default function LettersChart() {
     if (!chart) return <Problem error={error} onRetry={load} />;
     setVoiceCourse(chart.course.code);
     // Every letter's sound downloaded first, as a unit's audio is (2026-11-11).
-    if (!packed && needsPack(lettersPackId(chart.course.code))) return <AudioPack chart={chart} onReady={() => setPacked(true)} onCancel={() => navigate('/linguistic')} />;
+    // Not when every letter's sound is inside the app (2026-12-07): no download, the page opens at once.
+    if (!packed && needsPack(lettersPackId(chart.course.code)) && !allBundled(chartSpeech(chart, { table: false }))) return <AudioPack chart={chart} onReady={() => setPacked(true)} onCancel={() => navigate('/linguistic')} />;
     const english = chart.course.code === 'en';
-    const hear = (char, speak) => { setHeard(char); play(null, english ? char : speak || char, chart.locale); };
+    // A sound not made yet takes the AI voice up to a minute (2026-11-17, "some letters have no voice"): said so, not silent.
+    const hear = (char, speak) => {
+        setHeard(char); setVoiceNote('');
+        play(null, english ? char : speak || char, chart.locale, {
+            onLoading: (on) => setVoiceNote(on ? `Making the sound for ${char}… the first time takes up to a minute. Then it plays at once.` : ''),
+            onError: (msg) => setVoiceNote(msg || 'This sound could not be made. Try again in a moment.')
+        });
+    };
     const voice = canSpeakIn(chart.locale);
     // The vowel signs' own lessons (ಕ ಖ, ಗ ಘ… since 2026-11-13) repeat the kagunita's rows: the table has them all.
     const groups = chart.table ? chart.groups.filter((g) => !String(g.id).startsWith('signs')) : chart.groups;
@@ -68,12 +79,13 @@ export default function LettersChart() {
             <div>
                 <h1 className="text-2xl font-extrabold text-[#3c3c3c] sm:text-3xl">{chart.course.name} letters <span className="font-bold text-[#AFAFAF]" lang={chart.course.code}>· {chart.course.native}</span></h1>
                 <p className="mt-1 flex items-center gap-2 text-[15px] font-semibold text-[#777]"><Volume2 size={18} style={{ color: COLORS.blue.face }} /> Tap a letter to hear it. Its sound is written above it in English letters.</p>
+                {voiceNote && <p className="sticky top-2 z-10 mt-2 flex items-center gap-2 rounded-xl bg-[#DDF4FF] px-3 py-2 text-sm font-bold text-[#1899D6] shadow-sm" role="status" data-voice-note>{voiceNote}</p>}
                 {!voice && <p className="mt-2 rounded-xl bg-[#FFF5D3] px-3 py-2 text-sm font-bold text-[#CD7900]" role="status">This device has no voice for {chart.course.name}: add one in its text-to-speech settings to hear the letters.</p>}
             </div>
             {groups.map((g, i) => (
                 <Panel key={g.id} className="p-4 sm:p-5" data-letters-group={g.id}>
                     <h2 className="mb-3 text-lg font-extrabold text-[#3c3c3c]">{g.title} <span className="text-sm font-bold text-[#AFAFAF]">· {g.letters.length}</span></h2>
-                    {/* A wide group (Chinese A–Z: 豆贝尔维 is W) gets fewer, bigger tiles, each name on one line. */}
+                    {/* A wide group (Chinese A–Z: 达不溜 is W) gets fewer, bigger tiles, each name on one line. */}
                     <div className={`grid gap-2 ${g.wide ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : 'grid-cols-4 min-[420px]:grid-cols-5 sm:grid-cols-7 lg:grid-cols-9'}`}>
                         {g.letters.map((l) => <Letter key={l.char} char={l.char} say={l.say} speak={l.speak} pinyin={l.pinyin} locale={chart.locale} color={TONE[i % TONE.length]} wide={g.wide} onHear={hear} heard={heard === l.char} />)}
                     </div>

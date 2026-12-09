@@ -33,12 +33,26 @@ createRoot(document.getElementById('root')).render(
 const SHOWN = `!!$('[role=dialog][aria-label="Today\\'s activity"]')`;
 
 describe('the daily puzzle', { skip: skipWithoutChrome }, () => {
-    test('does not open over a lesson, and opens once the student leaves it', async () => {
+    // 2026-11-21, the user: "when the student logs in, open the dashboard — don't move them to Career Path's Today's Plan".
+    test('not on the Dashboard after signing in; it waits for Career Path', async () => {
         const { result, errors } = await screen({
-            entry: entry('/learn/course-1'), api, script: `
+            entry: entry('/'), api, script: `
+                await sleep(1800);
+                const dashboard = ${SHOWN};
+                const asked = window.__calls.some((c) => c[1].includes('/career/activity'));
+                window.__nav('/career'); await sleep(1500);
+                return { dashboard, asked, career: ${SHOWN} };` });
+        assert.deepEqual(errors, []);
+        assert.deepEqual([result.dashboard, result.asked], [false, false], 'the Dashboard as it is: no puzzle, not even asked for');
+        assert.equal(result.career, true, 'it comes up in Career Path');
+    });
+
+    test('does not open over a busy screen (Career Path onboarding), and opens once the student leaves it', async () => {
+        const { result, errors } = await screen({
+            entry: entry('/career/onboarding'), api, script: `
                 await sleep(1800);
                 const duringLesson = ${SHOWN};
-                window.__nav('/'); await sleep(1500);
+                window.__nav('/career'); await sleep(1500);
                 return { duringLesson, after: ${SHOWN}, seen: sessionStorage.getItem('yati:dailyActivitySeen.u1') };` });
         assert.deepEqual(errors, []);
         assert.equal(result.duringLesson, false, 'it waits while a lesson is open');
@@ -48,7 +62,7 @@ describe('the daily puzzle', { skip: skipWithoutChrome }, () => {
 
     test('waits while another popup is open', async () => {
         const { result } = await screen({
-            entry: entry('/'), api, script: `
+            entry: entry('/career'), api, script: `
                 const other = document.createElement('div');
                 other.setAttribute('role', 'dialog'); other.setAttribute('aria-modal', 'true'); other.setAttribute('aria-label', 'Something else');
                 document.body.appendChild(other);

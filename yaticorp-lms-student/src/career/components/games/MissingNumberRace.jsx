@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeRaceLevel, raceConfig } from '../../data/bands/youngB';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 900;
@@ -22,7 +23,7 @@ const FRESH = { index: 0, filled: [], tried: [], missed: false, solved: false, f
 function Round({ progress, onExit }) {
   const config = raceConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [rounds] = useState(() => makeRaceLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeRaceLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [game, setGame] = useState(FRESH);

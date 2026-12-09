@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeMissingLevel, missingCheck, missingConfig } from '../../data/bands/youngA';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const COVER_MS = 800;
@@ -20,7 +21,7 @@ export default function WhatsMissing({ onExit }) {
 function Round({ progress, onExit }) {
   const config = missingConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [rounds] = useState(() => makeMissingLevel(seeded(freshSeed()), config));
+  const [rounds] = useState(() => unseen(() => makeMissingLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState('look');

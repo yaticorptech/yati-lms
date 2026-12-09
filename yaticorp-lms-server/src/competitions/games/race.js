@@ -8,6 +8,7 @@
  *
  * Every move names the puzzle it is for (`stage`), so a double tap or a stale screen cannot count twice.
  */
+const { TYPE_3, TYPE_4, TYPE_5, TYPE_SENTENCE, TYPE_TWO } = require('./typingLadder');
 const { GameError } = require('./contract');
 const { makeStageEngine } = require('./stageCore');
 const { zoneOf } = require('./zones');
@@ -27,6 +28,17 @@ const race = (def) => makeStageEngine({
     },
     start: (shared) => ({ stage: 0, ...(def.begin ? def.begin(shared.stages[0]) : {}) }),
     actions: {
+        // A clock on each puzzle (def.stageMs, Math Sprint 2026-11-17: 10 s): when it runs out, the screen asks
+        // for the next one — no points, no penalty. A little slack for the network.
+        ...(def.stageMs ? {
+            skip: (s, seat, action, ctx) => {
+                const p = s.progress[seat];
+                if (ctx.now - (p.stageAt ?? s.phaseStartedAt) < def.stageMs - 1500) throw new GameError('There is still time on this one.');
+                p.stage += 1; p.stageAt = ctx.now; p.skipped = (p.skipped || 0) + 1;
+                if (p.stage >= s.shared.stages.length) p.done = true;
+                else if (def.begin) Object.assign(p, def.begin(s.shared.stages[p.stage]));
+            }
+        } : {}),
         [def.action]: (s, seat, action, ctx) => {
             const p = s.progress[seat];
             const st = s.shared.stages[p.stage];
@@ -34,7 +46,7 @@ const race = (def) => makeStageEngine({
             if (r.solved) {
                 p.points = (p.points || 0) + (r.points ?? 100);
                 p.solved = (p.solved || 0) + 1;
-                p.stage += 1;
+                p.stage += 1; p.stageAt = ctx.now;
                 if (p.stage >= s.shared.stages.length) p.done = true;
                 else if (def.begin) Object.assign(p, def.begin(s.shared.stages[p.stage]));
                 s.message = `${s.seats[seat].name} solved one.`;
@@ -51,7 +63,7 @@ const race = (def) => makeStageEngine({
         return {
             kind: def.id, total: s.shared.stages.length,
             me: p && { stage: p.stage, mistakes: p.mistakes, done: p.done, doneMs: p.doneMs, ...(def.mine ? def.mine(p) : {}) },
-            current: st && { index: p.stage, ...def.show(st, p) },
+            current: st && { index: p.stage, ...(def.stageMs ? { stageMs: def.stageMs, stageEndsAt: (p.stageAt ?? s.phaseStartedAt) + def.stageMs } : {}), ...def.show(st, p) },
             review: over && def.review ? s.shared.stages.map(def.review) : null
         };
     },
@@ -61,7 +73,7 @@ const race = (def) => makeStageEngine({
         if (def.score) return def.score(s, p);
         // Points earned move by move; a test player's steps (services/testBots.js) move the stage and the
         // mistakes without points, so those count at the usual 100 and −20.
-        const steps = p.stage - (p.solved || 0);
+        const steps = p.stage - (p.solved || 0) - (p.skipped || 0);
         const slips = p.mistakes - (p.wrong || 0);
         const base = (p.points || 0) + steps * 100 - slips * 20;
         const bonus = p.done ? 2 * Math.max(0, Math.round((s.runMs - (p.doneMs ?? s.runMs)) / 1000)) : 0;
@@ -136,17 +148,23 @@ const codebreaker = race({
 });
 
 /* ── Typing Sprint ──────────────────────────────────────────────────── */
-const WORDS = {
-    1: ['apple', 'river', 'happy', 'train', 'green', 'smile', 'house', 'water', 'music', 'light', 'chair', 'bread', 'cloud', 'plant', 'tiger', 'ocean'],
-    2: ['journey', 'balance', 'library', 'weather', 'curious', 'kitchen', 'thunder', 'example', 'freedom', 'harvest', 'picture', 'science', 'gallery', 'promise'],
-    3: ['necessary', 'beautiful', 'knowledge', 'challenge', 'discipline', 'adventure', 'temperature', 'environment', 'opportunity', 'imagination', 'pronunciation', 'conscience']
+// The ladder (2026-12-04, the user): three 3-letter words, three of 4, three of 5, two sentences, then two sentences at
+// once — 12 in all, none twice, and none of the ones the last rooms were given while there are fresh ones (./typingLadder.js).
+const LADDER = [[TYPE_3, 3], [TYPE_4, 3], [TYPE_5, 3], [TYPE_SENTENCE, 2], [TYPE_TWO, 1]];
+const recentTyping = new Set();
+const pickFresh = (list, n, rng) => {
+    const fresh = shuffle(list.filter((x) => !recentTyping.has(x)), rng);
+    const out = [...fresh, ...shuffle(list.filter((x) => recentTyping.has(x)), rng)].slice(0, n);
+    for (const x of out) { recentTyping.add(x); }
+    if (recentTyping.size > 220) for (const x of [...recentTyping].slice(0, recentTyping.size - 220)) recentTyping.delete(x);
+    return out;
 };
+const sameText = (a, b) => String(a || '').replace(/[‘’]/g, "'").trim().replace(/\s+/g, ' ').toLowerCase() === String(b).toLowerCase();
 const typingsprint = race({
-    id: 'typingsprint', label: 'Typing Sprint', emoji: '⌨️', summary: 'Type the same words, exactly and fast. The quickest clean typist wins.',
-    seconds: { easy: 90, medium: 90, hard: 100 }, action: 'type',
-    // Easy has only its own words (WORDS[1] twice would deal the same word twice).
-    make: (rng, d) => shuffle([...WORDS[d], ...(d > 1 ? WORDS[d - 1] : [])], rng).slice(0, 12).map((word) => ({ word })),
-    play: (st, p, a) => (String(a.value || '').trim().toLowerCase() === st.word ? { solved: true } : { wrong: true }),
+    id: 'typingsprint', label: 'Typing Sprint', emoji: '⌨️', summary: 'Type the same words, then sentences, exactly and fast. The quickest clean typist wins.',
+    seconds: { easy: 150, medium: 150, hard: 150 }, action: 'type',
+    make: (rng) => LADDER.flatMap(([list, n]) => pickFresh(list, n, rng)).map((word) => ({ word })),
+    play: (st, p, a) => (sameText(a.value, st.word) ? { solved: true } : { wrong: true }),
     show: (st) => ({ word: st.word })
 });
 
@@ -190,8 +208,9 @@ const numberbonds = race({
 /* ── Math Sprint ────────────────────────────────────────────────────── */
 const mathsprint = race({
     id: 'mathsprint', label: 'Math Sprint', emoji: '🧮', summary: 'The same sums for everyone, typed against the clock.',
-    seconds: { easy: 60, medium: 60, hard: 75 }, action: 'answer',
-    zoneSeconds: { young: 75, master: 90 },
+    // 10 s a sum (2026-11-17), so the whole clock is the sums × 10 and a little over.
+    seconds: { easy: 155, medium: 155, hard: 155 }, action: 'answer', stageMs: 10000,
+    zoneSeconds: { young: 125 },
     make: (rng, d, zone) => Array.from({ length: zone === 'young' ? 12 : 15 }, () => {
         // Young Thinkers (./zones.js, 2026-11-13): adding and taking away within 20 — no answer, and no number, past 20.
         if (zone === 'young') {
@@ -225,12 +244,12 @@ const FACES_ALL = ['🍎', '🚀', '🎸', '🐼', '⚽', '🌈', '🍕', '🦋'
 // Young Thinkers' picture cards: animals they can name.
 const ANIMALS = ['🐶', '🐱', '🐼', '🦁', '🐸', '🐵', '🐰', '🐘'];
 const memorymatch = race({
-    id: 'memorymatch', label: 'Memory Match', emoji: '🃏', summary: 'The same deck for everyone: turn two cards at a time — the first to pair them all wins.',
+    id: 'memorymatch', label: 'Memory Match', emoji: '🃏', summary: 'The same deck for everyone: turn two cards at a time — pair them all, fastest wins.',
     // A race against the clock (2026-11-07): whoever pairs every card first wins, the next to finish is second, and so
     // on — a wrong pair costs only the time it took. Finishers: 1000 + 10 a second left (ties: who finished first, to
     // the millisecond); the rest: 100 a pair found.
-    // Over the moment someone pairs them all: they win at once; the others by pairs found (2026-11-07).
-    firstFinishWins: true,
+    // 2026-12-04 (the user): no longer over the moment someone pairs them all — the match runs until everyone has
+    // finished or the clock runs out, then the results show. The fastest finisher still comes first.
     score: (s, p) => (p.done ? 1000 + 10 * Math.max(0, Math.floor((s.runMs - (p.doneMs ?? s.runMs)) / 1000)) : 100 * (p.stage || 0)),
     seconds: { easy: 120, medium: 150, hard: 180 }, action: 'flip',
     zoneSeconds: { young: 90 },

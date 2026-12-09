@@ -9,7 +9,7 @@
 
 // Learning happens in the student's day, not the server's. A streak that rolls
 // over at UTC midnight breaks at 5:30am for a student in India, which is the
-// audience this LMS bills in rupees. One timezone for the whole platform keeps
+// audience this YATICORPX3 bills in rupees. One timezone for the whole platform keeps
 // "today" the same for the streak, the leaderboard week, and the monthly cap.
 const TIMEZONE = process.env.REWARDS_TIMEZONE || 'Asia/Kolkata';
 
@@ -175,11 +175,26 @@ const WALLET_ACTIONS = [
   'regenerate_bio',
   // Games & Competitions. Optional too.
   'download_competition_certificate',
-  'create_game_room'
+  'create_game_room',
+  // Career Path: the first roadmap build has its own price (rebuilds are 'rebuild_roadmap'). 2026-11-28.
+  'build_roadmap',
+  // Multilingo (the Linguistic section), 2026-11-28: charged in linguistic/routes.js and linguistic/ielts/routes.js.
+  'multilingo_placement',
+  'multilingo_roadmap',
+  'multilingo_daily',
+  'multilingo_writing_check',
+  'multilingo_speaking_check',
+  'multilingo_ielts_attempt',
+  'multilingo_ielts_marking',
+  'multilingo_certificate',
+  // Interview Prep → Aptitude: a new test set. Optional (added from the admin panel's dropdown), 2026-11-28.
+  'start_aptitude_test'
 ];
 // The rules a fresh rulebook starts with; the rest of WALLET_ACTIONS (and of
 // ACTIVITY_TYPES, for XP) are added from the admin panel when wanted.
-const OPTIONAL_WALLET_ACTIONS = ['generate_ideas', 'download_certificate', 'ask_mentor', 'build_task_lesson', 'generate_study_material', 'add_extra_task', 'regenerate_bio', 'download_competition_certificate', 'create_game_room'];
+// download_competition_certificate stays known for old rulebooks, but nothing charges it:
+// competition certificates are free (asked 2026-10-27), and the admin panel no longer offers it.
+const OPTIONAL_WALLET_ACTIONS = ['generate_ideas', 'download_certificate', 'ask_mentor', 'build_task_lesson', 'generate_study_material', 'add_extra_task', 'regenerate_bio', 'download_competition_certificate', 'create_game_room', 'start_aptitude_test'];
 const DEFAULT_WALLET_RULES = Object.fromEntries(WALLET_ACTIONS.filter((a) => !OPTIONAL_WALLET_ACTIONS.includes(a)).map((a) => [a, 0]));
 // Actions with no server request of their own (opening a job listing): the
 // page asks POST /api/rewards/wallet/spend before it goes ahead.

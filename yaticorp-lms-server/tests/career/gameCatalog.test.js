@@ -17,7 +17,7 @@ describe('server catalogue', () => {
         const client = await import(pathToFileURL(file).href);
         const server = require('../../src/career/data/gameCatalog');
         const pick = (g) => ({ id: g.id, title: g.title, section: g.section, category: g.category });
-        assert.equal(server.CATALOG.length, 84);
+        assert.equal(server.CATALOG.length, client.CATALOG.length);
         assert.deepEqual(server.CATALOG.map(pick), client.CATALOG.map(pick));
         assert.deepEqual([...server.EXTRA], [...client.EXTRA]);
         assert.deepEqual([...server.SECTIONS], client.SECTIONS.map((s) => s.key));
@@ -145,7 +145,7 @@ describe('performance from stored data', () => {
         assert.deepEqual(Object.keys(p.individual.categories), ['memory', 'logic', 'vocab', 'math']);
         assert.deepEqual(p.individual.categories.memory, { played: 0, completed: 0, stars: 0, accuracy: null, trend: [], best: null });
         assert.deepEqual(p.group, { played: 0, wins: 0, podiums: 0, winRate: 0, recent: [] });
-        assert.equal(p.achievements.length, 10);
+        assert.equal(p.achievements.length, 13);
         assert.ok(p.achievements.every((a) => a.earned === false && a.at === null && a.progress.have === 0 && a.progress.need > 0));
         assert.ok(!JSON.stringify(p).match(/\bIQ\b/));
     });

@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { makeTrainLevel, trainConfig, trainWorks } from '../../data/bands/trainBuilder';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const LEAVE_MS = 2200;
@@ -26,7 +27,7 @@ export default function TrainBuilder({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = trainConfig(progress.ageBand, progress.levelNo);
-  const [stations] = useState(() => makeTrainLevel(seeded(freshSeed()), config));
+  const [stations] = useState(() => unseen(() => makeTrainLevel(seeded(freshSeed()), config)));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [hooked, setHooked] = useState([]); // yard ids, in order

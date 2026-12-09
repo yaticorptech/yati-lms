@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { interferenceConfig, makeInterferenceTrial, scoreRecall } from '../../data/bands/fInterference';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 /** The blank between two words, so each one lands as a separate event. */
@@ -38,7 +39,7 @@ const STAGE_NAME = { A: 'List A', B: 'List B', sums: 'Clear your head', test: 'R
 
 function Round({ progress, onExit }) {
   const cfg = interferenceConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [trial] = useState(() => makeInterferenceTrial(seeded(freshSeed()), cfg));
+  const [trial] = useState(() => unseen(() => makeInterferenceTrial(seeded(freshSeed()), cfg)));
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [stage, setStage] = useState('A'); // A → B → sums → test → review → done

@@ -34,7 +34,17 @@ const LABELS = {
   add_extra_task: 'Adding another task',
   regenerate_bio: 'Rewriting your learning bio',
   download_competition_certificate: 'Downloading a competition certificate',
-  create_game_room: 'Creating a game room'
+  create_game_room: 'Creating a game room',
+  build_roadmap: 'Building your first roadmap',
+  multilingo_placement: 'Taking the placement test',
+  multilingo_roadmap: 'Building your language roadmap',
+  multilingo_daily: "Submitting today's challenge",
+  multilingo_writing_check: 'Checking your writing',
+  multilingo_speaking_check: 'Checking your speaking',
+  multilingo_ielts_attempt: 'Starting an IELTS mock test',
+  multilingo_ielts_marking: 'AI marking of your IELTS answers',
+  multilingo_certificate: 'Downloading a language certificate',
+  start_aptitude_test: 'Starting an aptitude test'
 };
 
 const money = (n) => Math.round(Number(n) * 100) / 100;
@@ -196,8 +206,10 @@ const chargeWallet = (action, { when = null, ref = null } = {}) => async (req, r
     // The demo (presentation) cards use every priced feature free (services/fullAccess.js).
     if (require('../../services/fullAccess').hasFullAccess(req.user)) return next();
     if (when && !(await when(req))) return next();
-    if (await askFirst(req, res, { action, referenceKey: ref ? ref(req) : null })) return;
-    const charge = await chargeFor({ userId: req.user._id, action, referenceKey: ref ? ref(req) : null });
+    // `ref(req)` may look something up (the course a language roadmap is for), so it is awaited, once.
+    const referenceKey = ref ? await ref(req) : null;
+    if (await askFirst(req, res, { action, referenceKey })) return;
+    const charge = await chargeFor({ userId: req.user._id, action, referenceKey });
     if (charge.charged > 0) {
       res.setHeader('X-Wallet-Charged', String(charge.charged));
       res.on('finish', () => {

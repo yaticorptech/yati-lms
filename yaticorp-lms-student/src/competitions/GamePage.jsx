@@ -23,8 +23,11 @@ import RaceTable from './games/RaceTable';
 import TurnTable from './games/TurnTable';
 import MemoryMatrixTable from './games/MemoryMatrixTable';
 import SequenceTable from './games/SequenceTable';
+import TugOfWarTable from './games/TugOfWarTable';
+import TugLobby from './games/TugLobby';
 import SudokuTable from './games/SudokuTable';
 import FinalVaultTable from './games/vault/FinalVaultTable';
+import SoloPlayTable from './games/SoloPlayTable';
 import RoomLobby from './RoomLobby';
 import { OnlineSearch, PlayersBoard, MatchIntro } from './OnlineTable';
 import useGroupTime from './useGroupTime';
@@ -48,9 +51,12 @@ const TABLES = {
     wordlogic: WordLogicTable,
     memorymatrix: MemoryMatrixTable, sequence: SequenceTable, sudoku: SudokuTable,
     finalvault: FinalVaultTable,
+    tugofwar: TugOfWarTable,
     // The solo games played as races, and in turns for two (2026-10-29).
     ...Object.fromEntries(Object.keys(GROUP_GAMES).filter((id) => GROUP_GAMES[id].table === 'race').map((id) => [id, RaceTable])),
-    ...Object.fromEntries(Object.keys(GROUP_GAMES).filter((id) => GROUP_GAMES[id].table === 'turns').map((id) => [id, TurnTable]))
+    ...Object.fromEntries(Object.keys(GROUP_GAMES).filter((id) => GROUP_GAMES[id].table === 'turns').map((id) => [id, TurnTable])),
+    // The individual games played in rooms on their own screens (2026-11-26).
+    ...Object.fromEntries(Object.keys(GROUP_GAMES).filter((id) => GROUP_GAMES[id].table === 'solo').map((id) => [id, SoloPlayTable]))
 };
 // Games whose table draws its own players and clock: the page leaves both out.
 const GROUP_IDS = Object.keys(GROUP_GAMES).filter((id) => id !== 'chess');
@@ -421,12 +427,14 @@ export default function GamePage() {
     };
     const mySide = game.you != null ? game.seats[game.you]?.side : null;
     const outcome = game.outcome;
-    const iWon = outcome && mySide != null && outcome.places?.[0]?.length === 1 && outcome.places[0][0] === mySide;
-    const tie = outcome && outcome.places?.[0]?.length > 1;
+    // A team game (Tug of War): the first place is the winning team, all of it; one group only is a draw.
+    const teamGame = game.game === 'tugofwar';
+    const iWon = outcome && mySide != null && (teamGame ? outcome.places?.length > 1 && outcome.places[0].includes(mySide) : outcome.places?.[0]?.length === 1 && outcome.places[0][0] === mySide);
+    const tie = outcome && (teamGame ? outcome.places?.length === 1 : outcome.places?.[0]?.length > 1);
     const myStanding = (game.standings || []).find((p) => p.you) || null;
     const winnerList = (game.standings || []).filter((p) => p.place === 1);
     const winnerNames = winnerList.map((p) => p.name).join(' & ');
-    const winnerCount = winnerList.length;
+    const winnerTeam = teamGame && view?.winner != null ? view?.teams?.[view.winner]?.name || null : null;
 
     // An online table still looking for players: the dark page of the reference picture (2026-10-29),
     // edge to edge under the top bar; every other state keeps the light page.
@@ -545,9 +553,10 @@ export default function GamePage() {
             )}
 
             {/* ── A Group Brain room's lobby ────────────────────────── */}
-            {room && game.status === 'waiting' && (game.online
+            {room && game.status === 'waiting' && (game.online && game.game !== 'tugofwar'
                 ? <OnlineSearch game={game} onLeft={() => navigate(GROUP_HOME, { replace: true })} />
-                : <RoomLobby game={game} live={live} onUpdate={accept} onLeft={() => navigate(GROUP_HOME, { replace: true })} />)}
+                : game.game === 'tugofwar' ? <TugLobby game={game} onUpdate={accept} onLeft={() => navigate(GROUP_HOME, { replace: true })} />
+                    : <RoomLobby game={game} live={live} onUpdate={accept} onLeft={() => navigate(GROUP_HOME, { replace: true })} />)}
             {room && game.online && game.status === 'active' && (matched || view?.phase === 'ready') && <MatchIntro game={game} view={view} />}
 
             {/* ── Waiting room ──────────────────────────────────────── */}
@@ -611,8 +620,23 @@ export default function GamePage() {
             {cheer && room && game.status === 'finished' && game.standings?.length > 0 && (
                 <GameCelebration
                     eyebrow={`Group Brain · ${game.label}`}
-                    title={iWon ? 'Congratulations, you won!' : `${winnerNames || 'The game is over'} ${winnerCount > 1 ? 'share the win!' : 'won!'}`}
-                    subtitle={iWon ? 'First place — brilliant thinking!' : myStanding ? `You finished ${ordinal(myStanding.place)}. Well played!` : game.label}
+                    // 2026-12-04 (the user): the team's name first, its players' names under it, then "won the match".
+                    // 2026-12-05 (the user): the winner reading it sees "You won the match!" in big; everyone else the winner's name.
+                    title={iWon ? (
+                        teamGame ? (
+                            <>
+                                {winnerTeam && <span className="block text-2xl text-amber-200 sm:text-3xl">{winnerTeam}</span>}
+                                <span className="mt-1 block">Your team won the match!</span>
+                            </>
+                        ) : 'You won the match!'
+                    ) : winnerNames ? (
+                        <>
+                            {winnerTeam && <span className="block">{winnerTeam}</span>}
+                            <span className={`block ${winnerTeam ? 'mt-1 text-2xl text-amber-200 sm:text-3xl' : ''}`}>{winnerNames}</span>
+                            <span className="mt-1 block text-2xl sm:text-3xl">{tie ? 'drew the match!' : 'won the match!'}</span>
+                        </>
+                    ) : 'The game is over'}
+                    subtitle={iWon ? 'Congratulations — brilliant thinking!' : myStanding ? `You finished ${ordinal(myStanding.place)}. Well played!` : game.label}
                     detail={myStanding ? `You earned +${myStanding.xp} XP.` : outcome?.reason}
                     xp={myStanding?.xp || null}
                     primary={{ label: 'See the results', onClick: () => setCheer(false) }}
@@ -631,7 +655,7 @@ export default function GamePage() {
             )}
 
             {/* ── The result ────────────────────────────────────────── */}
-            {room && game.status === 'finished' && <RoomFinish game={game} onAgain={again} back={back} busy={busy === 'again'} />}
+            {room && game.status === 'finished' && game.game !== 'tugofwar' && <RoomFinish game={game} onAgain={again} back={back} busy={busy === 'again'} />}
             {(game.status === 'abandoned' || (game.status === 'finished' && !room)) && (
                 <section data-outcome className={`rounded-3xl border p-5 shadow-sm ${iWon ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
                     <div className="flex flex-wrap items-center gap-3">
@@ -640,7 +664,7 @@ export default function GamePage() {
                             were squeezed one a line, and ran under it. */}
                         <div className="min-w-0 flex-1 basis-48">
                             <p className="text-lg font-black text-slate-900">
-                                {game.status === 'abandoned' ? (room ? 'This room closed' : 'This game did not go ahead') : outcome?.hidden ? 'Match over — results coming soon' : iWon ? (room ? `Congratulations, you won!${game.result?.xpStatus === 'paid' ? ` +${game.result.xp} XP` : ''}` : 'You won!') : tie ? 'A draw' : outcome?.places?.[0] ? `${sideName(outcome.places[0][0])} won` : 'Game over'}
+                                {game.status === 'abandoned' ? (room ? 'This room closed' : 'This game did not go ahead') : outcome?.hidden ? 'Match over — results coming soon' : iWon ? (room ? `Congratulations, ${teamGame ? 'your team won' : 'you won'}!${game.result?.xpStatus === 'paid' ? ` +${game.result.xp} XP` : ''}` : 'You won!') : tie ? 'A draw' : teamGame && view?.winner != null ? `${view.teams[view.winner].name} won` : outcome?.places?.[0] ? `${sideName(outcome.places[0][0])} won` : 'Game over'}
                             </p>
                             <p className="text-sm text-slate-600">{outcome?.reason}{game.kind === 'match' && tie ? ' The match will be replayed in 5 minutes.' : ''}</p>
                             {room && game.result && (
@@ -783,11 +807,12 @@ export default function GamePage() {
             })()}
 
             {view && Table && !leftGame && !(room && game.status === 'finished' && ['memorymatrix', 'sequence'].includes(game.game)) && (
-                <Table view={{ ...view, you: game.you, avatars: game.avatars, liveBoard, dark: groupDark }} onAction={onAction} busy={!!busy || game.status !== 'active'} recapOnly={room && game.status === 'finished'} />
+                <Table view={{ ...view, you: game.you, avatars: game.avatars, liveBoard, dark: groupDark }} onAction={onAction} busy={!!busy || game.status !== 'active'} recapOnly={room && game.status === 'finished'}
+                    result={game.result || null} onAgain={room && game.you != null ? again : null} againBusy={busy === 'again'} back={back} />
             )}
             {/* The live scores (2026-10-29), under your own game since 2026-11-05 ("the game card on top, the players below"):
                 the others only as names, ✓ right, ✗ wrong and points. */}
-            {liveBoard && game.game !== 'wordlogic' && <PlayersBoard game={game} view={view} dark={groupDark} />}
+            {liveBoard && game.game !== 'wordlogic' && game.game !== 'tugofwar' && <PlayersBoard game={game} view={view} dark={groupDark} />}
 
             {error && <p role="alert" className="sticky bottom-24 z-10 mx-auto max-w-xl rounded-xl bg-rose-600 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg sidebar:bottom-6">{error}</p>}
         </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { House, BookOpen, Route, BriefcaseBusiness, Gamepad2, Wallet, ChevronRight, UserRound, Globe, Shield, Trophy, Orbit, Building2 } from 'lucide-react';
+import { House, BookOpen, Route, BriefcaseBusiness, Gamepad2, Wallet, ChevronRight, UserRound, Globe, Shield, Trophy, Orbit, Building2, Lightbulb } from 'lucide-react';
 import ProfileImage from './ProfileImage';
 import { money, balance } from './rewards/format';
 import useKeyboardOpen from '../native/useKeyboardOpen';
@@ -55,7 +55,8 @@ const ITEMS = [
   { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
   { to: '/360', label: 'Student Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
   { to: '/extracurricular', label: 'Extra Curricular', short: 'Extra Curricular', icon: Shield, flag: 'extra' },
-  { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy }
+  { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy },
+  { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb }
 ];
 
 /** The visible word first, then the sidebar's name when it says something else. */
@@ -141,6 +142,12 @@ function MeTab({ user, rewards, onOpenWallet, three60Points = null, rankingName 
               )}
             </div>
           )}
+
+          {/* Required by Google Play and the App Store (pages/legal/DeleteAccount.jsx). */}
+          <Link to="/delete-account" role="menuitem" onClick={() => setOpen(false)}
+            className="mt-1 block rounded-2xl px-3 py-2 text-center text-xs font-medium text-slate-400 hover:text-rose-600 active:text-rose-600">
+            Delete my account
+          </Link>
         </div>
       )}
     </div>

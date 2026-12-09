@@ -17,12 +17,12 @@
  *   node scripts/makeIndicAudio.js --dry              only count what is left to make
  *   node scripts/makeIndicAudio.js --recheck          also delete and make again clips longer than their text
  *   node scripts/makeIndicAudio.js --stories          only the stories and story films (comics), each person's voice
+ *   node scripts/makeIndicAudio.js --letters --courses ta   only the letters page of those courses (2026-11-17)
  */
 require('dotenv').config();
 // No time limit here (2026-11-12): the service finishes a clip even after a caller gives up, and it would be lost.
 process.env.TTS_TIMEOUT_MS = '0';
 const path = require('path');
-const Module = require('module');
 const mongoose = require('mongoose');
 
 const STUDENT = path.join(__dirname, '..', '..', 'yaticorp-lms-student');
@@ -31,29 +31,11 @@ const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1
 const DRY = args.includes('--dry');
 const RECHECK = args.includes('--recheck');
 const STORIES = args.includes('--stories');
+const LETTERS = args.includes('--letters');
 const ONLY = (opt('--courses') || '').split(',').map((c) => c.trim()).filter(Boolean);
 
-/** The student app's own lesson builder and speech list, as CommonJS. */
-const loadAppLogic = async () => {
-    const esbuild = require(path.join(STUDENT, 'node_modules', 'esbuild'));
-    const src = path.join(STUDENT, 'src', 'linguistic');
-    const out = await esbuild.build({
-        stdin: {
-            contents: `export { buildLesson } from ${JSON.stringify(path.join(src, 'session', 'logic.js'))};
-                       export { stepSpeech, chartSpeech } from ${JSON.stringify(path.join(src, 'speechText.js'))};`,
-            resolveDir: src, loader: 'js'
-        },
-        bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'error',
-        // say.js takes only PRAISE from meta.js (which brings React and the API client): a stand-in.
-        plugins: [{ name: 'meta-stub', setup(b) {
-            b.onResolve({ filter: /^\.\/meta$/ }, () => ({ path: 'meta-stub', namespace: 'stub' }));
-            b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export const PRAISE = ["Well done!"];', loader: 'js' }));
-        } }]
-    });
-    const m = new Module('app-logic'); m.paths = Module._nodeModulePaths(STUDENT);
-    m._compile(out.outputFiles[0].text, path.join(src, 'app-logic.js'));
-    return m.exports;
-};
+/** The student app's own lesson builder and speech list, as CommonJS (appLogic.js). */
+const loadAppLogic = () => require('./appLogic').loadAppLogic(STUDENT);
 
 const LEVEL_ORDER = ['beginner', 'intermediate', 'advanced'];
 const MODULE_ORDER = ['vocabulary', 'grammar', 'reading', 'speaking', 'translation'];
@@ -86,6 +68,8 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
         if (!seen.has(k)) { seen.add(k); clips.push(c); }
     };
     for (const course of courses) {
+        // --letters: the letters page alone, the first thing a new learner taps (2026-11-17).
+        if (LETTERS) { try { chartSpeech(alphabet.chartOf(course)).forEach(add); } catch { /* no letters page */ } console.log(`${course}: letters page`); continue; }
         const lessons = new Map();
         for (const helper of helpers) {
             const progress = { course, language: helper };
@@ -115,7 +99,7 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
     // made-up speech after the word; it is deleted, to be made again by the fixed voice service.
     if (RECHECK) {
         const fs = require('fs');
-        const capOf = (t) => { const n = [...t].length; return n <= 3 ? 1.4 : Math.min(30, 1.2 + 0.12 * n); };
+        const capOf = (t) => { const n = [...t].length; return n <= 2 ? 0.8 : n <= 3 ? 1.4 : Math.min(30, 1.2 + 0.12 * n); }; // as the voice service's max_tokens
         let bad = 0;
         for (const c of clips) {
             // Only a clip kept as it is served now (store.js: tidied); one still to be tidied from its first recording is passed over.

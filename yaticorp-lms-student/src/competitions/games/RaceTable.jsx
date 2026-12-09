@@ -11,7 +11,7 @@ import { GROUP_GAMES } from '../api';
  * clock, how far you are, and your puzzle — each kind its own way. A move names its puzzle (`stage`), so a
  * double tap cannot count twice.
  */
-const PEG = { red: '#ef4444', blue: '#0ea5e9', green: '#10b981', yellow: '#f59e0b', purple: '#8b5cf6', orange: '#f97316' };
+const PEG = { red: '#ef4444', blue: '#0ea5e9', green: '#10b981', yellow: '#facc15', purple: '#8b5cf6', orange: '#f97316' };
 const btn = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-black transition-colors disabled:opacity-50';
 
 function LightsOut({ c, send, dark }) {
@@ -60,8 +60,8 @@ function Typed({ big, numeric, send, dark, paused }) {
     const ref = useRef(null);
     useEffect(() => { ref.current?.focus(); }, []);
     return (
-        <form className="mx-auto flex max-w-sm flex-col items-center gap-4" onSubmit={(e) => { e.preventDefault(); if (value.trim() && !paused) { send({ value }); setValue(''); } }}>
-            <p className="rounded-2xl bg-slate-900 px-6 py-3 text-center text-3xl font-black tracking-wide text-white sm:text-4xl" data-prompt>{big}</p>
+        <form className="mx-auto flex max-w-lg flex-col items-center gap-4" onSubmit={(e) => { e.preventDefault(); if (value.trim() && !paused) { send({ value }); setValue(''); } }}>
+            <p className={`rounded-2xl bg-slate-900 px-6 py-3 text-center font-black tracking-wide text-white ${String(big).length > 12 ? 'text-xl leading-snug sm:text-2xl' : 'text-3xl sm:text-4xl'}`} data-prompt>{big}</p>
             <input ref={ref} value={value} onChange={(e) => setValue(e.target.value)} inputMode={numeric ? 'numeric' : 'text'} autoComplete="off" autoCapitalize="off" spellCheck="false"
                 aria-label={numeric ? 'Your answer' : 'Type the word'} className={`w-full rounded-2xl border-2 px-4 py-3 text-center text-2xl font-bold outline-none focus:border-indigo-500 ${dark ? 'border-white/20 bg-white/10 text-white placeholder:text-white/30' : 'border-slate-200'}`} />
             <button type="submit" disabled={!value.trim() || paused} className={`${btn} w-full bg-indigo-600 text-white hover:bg-indigo-700`}>Enter</button>
@@ -156,6 +156,15 @@ export default function RaceTable({ view, onAction, busy }) {
         setLastTry(extra);
         onAction({ type: ACTION[view.kind], stage: c.index, ...extra }).catch(() => {});
     };
+    // Math Sprint (2026-11-17): 10 s a sum. The bar empties; at zero the server moves this player on.
+    const stageLeft = c?.stageEndsAt ? Math.max(0, c.stageEndsAt - (view.phaseEndsAt - left)) : null;
+    const skipped = useRef(null);
+    useEffect(() => {
+        if (stageLeft === 0 && c && !me?.done && skipped.current !== c.index) {
+            skipped.current = c.index;
+            onAction({ type: 'skip', stage: c.index }).catch(() => {});
+        }
+    }, [stageLeft, c, me?.done, onAction]);
     const triedText = flash && typeof lastTry?.value === 'string' ? lastTry.value.trim() : '';
     const key = `${c?.index}:${me?.mistakes}`;
     const body = !c ? null
@@ -184,7 +193,12 @@ export default function RaceTable({ view, onAction, busy }) {
                         </div>
                         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="h-full bg-white transition-[width] duration-300" style={{ width: `${(Math.min(me?.stage || 0, view.total) / view.total) * 100}%` }} /></div>
                     </div>
-                    <div className={`h-1 ${dark ? 'bg-white/10' : 'bg-slate-100'}`}><div className={`h-full ${share < 0.2 ? 'bg-rose-500' : 'bg-indigo-400'}`} style={{ width: `${share * 100}%` }} /></div>
+                    {stageLeft !== null && !me?.done
+                        ? <div className={`flex items-center gap-3 px-5 pt-3 ${dark ? 'text-white' : 'text-slate-800'}`} data-stage-clock>
+                            <div className={`h-2.5 flex-1 overflow-hidden rounded-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}><div className={`h-full rounded-full transition-[width] duration-100 ${stageLeft < 3000 ? 'bg-rose-500' : stageLeft < 6000 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${(stageLeft / c.stageMs) * 100}%` }} /></div>
+                            <span className={`w-10 text-right text-sm font-black tabular-nums ${stageLeft < 3000 ? 'text-rose-400' : ''}`}>{Math.ceil(stageLeft / 1000)}s</span>
+                        </div>
+                        : <div className={`h-1 ${dark ? 'bg-white/10' : 'bg-slate-100'}`}><div className={`h-full ${share < 0.2 ? 'bg-rose-500' : 'bg-indigo-400'}`} style={{ width: `${share * 100}%` }} /></div>}
                     <div className="p-5 sm:p-7">
                         {me?.done
                             ? <p className={`flex flex-col items-center gap-2 py-6 text-center text-lg font-black ${dark ? 'text-emerald-300' : 'text-emerald-700'}`}><Check size={36} className={`rounded-full p-1.5 ${dark ? 'bg-emerald-500/20' : 'bg-emerald-100'}`} /> Finished! Waiting for the others…</p>

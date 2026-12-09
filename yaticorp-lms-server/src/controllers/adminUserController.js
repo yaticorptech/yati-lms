@@ -55,8 +55,25 @@ const getUsers = async (req, res) => {
             .populate('organizationId', 'name orgCode status')
             .lean();
 
+        // Welcome bonus: paid (by passport or by an admin), or asked for without a passport.
+        const ids = users.map((u) => u._id);
+        const [paidIds, askedIds] = await Promise.all([
+            require('../rewards/models').WalletTransaction.distinct('userId', { userId: { $in: ids }, referenceKey: 'starting-credit' }),
+            require('../models/PassportRequest').distinct('userId', { userId: { $in: ids }, status: 'pending' })
+        ]);
+        const paid = new Set(paidIds.map(String));
+        const asked = new Set(askedIds.map(String));
+        // The AI Passport linked to each student: by account, or by their card number.
+        const digits = (n) => String(n || '').replace(/\D/g, '');
+        const passports = await require('../models/Passport').find({ $or: [{ userId: { $in: ids } }, { cardNumber: { $in: users.map((u) => digits(u.cardNumber)).filter(Boolean) } }] }).select('code userId cardNumber').lean();
+        const passportByUser = new Map(passports.filter((p) => p.userId).map((p) => [String(p.userId), p.code]));
+        const passportByCard = new Map(passports.filter((p) => p.cardNumber).map((p) => [p.cardNumber, p.code]));
+
         res.json(users.map(({ organizationId: organization, ...user }) => ({
             ...user,
+            bonusClaimed: paid.has(String(user._id)),
+            bonusRequested: asked.has(String(user._id)),
+            passportCode: passportByUser.get(String(user._id)) || passportByCard.get(digits(user.cardNumber)) || null,
             // Kept flat and named as the client reads it, rather than leaving a
             // populated document under the id's own key.
             organizationId: organization?._id || null,
@@ -298,7 +315,7 @@ const addUser = async (req, res) => {
             const loginUrl = process.env.VITE_STUDENT_URL || 'http://localhost:5173';
             const emailHtml = `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-                    <h2 style="color: #4F46E5;">Welcome to YATICORP LMS!</h2>
+                    <h2 style="color: #4F46E5;">Welcome to YATICORPX3!</h2>
                     <p>Hi <strong>${user.name}</strong>,</p>
                     <p>An administrator has created an account for you. Welcome aboard!</p>
                     <p>Here are your login details:</p>
@@ -322,7 +339,7 @@ const addUser = async (req, res) => {
             await sendEmail({
                 to: user.email,
                 toName: user.name,
-                subject: 'Welcome to YATICORP LMS! Your Account Details',
+                subject: 'Welcome to YATICORPX3! Your Account Details',
                 htmlContent: emailHtml,
             });
         } catch (emailErr) {
@@ -619,7 +636,7 @@ const bulkAddUsers = async (req, res) => {
                     const loginUrl = process.env.VITE_STUDENT_URL || 'http://localhost:5173';
                     const emailHtml = `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-                            <h2 style="color: #4F46E5;">Welcome to YATICORP LMS!</h2>
+                            <h2 style="color: #4F46E5;">Welcome to YATICORPX3!</h2>
                             <p>Hi <strong>${user.name}</strong>,</p>
                             <p>An administrator has created an account for you via bulk upload. Welcome aboard!</p>
                             <p>Here are your login details:</p>
@@ -643,7 +660,7 @@ const bulkAddUsers = async (req, res) => {
                     await sendEmail({
                         to: user.email,
                         toName: user.name,
-                        subject: 'Welcome to YATICORP LMS! Your Account Details',
+                        subject: 'Welcome to YATICORPX3! Your Account Details',
                         htmlContent: emailHtml,
                     });
                 } catch (emailErr) {

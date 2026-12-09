@@ -36,13 +36,17 @@ describe('the Letters unit', () => {
         assert.deepEqual(groupsOf('ko')[0].letters.slice(0, 3).map((l) => l.speak), ['가', '나', '다']);
         assert.deepEqual(groupsOf('ko')[1].letters.slice(0, 3).map((l) => l.speak), ['아', '야', '어']);
         assert.equal(groupsOf('kn')[0].letters[0].speak, undefined, 'a Kannada letter is said as it is');
-        assert.deepEqual(groupsOf('zh')[0].letters.filter((l) => 'AWXZ'.includes(l.say)).map((l) => `${l.say} ${l.char} ${l.pinyin}`), ['A 诶 ēi', 'W 豆贝尔维 dòu bèi ěr wéi', 'X 艾克斯 ài kè sī', 'Z 贼德 zéi dé'], 'Chinese A–Z, each with its pinyin (2026-10-31)');
-        assert.ok(groupsOf('zh')[0].letters.every((l) => l.pinyin), 'every one of the 26');
+        // Chinese (2026-12-04, "the correct letters for the Chinese learner"): the pinyin initials and finals, each heard as its example character.
+        assert.deepEqual(groupsOf('zh').map((g) => g.id), ['initials', 'finals', 'tones', 'numbers', 'first-1', 'first-2']);
+        assert.deepEqual(groupsOf('zh')[0].letters.filter((l) => ['b', 'zh', 'w'].includes(l.char)).map((l) => `${l.char} ${l.say} ${l.pinyin} ${l.speak}`), ['b bo 玻 bō 玻', 'zh zhi 知 zhī 知', 'w wu 乌 wū 乌']);
+        assert.deepEqual(groupsOf('zh')[1].letters.filter((l) => ['a', 'ü', 'ong'].includes(l.char)).map((l) => `${l.char} ${l.say} ${l.pinyin} ${l.speak}`), ['a a 啊 ā 啊', 'ü ü 迂 yū 迂', 'ong ong 轰 hōng 轰']);
+        assert.deepEqual([groupsOf('zh')[0].letters.length, groupsOf('zh')[1].letters.length], [23, 24], 'the whole Hanyu Pinyin scheme');
+        assert.deepEqual(groupsOf('zh')[3].letters.map((l) => `${l.char}${l.pinyin}`), ['一1', '二2', '三3', '四4', '五5', '六6', '七7', '八8', '九9', '十10'], 'the numbers with their figures (2026-12-04)');
     });
 
     test('a lesson: its letters as cards, a ten-question quiz in the student\'s language, every answer among its choices', () => {
         // Letters with no words (Chinese tones, 2026-11-02 — every language's letters have words now): learnt by their sounds.
-        const l = lessonOf('zh:letters-beginner-2', 'kn');
+        const l = lessonOf('zh:letters-beginner-3', 'kn');
         assert.deepEqual([l.title, l.review, l.module, l.order, l.target], ['Letters: The four tones', 'letters', 'vocabulary', 0, 'zh']);
         assert.deepEqual(l.words[0], { word: '妈', kannada: 'mā (1st tone, high)', pos: '', example: '', locale: 'zh-CN' });
         const quiz = svc.quizOf(l);
@@ -55,6 +59,30 @@ describe('the Letters unit', () => {
         const hear = quiz.find((q) => q.kind === 'listen');
         assert.deepEqual([hear.say, hear.sayLang], [hear.answer, 'zh-CN'], 'heard in Chinese');
         assert.equal(gradeQuestion(hear, hear.answer).correct, true);
+    });
+
+    test('Chinese pinyin (2026-12-05, "ask the question in English letters and the answer in Chinese, or the vice versa"): never "ui" asked with "ui" its answer', () => {
+        const han = (s) => /\p{Script=Han}/u.test(s);
+        const asked = (q) => q.prompt.match(/“(.+?)”/)?.[1] ?? q.meaning;
+        const l = lessonOf('zh:letters-beginner-2', 'en');
+        assert.deepEqual(l.words.filter((w) => ['ui', 'ü'].includes(w.word)).map((w) => `${w.word} ${w.kannada}`), ['ü 迂', 'ui 威'], 'matched with its character');
+        const quiz = svc.quizOf(l);
+        assert.match(quiz.find((q) => q.kind === 'letterSound').prompt, /^Which Chinese character goes with “/);
+        for (const q of quiz) {
+            assert.notEqual(han(asked(q)), han(q.answer), `${q.prompt}: asked and answered in two scripts`);
+            assert.ok(q.options.every((o) => han(o) === han(q.answer)), `${q.prompt}: its choices in the answer's script`);
+        }
+        const exam = alphabet.build(alphabet.stubs().find((s) => s.course === 'zh' && s.review === 'lettersExam'), 'en');
+        const qs = [1, 2, 3].flatMap((k) => alphabet.examOf(exam, `seed${k}`)).filter((q) => /~(char|pinyin)$/.test(q.id));
+        assert.deepEqual([...new Set(qs.map((q) => q.id.split('~')[2]))].sort(), ['char', 'pinyin'], 'both ways, in turn');
+        for (const q of qs) {
+            assert.notEqual(han(asked(q)), han(q.answer), `${q.prompt}: asked and answered in two scripts`);
+            assert.ok(q.keys.includes(q.answer) && q.keys.every((k) => han(k) === han(q.answer)), `${q.prompt}: a keyboard of the answer's script`);
+            assert.ok(!han(q.meaning) && q.meaning !== q.answer, '"can\'t hear it" shows its pinyin, not the answer');
+        }
+        const yi = alphabet.examOf(exam, 'seed1').concat(alphabet.examOf(exam, 'seed2'), alphabet.examOf(exam, 'seed3'));
+        const shown = yi.find((q) => q.id.endsWith('~pinyin') && ['y', 'i'].includes(q.answer));
+        if (shown) assert.deepEqual([shown.answer, ...shown.accepted].sort(), ['i', 'y'], '衣 is y or i');
     });
 
     test('English (2026-10-31, "not the matching question — one word, like A for apple, for every letter"): each letter with its word and picture; the quiz asks "A is for …" and "… is for 🍎 apple"', () => {
@@ -150,9 +178,9 @@ describe('A for apple in every language (2026-11-02, "make the last changes to a
     const LATIN = ['es', 'fr', 'de', 'pt'];
     for (const code of require('../../src/linguistic/courses').courseCodes().filter((c) => c !== 'en')) {
         test(`${code}: its letters with a word, a picture and a sentence using it`, () => {
-            // Chinese: its numbers and first characters (its tones and A–Z names are learnt by their sound).
+            // Chinese: its numbers and first characters (its pinyin and tones are learnt by their sound).
             // The vowel-sign lessons (ಕ ಖ, ಗ ಘ… 2026-11-13): words where an everyday one starts with the syllable, tested below.
-            const all = groupsOf(code).filter((g) => !String(g.id).startsWith('signs') && !['tones', 'alphabet'].includes(g.id)).flatMap((g) => g.letters);
+            const all = groupsOf(code).filter((g) => !String(g.id).startsWith('signs') && !['tones', 'initials', 'finals'].includes(g.id)).flatMap((g) => g.letters);
             const worded = all.filter((l) => l.word);
             // Every letter (2026-11-04), but those no everyday word has: Punjabi ਅਃ ਙ ਞ, Odia ଵ, Japanese ヲ (and among the
             // vowel signs, not counted here, Tamil கஂ and Punjabi ਕਂ).

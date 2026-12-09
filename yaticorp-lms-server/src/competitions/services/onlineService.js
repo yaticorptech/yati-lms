@@ -195,7 +195,11 @@ const addTester = async (table) => {
     }
     if (table.seats.length >= table.options.players) return;
     const last = Math.max(...table.seats.map((s) => new Date(s.joinedAt || table.createdAt).getTime()));
-    const wait = testers.length ? 2000 + ((table.seats.length * 1543) % 3000) : 4000 + ((String(table._id).charCodeAt(23) * 97) % 3000);
+    // Tug of War (2026-12-01, the user: "if real players did not join, then fill with robot players"): real players
+    // get six seconds to arrive first; then the empty seats fill quickly, one every second or two, so even five a
+    // team is full well inside the table's wait.
+    const wait = table.game === 'tugofwar' ? (testers.length ? 1000 + ((table.seats.length * 617) % 700) : 6000)
+        : testers.length ? 2000 + ((table.seats.length * 1543) % 3000) : 4000 + ((String(table._id).charCodeAt(23) * 97) % 3000);
     if (Date.now() - last < wait) return;
     const User = require('../../models/User');
     const taken = new Set(table.seats.map((s) => String(s.userId)));
@@ -205,7 +209,8 @@ const addTester = async (table) => {
     if (!free.length) return;
     const u = free[Math.floor(Math.random() * free.length)];
     const side = table.seats.length;
-    const seat = { userId: u._id, name: u.name || 'Test player', side, joinedAt: new Date(), lastSeenAt: new Date(), ready: true };
+    // A different Indian first name every time (2026-11-17, the user), never one already at this table.
+    const seat = { userId: u._id, name: require('../data/indianNames').pickName(table.seats.map((x) => x.name)), side, joinedAt: new Date(), lastSeenAt: new Date(), ready: true };
     const saved = await games.commit(table, { seats: [...table.seats.map((x) => (x.toObject ? x.toObject() : x)), seat], options: { ...table.options, testers: [...testers, side] } });
     if (saved && saved.seats.length >= saved.options.players) await start(saved);
 };

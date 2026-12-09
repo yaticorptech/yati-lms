@@ -8,20 +8,22 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { dashConfig, makeDashLevel } from '../../data/bands/eSmartMath';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const COLORS = ['#6366f1', '#f59e0b', '#10b981', '#ef4444', '#0ea5e9', '#a855f7'];
 const SERIES = ['#4f46e5', '#f97316'];
 
 /** 📊 Data Dash: read a chart or table and answer questions worked out from its numbers. */
-export default function DataDash({ onExit }) {
-  const progress = useGameProgress('data-dash', { bands: SECTION_BANDS.smart });
+/** Also Master Minds' Data Chart Quiz (2026-11-19): `gameId` 'data-chart-quiz', its own section and real-world charts. */
+export default function DataDash({ onExit, gameId = 'data-dash', section = 'smart' }) {
+  const progress = useGameProgress(gameId, { bands: SECTION_BANDS[section] });
   return <Round key={`${progress.level}-${progress.attempt}`} progress={progress} onExit={onExit} />;
 }
 
 function Round({ progress, onExit }) {
   const cfg = dashConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [sets] = useState(() => makeDashLevel(seeded(freshSeed()), cfg));
+  const [sets] = useState(() => unseen(() => makeDashLevel(seeded(freshSeed()), cfg)));
   const [si, setSi] = useState(0);
   const [qi, setQi] = useState(0);
   const [input, setInput] = useState('');
@@ -66,7 +68,7 @@ function Round({ progress, onExit }) {
 
   return (
     <GameShell
-      title="Data Dash"
+      title={progress.gameId === 'data-chart-quiz' ? 'Data Chart Quiz' : 'Data Dash'}
       blurb="Read the data, answer fast and right."
       tone="bg-gradient-to-br from-emerald-500 to-sky-700"
       score={`${correct}/${total}`}

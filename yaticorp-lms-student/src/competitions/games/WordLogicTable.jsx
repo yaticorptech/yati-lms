@@ -135,26 +135,19 @@ function Live({ view, onAction, busy }) {
             {/* The question. */}
             {q && (
                 <section className={`${view.phase === 'question' ? 'mt-3' : 'mt-6'} rounded-2xl border-2 border-[#f4c95d] bg-[#0d1230]/60 p-4 sm:rounded-[26px] sm:p-5 shadow-[0_0_26px_rgba(244,201,93,.45),inset_0_0_30px_rgba(244,201,93,.08)] sm:p-8`} data-question={view.number}>
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="min-w-0 text-[15px] font-black leading-snug sm:text-2xl">Question {view.number} of {view.total}{q.topic ? ` – ${q.topic}` : ''}</p>
-                        {reveal && <span className="rounded-full border border-[#f4c95d]/70 px-4 py-1.5 text-sm font-black text-[#f4c95d]">Answer</span>}
-                    </div>
-                    <div className="mt-3 flex gap-1 sm:mt-4 sm:gap-2" aria-hidden="true">
-                        {Array.from({ length: view.total || 0 }, (_, i) => (
-                            <span key={i} className={`h-1.5 flex-1 rounded-full sm:h-2.5 ${i < view.number ? 'bg-gradient-to-r from-green-400 to-green-500 shadow-[0_0_8px_rgba(74,222,128,.7)]' : 'bg-slate-600/70'}`} />
-                        ))}
-                    </div>
-                    <div className="mt-2 h-px bg-white/10" />
+                    {/* No "Question n of n – topic" line and no row of progress bars (2026-12-01, the user): the question itself,
+                        and at the reveal the word "Answer". */}
+                    {reveal && <p className="flex justify-end"><span className="rounded-full border border-[#f4c95d]/70 px-4 py-1.5 text-sm font-black text-[#f4c95d]">Answer</span></p>}
 
                     {anagram ? (
                         <>
-                            <h2 className="mt-4 text-center text-xl font-black sm:mt-6 sm:text-4xl" data-prompt>Unscramble the letters:</h2>
+                            <h2 className="mt-1 text-center text-xl font-black sm:mt-2 sm:text-4xl" data-prompt>Unscramble the letters:</h2>
                             <div className="mt-4 flex flex-wrap justify-center gap-1.5 sm:mt-6 sm:gap-4">
                                 {anagram[1].toUpperCase().split('').map((ch, i) => <Tile key={i} ch={ch} size={78} className="max-sm:!h-10 max-sm:!w-10 max-sm:!text-xl" />)}
                             </div>
                         </>
                     ) : (
-                        <h2 className="mt-4 text-center text-lg font-black leading-snug sm:mt-6 sm:text-3xl" data-prompt>{q.prompt}</h2>
+                        <h2 className="mt-1 text-center text-lg font-black leading-snug sm:mt-2 sm:text-3xl" data-prompt>{q.prompt}</h2>
                     )}
 
                     <div className="mt-5 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-4" role="group" aria-label="Answers">
@@ -185,7 +178,7 @@ function Live({ view, onAction, busy }) {
                             Locked in. Waiting for the others…
                         </p>
                     )}
-                    {reveal && view.answer && (
+                    {reveal && view.answer && !view.quickReveal && (
                         <p className="mt-4 text-center text-sm text-white/85 sm:mt-6 sm:text-base" data-explain>
                             {myAnswer && Number.isFinite(myAnswer.points) && <span className={`mr-2 font-black ${myAnswer.correct ? 'text-green-400' : 'text-rose-400'}`}>{myAnswer.correct ? `Correct! +${myAnswer.points}` : `Not this time (${myAnswer.points})`}</span>}
                             <span className="font-black text-white">Answer: {q.options[view.answer.index]}.</span> {view.answer.explain}

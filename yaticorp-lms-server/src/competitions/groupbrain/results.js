@@ -7,7 +7,7 @@
  * engine's own state — scores are never taken from a browser. Then:
  *
  *   chess rating   Elo (K 32) for both players, on the profile
- *   XP             from the settings, through the LMS's XP ledger (keyed by
+ *   XP             from the settings, through YATICORPX3's XP ledger (keyed by
  *                  game and player, so it can never be paid twice) — held
  *                  instead when the result is flagged, until an admin looks
  *   flags          answers faster than a person can, a Sudoku solved too
@@ -29,12 +29,19 @@ const SKILL = {
     patternmaster: 'reasoning', numberlogic: 'reasoning', wordlogic: 'reasoning', deduction: 'reasoning', sudoku: 'reasoning',
     spatialiq: 'spatial',
     chess: 'strategy',
-    finalvault: 'reasoning',
+    finalvault: 'reasoning', tugofwar: 'reasoning',
     // The solo games added as group games (2026-10-29): words and numbers, reasoning.
     ...Object.fromEntries(require('../games/soloquiz').SOLO_QUIZ.map((id) => [id, 'reasoning'])),
     ...Object.fromEntries(require('../games/race').RACE.map((id) => [id, id === 'memorymatch' ? 'memory' : 'reasoning'])),
-    tictactoe: 'strategy', laststone: 'strategy'
+    tictactoe: 'strategy', laststone: 'strategy',
+    // The catalogue's quiz games and every individual game played in a room (2026-11-14, 2026-11-26): by its category.
+    // They had no entry here, so a result's required `skill` was empty, saving it failed, and their rooms stayed on
+    // "Working out the results…" for ever (found 2026-12-01).
+    ...Object.fromEntries(require('../games/catalogquiz').CATALOG_QUIZ.map((id) => [id, 'reasoning'])),
+    ...Object.fromEntries(Object.entries(require('../games/soloRooms').SOLO_ROOMS).map(([id, g]) => [id, g.category === 'memory' ? 'memory' : 'reasoning']))
 };
+/** A game's skill; a game added without one is reasoning, so its results can always be saved. */
+const skillOf = (game) => SKILL[game] || 'reasoning';
 const K = 32;
 
 /** What one seat did, from the engine's state: score, right answers out of how many, time. */
@@ -140,13 +147,15 @@ const record = async (game) => {
         let rows = claimed.seats.map((seat, i) => {
             const k = places.findIndex((g) => g.includes(seat.side));
             const place = k >= 0 ? k + 1 : players;
-            const won = k === 0 && places[0].length === 1;
-            const draw = k === 0 && places[0].length > 1;
+            // A team game (Tug of War): the first group is the winning team, all of it; one group only is a draw.
+            const teams = !!engine(claimed.game)?.teams;
+            const won = k === 0 && (teams ? places.length > 1 : places[0].length === 1);
+            const draw = k === 0 && (teams ? places.length === 1 : places[0].length > 1);
             const sum = summarize(claimed, i);
             const flags = [...flagsOf(claimed, i, sum, settings.suspicious), ...(farmed ? ['repeated-opponents'] : [])];
             return {
                 gameId: claimed._id, userId: seat.userId, name: seat.name, game: claimed.game,
-                difficulty: claimed.options?.difficulty || 'medium', skill: SKILL[claimed.game], players,
+                difficulty: claimed.options?.difficulty || 'medium', skill: skillOf(claimed.game), players,
                 // Left the game: resigned (chess says so in its reason), or out of a game for many.
                 place, won, draw, resigned: (claimed.state?.out || []).includes(i) || (claimed.game === 'chess' && !won && !draw && /resign/i.test(claimed.outcome?.reason || '')),
                 score: sum.score, correct: sum.correct, total: sum.total, accuracy: sum.accuracy ?? 0, timeMs: Math.max(0, sum.timeMs || 0),

@@ -1,5 +1,8 @@
 import { Lock, LockOpen, Delete, Check, ArrowLeft, ArrowRight, Lightbulb, Bot } from 'lucide-react';
 import { Fish } from '../FocusFilter';
+import { TapArt, PlantArt } from '../PipeFlow';
+
+const IDLE_HAND = [90, 92, false];
 
 /**
  * Game-specific demos for Rising Brains (Classes 6–10), group smartA — see GameDemo.jsx. Each draw(f, ex) is a pure
@@ -178,35 +181,7 @@ const CHEF_DEMO = [
   { recipe: [['🥚', 2], ['🧀', 1]], pantry: ['🧈', '🥚', '🍋', '🧀', '🥦'] }
 ];
 
-const chefMemory = (f, ex) => {
-  const { recipe, pantry } = CHEF_DEMO[ex];
-  const taps = recipe.flatMap(([e, n]) => Array(n).fill(e));
-  const added = taps.slice(0, Math.max(0, Math.min(taps.length, f - 2)));
-  const cooked = f >= taps.length + 4;
-  const tapping = f >= 2 && f < taps.length + 2 ? taps[f - 2] : null;
-  return {
-    body: (
-      <div className="flex h-full flex-col gap-1.5 px-2 pt-8 pb-2">
-        <div className="flex min-h-[26%] items-center justify-center gap-1.5 rounded-xl bg-amber-50 ring-1 ring-amber-200">
-          {f < 2 ? recipe.map(([e, n], i) => <span key={i} className="rounded-lg bg-white px-1.5 text-sm font-black text-slate-800 shadow-sm">{n}{e}</span>)
-            : cooked ? <span className="text-sm font-black text-emerald-700">Perfect dish! 🍲✨</span>
-              : <span className="text-xs font-black text-amber-800">🙈 Cook from memory</span>}
-        </div>
-        <div className="flex min-h-[24%] items-center justify-center gap-1 rounded-b-3xl rounded-t-lg bg-slate-700 p-1">
-          <div className={`flex h-full w-full items-center justify-center gap-0.5 rounded-b-2xl rounded-t-md ${cooked ? 'bg-amber-300' : 'bg-orange-200'}`}>{added.map((e, i) => <span key={i} className="text-base leading-none">{e}</span>)}</div>
-        </div>
-        <div className="grid flex-1 grid-cols-5 gap-1">
-          {pantry.map((e) => <span key={e} className={`grid place-items-center rounded-lg bg-white text-xl ring-1 ${tapping === e ? 'ring-2 ring-orange-500' : 'ring-orange-200'}`}>{e}</span>)}
-        </div>
-      </div>
-    ),
-    hand: tapping ? [12 + pantry.indexOf(tapping) * 19, 82, true] : [92, 94, false],
-    step: f < 2 ? 0 : f < taps.length + 3 ? 1 : 2,
-    phase: f < 2 ? 'Remember the recipe' : tapping ? `Add ${tapping}` : cooked ? 'Perfect!' : 'Cook!'
-  };
-};
-
-/* ---- Focus Filter: arrow rows (middle arrow only, orange = opposite), then search boards -------------------- */
+/* Star Map (2026-11-18): stars show, the sky turns a quarter, the hand taps where they are now. 4 × 4 sky. */
 const FLANKER = [
   [{ flank: 'R', centre: 'L', answer: 'L' }, { flank: 'L', centre: 'R', answer: 'R' }],
   [{ flank: 'L', centre: 'L', answer: 'R', flip: true }, { flank: 'L', centre: 'R', answer: 'R' }]
@@ -504,46 +479,66 @@ const towerStrategy = (f) => {
   };
 };
 
-/* ---- Pipe Flow: tap pipes to turn them; water flows tap → plant ------------------------------------------------- */
-const pipeFlowDemo = (f) => {
-  const turned = Math.min(3, Math.max(0, f - 1));
-  const done = turned === 3;
-  const cells = [['─', 0], ['┐', 1], ['│', 2], ['└', 3]];
-  return {
-    body: (
-      <div className="flex h-full items-center justify-center gap-1 bg-gradient-to-b from-lime-100 to-emerald-200 px-2 pt-8 pb-2">
-        <span className="text-2xl">🚰</span>
-        <div className="grid grid-cols-2 gap-1">
-          {cells.map(([g, i]) => <span key={i} className={`grid h-12 w-12 place-items-center rounded-lg bg-amber-50 font-mono text-3xl font-black ring-1 ring-amber-200 transition ${i < turned + 1 && done ? 'text-sky-500' : i <= turned ? 'text-sky-500' : 'text-slate-400'}`} style={{ transform: i <= turned ? 'none' : 'rotate(90deg)' }}>{g}</span>)}
-        </div>
-        <span className={`text-2xl transition ${done ? 'scale-125' : ''}`}>{done ? '🌻' : '🌱'}</span>
-      </div>
-    ),
-    hand: f >= 1 && f <= 3 ? [f === 1 ? 57 : f === 2 ? 42 : 57, f === 1 ? 45 : 70, true] : [92, 94, false],
-    step: f === 0 ? 0 : done ? 2 : 1,
-    phase: done ? 'Water flows — it blooms!' : f === 0 ? 'Join tap to plant' : 'Tap to turn a pipe'
-  };
+/* ---- Pipe Flow (2026-12-04, like the game): a 3 × 2 board of pipe tiles, the tap on the left, the plant on the
+ * right. Each tap turns one tile a quarter clockwise; blue shows how far the water reaches; joined up, it blooms. */
+const PIPE_ARMS = { straight: [0, 2], elbow: [0, 1], tee: [0, 1, 2] }; // 0 N, 1 E, 2 S, 3 W at rotation 0
+const PIPE_PATH = ['M50 50 V0', 'M50 50 H100', 'M50 50 V100', 'M50 50 H0'];
+const PIPE_PUZZLES = [
+  { source: 0, sink: 1, tiles: [['straight', 1], ['elbow', 1], ['tee', 0], ['elbow', 1], ['elbow', 3], ['straight', 0]], taps: [1, 4, 5] },
+  { source: 1, sink: 0, tiles: [['elbow', 2], ['elbow', 0], ['straight', 1], ['straight', 0], ['elbow', 2], ['tee', 1]], taps: [3, 4, 1] },
+  { source: 0, sink: 1, tiles: [['elbow', 0], ['tee', 2], ['straight', 0], ['elbow', 0], ['straight', 1], ['straight', 0]], taps: [0, 0, 5] }
+];
+const armsOf = (shape, rot) => PIPE_ARMS[shape].map((a) => (a + rot) % 4);
+const pipeWet = (p, rots) => {
+  const wet = new Set();
+  const queue = [[p.source, 0, 3]]; // row, col, the side the water comes in from (3 = W)
+  while (queue.length) {
+    const [r, c, from] = queue.shift();
+    if (r < 0 || r > 1 || c < 0 || c > 2) continue;
+    const i = r * 3 + c;
+    const arms = armsOf(p.tiles[i][0], rots[i]);
+    if (!arms.includes(from) || wet.has(i)) continue;
+    wet.add(i);
+    arms.forEach((a) => { if (a !== from) queue.push([r + [-1, 0, 1, 0][a], c + [0, 1, 0, -1][a], (a + 2) % 4]); });
+  }
+  const s = p.sink * 3 + 2;
+  return { wet, flows: wet.has(s) && armsOf(p.tiles[s][0], rots[s]).includes(1) };
 };
+const pipeTileX = (c) => 27 + (c + 0.5) * 15.33;
+const pipeTileY = (r) => 31 + (r + 0.5) * 20.5;
 
-/* ---- Emoji Equations: each line gives one more picture; answer the last line ------------------------------------ */
-const emojiEquationsDemo = (f) => {
-  const lines = [['🍎 + 🍎 + 🍎', 30, '🍎 = 10'], ['🍎 + 🍌 + 🍌', 18, '🍌 = 4'], ['🍌 + 🍇 + 🍇', 10, '🍇 = 3']];
-  const shown = Math.min(3, f);
-  const answered = f >= 5;
+const pipeFlowDemo = (f, ex) => {
+  const p = PIPE_PUZZLES[ex];
+  const n = p.taps.length;
+  const done = Math.min(n, Math.max(0, f)); // taps made so far
+  const spins = p.tiles.map(([, rot], i) => rot + p.taps.slice(0, done).filter((t) => t === i).length);
+  const { wet, flows } = pipeWet(p, spins.map((s) => s % 4));
+  const tapping = f >= 1 && f <= n ? p.taps[f - 1] : null;
   return {
     body: (
-      <div className="flex h-full flex-col justify-center gap-1 bg-gradient-to-br from-pink-50 to-amber-50 px-3 pt-8 pb-2">
-        {lines.map(([l, t, v], i) => (
-          <div key={i} className={`flex items-center justify-between rounded-lg bg-white px-2 py-0.5 text-sm font-black text-slate-800 ring-1 ring-slate-100 ${i < shown ? '' : 'opacity-40'}`}>
-            <span>{l} = {t}</span>{i < shown && <span className="text-xs text-pink-600">{v}</span>}
-          </div>
-        ))}
-        <div className="flex items-center justify-center rounded-lg bg-gradient-to-r from-pink-500 to-amber-500 py-1 text-sm font-black text-white">🍎 + 🍌 × 🍇 = {answered ? '22' : '?'}</div>
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-700 to-slate-900">
+        <div className="absolute rounded-2xl bg-gradient-to-b from-slate-400 to-slate-500 ring-2 ring-white/25" style={{ left: '25%', top: '28%', width: '50%', height: '47%' }} />
+        {p.tiles.map(([shape], i) => {
+          const r = Math.floor(i / 3); const c = i % 3; const w = wet.has(i);
+          return (
+            <span key={i} className={`absolute rounded-lg ring-1 transition ${w ? 'bg-gradient-to-br from-sky-100 to-sky-200 ring-sky-400' : 'bg-gradient-to-br from-slate-100 to-slate-200 ring-slate-300'} ${tapping === i ? 'scale-95' : ''}`}
+              style={{ left: `${27 + c * 15.33 + 0.6}%`, top: `${31 + r * 20.5 + 0.8}%`, width: '14.1%', height: '18.9%' }}>
+              <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full transition-transform duration-300 ease-out" style={{ transform: `rotate(${spins[i] * 90}deg)` }} aria-hidden>
+                {PIPE_ARMS[shape].map((a) => <path key={a} d={PIPE_PATH[a]} stroke="#334155" strokeWidth="30" strokeLinecap="round" />)}
+                {PIPE_ARMS[shape].map((a) => <path key={`w${a}`} d={PIPE_PATH[a]} stroke={w ? '#0ea5e9' : '#f8fafc'} strokeWidth="17" strokeLinecap="round" />)}
+                <circle cx="50" cy="50" r="13" fill={w ? '#38bdf8' : '#cbd5e1'} />
+              </svg>
+            </span>
+          );
+        })}
+        <span className="absolute h-[16%] w-[12%] -translate-y-1/2" style={{ left: '15%', top: `${pipeTileY(p.source)}%` }}><TapArt /></span>
+        <span className={`absolute h-[16%] w-[12%] -translate-y-1/2 transition-transform duration-500 ${flows ? 'scale-125' : ''}`} style={{ left: '73%', top: `${pipeTileY(p.sink)}%` }}><PlantArt bloom={flows} /></span>
+        <p className={`absolute inset-x-[10%] bottom-[5%] rounded-xl py-1 text-center text-xs font-black ${flows ? 'bg-emerald-400 text-emerald-950' : 'bg-white/10 text-white'}`}>{flows ? 'Water is flowing! 🌻' : `Turns ${done}`}</p>
       </div>
     ),
-    hand: f === 4 ? [50, 88, true] : [92, 94, false],
-    step: f < 3 ? 0 : answered ? 2 : 1,
-    phase: f < 3 ? 'Work out each picture' : answered ? '10 + 4 × 3 = 22' : '× before +'
+    hand: tapping !== null ? [pipeTileX(tapping % 3), pipeTileY(Math.floor(tapping / 3)), true] : IDLE_HAND,
+    step: f === 0 ? 0 : flows ? 2 : 1,
+    phase: flows ? 'Water reaches the plant!' : f === 0 ? 'Join the tap to the plant' : 'Tap a pipe to turn it'
   };
 };
 
@@ -673,16 +668,15 @@ export const DEMOS = {
   'number-recall': { frames: 8, draw: numberRecall },
   'sequence-vault': { frames: 10, draw: sequenceVault },
   'grid-navigator': { frames: 8, draw: audioEcho },
-  'pattern-recall': { frames: 9, draw: chefMemory },
   'focus-filter': { frames: 8, draw: focusFilter },
   'dual-image-recall': { frames: 8, draw: dualImageRecall },
   'next-in-sequence': { frames: 7, draw: nextInSequence },
   'mini-sudoku': { frames: 8, draw: sudokuDemo(6) },
   'sudoku-challenge': { frames: 8, draw: sudokuDemo(9) },
   'tower-strategy': { frames: 8, draw: towerStrategy },
-  'emoji-equations': { frames: 7, draw: emojiEquationsDemo },
   'clue-chain': { frames: 7, draw: crownGarden },
   'chess-challenge': { frames: 5, draw: chessDemo },
+  'chess-master': { frames: 5, draw: chessDemo },
   'constraint-grid': { frames: 6, draw: pipeFlowDemo },
   'code-breaker': { frames: 8, draw: codeBreaker },
   'lights-out': { frames: 7, draw: lightsOut },

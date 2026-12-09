@@ -19,7 +19,7 @@ import Marks360Chip from '../components/Marks360Chip';
 import useCampusOpen from '../campus/useCampusOpen';
 import useExtraOpen from '../nccnss/useExtraOpen';
 import InstallAppButton from '../components/InstallAppButton';
-import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2 } from 'lucide-react';
+import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Lightbulb, Trash2 } from 'lucide-react';
 import api from '../utils/api';
 import SupportDialog from '../components/SupportDialog';
 import { useRewards } from '../context/useRewards';
@@ -668,7 +668,9 @@ const StudentLayout = () => {
             { to: '/enrolled-courses', label: 'My Courses', icon: BookOpen, exact: true },
             // English learning; withdrawn like the others when an admin locks it.
             // Opens on its dashboard (2026-10-26), and stays lit on every page of the section.
-            isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', icon: Globe }
+            isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', icon: Globe },
+            // Tips & Tricks (2026-12-07): AI tools, keyboard shortcuts and quick tips, for every student.
+            { to: '/tips', label: 'Tips & Tricks', icon: Lightbulb }
         ].filter(Boolean) },
         { title: 'Career', items: [
             isCareerPathEnabled && { to: '/career', label: 'Career Path', icon: Compass },
@@ -922,9 +924,9 @@ const StudentLayout = () => {
             {/* Desktop Sidebar. data-loop-skip, here and on the other bars:
                 Loop the mascot leaves the navigation alone (see App.jsx). */}
             <aside data-loop-skip className="hidden sidebar:flex w-64 bg-white text-slate-700 border-r border-slate-200 flex-col z-10">
-                <div className="flex items-center justify-center border-b border-slate-100 bg-white px-6 py-4">
+                <div className="flex items-center justify-start border-b border-slate-100 bg-white px-6 py-4">
                     {/* Dark-lettered logo: the original is white artwork for a dark ground. */}
-                    <Link to="/" aria-label="Yaticorp LMS, go to Dashboard" className="block w-full rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"><img src="/assets/YATICORP-dark.png" alt="Yaticorp LMS" className="h-10 object-contain w-full" /></Link>
+                    <Link to="/" aria-label="YATICORPX3, go to Dashboard" className="block w-full rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"><img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" /></Link>
                 </div>
 
                 <nav className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
@@ -952,7 +954,7 @@ const StudentLayout = () => {
                 className="sidebar:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 z-50 flex items-center justify-between px-4"
             >
                 <div className="flex min-w-0 shrink items-center">
-                    <Link to="/" aria-label="Yaticorp LMS, go to Dashboard" className="flex min-w-0 rounded-lg active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"><img src="/assets/YATICORP-dark.png" alt="Yaticorp LMS" className="h-8 max-w-full object-contain" /></Link>
+                    <Link to="/" aria-label="YATICORPX3, go to Dashboard" className="flex min-w-0 rounded-lg active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"><img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" /></Link>
                 </div>
                 <div className="flex min-w-0 items-center gap-1.5">
                     {/* The bell sets its own slate colour, so a colour on this
@@ -993,7 +995,7 @@ const StudentLayout = () => {
                         pinned at the top while the rest moves. */}
                     <div className="drawer-panel relative w-4/5 max-w-sm bg-white text-slate-700 h-full flex flex-col overflow-y-auto shadow-2xl border-r border-slate-200">
                         <div className="sticky top-0 z-10 p-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                            <Link to="/" onClick={() => setMenuOpenOn(null)} aria-label="Yaticorp LMS, go to Dashboard" className="flex rounded-lg active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"><img src="/assets/YATICORP-dark.png" alt="Yaticorp LMS" className="h-8 object-contain" /></Link>
+                            <Link to="/" onClick={() => setMenuOpenOn(null)} aria-label="YATICORPX3, go to Dashboard" className="flex rounded-lg active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"><img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" /></Link>
                             <button ref={drawerCloseRef} type="button" onClick={closeMenu} aria-label="Close menu" data-loop-quiet className="p-2 text-slate-400 hover:text-slate-700">
                                 <X size={24} aria-hidden="true" />
                             </button>
@@ -1027,6 +1029,13 @@ const StudentLayout = () => {
                                     <LogOut size={20} /> <span>Logout</span>
                                 </button>
                             </div>
+                            <Link
+                                to="/delete-account"
+                                onClick={() => setMenuOpenOn(null)}
+                                className="mt-2 block text-center text-xs font-medium text-slate-400 hover:text-rose-600"
+                            >
+                                Delete my account
+                            </Link>
                         </div>
                     </div>
                 </div>
@@ -1041,7 +1050,7 @@ const StudentLayout = () => {
                 field) lands below it rather than behind it. */}
             <main ref={mainRef} className="flex-1 overflow-auto overscroll-y-contain scroll-pt-16 bg-slate-50 sidebar:pt-0 pt-16 relative">
                 {/* A demo (presentation) card: says so, and changes to its teacher or organisation dashboard. */}
-                <DemoBar as="student" name={user?.name} className="sidebar:px-8" />
+                <DemoBar as="student" name={user?.name} demoCard={user?.demoCard} className="sidebar:px-8" />
                 {/* A superadmin working in this student's dashboard: everything
                     they do counts as the student's own, so it is said plainly,
                     with the way out beside it. */}
@@ -1164,6 +1173,13 @@ const StudentLayout = () => {
                                         >
                                             <LogOut size={16} className="text-red-400" /> Log out
                                         </button>
+                                        <Link
+                                            to="/delete-account"
+                                            onClick={() => setProfileDropdownOpen(false)}
+                                            className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                                        >
+                                            <Trash2 size={14} /> Delete my account
+                                        </Link>
                                     </div>
                                 </div>
                             )}

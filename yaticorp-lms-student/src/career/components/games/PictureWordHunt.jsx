@@ -6,6 +6,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { checkHuntPick, huntCells, huntConfig, lineCells, makeHuntLevel } from '../../data/bands/youngB';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 1100;
@@ -21,7 +22,7 @@ export default function PictureWordHunt({ onExit }) {
 function Round({ progress, onExit }) {
   const config = huntConfig(progress.ageBand, progress.difficulty, progress.levelNo);
   const young = config.band === 'foundation';
-  const [puzzles] = useState(() => makeHuntLevel(seeded(freshSeed()), config));
+  const [puzzles] = useState(() => unseen(() => makeHuntLevel(seeded(freshSeed()), config)));
   const total = puzzles.reduce((s, p) => s + p.words.length, 0);
   const [started, setStarted] = useState(false);
   const [game, setGame] = useState({ p: 0, found: [], foundAll: 0, wrong: 0, feedback: null });

@@ -74,9 +74,15 @@ const SCRIPT_OF = {
     bn: /[\u0980-\u09FF]/, as: /[\u0980-\u09FF]/, gu: /[\u0A80-\u0AFF]/, pa: /[\u0A00-\u0A7F]/,
     or: /[\u0B00-\u0B7F]/, ur: /[\u0600-\u06FF]/
 };
+/**
+ * A capital letter alone, as said (2026-11-27, the user's word tile "A": "don't pronounce capital A, pronounce only A"):
+ * a voice reads it "capital A", so it is given the small letter — as the Letters cards already are (letters.js). "I" is
+ * left as it is: the word "I", which every voice says right.
+ */
+export const spokenForm = (text) => (/^[A-HJ-Z]$/.test(String(text || '').trim()) ? String(text).trim().toLowerCase() : text);
 /** [text, lang] as a course reads it, or null when it is not read. Courses not listed read everything as given. */
 export const courseSpeech = (text, lang, target) => {
-    const t = String(text || '').trim();
+    const t = String(spokenForm(text) || '').trim();
     const script = SCRIPT_OF[String(target || '').split('-')[0]];
     if (!t) return null;
     if (!script) return [t, lang];
@@ -117,6 +123,10 @@ export const stepSpeech = (step) => {
             if (!q.audio) put(q.say, q.sayLang || 'en-IN');
             if (q.promptSay) put(q.promptSay.text, q.promptSay.locale);
             if (q.kannada && !q.audio) put(step.word?.word);
+            // Choices read aloud as they are tapped (optionsSay), made ahead too (2026-11-18, the user: "voice is not there"
+            // — a Punjabi sentence to choose was only asked for when tapped, and the AI voice takes a minute to make it):
+            // as Choices says them (exercises.jsx), by optionsSpeak or without the picture in front.
+            if (q.optionsSay && q.kind !== 'listen') (q.options || []).forEach((o) => put(q.optionsSpeak?.[o] || String(o).replace(/^(?:\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|\uFE0F|\u200D|\s)+/u, '').trim(), q.optionsSay));
             break;
         }
         default: break;

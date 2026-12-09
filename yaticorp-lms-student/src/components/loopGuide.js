@@ -29,11 +29,12 @@ export function setLoopHandle(next) {
  * yet, is hidden, or a popup is open; the words are all shown at once and go
  * when the student moves (loop-walker.js, say and movedOn). True when it shows.
  */
-export function sayLoop(label, text, { emo = 'joy', gesture = 'wave' } = {}) {
+export function sayLoop(label, text, { emo = 'joy', gesture = 'wave', hold = 1.4 } = {}) {
   if (!handle?.say) return false;
   handle.hush?.();                                       // whatever it was explaining on the last page ends first
   handle.say(label, text, 1, emo);
-  if (gesture) handle.gesture?.(gesture, 1.4);
+  handle.feel?.(emo, 1, Math.max(1.5, hold));            // the feeling shows on its face and in how it stands
+  if (gesture) handle.gesture?.(gesture, hold);
   return handle.speaking !== false;                      // an older loop-walker.js has no `speaking`: assume it showed
 }
 

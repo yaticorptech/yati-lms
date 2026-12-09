@@ -21,9 +21,29 @@ const { getAnnouncementsForUser, clearUserNotifications } = require('../controll
 router.get('/profile', protectUser, getUserProfile);
 router.put('/profile', protectUser, updateUserProfile);
 router.put('/update-password', protectUser, updatePassword);
+// Delete my account (required by Google Play and the App Store). The password
+// confirms it is the student; a wrong one is a 400, not a 401, so the app shows
+// the message instead of signing the student out.
+router.delete('/me', protectUser, authLimiter, async (req, res) => {
+    try {
+        const { password } = req.body || {};
+        if (typeof password !== 'string' || !password) return res.status(400).json({ message: 'Enter your password to delete your account.' });
+        const User = require('../models/User');
+        const user = await User.findById(req.user._id);
+        if (!user) return res.status(404).json({ message: 'Your account could not be found.' });
+        if (!(await user.matchPassword(password))) return res.status(400).json({ code: 'WRONG_PASSWORD', message: 'That password is not right.' });
+        await require('../services/accountDeletion').deleteStudentAccount(user._id);
+        res.json({ message: 'Your account and its data have been deleted.' });
+    } catch (error) {
+        console.error('[delete account]', error);
+        res.status(500).json({ message: 'Could not delete your account. Try again, or write to support.' });
+    }
+});
 // AI Passport: the book's QR links to the student's card and pays the welcome reward once.
 router.get('/passport', protectUser, require('../controllers/passportController').myPassport);
 router.post('/passport/claim', protectUser, authLimiter, require('../controllers/passportController').claimMine);
+// No passport book: ask an admin for the welcome bonus.
+router.post('/passport/request', protectUser, authLimiter, require('../controllers/passportController').requestMine);
 // Profile picture upload (server-side → Bunny Storage → MongoDB). A file over
 // the limit, or not an image, gets a message the student can act on rather
 // than a bare server error.
@@ -55,6 +75,15 @@ router.post('/progress/update', protectUser, updateProgress);
 // these are gated on login alone and never on an enrollment record.
 router.get('/bundles', protectUser, getBundles);
 router.get('/bundles/:id', protectUser, getBundleContent);
+
+// A demo card signed in without its switch pass (number and password, or a browser that lost it):
+// a fresh pass, so the Switch dashboard bar still shows (services/demoDashboards.js).
+router.get('/demo-pass', protectUser, async (req, res) => {
+    if (!require('../services/fullAccess').hasFullAccess(req.user)) return res.status(404).json({ message: 'Not a demo card.' });
+    const dashboards = require('../services/demoDashboards');
+    await dashboards.linkStudent(req.user);
+    res.json({ demoSwitch: dashboards.switchPass(req.user.cardNumber) });
+});
 
 // 360: my program, section and mentor, once my organization opens it (src/three60).
 router.use('/360', protectUser, require('../three60').student);

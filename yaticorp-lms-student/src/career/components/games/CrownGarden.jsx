@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Lightbulb, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import GameShell from './GameShell';
 import useGameProgress, { starsForFixed, starsOn } from './levels';
 import useRecordStars from './useRecordStars';
@@ -7,6 +7,7 @@ import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { gardenClashes, gardenConfig, gardenSolved, gardenStars, makeGarden } from '../../data/bands/logic2';
+import unseen from './unseen.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const GARDENS = ['#fecdd3', '#bae6fd', '#bbf7d0', '#fde68a', '#ddd6fe', '#fed7aa', '#a5f3fc', '#f5d0fe'];
@@ -14,7 +15,7 @@ const GARDENS = ['#fecdd3', '#bae6fd', '#bbf7d0', '#fde68a', '#ddd6fe', '#fed7aa
 /**
  * 👑 Crown Garden (2026-11-16; id "clue-chain"). Place one crown in every row, every column and every coloured garden —
  * and no two crowns may touch, not even corner to corner. Tap: ✕ (a note), tap again: 👑, again: empty. Every board
- * has exactly one solution (data/bands/logic2.js). Faster and without hints earns more stars.
+ * has exactly one solution (data/bands/logic2.js). Faster earns more stars; no hints (2026-12-04, the user).
  */
 export default function CrownGarden({ onExit }) {
   const progress = useGameProgress('clue-chain', { bands: SECTION_BANDS.smart });
@@ -23,11 +24,11 @@ export default function CrownGarden({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = gardenConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [boards] = useState(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeGarden(rng, config)); });
+  const [boards] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeGarden(rng, config)); }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [marks, setMarks] = useState(() => Array(config.size * config.size).fill(0));
-  const [hints, setHints] = useState(0);
+  const hints = 0; // no hints in this game (2026-12-04, the user)
   const [seconds, setSeconds] = useState(0);
   const [earned, setEarned] = useState([]);
   const [won, setWon] = useState(false);
@@ -63,7 +64,6 @@ function Round({ progress, onExit }) {
       if (idx + 1 < boards.length) {
         setIdx((i) => i + 1);
         setMarks(Array(n * n).fill(0));
-        setHints(0);
         setSeconds(0);
         setWon(false);
       }
@@ -78,19 +78,7 @@ function Round({ progress, onExit }) {
     check(next, hints);
   };
 
-  const hint = () => {
-    if (won || over) return;
-    // Place one right crown that is not on the board yet (and clear any wrong crown in its way).
-    const missing = b.crowns.map((c, r) => r * n + c).find((i) => marks[i] !== 2);
-    if (missing === undefined) return;
-    const next = marks.map((m, i) => (m === 2 && !b.crowns.some((c, r) => r * n + c === i) ? 0 : m));
-    next[missing] = 2;
-    setMarks(next);
-    setHints((h) => h + 1);
-    check(next, hints + 1);
-  };
-
-  const objective = `Place ${n} crowns 👑: exactly ONE in every row, every column and every coloured garden — and no two crowns may touch, not even corner to corner. Tap once for ✕ (a note), twice for a crown. ${boards.length} gardens; faster and without hints earns more stars.`;
+  const objective = `Place ${n} crowns 👑: exactly ONE in every row, every column and every coloured garden — and no two crowns may touch, not even corner to corner. Tap once for ✕ (a note), twice for a crown. ${boards.length} gardens; faster earns more stars.`;
 
   return (
     <GameShell
@@ -106,7 +94,7 @@ function Round({ progress, onExit }) {
       intro={!started ? { gameId: progress.gameId, level: progress.level, objective, stars: starsOn(progress.gameId, progress.level), onStart: () => setStarted(true) } : null}
       result={over ? {
         passed: score >= pass, stars,
-        headline: score >= pass ? `Level ${progress.level} cleared — royal gardener!` : 'Try again — look for rows with only one spot left',
+        headline: score >= pass ? `Level ${progress.level} cleared — royal gardener!` : 'Try again',
         detail: `${score} of ${max} garden stars`,
         atEnd: progress.atEnd, onNext: progress.advance, onRetry: progress.retry
       } : null}
@@ -117,9 +105,6 @@ function Round({ progress, onExit }) {
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="rounded-full bg-white px-3 py-1 text-sm font-black text-slate-700 shadow-sm ring-1 ring-slate-200">👑 {placed} / {n}</span>
             <div className="flex gap-1.5">
-              <button type="button" onClick={hint} disabled={won} className="fp-press inline-flex h-10 items-center gap-1.5 rounded-full bg-amber-50 px-3 text-sm font-black text-amber-700 ring-1 ring-amber-200 disabled:opacity-40">
-                <Lightbulb className="h-4 w-4" aria-hidden /> Hint
-              </button>
               <button type="button" onClick={() => !won && setMarks(Array(n * n).fill(0))} disabled={won || !marks.some(Boolean)} aria-label="Clear the board"
                 className="fp-press grid h-10 w-10 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 disabled:opacity-40"><RotateCcw className="h-4 w-4" /></button>
             </div>

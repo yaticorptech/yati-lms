@@ -77,7 +77,8 @@ export default function GoogleConsentDialog() {
             type="button"
             onClick={close}
             aria-label="Close"
-            className="absolute right-3 top-3 rounded-full p-2 text-slate-400 transition-colors hover:bg-white hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            // z-10: the row of icons under it is positioned too and comes later, so it lay over the button and took its taps.
+            className="absolute right-3 top-3 z-10 rounded-full p-2 text-slate-400 transition-colors hover:bg-white hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <X className="h-4 w-4" />
           </button>
@@ -120,7 +121,7 @@ export default function GoogleConsentDialog() {
           )}
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-50/70 px-3 py-2.5 text-[13px] leading-snug text-slate-600 ring-1 ring-emerald-100">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Files go into one folder, <span className="font-semibold text-slate-800">{state.folderName || 'YATICORP Learning'}</span>. We only see what this site puts there; the rest of your Google account stays private. Disconnect any time.</span>
+            <span>Files go into one folder, <span className="font-semibold text-slate-800">{state.folderName || 'YATICORPX3 Learning'}</span>. We only see what this site puts there; the rest of your Google account stays private. Disconnect any time.</span>
           </p>
         </div>
 

@@ -1,5 +1,7 @@
-/** Games & Competitions — the calls, on the LMS's axios client. */
+/** Games & Competitions — the calls, on YATICORPX3's axios client. */
 import client from '../utils/api';
+import { SOLO_ROOMS } from '../career/components/games/soloRooms.js';
+import { cardArt } from '../career/components/games/gameArt';
 
 const unwrap = (err) => {
     const body = err.response?.data;
@@ -66,7 +68,12 @@ export const roomsApi = {
     unlocks: () => get('/rooms/unlocks'),
     // `zone` (young | smart | master) is the room's age zone; left out, the server picks the host's own (2026-11-13).
     create: (game, options, zone) => post('/rooms', { game, options: { ...(options || {}), ...(zone ? { zone } : {}) } }),
-    join: (code) => post('/rooms/join', { code }),
+    // `team` (0 Red, 1 Blue): Tug of War only — the side to sit on, while it has room.
+    // `game`: the code was typed on that game's own Join, so a room of another game is refused (2026-12-03).
+    join: (code, team, game) => post('/rooms/join', { code, ...(team === 0 || team === 1 ? { team } : {}), ...(game ? { game } : {}) }),
+    // Tug of War (2026-12-01): a quick match (an online table that fills by itself), and changing team in the lobby.
+    quick: (game, zone, perTeam) => post('/rooms/quick', { game, ...(zone ? { zone } : {}), ...(perTeam ? { perTeam } : {}) }),
+    team: (gameId, team) => post(`/play/${gameId}/team`, { team }),
     // Play online (like online Ludo): the fees on offer, and a seat at a table (the fee is XP).
     onlineInfo: () => get('/rooms/online'),
     // A seat online is only matched with players of the same zone (default: my own).
@@ -96,7 +103,7 @@ export const SKILL_LABELS = { memory: 'Memory', reasoning: 'Reasoning', spatial:
  */
 export const GROUP_GAMES = {
     chess: { label: 'Chess', emoji: '♟️', blurb: 'Full chess rules — castling, promotion, checkmate — with a clock each and the move list.', players: '2 players', tone: 'from-slate-700 to-slate-900', table: 'chess' },
-    memorymatrix: { label: 'Memory Matrix', emoji: '🟦', blurb: 'Cells light up, then go dark: pick the same ones. The grid grows as you go.', players: '2 to 20 players', tone: 'from-sky-500 to-indigo-600', table: 'memorymatrix' },
+    memorymatrix: { label: 'Grid Recall', emoji: '🟦', blurb: 'Cells light up, then go dark: pick the same ones.', players: '2 to 20 players', tone: 'from-sky-500 to-indigo-600', table: 'memorymatrix' },
     patternmaster: { label: 'Pattern Master', emoji: '🔷', blurb: 'Find the missing shape, arrow or number in each sequence.', players: '2 to 20 players', tone: 'from-fuchsia-500 to-violet-600', table: 'quiz' },
     numberlogic: { label: 'Number Logic', emoji: '🔣', blurb: 'Number series, missing numbers and signs, and number puzzles.', players: '2 to 20 players', tone: 'from-blue-500 to-cyan-600', table: 'quiz' },
     wordlogic: { label: 'Word Logic', emoji: '📚', blurb: 'Anagrams, analogies, odd one out, opposites and spelling.', players: '2 to 20 players', tone: 'from-emerald-500 to-teal-600', table: 'quiz' },
@@ -104,6 +111,8 @@ export const GROUP_GAMES = {
     deduction: { label: 'Deduction Detective', emoji: '🕵️', blurb: 'Read the clues, rule things out, name the answer: logic grids and more.', players: '2 to 20 players', tone: 'from-slate-700 to-indigo-700', table: 'quiz' },
     spatialiq: { label: 'Spatial IQ', emoji: '🧊', blurb: 'Rotations, mirror images, paper folding and cube nets.', players: '2 to 20 players', tone: 'from-amber-500 to-orange-600', table: 'quiz' },
     sequence: { label: 'Sequence & Reaction', emoji: '🎯', blurb: 'Watch a sequence and tap it back, longer each round — and reaction rounds.', players: '2 to 20 players', tone: 'from-pink-500 to-rose-600', table: 'sequence' },
+    // Two teams and one rope (2026-12-01, the user's design): Rising Brains · Math.
+    tugofwar: { label: 'Tug of War', emoji: '🪢', blurb: 'Two teams, one rope: solve the sum first to pull it your way.', players: '2 to 20 players · 2 teams', tone: 'from-red-500 to-blue-600', table: 'tugofwar' },
     finalvault: { label: 'The Final Vault', emoji: '🏛️', blurb: 'Five temple chambers, the same puzzles for everyone — open the treasure vault first.', players: '2 to 20 players', tone: 'from-amber-600 to-yellow-800', table: 'vault' },
     // The solo games that are questions and answers, as group games (2026-10-29): played like Word Logic.
     synonymmatch: { label: 'Synonyms & Antonyms', emoji: '🔤', blurb: 'Same meaning, then the opposite — in turn.', players: '2 to 20 players', tone: 'from-fuchsia-500 to-purple-700', table: 'quiz' },
@@ -133,7 +142,7 @@ export const GROUP_GAMES = {
     runningtotal: { label: 'Running Total', emoji: '➕', blurb: 'Numbers arrive one at a time. Keep the total.', players: '2 to 20 players', tone: 'from-amber-500 to-orange-600', table: 'quiz' },
     memorymatch: { label: 'Memory Match', emoji: '🃏', blurb: 'The same deck for everyone: turn two cards at a time and pair them all.', players: '2 to 20 players', tone: 'from-pink-500 to-fuchsia-600', table: 'race' },
     lightsout: { label: 'Lights Out', emoji: '💡', blurb: 'Turn every light off — a tap flips its neighbours too.', players: '2 to 20 players', tone: 'from-amber-400 to-yellow-600', table: 'race' },
-    typingsprint: { label: 'Typing Sprint', emoji: '⌨️', blurb: 'Type the same words, exactly and fast.', players: '2 to 20 players', tone: 'from-sky-500 to-blue-700', table: 'race' },
+    typingsprint: { label: 'Typing Sprint', emoji: '⌨️', blurb: 'Short words, longer words, then sentences — type them exactly and fast.', players: '2 to 20 players', tone: 'from-sky-500 to-blue-700', table: 'race' },
     speedsort: { label: 'Speed Sort', emoji: '🔢', blurb: 'Tap the numbers from smallest to largest.', players: '2 to 20 players', tone: 'from-emerald-500 to-teal-600', table: 'race' },
     numberbonds: { label: 'Number Bonds', emoji: '🧷', blurb: 'Tap the two tiles that make the target.', players: '2 to 20 players', tone: 'from-orange-500 to-amber-600', table: 'race' },
     mathsprint: { label: 'Math Sprint', emoji: '🧮', blurb: 'The same sums for everyone, typed against the clock.', players: '2 to 20 players', tone: 'from-indigo-500 to-blue-600', table: 'race' },
@@ -153,6 +162,12 @@ export const GROUP_GAMES = {
     decisions: { label: 'Decision Theory Arena', emoji: '📈', blurb: 'Weigh the odds: pick the plan with the best expected return.', players: '2 to 20 players', tone: 'from-emerald-600 to-slate-800', table: 'quiz' }
 };
 /** The group games for two only (one against one): Chess, and the turn games. */
+// Every other individual game of the catalogue, played in a room on its own screen (2026-11-26, the user;
+// career/components/games/soloRooms.js): one group game each, in its own section.
+const SOLO_TONES = { memory: 'from-violet-500 to-indigo-600', logic: 'from-sky-500 to-blue-700', vocab: 'from-fuchsia-500 to-pink-600', math: 'from-amber-500 to-orange-600' };
+for (const r of SOLO_ROOMS) GROUP_GAMES[r.id] = { label: r.label, emoji: r.emoji, blurb: r.blurb, players: '2 to 20 players', tone: SOLO_TONES[r.category] || 'from-indigo-500 to-violet-600', table: 'solo', solo: r.solo, section: r.section };
+/** A group game's picture: its own (public/games/group), or its individual game's card picture; null: none (its emoji or thumb is drawn). */
+export const groupArt = (id) => (id === 'tugofwar' ? '/games/group/tugofwar.svg' : GROUP_GAMES[id]?.solo ? cardArt(GROUP_GAMES[id].solo, GROUP_GAMES[id].section) : `/games/group/${id}.jpg`);
 export const isTwo = (id) => id === 'chess' || GROUP_GAMES[id]?.table === 'turns';
 export const DIFFICULTIES = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
 // How many players a room is for (Chess: always 2).

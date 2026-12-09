@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Copy, Check, Crown, Play, LogOut, Loader2, Users, CircleCheck, Circle, Share2, Link2, WifiOff, UserMinus, Radio, Download, X } from 'lucide-react';
-import { roomsApi, GROUP_GAMES } from './api';
+import { groupArt, roomsApi, GROUP_GAMES } from './api';
 import { drawInviteCard, inviteLink, inviteText } from './inviteCard';
 import Portal from '../components/Portal';
 
@@ -14,7 +14,7 @@ import Portal from '../components/Portal';
  * Redesigned 2026-11-03: a game stage in depth — the game's picture tilted on
  * a glowing floor, the code as raised gold keys, seats as lifted cards — and
  * the invitation shared as a picture card (inviteCard.js) to WhatsApp,
- * Instagram or email, "Powered by YATICORP".
+ * Instagram or email, "Powered by YATICORPX3".
  *
  * The server decides everything: who may start, when, and who may join.
  * Start stays disabled here, with the reason, until it would be allowed.
@@ -61,7 +61,7 @@ const GmailLogo = (props) => (
 const mobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 /** The invitation card: its picture, and WhatsApp, Instagram, Email, Download and Copy link. */
-function ShareSheet({ game, info, sizeText, onClose }) {
+export function ShareSheet({ game, info, sizeText, onClose }) {
     const [blob, setBlob] = useState(null);
     const [url, setUrl] = useState('');
     const [note, setNote] = useState('');
@@ -117,7 +117,7 @@ function ShareSheet({ game, info, sizeText, onClose }) {
         setNote('Invitation copied: paste it in an Instagram chat (Save the card to send it too).');
     };
     const gmail = () => {
-        window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(`Join my ${label} room — code ${game.code}`)}&body=${encodeURIComponent(`${text}\n\nPowered by YATICORP`)}`, '_blank', 'noopener');
+        window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(`Join my ${label} room — code ${game.code}`)}&body=${encodeURIComponent(`${text}\n\nPowered by YATICORPX3`)}`, '_blank', 'noopener');
         setNote('Gmail opened with the invitation.');
     };
     const more = async () => {
@@ -142,7 +142,7 @@ function ShareSheet({ game, info, sizeText, onClose }) {
                     <div className="mt-3 flex justify-center [perspective:900px] sm:mt-4">
                         {url
                             ? <img src={url} alt={`${label} invitation, room code ${game.code}`} className="mx-auto block h-auto max-h-[calc(94dvh-10rem)] w-auto max-w-full rounded-xl sm:max-h-[62dvh] sm:rounded-2xl shadow-[0_30px_50px_-20px_rgba(0,0,0,.9)]" data-invite-card />
-                            : <div className="mx-auto flex aspect-[1080/1700] h-[calc(94dvh-10rem)] max-w-full sm:h-[62dvh] items-center justify-center rounded-2xl bg-white/5"><Loader2 className="animate-spin text-slate-400" /></div>}
+                            : <div className="mx-auto flex aspect-[1080/1830] h-[calc(94dvh-10rem)] max-w-full sm:h-[62dvh] items-center justify-center rounded-2xl bg-white/5"><Loader2 className="animate-spin text-slate-400" /></div>}
                     </div>
                     <div className="mt-3 grid grid-cols-6 gap-1.5 sm:mt-5 sm:gap-2">
                         <button type="button" onClick={whatsapp} className={OPT} data-share-whatsapp><WhatsAppLogo className={ICON} /> WhatsApp</button>
@@ -162,7 +162,6 @@ function ShareSheet({ game, info, sizeText, onClose }) {
 // The room's age zone (2026-11-13): made in one, its difficulty from it (server: services/zoneGate.js).
 const ZONE_LABEL = { young: 'Young Thinkers', smart: 'Rising Brains', master: 'Master Minds' };
 const ZONE_STYLE = { young: 'bg-amber-400/20 text-amber-200 ring-amber-300/40', smart: 'bg-sky-400/20 text-sky-200 ring-sky-300/40', master: 'bg-fuchsia-400/20 text-fuchsia-200 ring-fuchsia-300/40' };
-const LEVEL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 export default function RoomLobby({ game, live, onUpdate, onLeft }) {
     const [busy, setBusy] = useState('');
@@ -218,8 +217,8 @@ export default function RoomLobby({ game, live, onUpdate, onLeft }) {
                 <div className="relative grid items-center gap-3 sm:gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
                     <div className="mx-auto w-full max-w-[10rem] [perspective:900px] sm:max-w-md md:max-w-none">
                         <div className="relative aspect-[8/5] overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-700 shadow-[0_30px_40px_-18px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,255,255,.15)] transition-transform duration-500 [transform:rotateY(-6deg)_rotateX(4deg)] hover:[transform:rotateY(0)_rotateX(0)]">
-                            {art
-                                ? <img src={`/games/group/${game.game}.jpg`} alt="" onError={() => setArt(false)} className="h-full w-full object-cover" />
+                            {art && groupArt(game.game)
+                                ? <img src={groupArt(game.game)} alt="" onError={() => setArt(false)} className="h-full w-full object-cover" />
                                 : <span className="flex h-full w-full items-center justify-center text-5xl sm:text-7xl" aria-hidden="true">{info.emoji || '🎮'}</span>}
                             <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/0 to-white/25" />
                         </div>
@@ -231,7 +230,7 @@ export default function RoomLobby({ game, live, onUpdate, onLeft }) {
                         {zoneName && (
                             <p className="mt-1.5 flex justify-center sm:justify-start">
                                 <span data-room-zone={zone} className={`inline-flex max-w-full items-center gap-1 truncate rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 sm:text-xs ${ZONE_STYLE[zone] || 'bg-white/10 text-slate-200 ring-white/15'}`}>
-                                    {zoneName}{LEVEL_LABEL[game.options?.difficulty] ? ` · ${LEVEL_LABEL[game.options.difficulty]}` : ''}
+                                    {zoneName}
                                 </span>
                             </p>
                         )}

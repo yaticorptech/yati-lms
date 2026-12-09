@@ -13,15 +13,19 @@ import { AuthContext } from './context/AuthContext';
 import StudentLayout from './layouts/StudentLayout';
 import YatiLoader from './components/YatiLoader';
 import LoopWalker from './components/LoopWalker';
-import { useLoopHidden } from './components/loopVisibility';
+import { useLoopHidden, useLoopOnStage, useLoopStageWalk } from './components/loopVisibility';
 import { useSayPageOnNav } from './components/loopGuide';
 import Login from './pages/Login';
 import { loginPathFor } from './utils/sessionExpiry';
 import { hasTeacherSession, enterEmbedded } from './teacher/teacherSession';
+import { hasParentSession } from './parent/parentSession';
+import { hasInfluencerSession } from './influencer/influencerSession';
 // A guardian answering a part-time job permission request. Outside the auth
 // guard on purpose: a parent has no account and arrives from a link.
 const GuardianReview = React.lazy(() => import('./opportunities/application/GuardianReview'));
 const Privacy = React.lazy(() => import('./pages/legal/Privacy'));
+// Delete my account: in the app, and the web address Google Play asks for (pages/legal/DeleteAccount.jsx).
+const DeleteAccount = React.lazy(() => import('./pages/legal/DeleteAccount'));
 const Terms = React.lazy(() => import('./pages/legal/Terms'));
 const Jobs = React.lazy(() => import('./pages/Jobs'));
 const Scholarships = React.lazy(() => import('./pages/Scholarships'));
@@ -43,6 +47,8 @@ const HUB = {
 // Extra Curricular: NCC, NSS, Scouts & Guides and the organization's clubs.
 const ExtraCurricular = React.lazy(() => import('./nccnss/ExtraCurricular'));
 const Student360 = React.lazy(() => import('./pages/Student360'));
+// Tips & Tricks (2026-12-07): AI tools with links, keyboard shortcuts and short tips.
+const TipsTricks = React.lazy(() => import('./tips/TipsTricks'));
 const CompetitionDetail = React.lazy(() => import('./competitions/CompetitionDetail'));
 // Games hours set by the student's organization (2026-11-14).
 import GamesGate from './components/GamesGate';
@@ -94,6 +100,10 @@ const ProtectedRoute = ({ children }) => {
   const location = useLocation();
   // A teacher signed in on this device belongs on the teacher dashboard.
   if (!user && hasTeacherSession()) return <Navigate to="/teacher" replace />;
+  // And a parent on the parent dashboard (2026-11-19).
+  if (!user && hasParentSession()) return <Navigate to="/parent" replace />;
+  // And an influencer on their portal (2026-11-24).
+  if (!user && hasInfluencerSession()) return <Navigate to="/influencer" replace />;
   if (!user) return <Navigate to={loginPathFor(`${location.pathname}${location.search}${location.hash}`)} replace />;
   return children;
 };
@@ -112,6 +122,24 @@ const TeacherSso = () => {
   enterEmbedded(token, teacher, query.get('embed') === '1');
   return <Navigate to={next.startsWith('/teacher') ? next : '/teacher'} replace />;
 };
+/* The influencer portal (src/influencer, 2026-11-24): profile set-up, admin approval, then the dashboard. */
+const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
+const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
+/* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
+const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
+// A sidebar (Overview, Institution ▾, AI Card ▾) and a child switcher (2026-11-19): parent/ParentLayout.jsx.
+const ParentProvider = React.lazy(() => import('./parent/ParentProvider'));
+const ParentLayout = React.lazy(() => import('./parent/ParentLayout'));
+const parentPages = () => import('./parent/pages');
+const ParentPage = (name) => React.lazy(() => parentPages().then((m) => ({ default: m[name] })));
+const PARENT_PAGES = [
+  ['attendance', ParentPage('AttendancePage')], ['timetable', ParentPage('TimetablePage')], ['results', ParentPage('ResultsPage')], ['fees', ParentPage('FeesPage')],
+  ['ranking', ParentPage('RankingPage')], ['extra-curricular', ParentPage('ExtraPage')], ['activity', ParentPage('ActivityPage')], ['courses', ParentPage('CoursesPage')],
+  ['multilingo', ParentPage('MultilingoPage')], ['career', ParentPage('CareerPage')], ['interviews', ParentPage('InterviewsPage')], ['certificates', ParentPage('CertificatesPage')],
+  ['announcements', ParentPage('AnnouncementsPage')], ['quizzes', ParentPage('QuizzesPage')], ['competitions', ParentPage('CompetitionsPage')], ['jobs', ParentPage('JobsPage')], ['badges', ParentPage('BadgesPage')]
+];
+const ParentOverview = ParentPage('Overview');
+const parentLoading = <div className="flex items-center justify-center py-24 text-slate-500">Loading…</div>;
 const TeacherRoute = ({ children }) => (hasTeacherSession() ? children : <Navigate to="/login?as=teacher" replace />);
 const TeacherProvider = React.lazy(() => import('./teacher/TeacherContext').then((m) => ({ default: m.TeacherProvider })));
 const TeacherLayout = React.lazy(() => import('./teacher/TeacherLayout'));
@@ -256,7 +284,7 @@ const LinguisticGate = () => {
 // Every lazily-loaded route waits behind this, so it is the thing a student
 // actually sees while a page is downloading.
 const CareerFallback = () => <YatiLoader label="Loading this page" />;
-// A college's admission link loads under its own logo, not YATICORP's (2026-11-16).
+// A college's admission link loads under its own logo, not YATICORPX3's (2026-11-16).
 const ApplyFallback = () => {
     const code = (window.location.pathname.match(/^\/apply\/([^/]+)/) || [])[1];
     let logo = null;
@@ -356,6 +384,7 @@ const LOOP_PAGES = {
   '/interview': { label: 'Job Preparation', text: 'Get interview-ready: practise common questions, then take an AI mock interview by voice and get feedback to improve.' },
   '/jobs': { label: 'Jobs', text: 'Jobs that match your skills and goal. Filter by type and location, apply, and save the ones you like.' },
   '/institution': { label: 'Institution', text: 'Your record at your college: your admission and attendance in each subject.' },
+  '/tips': { label: 'Tips & Tricks', text: 'Keyboard shortcuts for Windows and Mac, everyday hacks for study, money and health, handy AI tools with a link to each, and quick tips for studying, careers and staying safe online.' },
   '/360': { label: 'Student Ranking', text: 'Your Student Ranking activities and marks. Upload proof for each activity, and your ranking teacher checks it and gives the marks.' },
   '/games': { label: 'Games', text: "Quick memory, logic, word and number games. Each level's stars earn you XP, within today's play time." },
   '/competitions': { label: 'Competitions', text: 'Play Chess, rapid-fire rounds, coding clashes and IQ puzzles in competitions, for your college, and take part in quizzes and hackathons.' },
@@ -409,11 +438,15 @@ function App() {
   useSayPageOnNav(here, new URLSearchParams(search).get('tab'), LOOP_PAGES, LOOP_TABS);
   // Yati is the students' companion: not on the teacher dashboard either.
   // Nor on the public certificate check (2026-11-11, the user: "remove mascot from this page").
-  const showLoop = !LOOP_HIDDEN_ON.includes(here) && !here.startsWith('/teacher') && here !== '/verify' && !here.startsWith('/verify/') && !here.startsWith('/apply/');
+  const showLoop = !LOOP_HIDDEN_ON.includes(here) && !here.startsWith('/teacher') && !here.startsWith('/parent') && !here.startsWith('/influencer') && here !== '/verify' && !here.startsWith('/verify/') && !here.startsWith('/apply/');
   // A game in play hides Loop without unmounting it (components/loopVisibility).
   // Not in Language Learning (2026-11-07, the user: "remove the side standing mascot from the multilingo section"): its own
   // mascot is in the lessons. Kept loaded, so it is back at once on the next page.
-  const loopHidden = useLoopHidden() || LOOP_QUIET_ON.includes(here) || here === '/linguistic' || here.startsWith('/linguistic/');
+  const loopQuiet = useLoopHidden() || LOOP_QUIET_ON.includes(here) || here === '/linguistic' || here.startsWith('/linguistic/');
+  // Invited onto a screen (the "more games" screen after a win, 2026-12-01): out and walking, above that screen.
+  const loopOnStage = useLoopOnStage();
+  const loopWalk = useLoopStageWalk(); // the column beside that screen's content it walks in; null (a phone): it stands
+  const loopHidden = loopQuiet && !loopOnStage;
   return (
     <>
     {/* At most 120px on a laptop (the package's 170 filled too much of the
@@ -422,7 +455,7 @@ function App() {
         phone, ~101px on a 390px one.
         hint={false}: no "Drag to lead it…" pill in the corner, on any screen.
         On a phone its feet stay above the bottom bar (data-loop-skip). */}
-    {showLoop && <LoopWalker hidden={loopHidden} mode="stand" side="right" greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
+    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? 'roam' : 'stand'} roamX={loopOnStage ? loopWalk : null} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
     <Routes>
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />
@@ -446,6 +479,7 @@ function App() {
       <Route path="/passport/:code?" element={<React.Suspense fallback={<CareerFallback />}><PassportLanding /></React.Suspense>} />
       <Route path="/verify/:number?" element={<React.Suspense fallback={<CareerFallback />}><VerifyPage /></React.Suspense>} />
       <Route path="/privacy" element={<React.Suspense fallback={<CareerFallback />}><Privacy /></React.Suspense>} />
+      <Route path="/delete-account" element={<React.Suspense fallback={<CareerFallback />}><DeleteAccount /></React.Suspense>} />
       <Route path="/terms" element={<React.Suspense fallback={<CareerFallback />}><Terms /></React.Suspense>} />
       <Route path="/preview/:courseId" element={<React.Suspense fallback={<CareerFallback />}><CoursePreview /></React.Suspense>} />
       <Route path="/learning-bio/shared/:code" element={<React.Suspense fallback={<YatiLoader fullScreen label="Loading Learning Bio" />}><SharedBioPage /></React.Suspense>} />
@@ -476,6 +510,7 @@ function App() {
         <Route path="competitions/leaderboard" element={<EnglishOnly><React.Suspense fallback={<CareerFallback />}><HUB.leaderboard /></React.Suspense></EnglishOnly>} />
         <Route path="competitions/results" element={<EnglishOnly><React.Suspense fallback={<CareerFallback />}><HUB.results /></React.Suspense></EnglishOnly>} />
         <Route path="360" element={<React.Suspense fallback={<CareerFallback />}><Student360 /></React.Suspense>} />
+        <Route path="tips" element={<React.Suspense fallback={<CareerFallback />}><TipsTricks /></React.Suspense>} />
         <Route path="institution" element={<React.Suspense fallback={<CareerFallback />}><Institution /></React.Suspense>} />
         <Route path="extracurricular" element={<React.Suspense fallback={<CareerFallback />}><ExtraCurricular /></React.Suspense>} />
         <Route path="extracurricular/:id" element={<React.Suspense fallback={<CareerFallback />}><ExtraCurricular /></React.Suspense>} />
@@ -568,6 +603,14 @@ function App() {
         </Route>
         </Route>
       </Route>
+      <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
+      <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
+        <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />
+        {PARENT_PAGES.map(([path, Page]) => <Route key={path} path={path} element={<React.Suspense fallback={parentLoading}><Page /></React.Suspense>} />)}
+        <Route path="*" element={<Navigate to="/parent" replace />} />
+      </Route>
+      {/* Registering is the sign-up page's third choice (2026-11-19). */}
+      <Route path="/parent/register" element={<Navigate to="/signup?as=parent" replace />} />
       <Route path="/teacher/sso" element={<TeacherSso />} />
       <Route path="/teacher" element={<TeacherRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><TeacherProvider><TeacherLayout /></TeacherProvider></React.Suspense></TeacherRoute>}>
         <Route index element={researchPage(TeacherDashboard)} />

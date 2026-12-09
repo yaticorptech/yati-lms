@@ -18,7 +18,7 @@ import { setLoopHandle } from './loopGuide';
 // Options that only mean something to mount(); the rest can change while Loop is on the page.
 const MOUNT_ONLY = ['onReady', 'onTelemetry', 'onError', 'model', 'css', 'three', 'container'];
 
-export default function LoopWalker({ script = '/loop-walker/loop-walker.js', hidden = false, ...options }) {
+export default function LoopWalker({ script = '/loop-walker/loop-walker.js', hidden = false, layer = null, ...options }) {
   const handle = useRef(null);
   const latest = useRef(options);
   const hiddenRef = useRef(hidden);
@@ -52,6 +52,13 @@ export default function LoopWalker({ script = '/loop-walker/loop-walker.js', hid
     MOUNT_ONLY.forEach((k) => { delete live[k]; });
     handle.current.set(live);
   });
+
+  // `layer`: Loop's stacking level for now (above a full-screen layer it was invited onto), else its stylesheet's own.
+  useEffect(() => {
+    const root = document.querySelector('.lw-root');
+    if (!root) return;
+    if (layer == null) root.style.removeProperty('--lw-z'); else root.style.setProperty('--lw-z', String(layer));
+  }, [layer]);
 
   // Hidden and shown on the same mount: a remount would fetch the 8 MB model again and greet again.
   // Called with ?. because the script is not bundled: a page still holding an older loop-walker.js

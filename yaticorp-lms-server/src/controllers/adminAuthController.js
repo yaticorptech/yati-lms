@@ -97,8 +97,8 @@ const loginAdmin = async (req, res) => {
                     return res.status(401).json({
                         code: 'TEACHER_ACCOUNT',
                         message: teacher.cardNumber
-                            ? 'This is a teacher account. Sign in on the LMS: choose Teacher, then use your card.'
-                            : 'This is a teacher account. Sign in on the LMS with your mobile number and password.'
+                            ? 'This is a teacher account. Sign in on YATICORPX3: choose Teacher, then use your card.'
+                            : 'This is a teacher account. Sign in on YATICORPX3 with your mobile number and password.'
                     });
                 }
             }
@@ -165,7 +165,7 @@ const setup2FA = async (req, res) => {
         console.log(`[2FA Setup] Generating secret for ${admin.email}`);
         const secret = speakeasy.generateSecret({ 
             length: 20, 
-            name: `YATICORP_LMS (${admin.email})`,
+            name: `YATICORPX3 (${admin.email})`,
             otpauth_url: true 
         });
 
