@@ -292,9 +292,9 @@ body.teacher-ui { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sa
 }
 .lg-blob { animation: lg-blob 12s ease-in-out infinite; will-change: transform; }
 
-/* The AI card on the sign-in / sign-up panel turns round and round. */
-@keyframes auth-card-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
-.auth-card-spin { animation: auth-card-spin 12s linear infinite; }
+/* The X3 kit box on the sign-in / sign-up panel hovers gently. */
+@keyframes auth-box-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -8px, 0); } }
+.auth-box-float { animation: auth-box-float 6s ease-in-out infinite; will-change: transform; }
 
 /* Switching between sign in and register: the card flips in. */
 @keyframes auth-swap-in {
@@ -307,7 +307,7 @@ body.teacher-ui { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sa
 .auth-swap-register { --auth-swap-from: -75deg; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lg-float, .lg-rocket, .lg-twinkle, .lg-scan-ring, .lg-blob, .auth-card-spin, .auth-swap-in { animation: none; }
+  .lg-float, .lg-rocket, .lg-twinkle, .lg-scan-ring, .lg-blob, .auth-box-float, .auth-swap-in { animation: none; }
   .lg-rise { animation-duration: 0.01ms; }
 }
 
