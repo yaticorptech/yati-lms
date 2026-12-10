@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description CRUD for courses, modules, lessons and course preview for admins
  */
 const Course = require('../models/Course');

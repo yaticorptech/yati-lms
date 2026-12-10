@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Multi-step student registration with QR code scan/manual entry
  */
 import React, { useState, useEffect, useRef, useContext } from 'react';

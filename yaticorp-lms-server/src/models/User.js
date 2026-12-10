@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for student accounts with card number, QR and
  *              optional organization membership
  */

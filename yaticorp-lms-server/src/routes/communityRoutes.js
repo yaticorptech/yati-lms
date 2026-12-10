@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Routes for student community posts and admin moderation
  */
 const express = require('express');

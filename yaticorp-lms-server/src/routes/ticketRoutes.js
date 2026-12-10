@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Public and admin routes for support ticket management
  */
 const express = require('express');

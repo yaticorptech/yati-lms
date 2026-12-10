@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for lesson quizzes with questions and passing score
  */
 const mongoose = require('mongoose');

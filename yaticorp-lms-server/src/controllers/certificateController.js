@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Generates and retrieves student course completion certificates
  */
 const PDFDocument = require('pdfkit');

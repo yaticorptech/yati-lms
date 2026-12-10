@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for student support tickets scoped by organization
  */
 const mongoose = require('mongoose');

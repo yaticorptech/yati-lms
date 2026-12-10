@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Hook that auto-logs out admin after inactivity timeout
  */
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared Axios client configuration
  */
 import axios from 'axios';

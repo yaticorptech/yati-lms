@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin CRUD for lesson quizzes and questions
  */
 const Quiz = require('../models/Quiz');

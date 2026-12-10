@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Axios instance for student API calls with auth token interceptor
  */
 import axios from 'axios';

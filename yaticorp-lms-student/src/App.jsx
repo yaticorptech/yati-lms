@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Root React app with route definitions for student panel and course preview
  */
 import React from 'react';
@@ -24,6 +23,7 @@ import { hasInfluencerSession } from './influencer/influencerSession';
 // guard on purpose: a parent has no account and arrives from a link.
 const GuardianReview = React.lazy(() => import('./opportunities/application/GuardianReview'));
 const Privacy = React.lazy(() => import('./pages/legal/Privacy'));
+const AppGoogleReturn = React.lazy(() => import('./pages/AppGoogleReturn'));
 // Delete my account: in the app, and the web address Google Play asks for (pages/legal/DeleteAccount.jsx).
 const DeleteAccount = React.lazy(() => import('./pages/legal/DeleteAccount'));
 const Terms = React.lazy(() => import('./pages/legal/Terms'));
@@ -462,6 +462,8 @@ function App() {
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />
       <Route path="/login" element={<Login />} />
+      {/* Google sends the app's "Continue with Google" back here, and this hands it to the app (native/googleReturn.js). */}
+      <Route path="/app-google" element={<React.Suspense fallback={<CareerFallback />}><AppGoogleReturn /></React.Suspense>} />
       <Route path="/signup" element={<React.Suspense fallback={<CareerFallback />}><Signup /></React.Suspense>} />
       <Route path="/reset-password" element={<React.Suspense fallback={<CareerFallback />}><ResetPassword /></React.Suspense>} />
       {/* A superadmin opening a student's dashboard from the admin Users page. */}

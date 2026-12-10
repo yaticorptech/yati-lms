@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for platform announcements sent to students
  */
 const mongoose = require('mongoose');

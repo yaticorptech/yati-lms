@@ -1,4 +1,4 @@
-package com.yaticorp.lms;
+package com.yaticorp.x3;
 
 import com.getcapacitor.BridgeActivity;
 

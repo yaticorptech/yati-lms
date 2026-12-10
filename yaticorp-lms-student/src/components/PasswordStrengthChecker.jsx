@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Live password strength checklist component shown while typing
  */
 const RULES = [
