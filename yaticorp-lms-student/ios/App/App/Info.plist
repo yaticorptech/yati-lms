@@ -76,6 +76,17 @@
 	<string>Save badges and certificates you download.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>The mock interview turns your spoken answers into text.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.yaticorp.x3</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.yaticorp.x3</string>
+			</array>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
