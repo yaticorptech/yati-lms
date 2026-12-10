@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Public authentication routes: student/admin login, registration, QR validation
  */
 const express = require('express');

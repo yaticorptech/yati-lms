@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Axios instance for admin API calls with auth token interceptor and 401 redirect
  */
 import axios from 'axios';

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Protected student API routes for profile, courses, progress and community
  */
 const express = require('express');

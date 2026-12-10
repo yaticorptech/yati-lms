@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Root React app with route definitions for student panel and course preview
  */
 import React from 'react';

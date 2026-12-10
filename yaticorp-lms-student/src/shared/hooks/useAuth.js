@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared hook for accessing auth context
  */
 import { useState } from 'react';

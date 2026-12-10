@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Interactive quiz component for students with answer selection and submission
  */
 import React, { useEffect, useRef, useState } from 'react';

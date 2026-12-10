@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for student course and bundle enrollments
  */
 const mongoose = require('mongoose');

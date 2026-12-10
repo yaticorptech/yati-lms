@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin CRUD for student accounts including bulk upload and QR card assignment
  */
 const mongoose = require('mongoose');

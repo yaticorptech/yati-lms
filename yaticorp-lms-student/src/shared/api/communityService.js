@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared API service for community posts and comments
  */
 /**

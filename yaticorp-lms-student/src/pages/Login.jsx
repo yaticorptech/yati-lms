@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student login page with card number, password and forgot password support
  */
 import ProfileImage from '../components/ProfileImage';

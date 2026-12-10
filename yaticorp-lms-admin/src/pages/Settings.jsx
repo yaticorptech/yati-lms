@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin settings: 2FA setup, admin account management with back button
  */
 import React, { useState, useEffect } from 'react';

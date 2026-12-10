@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description React app entry point, mounts App with router and auth context
  */
 import React from 'react'

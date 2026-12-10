@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student quiz retrieval and answer submission with credit rewards
  */
 const Quiz = require('../models/Quiz');

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student page to view courses inside a published bundle
  */
 import React, { useState, useEffect } from 'react';

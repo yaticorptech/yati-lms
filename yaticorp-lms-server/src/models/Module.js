@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for course modules (sections) containing lessons
  */
 const mongoose = require('mongoose');

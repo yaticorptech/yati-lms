@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Support ticket creation, status updates and admin messaging
  */
 const Ticket = require('../models/Ticket');
