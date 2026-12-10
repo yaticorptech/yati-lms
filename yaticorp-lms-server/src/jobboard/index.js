@@ -52,6 +52,8 @@ const router = express.Router();
 // student one, and locking the section for students must not stop an operator
 // refreshing the index or reading what students are looking for.
 router.use('/admin', require('./routes/admin'));
+// An admin path this server does not have ends here as 404, not in the students' sign-in (a 401 there signs the admin out).
+router.use('/admin', (_req, res) => res.status(404).json({ message: 'Not found' }));
 
 // A guardian answering a permission request has no account here and reaches
 // this by a link, so it is mounted ahead of the student sign-in. The link

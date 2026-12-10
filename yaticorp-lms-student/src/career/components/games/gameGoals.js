@@ -90,8 +90,6 @@ export const GAME_GOAL = {
   "jigsaw": "Remember the picture and put every piece back in place.",
   "arrow-escape": "Clear every arrow off the board, in the right order.",
   "speak-up": "Speak clearly: read aloud, race a twister, answer an interview, retell a story.",
-  "wordcraft": "Three speaking challenges a level — beat the tongue twister five times in a row.",
-  "speed-distance": "Find how far, when and where — on a timeline."
 };
 
 const YOUNG_GOAL = { 'treasure-path': 'Solve the riddles to follow the ancient map to the treasure.' };

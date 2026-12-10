@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared hook for quiz state management and submission
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';

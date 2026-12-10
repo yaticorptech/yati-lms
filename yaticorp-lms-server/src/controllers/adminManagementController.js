@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Superadmin management of other platform admin accounts.
  *              Organization administrators live in src/organizations/ and are
  *              deliberately out of reach here.

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student password reset via email token and authenticated password change
  */
 const crypto = require('crypto');

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin enrollment management with search, filters and export
  */
 import React, { useState } from 'react';

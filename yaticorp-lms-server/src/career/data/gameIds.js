@@ -34,7 +34,7 @@ const GAME_IDS = Object.freeze([
   'fruit-shop', 'count-and-catch', 'missing-number-race', 'shape-count-dash', 'sequence-vault', 'grid-navigator',
   'pattern-recall', 'focus-filter', 'dual-image-recall', 'sudoku-challenge', 'tower-strategy', 'clue-chain',
   'constraint-grid', 'emoji-equations', 'chess-challenge', 'word-ladder', 'analogy-master', 'context-detective', 'word-association-grid', 'equation-rush',
-  'final-vault', 'brain-heist', 'pixel-logic', 'water-sort', 'jigsaw', 'speak-up', 'wordcraft', 'arrow-escape', 'running-total-pro', 'data-chart-quiz', 'speed-distance', 'fraction-battle', 'number-pattern-lab', 'ratio-relay', 'data-dash', 'mental-math-circuit', 'matrix-recall',
+  'final-vault', 'brain-heist', 'pixel-logic', 'water-sort', 'jigsaw', 'speak-up', 'arrow-escape', 'running-total-pro', 'data-chart-quiz', 'fraction-battle', 'number-pattern-lab', 'ratio-relay', 'data-dash', 'mental-math-circuit', 'matrix-recall',
   'dual-stream-memory', 'rule-switch', 'spatial-rotation-vault', 'interference-recall', 'cipher-lab',
   'boolean-breaker', 'network-logic', 'strategic-constraint-lab', 'semantic-precision', 'argument-analyzer',
   'verbal-architect', 'nuance-navigator', 'word-relation-matrix', 'quantitative-arena', 'numerical-optimization',

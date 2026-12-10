@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student registration flow: QR validation, card verification, account
  *              creation and an optional organization join request
  */

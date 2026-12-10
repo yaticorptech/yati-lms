@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Routes for certificate generation and retrieval
  */
 const express = require('express');

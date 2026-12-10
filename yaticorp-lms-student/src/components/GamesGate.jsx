@@ -34,7 +34,7 @@ const REASONS = ['Practising for a competition', 'My teacher asked me to', 'I ha
 
 /** Hours · minutes · seconds until `at`, ticking every second. */
 function Countdown({ at }) {
-    const [now, setNow] = useState(Date.now());
+    const [now, setNow] = useState(() => Date.now());
     useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
     const left = Math.max(0, Math.floor((new Date(at) - now) / 1000));
     const days = Math.floor(left / 86400);

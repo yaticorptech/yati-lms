@@ -55,6 +55,13 @@ export const rememberRounds = (keys, gameId = current) => {
     all[gameId] = [...(all[gameId] || []).filter((k) => !keys.includes(k)), ...keys].slice(-KEEP);
     write(all);
 };
+/** Forget every round met in this game: its content is used up and starts again. */
+export const forgetRounds = (gameId = current) => {
+    if (!gameId) return;
+    const all = read();
+    delete all[gameId];
+    write(all);
+};
 /** Has this student met this round in this game? */
 export const metBefore = (item, gameId = current) => !!gameId && seenOf(gameId).includes(roundKey(item));
 

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared hook for dashboard course data fetching
  */
 import { useRef, useState } from 'react';

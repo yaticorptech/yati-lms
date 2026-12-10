@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description CRUD operations for course bundles scoped to admin's organization
  */
 const Bundle = require('../models/Bundle');

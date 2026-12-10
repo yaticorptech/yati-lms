@@ -607,15 +607,6 @@ const THUMBS = {
       <path d="M28 40 H14 M14 40 l5 -4 M14 40 l5 4" stroke="#10b981" strokeWidth="3" strokeLinecap="round" fill="none" />
     </>
   ),
-  'wordcraft': () => (
-    <>
-      <defs><linearGradient id="thumb-wc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c3aed" /><stop offset="0.6" stopColor="#c026d3" /><stop offset="1" stopColor="#f97316" /></linearGradient></defs>
-      <rect x="6" y="6" width="44" height="44" rx="11" fill="url(#thumb-wc)" />
-      <path d="M14 18 h20 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-11 l-6 5 v-5 h-3 a4 4 0 0 1 -4 -4 v-8 a4 4 0 0 1 4 -4 z" fill="#fff" />
-      <text x="24" y="30" textAnchor="middle" fontSize="9" fontWeight="900" fill="#7c3aed">Aa</text>
-      <circle cx="41" cy="38" r="6" fill="#fde68a" /><rect x="39.5" y="34" width="3" height="6" rx="1.5" fill="#c2410c" />
-    </>
-  ),
   'speak-up': () => (
     <>
       <rect x="6" y="8" width="44" height="40" rx="10" fill="#7c3aed" />

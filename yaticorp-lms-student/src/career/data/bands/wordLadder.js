@@ -2,46 +2,74 @@
  * Word Ladder (2026-11-16, Rising Brains · Vocabulary; id "word-ladder"). Pure and seeded.
  *
  * Climb from the start word to the goal word, changing ONE letter at a time. Each rung has a clue, so the next word is
- * known, not guessed: COLD → CORD (a thick string) → CARD → WARD → WARM. Levels: 3-letter, then 4, then 5-letter ladders.
- * Each ladder: [start, [word, clue], …] — the last word is the goal.
+ * known, not guessed: COLD → CORD (a thick string) → CARD → WARD → WARM.
+ *
+ * 2026-12-09 (the user: "every level repeats the same words — different words every level, so they learn new ones"):
+ * the ladders are no longer a short hand-written list. They are built from the word book (./wordLadderWords.js) by
+ * walking from word to word one letter apart, and a level is built from words the student has not met yet.
  */
-import { sample } from '../seeded.js';
+import { pick, shuffle } from '../seeded.js';
+import { WORDS4, WORDS5 } from './wordLadderWords.js';
 
-const LADDERS = {
-  3: [
-    ['cat', ['cot', 'a small bed for a baby'], ['dot', 'a tiny round spot'], ['dog', 'a pet that barks']],
-    ['hot', ['hat', 'you wear it on your head'], ['bat', 'used to hit the ball in cricket'], ['bit', 'a small piece'], ['big', 'large']],
-    ['sun', ['run', 'to move fast on your feet'], ['ran', 'the past of run'], ['rat', 'a small animal with a long tail']],
-    ['pig', ['pin', 'a small sharp nail for paper'], ['pan', 'used for cooking food'], ['man', 'a grown-up boy']],
-    ['bed', ['red', 'the colour of blood'], ['rod', 'a long thin stick'], ['nod', 'move your head to say yes']],
-    ['log', ['leg', 'the body part you walk on'], ['peg', 'a hook to hang things on'], ['pet', 'an animal you keep at home']],
-    ['cup', ['cap', 'a hat with a peak'], ['map', 'a drawing that shows places'], ['mop', 'used to clean the floor']],
-    ['fun', ['fan', 'it keeps you cool'], ['tan', 'skin made brown by the sun'], ['ten', 'the number after nine']]
-  ],
-  4: [
-    ['cold', ['cord', 'a thick string'], ['card', 'you send one on a birthday'], ['ward', 'a room in a hospital'], ['warm', 'a little hot']],
-    ['love', ['live', 'to stay in a home'], ['line', 'a long thin mark'], ['fine', 'okay, good']],
-    ['head', ['heal', 'to get better after a cut'], ['teal', 'a blue-green colour'], ['tell', 'to say something to someone'], ['tall', 'high, like a giraffe']],
-    ['milk', ['mild', 'gentle, not strong'], ['mind', 'the part of you that thinks'], ['mint', 'a fresh-tasting leaf'], ['hint', 'a small clue']],
-    ['boat', ['coat', 'you wear it in winter'], ['cost', 'the price of something'], ['most', 'the biggest amount'], ['mist', 'a light fog']],
-    ['fish', ['dish', 'a plate for food'], ['dash', 'to run very fast'], ['cash', 'money in notes and coins'], ['cast', 'a hard cover for a broken arm']],
-    ['rain', ['gain', 'to get more of something'], ['grin', 'a big smile'], ['grim', 'serious and unhappy-looking']],
-    ['sand', ['band', 'a group that plays music'], ['bend', 'to make something curved'], ['send', 'to post a letter'], ['seed', 'a plant grows from it']],
-    ['wind', ['wild', 'living in nature, not tame'], ['will', 'a strong wish to do something'], ['wall', 'a side of a room'], ['walk', 'to move slowly on foot']],
-    ['dark', ['bark', 'the sound a dog makes'], ['barn', 'a farm building for animals'], ['burn', 'to be on fire'], ['turn', 'to go round']],
-    ['game', ['gate', 'a door in a fence'], ['hate', 'the opposite of love'], ['have', 'to own something'], ['hive', 'where bees live']]
-  ],
-  5: [
-    ['stone', ['store', 'a shop'], ['stare', 'to look at something for a long time'], ['spare', 'extra, kept in case'], ['space', 'where the planets are']],
-    ['light', ['night', 'when it is dark outside'], ['sight', 'the power of seeing'], ['eight', 'the number after seven']],
-    ['plant', ['plane', 'it flies in the sky'], ['place', 'a spot or an area'], ['peace', 'when there is no war'], ['peach', 'a soft, fuzzy fruit']],
-    ['bread', ['break', 'a short rest'], ['creak', 'a squeaky sound from an old door'], ['creek', 'a small stream'], ['creep', 'to move slowly and quietly']],
-    ['shore', ['share', 'to give part to others'], ['shame', 'feeling bad about something you did'], ['shape', 'a circle, square or triangle'], ['shade', 'a cool, dark place out of the sun']]
-  ]
+export const WORD_BOOK = { 4: WORDS4, 5: WORDS5 };
+
+/** Which letter changes between two words (index), or -1 if not exactly one. */
+export const changedAt = (a, b) => {
+  if (a.length !== b.length) return -1;
+  const diff = [...a].map((ch, i) => (ch !== b[i] ? i : -1)).filter((i) => i >= 0);
+  return diff.length === 1 ? diff[0] : -1;
 };
 
-export const ladders = (length) => LADDERS[length].map(([start, ...steps]) => ({ start, steps: steps.map(([word, clue]) => ({ word, clue })), goal: steps[steps.length - 1][0] }));
-export const ALL_LADDERS = [3, 4, 5].flatMap((n) => ladders(n));
+// word → the words one letter away, per word length; built once.
+const graphs = {};
+const graphOf = (length) => {
+  if (graphs[length]) return graphs[length];
+  const words = Object.keys(WORD_BOOK[length]);
+  const groups = new Map();
+  for (const w of words) {
+    for (let i = 0; i < length; i += 1) {
+      const k = `${w.slice(0, i)}_${w.slice(i + 1)}`;
+      groups.set(k, [...(groups.get(k) || []), w]);
+    }
+  }
+  const near = new Map(words.map((w) => [w, []]));
+  for (const g of groups.values()) for (const w of g) near.get(w).push(...g.filter((x) => x !== w));
+  graphs[length] = { words, near };
+  return graphs[length];
+};
+/** The words one letter away from `word` in the word book. */
+export const neighbours = (word) => graphOf(word.length).near.get(word) || [];
+
+/**
+ * One ladder of `steps` rungs, using none of the `taken` words. A rung never changes the same letter as the rung
+ * before it, and no word is one letter from an earlier word other than the one just below — so the ladder is a real
+ * climb, with no short cut. `fresh(word)` false = a word to leave out; null when no such ladder exists.
+ */
+const climbLadder = (rng, length, steps, taken, fresh) => {
+  const { words, near } = graphOf(length);
+  const free = (w) => !taken.has(w) && fresh(w);
+  // Words with the fewest ways on go first (ties in random order): the well-connected words are then still there
+  // for later levels, so far more of the book is used before any word has to come back.
+  const ways = (w) => near.get(w).filter(free).length;
+  const tightFirst = (list) => shuffle(rng, list).map((w) => [w, ways(w)]).sort((x, y) => x[1] - y[1]).map(([w]) => w);
+  const climb = (path, lastAt) => {
+    if (path.length === steps + 1) return path;
+    const here = path[path.length - 1];
+    const below = path.slice(0, -1);
+    const next = tightFirst(near.get(here).filter((w) => free(w) && changedAt(here, w) !== lastAt
+      && !path.includes(w) && below.every((p) => changedAt(p, w) < 0)));
+    for (const w of next) {
+      const done = climb([...path, w], changedAt(here, w));
+      if (done) return done;
+    }
+    return null;
+  };
+  for (const start of tightFirst(words.filter(free))) {
+    const path = climb([start], -1);
+    if (path) return path;
+  }
+  return null;
+};
 
 const clampN = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -53,12 +81,26 @@ export const ladderConfig = (ageBand, difficulty = 1, levelNo = 1) => {
   return { lengths, count: 3, pass: 2, tries: s <= 4 ? 3 : 2 };
 };
 
-/** A level: `count` ladders, mixed from the allowed lengths, none twice. */
-export const makeLadderLevel = (rng, config) => sample(rng, config.lengths.flatMap((n) => ladders(n)), config.count);
-
-/** Which letter changes between two words (index), or -1 if not exactly one. */
-export const changedAt = (a, b) => {
-  if (a.length !== b.length) return -1;
-  const diff = [...a].map((ch, i) => (ch !== b[i] ? i : -1)).filter((i) => i >= 0);
-  return diff.length === 1 ? diff[0] : -1;
+/**
+ * A level: `count` ladders of the allowed lengths, no word twice. `met(word)` (optional) says which words the student
+ * has already climbed: the level is built from the others, and only when the book has too few left does a met word
+ * come back.
+ */
+export const makeLadderLevel = (rng, config, met) => {
+  const taken = new Set();
+  const list = [];
+  for (let i = 0; i < config.count; i += 1) {
+    const length = pick(rng, config.lengths);
+    const steps = rng() < 0.5 ? 3 : 4;
+    const unmet = met ? (w) => !met(w) : () => true;
+    const path = climbLadder(rng, length, steps, taken, unmet) || climbLadder(rng, length, 3, taken, unmet)
+      || climbLadder(rng, length, steps, taken, () => true) || climbLadder(rng, length, 3, taken, () => true);
+    path.forEach((w) => taken.add(w));
+    const [start, ...rest] = path;
+    list.push({ start, steps: rest.map((word) => ({ word, clue: WORD_BOOK[length][word] })), goal: rest[rest.length - 1] });
+  }
+  return list;
 };
+
+/** Every word of a built level. */
+export const levelWords = (list) => list.flatMap((l) => [l.start, ...l.steps.map((s) => s.word)]);

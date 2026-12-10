@@ -67,7 +67,7 @@ let bca, bba;
 const save = (programs) => asOrg('PUT', '/me/classes/programs', { programs });
 
 test('the organization saves its courses and sections at once; mistakes are 400s', async () => {
-    assert.deepEqual((await asOrg('GET', '/me/classes')).body, { allowed: false, enabled: false, activityGroups: [], summary: { possible: 0, extra: 0, uncapped: [], target: null, groups: [] }, programs: [] });
+    assert.deepEqual((await asOrg('GET', '/me/classes')).body, { title: 'Student Ranking', customTitle: '', allowed: false, enabled: false, activityGroups: [], summary: { possible: 0, extra: 0, uncapped: [], target: null, groups: [] }, programs: [] });
     assert.equal((await save([{ name: '', sections: 2 }])).body.field, 'name');
     assert.equal((await save([{ name: 'BCA', sections: 0 }])).body.field, 'sections');
     const twice = await save([{ name: 'BCA', sections: 2 }, { name: 'bca', sections: 1 }]);
@@ -99,7 +99,7 @@ test('until the platform unlocks 360, the organization, its teachers and student
     assert.equal((await asGeeta('GET', '/360/students')).body.code, 'THREE60_LOCKED');
     // A student never sees it, even with the organization's own switch on.
     await Organization.updateOne({ _id: org._id }, { $set: { 'three60.enabled': true } });
-    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false });
+    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false, title: 'Student Ranking' });
     await Organization.updateOne({ _id: org._id }, { $set: { 'three60.enabled': false } });
 });
 
@@ -111,12 +111,12 @@ test('a teacher with 360 marks the course, section and subject they teach', asyn
     assert.deepEqual(empty.body.courses.map((c) => `${c.name}:${c.sections.length}`), ['BCA:2', 'BBA:1']);
     assert.deepEqual(empty.body.classes, []);
     const secA = String(bca.sections[0]._id);
-    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA })).body.field, 'subject');
-    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: String(bba.sections[0]._id), subject: 'Java' })).body.field, 'sectionId', 'the section must be of that course');
-    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'Java' })).status, 201);
-    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'java' })).status, 400, 'not the same subject twice');
-    await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'DBMS' });
-    await (await signIn(ravi))('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'Maths' });
+    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, years: [1] })).body.field, 'subject');
+    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: String(bba.sections[0]._id), subject: 'Java', years: [1] })).body.field, 'sectionIds', 'the section must be of that course');
+    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'Java', years: [1] })).status, 201);
+    assert.equal((await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'java', years: [1] })).status, 400, 'not the same subject twice');
+    await asGeeta('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'DBMS', years: [1] });
+    await (await signIn(ravi))('POST', '/360/classes', { programId: String(bca._id), sectionId: secA, subject: 'Maths', years: [1] });
     const mine = (await asGeeta('GET', '/360')).body.classes;
     assert.deepEqual(mine.map((c) => `${c.course} ${c.section} ${c.subject}`), ['BCA Section A Java', 'BCA Section A DBMS']);
     assert.equal((await asOrg('GET', '/me/classes')).body.programs[0].teachers, 2, 'the organization sees how many teachers marked it');
@@ -154,31 +154,32 @@ test('only a superadmin unlocks 360, and the organization sees it unlocked (2026
     assert.equal((await (await signIn(geeta))('GET', '/360')).body.locked, false);
 });
 
-test('each teacher keeps their own set of the organization’s students', async () => {
+test('each teacher keeps their own set of the organization’s students, assigned by their HOD', async () => {
     const asGeeta = await signIn(geeta);
     const list = await asGeeta('GET', '/360/students');
     assert.ok(list.body.students.some((x) => String(x._id) === String(s1.user._id)));
     assert.ok(!list.body.students.some((x) => String(x._id) === String(outsider.user._id)), 'only its own students');
-    const r = await asGeeta('POST', '/360/students', { studentIds: [String(s1.user._id), String(s2.user._id), String(outsider.user._id)] });
-    assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual(r.body.students.map((x) => String(x._id)).sort(), [String(s1.user._id), String(s2.user._id)].sort(), 'another organization’s student is not added');
+    // Since 2026-11-14 the HOD assigns a mentor's students (Department → Mentors): not the teacher, here.
+    const r = await asGeeta('POST', '/360/students', { studentIds: [String(s1.user._id)] });
+    assert.deepEqual([r.status, r.body.code], [403, 'HOD_ASSIGNS']);
+    assert.deepEqual([(await asGeeta('DELETE', `/360/students/${s1.user._id}`)).status], [403]);
+    await Teacher.updateOne({ _id: geeta._id }, { $set: { students360: [s1.user._id] } });
     assert.deepEqual((await (await signIn(ravi))('GET', '/360')).body.students, [], 'Ravi’s set is his own');
     assert.equal((await asGeeta('GET', '/360/students')).body.students.find((x) => String(x._id) === String(s1.user._id)).mine, true);
-    const out = await asGeeta('DELETE', `/360/students/${s2.user._id}`);
-    assert.deepEqual(out.body.students.map((x) => x.name), [s1.user.name]);
+    assert.deepEqual((await asGeeta('GET', '/360')).body.students.map((x) => x.name), [s1.user.name]);
 });
 
 test('a student sees the teachers tracking them once the organization opens 360', async () => {
-    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false });
+    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false, title: 'Student Ranking' });
     await asOrg('PUT', '/me/classes', { enabled: true });
     const r = await userApp.call(s1.token)('GET', '/360');
     assert.equal(r.body.enabled, true);
     assert.deepEqual(r.body.teachers.map((t) => `${t.name}:${t.subjects.join(',')}`), ['Geeta Rao:Java']);
-    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true }, 'no 360 teacher has s2: 360 stays shut for them');
+    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true, title: 'Student Ranking' }, 'no 360 teacher has s2: 360 stays shut for them');
 });
 
 test('a teacher who leaves stops teaching and tracking', async () => {
-    await (await signIn(ravi))('POST', '/360/students', { studentIds: [String(s1.user._id)] });
+    await Teacher.updateOne({ _id: ravi._id }, { $addToSet: { students360: s1.user._id } });   // as his HOD would
     await asOrg('DELETE', `/me/teachers/${ravi._id}`);
     assert.deepEqual((await Teacher.findById(ravi._id).lean()).students360, []);
     const org1 = await Organization.findById(org._id).lean();
@@ -232,7 +233,7 @@ test('the organization lists its activities in categories, saved at once; mistak
 
 test('only students a 360 teacher added take part; that teacher gives one mark per activity from the proof', async () => withStorage(async () => {
     // s2 is on no 360 teacher's list: 360 stays shut for them.
-    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true });
+    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true, title: 'Student Ranking' });
     assert.equal((await sendProof(s2, { activityId: String(pres._id) })).body.code, 'NOT_ADDED');
     assert.equal((await sendProof(outsider, { activityId: String(pres._id) })).status, 403, '360 is not open in the other organization');
 
@@ -270,12 +271,14 @@ test('only students a 360 teacher added take part; that teacher gives one mark p
     assert.equal((await check(p1.body.proof, { decision: 'approve' })).body.field, 'marks', 'marks are needed');
     assert.equal((await check(p1.body.proof, { decision: 'approve', marks: 6 })).status, 200);
     const next = (await asGeeta('GET', '/360/proofs')).body.proofs.find((x) => same(x._id, p2._id));
-    assert.deepEqual([next.mark.marks, next.accepted], [6, 1], 'the next proof shows the mark given so far');
+    // Marked by proof since the 360 rework: the next proof shows how many are accepted; the room left is checked on it.
+    assert.deepEqual([next.mark, next.accepted], [null, 1], 'the next proof shows how many are accepted so far');
+    assert.equal((await check(p2, { decision: 'approve', marks: 5 })).body.field, 'marks', 'only what is left of 10 after the 6 given');
 
     // From the student: all their proof, and one mark for the activity, which accepts the proof still waiting.
     const sheet = (await asGeeta('GET', `/360/students/${s1.user._id}/activities`)).body;
     const presRow = sheet.groups[0].activities[0];
-    assert.deepEqual([presRow.name, presRow.proofs.length, presRow.mark.marks, presRow.got, sheet.waiting], ['Presentations', 2, 6, 6, 3]);
+    assert.deepEqual([presRow.name, presRow.proofs.length, presRow.mark, presRow.got, sheet.waiting], ['Presentations', 2, null, 6, 3], 'marked by proof: no whole mark yet, 6 got');
     const mark = (activity, body) => asGeeta('PUT', `/360/students/${s1.user._id}/activities/${activity._id}`, body);
     assert.equal((await mark(pres, { marks: 11 })).body.field, 'marks');
     const marked = await mark(pres, { marks: 8 });
@@ -309,7 +312,7 @@ test('only students a 360 teacher added take part; that teacher gives one mark p
     assert.equal((await asGeeta('GET', `/360/students/${s2.user._id}/activities`)).status, 403);
     assert.equal((await asGeeta('PUT', `/360/students/${s2.user._id}/activities/${pres._id}`, { marks: 5 })).status, 403);
     // Once she adds s2, 360 opens for them.
-    await asGeeta('POST', '/360/students', { studentIds: [String(s2.user._id)] });
+    await Teacher.updateOne({ _id: geeta._id }, { $addToSet: { students360: s2.user._id } });   // as her HOD would
     assert.equal((await userApp.call(s2.token)('GET', '/360')).body.enabled, true);
     assert.equal((await sendProof(s2, { activityId: String(notes._id) })).status, 201);
 }));

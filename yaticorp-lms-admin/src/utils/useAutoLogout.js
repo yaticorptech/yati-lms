@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Hook that auto-logs out admin after inactivity timeout
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -68,7 +67,7 @@ const useAutoLogout = () => {
 
     const confirmLogout = () => {
         localStorage.removeItem("adminToken");
-        window.location.replace("/login");
+        window.location.replace(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`);
     };
 
     return { showSessionModal, confirmLogout };

@@ -8,7 +8,7 @@ Build and upload steps are in [MOBILE.md](MOBILE.md) §6.
 | | |
 |---|---|
 | App name (both stores) | YATICORPX3 |
-| Package / bundle id | com.yaticorp.lms |
+| Package / bundle id | Android: com.yaticorp.x3 · iOS: com.yaticorp.lms |
 | Category | Education |
 | Price | Free, no in-app purchases, no ads |
 | Privacy policy | https://learn.yaticorp.com/privacy |
@@ -88,7 +88,7 @@ Data collected (all sent over https to the institution's server, tied to the stu
 - App info and performance: crash and error logs (none sent in store builds)
 - Device or other IDs: none
 
-Security practices: data is encrypted in transit (https). Users can request deletion through the institution (and in-app once the delete-account feature is added — see MOBILE.md §6).
+Security practices: data is encrypted in transit (https). Users can delete their account and its data in the app (profile menu → Delete my account) or at https://learn.yaticorp.com/delete-account — give this address in the "Delete account URL" field; see MOBILE.md §6.
 
 Ads: none. Financial info, health info, messages, contacts, location, calendar: not collected.
 

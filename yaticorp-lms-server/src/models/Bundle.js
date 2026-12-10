@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for course bundles (grouped courses) scoped by organization
  */
 const mongoose = require('mongoose');

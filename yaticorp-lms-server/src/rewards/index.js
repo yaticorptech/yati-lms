@@ -15,6 +15,8 @@ const { protectUser } = require('../middleware/authMiddleware');
 const { requireRewardsEnabled } = require('./middleware/featureGate');
 
 router.use('/admin', require('./routes/adminRoutes'));
+// An admin path this server does not have ends here as 404, not in the students' sign-in (a 401 there signs the admin out).
+router.use('/admin', (_req, res) => res.status(404).json({ message: 'Not found' }));
 
 router.use(protectUser);
 router.use(requireRewardsEnabled);

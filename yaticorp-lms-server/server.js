@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Main Express server entry point, configures middleware, routes, CORS and scheduled jobs
  */
 require('dotenv').config();

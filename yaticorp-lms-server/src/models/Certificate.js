@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for student course completion certificates
  */
 const mongoose = require('mongoose');

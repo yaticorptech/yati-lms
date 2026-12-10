@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Reusable confirmation modal for delete actions
  */
 import React from 'react';

@@ -185,7 +185,6 @@ export default function StoryFilm({ film, onFinish, sound = true }) {
 
     const scene = scenes[si];
     const line = scene?.lines[li];
-    const canSpeak = true; // the TTS voice needs nothing on the device
 
     // Music on while the film plays (and the lesson's sound is on); the rain in the rainy scenes.
     useEffect(() => {

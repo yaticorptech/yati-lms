@@ -173,7 +173,7 @@ describe('the chess table', { skip: skipWithoutChrome }, () => {
     test('nothing can be moved by a spectator, out of turn, or while busy', async () => {
         const tryE2 = `await tap('e2'); await tap('e4'); await sleep(50);
             return { targets: targets(), actions: window.__actions, disabled: sq('e2').disabled,
-                     orientation: $('[data-board]').dataset.orientation, offer: !!find(/Offer draw/) };`;
+                     orientation: $('[data-board]').dataset.orientation, offer: !!find(/Offer draw/i) };`;
         const spectator = await render(view({ you: null, legalMoves: [] }), tryE2);
         const waiting = await render(view({ you: 1, legalMoves: [] }), tryE2);
         const busy = await render(view(), tryE2, { busy: true });
@@ -196,7 +196,7 @@ describe('the chess table', { skip: skipWithoutChrome }, () => {
         const { result, errors } = await render(v, `
             await sleep(1500);
             return { check: $$('[data-check]').map((el) => el.dataset.square), running: $$('[data-clock]').map((el) => el.dataset.running),
-                     clocks: $$('[data-clock]').map((el) => text(el)), offer: !!find(/Offer draw/), moves: text($('[data-moves]')) };`);
+                     clocks: $$('[data-clock]').map((el) => text(el)), offer: !!find(/Offer draw/i), moves: text($('[data-moves]')) };`);
         assert.deepEqual(errors, []);
         assert.deepEqual(result.check, ['e1']);
         assert.deepEqual(result.running, ['false', 'false']);
@@ -222,7 +222,7 @@ describe('the chess table', { skip: skipWithoutChrome }, () => {
 
     test('draw offers: offer, and answer the opponent\'s with Accept or Decline', async () => {
         const offer = await render(view({ you: 1, turn: 0, legalMoves: [] }), `
-            click(/Offer draw/); await sleep(60); return { actions: window.__actions };`);
+            click(/Offer draw/i); await sleep(60); return { actions: window.__actions };`);
         assert.deepEqual(offer.errors, []);
         assert.deepEqual(offer.result.actions, [{ type: 'offer-draw' }], 'offered while waiting for White');
 
@@ -235,12 +235,12 @@ describe('the chess table', { skip: skipWithoutChrome }, () => {
         assert.deepEqual(accepted.result.actions, [{ type: 'accept-draw' }]);
         assert.deepEqual(declined.result.actions, [{ type: 'decline-draw' }]);
 
-        const waiting = await render(view({ drawOffer: 0 }), `return { text: text($('[data-chess-table]')), offer: !!find(/Offer draw/) };`);
+        const waiting = await render(view({ drawOffer: 0 }), `return { text: text($('[data-chess-table]')), offer: !!find(/Offer draw/i) };`);
         assert.match(waiting.result.text, /Draw offered\. Waiting for Black/);
         assert.equal(waiting.result.offer, false);
 
         const blocked = await render(view({ canOfferDraw: false }), `
-            const b = find(/Offer draw/); b.click(); await sleep(60); return { disabled: b.disabled, actions: window.__actions };`);
+            const b = find(/Offer draw/i); b.click(); await sleep(60); return { disabled: b.disabled, actions: window.__actions };`);
         assert.equal(blocked.result.disabled, true);
         assert.deepEqual(blocked.result.actions, []);
     });

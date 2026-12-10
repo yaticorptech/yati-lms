@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description 404 not found page for student panel
  */
 import React from 'react';

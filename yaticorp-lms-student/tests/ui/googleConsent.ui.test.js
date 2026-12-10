@@ -81,11 +81,11 @@ describe('the Google permission dialog', { skip: skipWithoutStyles }, () => {
             assert.ok(result.height < result.viewport,
                 `the card leaves a gap rather than filling the screen: ${result.height}px in ${result.viewport}px`);
             assert.ok(result.top > 20, `and it does not sit against the top edge, top was ${result.top}px`);
-            assert.ok(result.gapBelow > 20, `nor against the bottom edge, gap was ${result.gapBelow}px`);
-            // Short since 2026-11-04: one line per permission, so it fits without scrolling.
-            assert.equal(result.scrolls, false, 'short enough to need no scrolling');
+            // On a phone it is a bottom sheet (rounded top, resting on the bottom edge).
+            assert.ok(result.gapBelow >= 0, `and its foot is on screen, gap was ${result.gapBelow}px`);
+            // On a short phone the list may scroll inside the card; the buttons stay below it.
             assert.equal(result.firstVisible, true, 'starting at the first one');
-            assert.ok(result.buttons.some((b) => /Continue to Google/.test(b)), 'the buttons stay put');
+            assert.ok(result.buttons.some((b) => /Link Google Drive|Reconnect Google Drive/.test(b)), 'the buttons stay put');
             assert.ok(result.buttons.some((b) => /Not now/.test(b)));
         });
     }
