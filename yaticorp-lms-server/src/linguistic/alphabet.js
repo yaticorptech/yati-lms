@@ -219,7 +219,8 @@ const build = (stub, helper) => {
         // Every letter asked by its word (the joined letters, 2026-11-14): never by its sound in English letters.
         ...(group?.wordsOnly ? { wordsOnly: true } : {}),
         // A pinyin letter's partner is its character, not its sound in English letters ("ui" with 威, 2026-12-05).
-        words: (group?.letters || []).map((l) => ({ word: l.char, kannada: l.hanzi || l.say, ...(l.hanzi ? { hanzi: true } : {}), pos: '', example: l.example || '', locale: info.locale || 'en-IN', ...(l.speak ? { speak: l.speak } : {}), ...(l.twin ? { twin: l.twin } : {}),
+        // Its sound in English letters under the pinyin letter in the matching pairs too ("g", "guh" under it; 2026-12-09).
+        words: (group?.letters || []).map((l) => ({ word: l.char, kannada: l.hanzi || l.say, ...(l.hanzi ? { hanzi: true, ...(l.say ? { say: l.say } : {}) } : {}), pos: '', example: l.example || '', locale: info.locale || 'en-IN', ...(l.speak ? { speak: l.speak } : {}), ...(l.twin ? { twin: l.twin } : {}),
             ...(l.word ? {
                 for: l.word, pic: l.pic, forSay: code === 'en' ? `${l.speak || l.say} for ${l.word}` : `${l.speak || l.char}, ${l.word}`,
                 ...(l.sentence ? { sentence: l.sentence } : {}), ...(l.wordSay ? { forSound: l.wordSay } : {}), ...(l.sentenceSay ? { sentenceSound: l.sentenceSay } : {}), ...(l.sentenceEn ? { sentenceEn: l.sentenceEn } : {}),

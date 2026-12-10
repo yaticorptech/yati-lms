@@ -577,6 +577,13 @@ const changesCourseFreely = (user) => FREE_COURSE_CARDS.has(normaliseCardNumber(
     // The demo cards too (services/fullAccess.js, 2026-11-05).
     || require('../services/fullAccess').hasFullAccess(user);
 /**
+ * Bhagyashree's card 240100045056 only (2026-12-09, the user: "if not obtain the 50% give the access to move forward"):
+ * a quiz, assessment, entry test or speaking lesson she submits counts as passed whatever the score, so the next
+ * lesson and section open. Her real score is still shown and kept. Not her other card, not anyone else.
+ */
+const MOVE_ON_CARDS = new Set(['240100045056']);
+const movesOnAnyScore = (user) => MOVE_ON_CARDS.has(normaliseCardNumber(user?.cardNumber));
+/**
  * Bhagyashree's account 240100045056 (2026-10-29, user: "allow this user to go to the sections and units without
  * completing the basic level, for testing"): every section and unit open, the assessment not needed. By card
  * number, so it holds whichever database the server uses; the routes note the student on each request
@@ -1325,7 +1332,7 @@ const submitQuiz = async (user, lesson, answers = {}) => {
     const percent = total ? Math.round((score / total) * 100) : 0;
     // An entry test (2026-10-31): half of each half right — knowing only the section before is not enough.
     const halves = lesson.review === 'entry' ? (lesson.entry?.halves || []).map((h, k) => { const mine = results.filter((r) => r.id.startsWith(`h${k}~`)); return { level: h.level, percent: mine.length ? Math.round((mine.filter((r) => r.correct).length / mine.length) * 100) : 0 }; }) : null;
-    const passed = halves ? halves.length > 0 && halves.every((h) => h.percent >= passMarkOf(lesson, config)) : percent >= passMarkOf(lesson, config);
+    const passed = movesOnAnyScore(user) || (halves ? halves.length > 0 && halves.every((h) => h.percent >= passMarkOf(lesson, config)) : percent >= passMarkOf(lesson, config));
 
     const progress = await progressOf(user._id);
     const wasDone = isDone(progress, lesson._id);
@@ -1421,7 +1428,8 @@ const settle = async (user, progress, lesson, percent, passed, config) => {
 const submitTalk = async (user, lesson, text) => {
     const config = await getConfig();
     const passing = config.passingScore[lesson.level];
-    const r = checkTalk(text, lesson.talk || {}, passing);
+    const checked = checkTalk(text, lesson.talk || {}, passing);
+    const r = movesOnAnyScore(user) ? { ...checked, passed: true } : checked;
     const progress = await progressOf(user._id);
     const wasDone = isDone(progress, lesson._id);
     const e = touchLesson(progress, lesson, { step: r.passed ? 'done' : 'quiz' });
