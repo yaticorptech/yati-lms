@@ -48,7 +48,9 @@ describe('which games the server accepts', () => {
         const client = [...hub.matchAll(/\{ id: '([a-z0-9-]+)'/g)].map((m) => m[1]).sort();
         const { GAME_IDS } = require('../../src/career/data/gameIds');
         assert.ok(client.length >= 20, `found only ${client.length} games in Games.jsx`);
-        const missing = client.filter((id) => !GAME_IDS.includes(id));
+        // Group games (Tug of War and the rest) are room games, played through the competitions rooms, not this list.
+        const { ROOM_GAMES } = require('../../src/competitions/games');
+        const missing = client.filter((id) => !GAME_IDS.includes(id) && !ROOM_GAMES.includes(id));
         assert.deepEqual(missing, [], 'games on the hub that the server would refuse: add them to data/gameIds.js');
     });
 

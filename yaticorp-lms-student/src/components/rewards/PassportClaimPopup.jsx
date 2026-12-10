@@ -60,6 +60,7 @@ export default function PassportClaimPopup() {
         }).catch(() => {});
     }, { enabled: ready && show });
 
+    const later = () => { dismissPassportPopup(); setShow(false); };
     useEffect(() => {
         if (!show) return undefined;
         const onKey = (e) => { if (e.key === 'Escape') later(); };
@@ -67,7 +68,6 @@ export default function PassportClaimPopup() {
         return () => window.removeEventListener('keydown', onKey);
     });
 
-    const later = () => { dismissPassportPopup(); setShow(false); };
     if (!show || !status) return null;
 
     return (

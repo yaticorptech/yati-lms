@@ -27,6 +27,7 @@ import TeacherDetailModal from '../components/teachers/TeacherDetailModal';
 import { TeacherStatus, TeacherSummary, Field } from '../components/teachers/TeacherBits';
 import { refusal, fmtDay, strongPassword, assignable } from '../components/teachers/teacherUtils';
 import { studentAppUrl } from '../utils/studentUrl';
+import { isNative } from '../native/platform';
 
 const STUDENT_APP = studentAppUrl('http://localhost:5173');
 
@@ -138,7 +139,7 @@ export default function Teachers() {
                         className="inline-flex items-center gap-1 text-sm font-semibold text-red-500 hover:text-red-700"><XCircle size={14} />Turn down</button>
                 </>
             ) : null}
-            {superAdmin && t.status === 'active' && (
+            {superAdmin && t.status === 'active' && !isNative() && (
                 <button type="button" onClick={() => openTeacherDashboard(t)} title={`Open ${t.name}'s dashboard in a new tab`}
                     className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 hover:text-emerald-800"><LayoutDashboard size={14} />Dashboard</button>
             )}

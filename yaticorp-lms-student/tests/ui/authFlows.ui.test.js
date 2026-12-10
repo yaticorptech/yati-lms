@@ -119,12 +119,12 @@ describe('the sign-in page', { skip: skipWithoutChrome }, () => {
         assert.deepEqual(result, { modal: 'true', title: 'Forgot Password', close: true, label: true });
     });
 
-    test('signed in already, it goes on to where the student was heading', async () => {
+    test('signed in already, it opens the Dashboard (never the page they were on, since a52ed72)', async () => {
         const { result } = await screen({
             entry: loginEntry({ user: { _id: 'u1', name: 'Asha' }, at: '/login?next=%2Fcareer%2Fplanner' }), api: apiModule({}),
             script: `await sleep(300); return text($('h1'));`
         });
-        assert.equal(result, 'PLANNER');
+        assert.equal(result, 'DASHBOARD');
     });
 
     test('and never off the site, whatever ?next= says', async () => {

@@ -13,6 +13,12 @@ router.get('/auth/config', auth.config);
 router.post('/auth/google', authLimiter, auth.google);
 router.post('/auth/register', authLimiter, auth.register);
 router.post('/auth/login', authLimiter, auth.login);
+// Google sign-in from the mobile app, finished in the phone's browser (handoff.js). The app's
+// every-few-seconds check has no limiter: it reads memory only and needs the secret.
+const handoff = require('./handoff');
+router.post('/auth/handoff', authLimiter, handoff.start);
+router.post('/auth/handoff/:id/complete', authLimiter, handoff.complete);
+router.get('/auth/handoff/:id', handoff.poll);
 
 router.use(auth.protectInfluencer);
 

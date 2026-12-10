@@ -48,11 +48,9 @@ const SOLO_ROOMS = {
     'solo-idiom-sense': { solo: 'idiom-sense', label: 'Idiom Sense', section: 'master', category: 'vocab' },
     'solo-word-search': { solo: 'word-search', label: 'Word Search', section: 'master', category: 'vocab' },
     'solo-word-relation-matrix': { solo: 'word-relation-matrix', label: 'Word Relation Matrix', section: 'master', category: 'vocab' },
-    'solo-wordcraft': { solo: 'wordcraft', label: 'WORDCRAFT', section: 'master', category: 'vocab' },
     'solo-percent-snap': { solo: 'percent-snap', label: 'Percent Snap', section: 'master', category: 'math' },
     'solo-running-total-pro': { solo: 'running-total-pro', label: 'Running Total Pro', section: 'master', category: 'math' },
-    'solo-data-chart-quiz': { solo: 'data-chart-quiz', label: 'Data Chart Quiz', section: 'master', category: 'math' },
-    'solo-speed-distance': { solo: 'speed-distance', label: 'Speed, Time & Distance', section: 'master', category: 'math' }
+    'solo-data-chart-quiz': { solo: 'data-chart-quiz', label: 'Data Chart Quiz', section: 'master', category: 'math' }
 };
 
 // Removed from group games (2026-12-04, the user): no new rooms, but a room already made still loads and its results read.

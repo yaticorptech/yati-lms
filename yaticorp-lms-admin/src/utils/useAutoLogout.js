@@ -67,7 +67,7 @@ const useAutoLogout = () => {
 
     const confirmLogout = () => {
         localStorage.removeItem("adminToken");
-        window.location.replace("/login");
+        window.location.replace(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`);
     };
 
     return { showSessionModal, confirmLogout };

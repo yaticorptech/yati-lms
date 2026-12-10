@@ -124,6 +124,10 @@ export const makePipePuzzle = (rng, config) => {
     });
     // Scramble the path tiles; keep it unsolved at the start.
     tiles.forEach((t) => { if (t.onPath) t.rot = intBetween(rng, 0, 3); });
+    // 2026-12-10 (the user): no water showing at the start, on any level — the first tile never faces the tap.
+    const first = tiles[source * cols];
+    const dry = [0, 1, 2, 3].filter((r) => !(rotMask(SHAPES[first.shape], r) & W));
+    if (rotMask(SHAPES[first.shape], first.rot) & W) first.rot = pick(rng, dry);
     const p = { cols, rows, source, sink };
     if (pipeFlows(p, tiles)) continue;
     const par = tiles.reduce((sum, t) => {

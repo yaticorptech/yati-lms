@@ -19,9 +19,35 @@ export async function initNative() {
     requestAnimationFrame(() => setTimeout(() => SplashScreen.hide().catch(() => {}), 50));
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
     if (Capacitor.getPlatform() === 'android') StatusBar.setBackgroundColor({ color: '#312e81' }).catch(() => {});
-    App.addListener('backButton', ({ canGoBack }) => {
+    const goBack = (canGoBack) => {
         if (canGoBack && window.history.length > 1) window.history.back();
         else App.exitApp();
+    };
+    App.addListener('backButton', ({ canGoBack }) => {
+        // An open popup gets the press first, so back closes it instead of leaving the page or the app.
+        // Escape first: the panel's popups close on it (the topmost one only). Older popups, and the
+        // phone's sidebar, close on a tap of their dark backdrop instead: if the popup is still there
+        // a moment later, back taps the topmost backdrop.
+        const visible = (el) => el.getClientRects().length > 0;
+        const dialog = [...document.querySelectorAll('[aria-modal="true"], [role="dialog"]')].filter(visible).pop();
+        const tapBackdrop = () => {
+            const backdrop = [...document.querySelectorAll('.fixed.inset-0')]
+                .filter((el) => visible(el) && getComputedStyle(el).pointerEvents !== 'none' && Number(getComputedStyle(el).zIndex) >= 40)
+                .pop();
+            if (!backdrop) return false;
+            backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+            backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            return true;
+        };
+        if (dialog) {
+            const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : document;
+            target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+            // Still there and nothing to tap (a page drawn as a dialog): back is a plain back.
+            setTimeout(() => { if (dialog.isConnected && visible(dialog) && !tapBackdrop()) goBack(canGoBack); }, 80);
+            return;
+        }
+        if (tapBackdrop()) return;
+        goBack(canGoBack);
     });
     const origin = window.location.origin;
     document.addEventListener('click', (event) => {

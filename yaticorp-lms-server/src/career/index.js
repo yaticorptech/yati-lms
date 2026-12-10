@@ -82,6 +82,8 @@ router.use(require('./services/aiContext').withAiContext);
 // inside this module so the admin side of YATICORPX3 does not have to reach into
 // career_* itself.
 router.use('/admin', require('./routes/adminRoutes'));
+// An admin path this server does not have ends here as 404, not in the students' sign-in (a 401 there signs the admin out).
+router.use('/admin', (_req, res) => res.status(404).json({ message: 'Not found' }));
 
 // Brain games: the account's copy of each student's level and stars, and the
 // leaderboard built from them. Play and scoring stay in the browser. Also

@@ -522,7 +522,7 @@ const Login = () => {
             <div className={`${swapped ? 'auth-swap-in auth-swap-login' : 'lg-rise'} grid w-full max-w-[28rem] overflow-hidden rounded-[28px] bg-[#232740] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)] ring-1 ring-white/[0.08] lg:max-w-[60rem] lg:grid-cols-[1.05fr_1fr]`}>
 
                 {/* ── Left: brand panel (desktop) ─────────────────────── */}
-                <AuthBrandPanel cards={['x3']} eyebrow="Student & teacher portal" title="Your card is the key to every lesson."
+                <AuthBrandPanel eyebrow="Student & teacher portal" title="Your card is the key to every lesson."
                     text="Scan the QR on your card or type its number, and pick up exactly where you left off."
                     points={[[ScanLine, 'Sign in with a quick card scan'], [ShieldCheck, 'Protected on up to two devices'], [RefreshCw, 'Progress kept in sync everywhere']]} />
 

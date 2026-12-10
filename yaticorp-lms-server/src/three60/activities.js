@@ -517,10 +517,11 @@ const install = ({ orgAdmin, mentor, student }) => {
             const marks = Number(req.body?.marks);
             if (req.body?.marks === '' || req.body?.marks == null || !Number.isFinite(marks) || marks < 0 || marks > (activity.marks || 0)) return bad(res, `Give 0 to ${activity.marks} marks.`, { field: 'marks' });
             await setMark(user._id, activity._id, round(marks), req.teacher);
-            const waiting = proofs.filter((p) => p.status === 'pending').map((p) => p._id);
-            if (waiting.length) {
-                await User.updateOne({ _id: user._id }, { $set: reviewed(req.teacher, { 'activityProofs.$[p].status': 'approved' }) }, { arrayFilters: [{ 'p._id': { $in: waiting } }] });
-            }
+            // One mark for the whole activity: it replaces marks given on its proofs one by one (2026-12-09), as
+            // accepting a proof replaces the whole mark — otherwise the score kept the per-proof marks and this mark
+            // was shown but never counted. Proof still waiting is accepted with it.
+            const ids = proofs.map((p) => p._id);
+            await User.updateOne({ _id: user._id }, { $set: reviewed(req.teacher, { 'activityProofs.$[p].status': 'approved', 'activityProofs.$[p].marks': 0 }) }, { arrayFilters: [{ 'p._id': { $in: ids } }] });
             res.json(await sheetOf(org, user._id));
         } catch (error) { fail(res, 'give marks', error); }
     });

@@ -4,6 +4,7 @@ import { beginConnect, disconnect } from './api';
 import { getSnapshot, refresh, subscribe } from './googleStore';
 import { openExternal } from '../../native/saveFile';
 import { isNative } from '../../native/platform';
+import { LegalLink } from '../../pages/legal/LegalPopup';
 
 /**
  * Connect, disconnect, and sync, in Career Path settings.
@@ -235,13 +236,13 @@ export default function GoogleConnectionCard({ compact = false }) {
               where the promises about it should be one click away. */}
           <p className="mt-3 text-[0.68rem] text-ink-500">
             Read our{' '}
-            <a className="font-bold text-blue-600 hover:underline" href="/privacy" target="_blank" rel="noreferrer noopener">
+            <LegalLink doc="privacy" className="font-bold text-blue-600 hover:underline">
               Privacy Policy
-            </a>{' '}
+            </LegalLink>{' '}
             and{' '}
-            <a className="font-bold text-blue-600 hover:underline" href="/terms" target="_blank" rel="noreferrer noopener">
+            <LegalLink doc="terms" className="font-bold text-blue-600 hover:underline">
               Terms of Service
-            </a>
+            </LegalLink>
             .
           </p>
           <button

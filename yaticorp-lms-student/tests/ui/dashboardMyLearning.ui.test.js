@@ -93,7 +93,7 @@ describe("the Dashboard's My Learning", { skip: skipWithoutStyles }, () => {
     });
 
     for (const career of [true, false]) {
-        test(`the enrol popup is a named dialog, and a short wallet ${career ? 'points to Career Path' : 'does not name Career Path while it is off'}`, async () => {
+        test(`the enrol popup is a named dialog, and a short wallet says so plainly (Career Path ${career ? 'on' : 'off'})`, async () => {
             const { result, errors } = await screen({
                 entry: page({ career }), api, styles: true, width: DESKTOP, budget: 20_000, script: `
                     await sleep(1500);
@@ -107,8 +107,9 @@ describe("the Dashboard's My Learning", { skip: skipWithoutStyles }, () => {
             assert.deepEqual(errors, []);
             assert.equal(result.name, 'Enroll in Course');
             assert.ok(result.short, 'the short-wallet line is there');
-            assert.equal(result.careerLink, career, career ? 'Career Path is linked' : 'no link to a page that is switched off');
-            if (!career) assert.match(result.short, /finishing lessons and quizzes/);
+            // XP does not add money to the wallet (2026-10-26): the line only says the balance is short.
+            assert.equal(result.careerLink, false, 'no promise that Career Path fills the wallet');
+            assert.equal(result.short, 'Not enough in your wallet for this course yet.');
             assert.ok(result.closedByEscape, 'Escape closes it');
         });
     }
