@@ -122,37 +122,6 @@ router.get('/access', protect, async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-/* WORDCRAFT (2026-11-20, Master Minds · Vocabulary; individual play): the server deals each level, re-scores every
-   challenge and keeps the progress — wordcraft/service.js. Same gates as saving any game: the organisation's games
-   hours, and the age section (a section above the student's zone is refused). */
-const wordcraftGate = async (req, res) => {
-    if (await require('../../games/orgHours').refuseIfClosed(req, res)) return false;
-    const { catalogGame } = require('../data/gameCatalog');
-    const { effectiveZone } = require('../services/gameZone');
-    const { accessFor, canPlay } = require('../../competitions/services/zoneAccess');
-    const section = catalogGame('wordcraft')?.section;
-    if (section) {
-        const own = await effectiveZone(req.user._id);
-        if (!canPlay(accessFor(own.zone, section))) { res.status(403).json({ message: 'WORDCRAFT is for Class 11 onwards.', zone: own.zone, section }); return false; }
-    }
-    return true;
-};
-const wordcraftReply = (res, next) => (err) => (err?.status ? res.status(err.status).json({ message: err.message, ...err.extra }) : next(err));
-router.get('/wordcraft', protect, async (req, res, next) => {
-    try { res.json(await require('../wordcraft/service').getState(req.user._id)); } catch (err) { wordcraftReply(res, next)(err); }
-});
-router.post('/wordcraft/start', protect, async (req, res, next) => {
-    try {
-        if (!(await wordcraftGate(req, res))) return;
-        res.json(await require('../wordcraft/service').startLevel(req.user._id, req.body?.level));
-    } catch (err) { wordcraftReply(res, next)(err); }
-});
-router.post('/wordcraft/submit', protect, async (req, res, next) => {
-    try {
-        if (!(await wordcraftGate(req, res))) return;
-        res.json(await require('../wordcraft/service').submitChallenge(req.user._id, req.body || {}));
-    } catch (err) { wordcraftReply(res, next)(err); }
-});
 
 
 module.exports = router;

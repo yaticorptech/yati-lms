@@ -41,11 +41,13 @@ after(async () => {
 });
 
 describe('the starting credit', () => {
-    test('a new student gets it, once, however often the wallet is read', async () => {
+    test('a new student gets it from their AI Passport, not on reading the wallet', async () => {
+        // Since the AI Passport reward began, an account made after it is paid this money by scanning its passport
+        // book (services/passport.js), never here, however often the wallet is read.
         await Promise.all([wallet.grantStartingCredit(fresh.user._id), wallet.grantStartingCredit(fresh.user._id)]);
         await wallet.grantStartingCredit(fresh.user._id);
-        assert.equal(await available(fresh), CREDIT);
-        assert.equal(await credits(fresh), 1);
+        assert.equal(await available(fresh), 0);
+        assert.equal(await credits(fresh), 0);
     });
 
     test('a student from before it existed, with ₹0 in the wallet, gets it too', async () => {

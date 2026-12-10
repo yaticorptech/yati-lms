@@ -49,12 +49,23 @@ api.interceptors.response.use(
         // form, not trigger a full-page redirect that swallows the message and
         // bounces the user to the org-admin login.
         const isAuthCall = url.includes('/auth/');
-        if (error.response?.status === 401 && !isAuthCall) {
+        // A 401 from another kind of sign-in (student, parent, influencer) is
+        // not the admin's session ending: it is what a route the server does
+        // not have yet (the app talks to production, which may be behind)
+        // answers when it falls through to the students' routes. The admin
+        // guards never send these, so the page shows its error and the admin
+        // stays signed in.
+        const body = error.response?.data || {};
+        const otherAccount = body.message === 'Not authorized or account inactive'
+            || /^Not authorized as an? /.test(body.message || '')
+            || body.code === 'DEVICE_NOT_ALLOWED' || body.code === 'SESSION_REPLACED';
+        if (error.response?.status === 401 && !isAuthCall && !otherAccount) {
             localStorage.removeItem("adminToken");
             localStorage.removeItem("adminData");
 
             // redirect to login
-            window.location.replace("/login");
+            // Under /admin/ in the mobile app, so the admin login, not the students'.
+            window.location.replace(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`);
         }
 
         return Promise.reject(error);

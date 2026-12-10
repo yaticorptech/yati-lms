@@ -10,6 +10,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, Menu, X, BadgeCheck
 import InfluencerStudio from './InfluencerStudio';
 import ApplyWizard, { usePincode } from './ApplyWizard';
 import influencerApi, { readInfluencer, saveInfluencer, signOutInfluencer } from './influencerSession';
+import useBackClose from '../native/useBackClose';
 
 // ── Brand glyphs (simple marks, drawn here so no icon set is needed) ────────
 const Glyph = {
@@ -640,6 +641,8 @@ export default function InfluencerPortal() {
     const approved = me?.status === 'approved';
     const [drawer, setDrawer] = useState(false);
     const [asking, setAsking] = useState(false);
+    // Android's back button closes the sign-out question or the phone's menu, not the page.
+    useBackClose(() => { setDrawer(false); setAsking(false); }, drawer || asking);
     const go = (id) => { setDrawer(false); goTab(id); };
     const pageTitle = approved ? NAV.find(([id]) => id === tab)?.[1] : me?.status === 'pending' ? 'Under review' : 'Creator profile';
     useEffect(() => {

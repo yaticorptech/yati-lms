@@ -19,7 +19,7 @@ test('every catalogue game with a room game maps to a room game played in its se
     const { CATALOG } = await load('catalog.js');
     const byId = Object.fromEntries(CATALOG.map((g) => [g.id, g]));
     assert.ok(CATALOG.length > 0); // the catalogue started at 84 games; the user has trimmed it since
-    assert.ok(Object.keys(MULTIPLAYER).length >= 11);
+    assert.ok(Object.keys(MULTIPLAYER).length >= 9); // 11 until Word Scramble and Number Forge were removed (2026-11-18/19)
     for (const [gameId, room] of Object.entries(MULTIPLAYER)) {
         assert.ok(byId[gameId], `${gameId} is not in the catalogue`);
         assert.ok(ROOM_GAMES.includes(room), `${room} is not a room game`);

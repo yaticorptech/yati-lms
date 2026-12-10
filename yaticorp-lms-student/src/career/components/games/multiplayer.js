@@ -15,9 +15,9 @@ export const MULTIPLAYER = {
     'sequence-recall': 'sequence',
     'number-recall': 'numberrecall',
     'next-in-sequence': 'patternmaster',
-    'word-scramble': 'wordlogic',
+    // 'word-scramble' left with the game itself (removed from Rising Brains, 2026-11-19).
     'running-total': 'runningtotal',
     // Master Minds
     'grid-recall': 'memorymatrix',
-    'number-forge': 'numberlogic'
+    // 'number-forge' left with the game itself (removed from Master Minds, 2026-11-18).
 };

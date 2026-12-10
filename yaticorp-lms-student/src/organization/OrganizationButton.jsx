@@ -169,7 +169,6 @@ const OrganizationButton = ({ variant = 'pill', joinOnly = false }) => {
         const on = () => load();
         window.addEventListener('yati:organization-changed', on);
         return () => window.removeEventListener('yati:organization-changed', on);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Escape closes the popup, the way the app's other popups behave.

@@ -97,6 +97,12 @@ export function expireSessionOn401(error) {
     const url = String(error.config?.url || '');
     if (url.includes('/auth/')) return;
     if (typeof window === 'undefined') return;
+    // Another kind of sign-in's answer (admin, organization, teacher, parent, influencer) is not
+    // this student's session ending: it is what a route the server does not have yet (the app
+    // talks to production, which may be behind) answers when it falls through to their routes.
+    // The student's own guard never sends these, so the page shows its error and they stay signed in.
+    const message = String(error.response?.data?.message || '');
+    if (message === 'Not authorized, admin not found' || /^Not authorized as an? /.test(message)) return;
 
     forgetStudent();
     // 'device': this device was taken off the account (the device limit); the sign-in page says so.

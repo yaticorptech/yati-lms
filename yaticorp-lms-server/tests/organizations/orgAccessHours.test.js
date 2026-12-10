@@ -20,6 +20,9 @@ let orgApp, userApp, org, orgAdmin, asOrg, member, loner;
 const istMinute = () => { const d = new Date(Date.now() + 330 * 60000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 const hhmm = (m) => { const x = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+// Access hours were withdrawn (2026-11-14): students may use the platform at any time, so the hours are not
+// enforced; these tests come back if they are switched on again (services/accessSchedule.js, ACCESS_HOURS_OFF).
+const HOURS_OFF = 'access hours are withdrawn (2026-11-14)';
 
 before(async () => {
     await connect();
@@ -52,7 +55,7 @@ test('the organization sets its hours; mistakes are refused', async () => {
     assert.equal(r.body.hours, 'Monday to Friday, 9:00 am to 5:00 pm');
 });
 
-test('outside the hours a student is shown when it opens; the closed screen still loads', async () => {
+test('outside the hours a student is shown when it opens; the closed screen still loads', { skip: HOURS_OFF }, async () => {
     const now = istMinute();
     await asOrg('PUT', '/me/schedule', { enabled: true, days: ALL_DAYS, start: hhmm(now + 120), end: hhmm(now + 180) });
     const asMember = userApp.call(member.token);
@@ -71,7 +74,7 @@ test('outside the hours a student is shown when it opens; the closed screen stil
     assert.equal((await asAdminView('GET', '/courses')).status, 200, 'an administrator viewing as the student is let through');
 });
 
-test('inside the hours, and with them switched off, everything is open', async () => {
+test('inside the hours, and with them switched off, everything is open', { skip: HOURS_OFF }, async () => {
     const now = istMinute();
     await asOrg('PUT', '/me/schedule', { enabled: true, days: ALL_DAYS, start: hhmm(now - 60), end: hhmm(now + 60) });
     const asMember = userApp.call(member.token);
@@ -83,7 +86,7 @@ test('inside the hours, and with them switched off, everything is open', async (
     assert.equal((await orgApp.call(member.token)('GET', '/student/schedule')).body.applies, false);
 });
 
-test('a student using the platform is shut out as soon as the organization changes its hours', async () => {
+test('a student using the platform is shut out as soon as the organization changes its hours', { skip: HOURS_OFF }, async () => {
     const now = istMinute();
     const asMember = userApp.call(member.token);
     await asOrg('PUT', '/me/schedule', { enabled: true, days: ALL_DAYS, start: hhmm(now - 60), end: hhmm(now + 60) });

@@ -23,6 +23,7 @@ import api from '../utils/api';
 import Portal from './Portal';
 import { getCroppedBlob, UNREADABLE } from '../utils/cropImage';
 import { AVATAR_COUNTS } from '../native/pictures';
+import useBackClose from '../native/useBackClose';
 
 // Ready-made avatars for students who would rather not upload a photo,
 // grouped the way people look for them: boys, girls, kids, and elders.
@@ -116,6 +117,9 @@ export default function PhotoPicker({ required = false, onClose, account = null,
     const onCropComplete = useCallback((_, pixels) => setCroppedAreaPixels(pixels), []);
 
     const close = () => { if (!required && !savingAvatar && !uploading) onClose?.(); };
+    // Android's back button: the crop step goes back to the choices (it opened last, so it is on top), else the picker closes.
+    useBackClose(close);
+    useBackClose(() => { if (!uploading) { setCropSrc(null); setProblem(''); } }, Boolean(cropSrc));
 
     // The server's own words when it sent some. A 5xx used to be replaced
     // wholesale, which dropped "…or pick an avatar" from a failed photo save;

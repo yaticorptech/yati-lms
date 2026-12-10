@@ -25,14 +25,6 @@ export const COACH = {
     ],
     tip: 'Speak at a steady pace and pause at full stops — clear beats fast, except in the twister.'
   },
-  'wordcraft': {
-    steps: [
-      'Every level is three challenges: the Tongue Twister (compulsory) and two of Don\'t Say That!, Caption Clash, Talk for 60, Plot Twist and Sell the Impossible.',
-      'Tap the 🎤 and speak — allow the microphone when the browser asks. The twister needs five correct in a row.',
-      'Each challenge is scored out of 100; 60 passes. Pass challenges for stars — the level clears only with the twister done.'
-    ],
-    tip: 'Pause silently instead of saying “um” — and reach for the precise word, not the easy one.'
-  },
   'final-vault': {
     steps: [
       'Five temple chambers, one puzzle each: the ancient lock, the hidden mechanism, the secret code, the light path and the final trial.',
@@ -70,11 +62,9 @@ export const COACH = {
 export const QUOTE = {
   'jigsaw': { lead: 'Every', hot: 'piece', rest: 'has its place.', line: 'Seeing how parts fit a whole is the heart of good thinking.', cheer: 'Piece it together!' },
   'arrow-escape': { lead: 'Order', hot: 'unlocks', rest: 'everything.', line: 'The right first step makes every next step easy.', cheer: 'Clear the board!' },
-  'wordcraft': { lead: 'Words are', hot: 'power', rest: '— craft them.', line: 'Explaining, persuading and storytelling are the skills every career runs on.', cheer: 'Mic on, mind sharp!' },
   'speak-up': { lead: 'Say it', hot: 'clearly,', rest: 'say it well.', line: 'Clear speaking opens doors — in interviews, meetings and everywhere else.', cheer: 'Mic on!' },
   'running-total-pro': { lead: 'Keep the', hot: 'count', rest: 'rolling.', line: 'Holding numbers in your head is the base of every quick decision.', cheer: 'Steady and sharp!' },
   'data-chart-quiz': { lead: 'Charts', hot: 'speak', rest: 'numbers.', line: 'Reading a chart fast is a skill every office and newsroom needs.', cheer: 'Read it, then answer!' },
-  'speed-distance': { lead: 'Every', hot: 'journey', rest: 'is maths.', line: 'Speed, time and distance plan every trip, train and delivery.', cheer: 'Drag it to the spot!' },
   'final-vault': { lead: 'Five', hot: 'chambers,', rest: 'one treasure.', line: 'Great escapes are many small puzzles, solved in order.', cheer: 'The vault is waiting!' },
   'word-search': { lead: 'Words', hot: 'hide', rest: 'in plain sight.', line: 'Every field has its own words — science, business, art and more.', cheer: 'Sharp eyes find them all.' },
   'sum-pop': { lead: 'Find the', hot: 'pair,', rest: 'pop the pair.', line: 'Number bonds are the quiet engine of mental maths.', cheer: 'Pop, pop, pop!' },

@@ -1,11 +1,8 @@
 /**
- * The phone's bottom bar: all eight sections fit, Career Path right after
- * Courses, Games last (lit on Competitions too), and My Profile is not in it.
- *
- * Eight cells share a floating bar that is 344px wide on the narrowest phone
- * we support, so each cell is about 43px. The short labels are written to fit
- * that; a label that grows, or a ninth item, would cut a word or run two
- * together, and nothing else on the page would notice.
+ * The phone's bottom bar (scrolling since 2026-10-29): Home stays put on the
+ * left; Career Path, Multilingo and Games come first in a strip that scrolls,
+ * a › says there is more, then Job Preparation, Courses, the activities, and
+ * Me (the profile) last. My Profile is never a tab of its own.
  *
  * Measured at true phone widths. Headless Chrome will not open a window under
  * 500px, so these run through the harness's device mode.
@@ -34,33 +31,36 @@ const measure = `
         items: links.map((a, i) => ({ href: a.getAttribute('href'), label: labels[i].textContent, name: a.getAttribute('aria-label'), current: a.getAttribute('aria-current') })),
         gaps: boxes.slice(1).map((b, i) => b.left - boxes[i].right),
         firstLeft: boxes[0].left, lastRight: boxes.at(-1).right, barLeft: bar.left, barRight: bar.right,
-        pageScrolls: document.documentElement.scrollWidth > innerWidth
+        pageScrolls: document.documentElement.scrollWidth > innerWidth,
+        stripScrolls: (() => { const el = links[1].parentElement; return el.scrollWidth > el.clientWidth; })(),
+        more: Boolean(document.querySelector('nav button[aria-label="More sections"]')),
+        me: Boolean(document.querySelector('nav button[aria-haspopup="menu"]'))
     };`;
 
 const PHONES = ['galaxyZFold6Folded', 'galaxyA55', 'pixel9', 'iPhone16ProMax'];
 
 describe('phone bottom bar', { skip: skipWithoutStyles }, () => {
     for (const name of PHONES) {
-        test(`${name} (${DEVICES[name].width}px): Career after Courses, eight labels whole and apart`, async () => {
+        test(`${name} (${DEVICES[name].width}px): Home fixed, the rest scroll, labels apart`, async () => {
             const { result, errors } = await screen({ entry, api: 'export default {};', styles: true, device: DEVICES[name], script: measure });
             assert.deepEqual(errors, []);
             assert.equal(result.vw, DEVICES[name].width, 'the page is laid out at the phone\'s width');
 
             assert.deepEqual(result.items.map((i) => i.label),
-                ['Home', 'Courses', 'Career', 'Forum', 'Jobs', 'Grants', 'Interview', 'Games']);
-            assert.equal(result.items.at(-1).href, '/games');
-            assert.ok(!result.items.some((i) => i.href === '/profile'), 'My Profile is not in the bar');
-            assert.equal(result.items[2].href, '/career');
-            assert.equal(result.items[2].current, 'page', 'Career Path is marked as the page you are on');
-            // Voice control says what is on screen: every accessible name starts
-            // with the word under the icon ("Grants (Scholarships)", not "Scholarships").
+                ['Home', 'Career Path', 'Multilingo', 'Games', 'Job Preparation', 'My Courses', 'Competitions', 'Tips']);
+            assert.ok(!result.items.some((i) => i.href === '/profile'), 'My Profile is not a tab: it is under Me');
+            assert.ok(result.me, 'Me is in the bar');
+            assert.equal(result.items[1].href, '/career');
+            assert.equal(result.items[1].current, 'page', 'Career Path is marked as the page you are on');
+            // Voice control says what is on screen: every accessible name starts with the word under the icon.
             for (const item of result.items) assert.ok(item.name.startsWith(item.label), `"${item.name}" starts with "${item.label}"`);
             assert.deepEqual(result.items.map((i) => i.name),
-                ['Home (Dashboard)', 'Courses (My Courses)', 'Career Path', 'Forum (Community)', 'Jobs', 'Grants (Scholarships)', 'Interview Prep', 'Games']);
+                ['Home (Dashboard)', 'Career Path', 'Multilingo', 'Games', 'Job Preparation', 'My Courses', 'Competitions', 'Tips & Tricks']);
 
             // A gap at or below zero means two words touch or overlap.
             assert.ok(Math.min(...result.gaps) > 2, `closest labels are ${Math.min(...result.gaps).toFixed(1)}px apart`);
-            assert.ok(result.firstLeft >= result.barLeft && result.lastRight <= result.barRight, 'every label sits inside the bar');
+            assert.ok(result.firstLeft >= result.barLeft, 'Home sits inside the bar');
+            assert.ok(result.stripScrolls && result.more, 'the rest scroll, with a › to say there is more');
             assert.equal(result.pageScrolls, false, 'the bar does not widen the page');
         });
     }
