@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Main admin panel layout with sidebar navigation and header
  */
 import React, { Suspense, useState, useEffect, useRef } from 'react';

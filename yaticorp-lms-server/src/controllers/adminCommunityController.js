@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin moderation of community posts: view all, delete, reply to posts
  */
 const CommunityPost = require('../models/CommunityPost');

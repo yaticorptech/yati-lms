@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for student community forum posts
  */
 const mongoose = require('mongoose');

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student course access, progress tracking, enrollment and content search
  */
 const Course = require('../models/Course');

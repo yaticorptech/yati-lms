@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Modal component for adding and editing course lessons
  */
 import React, { useState, useEffect } from 'react';

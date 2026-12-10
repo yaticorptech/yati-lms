@@ -4,6 +4,13 @@
  */
 import React from 'react';
 
+// The delivery date: as agreed, else the signing (or quote) date plus the timeline; '—' when neither is known.
+const expectedBy = (q) => {
+    const start = q.signature?.signedAt || q.createdAt;
+    const at = q.deliverBy ? new Date(q.deliverBy) : start ? new Date(new Date(start).getTime() + (Number(q.timelineDays) || 0) * 864e5) : null;
+    return at && !Number.isNaN(at.getTime()) ? at.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+};
+
 export const STAGE = {
     quote_review: ['Quote to review', 'bg-amber-50 text-amber-700 ring-amber-200'],
     quote_changes: ['Quote: changes asked', 'bg-orange-50 text-orange-700 ring-orange-200'],
@@ -79,7 +86,7 @@ export function QuoteDocument({ q }) {
             </header>
             <div className="grid gap-4 p-5 text-sm sm:grid-cols-2 sm:p-6">
                 <div><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">To</p><p className="font-semibold">YATICORPX3</p><p className="text-xs text-slate-500">Influencer partnerships</p></div>
-                <div className="sm:text-right"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Delivery</p><p className="font-semibold">{platformText(q)}</p><p className="text-xs text-slate-500">Expected by <b className="font-semibold text-slate-800">{new Date(q.deliverBy || new Date(q.signature?.signedAt || q.createdAt || Date.now()).getTime() + (Number(q.timelineDays) || 0) * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</b></p></div>
+                <div className="sm:text-right"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Delivery</p><p className="font-semibold">{platformText(q)}</p><p className="text-xs text-slate-500">Expected by <b className="font-semibold text-slate-800">{expectedBy(q)}</b></p></div>
             </div>
             <div className="px-5 sm:px-6">
                 <table className="w-full text-sm">

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Retrieves platform settings visible to students
  */
 const Setting = require('../models/Setting');

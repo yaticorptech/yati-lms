@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Scheduled job that auto-deletes resolved support tickets older than 3 days
  */
 const Ticket = require('../models/Ticket');

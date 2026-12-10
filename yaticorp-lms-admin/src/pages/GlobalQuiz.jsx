@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin page for the Global Quiz.
  *
  * The administrator writes quizzes — "Weekly GK" with 5 questions, "Aptitude"

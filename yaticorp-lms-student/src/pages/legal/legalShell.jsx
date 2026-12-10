@@ -10,6 +10,7 @@
  * the order a person actually asks the questions, rather than the order a
  * template would put them in.
  */
+import { createContext, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { COMPANY, filled } from './company';
@@ -29,7 +30,21 @@ export const Bullets = ({ items }) => (
   </ul>
 );
 
+/** Set by LegalPopup: the page shows its text only, without its own header and links. */
+export const LegalInPopup = createContext(false);
+
 export default function LegalShell({ title, intro, updated, children }) {
+  const inPopup = useContext(LegalInPopup);
+  if (inPopup) {
+    return (
+      <div className="px-5 pb-8 pt-6">
+        <h1 className="text-2xl font-black tracking-tight text-slate-900">{title}</h1>
+        {updated && <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Last updated {updated}</p>}
+        <p className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-sm leading-relaxed text-slate-700">{intro}</p>
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">

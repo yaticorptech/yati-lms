@@ -40,4 +40,8 @@ router.put('/submissions/:id', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
+// An admin path this server does not have ends here as 404, so it never falls
+// through to the students' sign-in, whose 401 would sign the admin out.
+router.use((_req, res) => res.status(404).json({ message: 'Not found' }));
+
 module.exports = router;

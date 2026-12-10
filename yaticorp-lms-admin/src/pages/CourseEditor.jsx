@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Course builder with drag-and-drop modules, lessons and preview button
  */
 import React, { useState, useEffect } from 'react';

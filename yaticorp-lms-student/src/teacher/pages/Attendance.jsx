@@ -8,7 +8,7 @@
  * Internal marks are coming soon.
  * Server: /api/teacher/campus (yaticorp-lms-server/src/campus/orgAdmin.js, `teacher`).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarCheck, Check, Save, UserX, RotateCcw, BarChart3, ClipboardList, Lock, Megaphone, Pin } from 'lucide-react';
 import Select from '../../components/Select';
 import { LockChip, LockedPreview } from '../../campus/Locked';

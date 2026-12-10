@@ -69,11 +69,9 @@ const BLURBS = {
     'idiom-sense': 'What does the phrase really mean?',
     'word-search': 'Find themed words hidden in the letter grid.',
     'word-relation-matrix': 'Complete a grid where every row and column relation holds.',
-    'wordcraft': 'Vocabulary & communication: twisters, pitches, stories, captions and more.',
     'percent-snap': 'Percentages, in your head, against the clock.',
     'running-total-pro': 'Keep the running total — with bigger numbers and two totals at once.',
     'data-chart-quiz': 'Read real-world charts — sales, population, money — and answer fast.',
-    'speed-distance': 'Drag along the timeline: how far, when, and where they meet.'
 };
 
 /** [{ id: 'solo-number-hop', solo: 'number-hop', label, section, category, emoji, blurb }] in the catalogue's order. */

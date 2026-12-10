@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared auth API service for student login
  */
 /**

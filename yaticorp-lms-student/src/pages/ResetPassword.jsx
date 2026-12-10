@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Password reset page accessed via email token link
  */
 import React, { useEffect, useRef, useState } from 'react';

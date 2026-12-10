@@ -216,7 +216,7 @@ export default function MobileBottomNav({ isJobsEnabled, isCareerPathEnabled, is
     const t = setTimeout(check, 400);
     window.addEventListener('resize', check);
     return () => { clearTimeout(t); window.removeEventListener('resize', check); };
-  }, [pathname, visible.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pathname, visible.length]);
 
   return (
     <nav

@@ -93,14 +93,12 @@ const RAW = {
             ['synonym-match', 'Synonyms & Antonyms'],
             ['idiom-sense', 'Idiom Sense'],
             ['word-search', 'Word Search'],
-            ['word-relation-matrix', 'Word Relation Matrix'],
-            ['wordcraft', 'WORDCRAFT']
+            ['word-relation-matrix', 'Word Relation Matrix']
         ],
         math: [
             ['percent-snap', 'Percent Snap'],
             ['running-total-pro', 'Running Total Pro'],
-            ['data-chart-quiz', 'Data Chart Quiz'],
-            ['speed-distance', 'Speed, Time & Distance']
+            ['data-chart-quiz', 'Data Chart Quiz']
         ]
     }
 };

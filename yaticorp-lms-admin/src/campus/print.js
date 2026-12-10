@@ -3,6 +3,8 @@
  * opened in their own window and sent to the printer (or "Save as PDF").
  * The student app prints the same layouts (yaticorp-lms-student/src/campus/print.js).
  */
+import { isNative } from '../native/platform';
+import { saveBlob } from '../native/saveFile';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const date = (d, opts = { day: 'numeric', month: 'short', year: 'numeric' }) => (d ? new Date(String(d).length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('en-IN', opts) : '—');
@@ -36,6 +38,13 @@ th{background:#f5f3ee;font-size:10.5px;text-transform:uppercase;letter-spacing:.
  * `const done = printLater(); … done(title, docs)` (or done.fail() to close it).
  */
 export const printLater = () => {
+    // In the app a web view can neither open a print window nor print: the page is handed over as a file
+    // through the share sheet, to open in Chrome or Files and print (or save as PDF) from there.
+    if (isNative()) {
+        const done = (title, docs) => { saveBlob(new Blob([page(title, docs)], { type: 'text/html' }), `${title}.html`, { title }).catch(() => {}); };
+        done.fail = () => {};
+        return done;
+    }
     const w = window.open('', '_blank', 'width=920,height=1000');
     if (w) w.document.write('<p style="font:14px system-ui;padding:24px;color:#4b5755">Preparing…</p>');
     const done = (title, docs) => { if (w) write(w, title, docs); else window.alert('Allow pop-ups for this site to print.'); };
@@ -45,11 +54,12 @@ export const printLater = () => {
 export const printDocs = (title, docs) => printLater()(title, docs);
 const write = (w, title, docs) => {
     w.document.open();
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<style>${STYLE}</style></head><body>${docs.join('')}<script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
+    w.document.write(page(title, docs));
     w.document.close();
 };
+const page = (title, docs) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>${STYLE}</style></head><body>${docs.join('')}<script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`;
 
 const head = (inst, line) => `<div class="head">${inst?.logo ? `<img src="${esc(inst.logo)}" alt="">` : ''}<div><h1>${esc(inst?.name || '')}</h1><p>${esc(line || inst?.address || '')}</p></div></div>`;
 

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Sending email, over SMTP or through Brevo's API.
  *
  * Two ways out, tried in that order, because they fail for different reasons.

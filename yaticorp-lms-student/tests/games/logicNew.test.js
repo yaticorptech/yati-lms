@@ -14,6 +14,7 @@ test('Pipe Flow: scrambled at the start, and the solution flows', () => {
       const p = L.makePipePuzzle(seeded(lv * 13 + d * 5 + k), cfg);
       assert.equal(p.tiles.length, cfg.rows * cfg.cols);
       assert.ok(!L.pipeFlows(p, p.tiles), 'not solved at the start');
+      assert.equal(L.wetCells(p, p.tiles).size, 0, 'no water showing at the start');
       const solved = p.tiles.map((t, i) => (p.solution[i] === null ? t : { ...t, rot: p.solution[i] }));
       assert.ok(L.pipeFlows(p, solved), 'the solution flows');
       assert.ok(p.par >= 1);

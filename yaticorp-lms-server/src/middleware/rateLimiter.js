@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Express rate limiting middleware to prevent brute force on auth endpoints
  */
 const rateLimit = require('express-rate-limit');

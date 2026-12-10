@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- small local helpers; this file exports only DEMOS data */
 /**
  * Game-specific demos for group masterC (2026-11-26): the nine Master Minds games that had no demo of their own and
- * all showed the same generic quiz scene — Jigsaw, Arrow Escape, The Final Vault, Word Search, Speak Up, WORDCRAFT,
+ * all showed the same generic quiz scene — Jigsaw, Arrow Escape, The Final Vault, Word Search, Speak Up,
  * Running Total Pro, Data Chart Quiz and Speed, Time & Distance. Each is a small copy of that game's own screen and a
  * pure function of (frame, example). See GameDemo.jsx for the contract.
  */
@@ -278,52 +278,6 @@ function speakUp(f, ex) {
   };
 }
 
-// ---- WORDCRAFT: three speaking challenges a level — the twister (five in a row), then two more ------------------
-const WC = [
-  { n: 1, must: true, name: 'Tongue Twister', hero: 'from-violet-600 to-fuchsia-600', line: 'Fresh fried fish, fish fresh fried.', how: 'Say it 5 times in a row.' },
-  { n: 2, name: 'Don’t Say That!', hero: 'from-rose-500 to-orange-500', word: 'RESILIENT', ban: ['strong', 'tough', 'recover'], how: 'Explain the word. Avoid the red words.' },
-  { n: 3, name: 'Talk for 60', hero: 'from-sky-500 to-indigo-600', topic: 'A skill everyone should learn', how: 'Talk until the time runs out.' }
-];
-function wordcraft(f, ex) {
-  const c = WC[ex];
-  const brief = f < 2;
-  const talking = f >= 2 && f <= 5;
-  const done = f >= 6;
-  const count = Math.max(0, Math.min(5, Math.floor((f - 1) * 1.25))); // 0, 1, 2, 3, 5 said so far
-  const left = [60, 45, 30, 12, 0][Math.max(0, Math.min(4, f - 2))];
-  return {
-    body: brief ? (
-      <div className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gradient-to-br ${c.hero} px-4 text-center text-white`}>
-        <p className={`${eyebrow} text-white/75`}>{c.n} of 3{c.must ? ' · must do' : ''}</p>
-        <p className="text-xl font-black">{c.name}</p>
-        <p className="max-w-[80%] text-[11px] font-bold text-white/90">{c.how}</p>
-        <span className={`mt-1 rounded-xl px-5 py-1.5 text-xs font-black shadow-lg ${f === 1 ? 'bg-violet-100 text-violet-800' : 'bg-white text-violet-700'}`}>Start</span>
-      </div>
-    ) : (
-      <div className="absolute inset-0 bg-gradient-to-b from-violet-50 to-white">
-        <span className={`absolute top-2 right-2 ${eyebrow} rounded-full bg-violet-100 px-2 py-0.5 text-violet-700`}>{c.name}</span>
-        <div className="absolute flex flex-col items-center justify-center gap-1 rounded-2xl bg-white px-2 text-center ring-2 ring-violet-200" style={box(4, 15, 92, 36)}>
-          {c.line && <p className="text-sm font-black text-slate-900">{c.line}</p>}
-          {c.word && <><p className="text-lg font-black tracking-wide text-slate-900">{c.word}</p><p className="flex gap-1">{c.ban.map((b) => <span key={b} className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-black text-rose-700 line-through">{b}</span>)}</p></>}
-          {c.topic && <><p className={`${eyebrow} text-violet-500`}>Your topic</p><p className="text-sm font-black text-slate-900">{c.topic}</p></>}
-        </div>
-        <div className="absolute" style={box(8, 58, 13.5, 18)}><Mic live={talking} /></div>
-        <div className="absolute flex flex-col justify-center gap-1" style={box(27, 56, 68, 22)}>
-          {c.line ? (
-            <><p className="text-[10px] font-black text-slate-500">In a row</p><p className="flex gap-1.5">{range(5).map((i) => <span key={i} className={`h-4 w-4 rounded-full transition-colors duration-300 ${i < (done ? 5 : count) ? 'bg-emerald-500' : 'bg-slate-200'}`} />)}</p></>
-          ) : (
-            <><p className="text-[10px] font-black text-slate-500">{c.topic ? `${done ? 0 : left}s left` : 'Keep explaining'}</p><span className="h-2 overflow-hidden rounded-full bg-violet-100"><span className="block h-full rounded-full bg-violet-500 transition-all duration-700" style={{ width: `${done ? 100 : 100 - (left / 60) * 100}%` }} /></span></>
-          )}
-        </div>
-        <p className={`absolute inset-x-0 text-center text-xs font-black ${done ? 'text-emerald-600' : 'text-slate-500'}`} style={{ top: '84%' }}>{done ? 'Passed! Next challenge' : 'Speaking…'}</p>
-      </div>
-    ),
-    hand: f === 0 ? REST : f === 1 ? [50, 69, true] : f === 2 ? [14.5, 67, true] : REST,
-    step: f < 2 ? 0 : f < 6 ? 1 : 2,
-    phase: f < 1 ? 'Read the challenge' : f < 2 ? 'Start' : f < 6 ? 'Say it out loud' : 'Passed!'
-  };
-}
-
 // ---- Running Total Pro: + × − ÷ arrive one at a time; then pick the total ---------------------------------------
 const RTP = [
   { steps: ['6', '× 3', '− 4', '÷ 2'], opts: [9, 7, 14, 5], right: 1, work: '6 × 3 = 18, − 4 = 14, ÷ 2 = 7' },
@@ -432,51 +386,12 @@ function dataChartQuiz(f, ex) {
   };
 }
 
-// ---- Speed, Time & Distance: drag the marker along the timeline to the answer, then Check -----------------------
-const SD = [
-  { prompt: 'A train leaves at 9:00 at 60 km/h. When does it reach a town 180 km away?', unit: 'Clock line', ticks: ['9', '10', '11', '12', '1'], answer: 3, show: ['9:00', '10:00', '11:00', '12:00', '1:00'], ends: ['Station', 'Town'] },
-  { prompt: 'A car drives at 80 km/h for 2 hours. How far has it gone?', unit: 'Track (km)', ticks: ['0', '80', '160', '240', '320'], answer: 2, show: ['0 km', '80 km', '160 km', '240 km', '320 km'], ends: ['Start', 'Finish'] },
-  { prompt: 'Two cyclists 60 km apart ride toward each other at 10 and 20 km/h. Where do they meet?', unit: 'Track (km)', ticks: ['0', '15', '30', '45', '60'], answer: 1.33, show: ['0 km', '15 km', '20 km', '45 km', '60 km'], ends: ['Asha', 'Ravi'] }
-];
-const SD_X = (v) => 12 + (v / 4) * 76;
-function speedDistance(f, ex) {
-  const q = SD[ex];
-  const at = f < 2 ? 0 : f === 2 ? q.answer / 2 : q.answer; // where the marker has been dragged
-  const shown = f >= 5;
-  const label = f < 2 ? 'Drag the marker' : f === 2 ? '…' : q.show[Math.round(q.answer) === q.answer ? q.answer : 2];
-  return {
-    body: (
-      <div className="absolute inset-0 bg-gradient-to-b from-sky-50 to-white">
-        <div className="absolute flex flex-col justify-center rounded-xl bg-white px-2 ring-1 ring-indigo-100" style={box(3, 12, 94, 24)}>
-          <p className={`${eyebrow} text-indigo-500`}>Journey {ex + 1} of 5</p>
-          <p className="text-[10.5px] leading-tight font-bold text-slate-900">{q.prompt}</p>
-        </div>
-        <div className="absolute rounded-2xl bg-gradient-to-b from-sky-600 to-indigo-800" style={box(3, 39, 94, 36)}>
-          <span className={`absolute top-1 left-2 ${eyebrow} text-white/70`}>{q.unit}</span>
-          <span className="absolute inset-x-[9.5%] top-[52%] h-1.5 rounded-full bg-slate-700"><span className="block h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-500 transition-all duration-500" style={{ width: `${(at / 4) * 100}%` }} /></span>
-          {q.ticks.map((t, i) => <span key={t} className="absolute top-[70%] -translate-x-1/2 text-[9px] font-bold text-white/75" style={{ left: `${9.5 + (i / 4) * 81}%` }}>{t}</span>)}
-          {shown && <span className="absolute top-[36%] h-[36%] w-1 -translate-x-1/2 rounded-full bg-emerald-400" style={{ left: `${9.5 + (q.answer / 4) * 81}%` }} />}
-          <span className={`absolute top-[55%] h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow transition-all duration-500 ${shown ? 'bg-emerald-500' : 'bg-amber-400'}`} style={{ left: `${9.5 + (at / 4) * 81}%` }} />
-          <span className="absolute bottom-0.5 left-2 text-[9px] font-black text-white">{q.ends[0]}</span><span className="absolute right-2 bottom-0.5 text-[9px] font-black text-white">{q.ends[1]}</span>
-        </div>
-        <div className={`absolute grid place-items-center rounded-xl text-xs font-black tabular-nums ring-1 ${shown ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-indigo-50 text-indigo-900 ring-indigo-200'}`} style={box(3, 79, 54, 16)}>{shown ? `Spot on — ${label}` : label}</div>
-        <div className={`absolute grid place-items-center rounded-xl text-xs font-black text-white ${f === 4 ? 'bg-indigo-800' : f < 3 ? 'bg-indigo-300' : 'bg-indigo-600'}`} style={box(60, 79, 37, 16)}>Check</div>
-      </div>
-    ),
-    hand: f === 1 ? [SD_X(0), 62, true] : f === 2 ? [SD_X(q.answer / 2), 62, true] : f === 3 ? [SD_X(q.answer), 62, true] : f === 4 ? [78.5, 87, true] : REST,
-    step: f < 1 ? 0 : f < 5 ? 1 : 2,
-    phase: f < 1 ? 'Read the journey' : f < 4 ? 'Drag to the answer' : f < 5 ? 'Check' : 'Spot on!'
-  };
-}
-
 export const DEMOS = {
   jigsaw: { frames: 9, draw: jigsaw },
   'arrow-escape': { frames: 7, draw: arrowEscape },
   'final-vault': { frames: 7, draw: finalVault },
   'word-search': { frames: 8, draw: wordSearch },
   'speak-up': { frames: 6, draw: speakUp },
-  wordcraft: { frames: 7, draw: wordcraft },
   'running-total-pro': { frames: 7, draw: runningTotalPro },
   'data-chart-quiz': { frames: 5, draw: dataChartQuiz },
-  'speed-distance': { frames: 6, draw: speedDistance }
 };

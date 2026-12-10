@@ -315,14 +315,14 @@ describe('Jobs, Learning Bio and Google', () => {
 });
 
 describe('the new wallet rules', () => {
-    test('a competition certificate is charged when priced, and refunded when there is none to give', async () => {
+    test('a competition certificate is never charged, even with an old price in the rulebook (free since 2026-10-27)', async () => {
         const me = await student('CertPay');
         await config.updateConfig({ walletRules: { download_competition_certificate: 4 } }); config.invalidate();
         const r = await compApp.call(me.token)('GET', `/${new mongoose.Types.ObjectId()}/certificate`);
         assert.equal(r.status, 404);
         await new Promise((res) => setTimeout(res, 300));
         const rows = await WalletTransaction.find({ userId: me.user._id, source: { $in: ['feature_charge', 'feature_refund'] } }).lean();
-        assert.deepEqual(rows.map((t) => t.source).sort(), ['feature_charge', 'feature_refund']);
-        assert.equal((await Wallet.findOne({ userId: me.user._id }).lean()).totalSpent, 0);
+        assert.deepEqual(rows.map((t) => t.source), [], 'nothing taken, so nothing to refund');
+        assert.equal((await Wallet.findOne({ userId: me.user._id }).lean())?.totalSpent ?? 0, 0);
     });
 });
