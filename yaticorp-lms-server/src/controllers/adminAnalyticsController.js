@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Handles analytics data: enrollment counts, completion rates, active users per org
  */
 

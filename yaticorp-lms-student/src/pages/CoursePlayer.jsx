@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Full course player with sidebar curriculum, video/PDF/quiz lesson rendering
  */
 import React, { useEffect, useState } from 'react';

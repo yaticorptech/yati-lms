@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student management: add/edit/delete students with QR-only card flow
  */
 import React, { useState, useEffect, useRef } from 'react';
@@ -17,6 +16,7 @@ import useAutoRefresh from '../hooks/useAutoRefresh';
 import Select from '../components/Select';
 import { useAuth } from '../context/AuthContext';
 import { studentAppUrl } from '../utils/studentUrl';
+import { isNative } from '../native/platform';
 
 /** The student app, where "Dashboard" opens a student's own view. */
 const STUDENT_APP = studentAppUrl('http://localhost:5173');
@@ -284,7 +284,9 @@ const Users = () => {
             setShowAlert(true);
         }
     };
-    const dashboardAction = admin?.role === 'superadmin' ? openStudentDashboard : undefined;
+    // Not inside the mobile app: there the student side shares this app's storage, so it would
+    // replace the phone owner's own sign-in with this account's.
+    const dashboardAction = admin?.role === 'superadmin' && !isNative() ? openStudentDashboard : undefined;
 
     // Welcome bonus without an AI Passport (superadmins): confirm, credit, and the
     // student's open app shows "claimed" live.

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Video player component supporting YouTube, VdoCipher and Bunny.net sources
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';

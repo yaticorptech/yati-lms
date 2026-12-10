@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Create, read and delete announcements for students
  */
 const Announcement = require('../models/Announcement');

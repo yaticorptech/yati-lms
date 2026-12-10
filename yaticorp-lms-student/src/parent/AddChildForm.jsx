@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, CreditCard, Loader2, Plus, ScanLine, X } from 'lucide-react';
+import { startCardCamera, cameraTrouble } from '../utils/cardCamera';
 import parentApi from './parentSession';
 
 export default function AddChildForm({ onAdded, autoFocus = false }) {
@@ -38,16 +39,17 @@ export default function AddChildForm({ onAdded, autoFocus = false }) {
             if (cancelled) return undefined;
             const inst = new Html5Qrcode('child-card-scanner');
             scannerRef.current = inst;
-            return inst.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, (text) => {
+            // The back camera on a phone, any camera where there is none (utils/cardCamera.js), as student sign-in.
+            return startCardCamera(inst, Html5Qrcode, 220, (text) => {
                 if (cancelled) return;
                 setScanning(false);
                 add({ code: text.trim() });
-            }, () => {});
-        }).catch(() => {
+            });
+        }).catch((err) => {
             if (cancelled) return;
             scannerRef.current = null;
             setScanning(false);
-            setError('The camera is not available. Type the card number instead.');
+            setError(cameraTrouble(err, 'Type the card number instead.'));
         });
         return () => { cancelled = true; stop(); };
         // `add` only sends and sets state; the camera restarts only with `scanning`.

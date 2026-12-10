@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared module exports barrel file
  */
 export * from './api/client';

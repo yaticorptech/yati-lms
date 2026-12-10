@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Generates completion reports and exports analytics as CSV or Excel
  */
 const User = require('../models/User');

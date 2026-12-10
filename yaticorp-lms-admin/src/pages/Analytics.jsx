@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Analytics dashboard with course stats, completion rates and CSV/Excel export
  */
 import React, { useState, useEffect } from 'react';

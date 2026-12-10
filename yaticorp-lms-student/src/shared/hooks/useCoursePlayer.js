@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared hook for course player state, progress and certificate generation
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';

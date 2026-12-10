@@ -162,12 +162,10 @@ function useSummitCelebration({ rootRef, finalState, goal, startAfter, reduced }
 
 export default function JourneyStairs({ phases = [], completedPhases = [], goal = '', wide = false }) {
     // The wide banner's picture and places, or the original scene's.
-    /* eslint-disable no-shadow */
     const { SPOTS, GOAL_PILL, SUMMIT, SUMMIT_LEDGE, CLIMBER_HEIGHT, RATIO, TRAIL, VIEW, ROBOT_SIDE, PIN, CARD_FONT, PILL_FONT } = wide
         ? WIDE
         : { ROBOT_SIDE: -1, PIN: 'h-[3.5cqw] w-[3.5cqw] text-[1.7cqw] ring-[0.25cqw]', CARD_FONT: 'clamp(5.5px, 1.15cqw, 22px)', PILL_FONT: 'clamp(6px, 1.32cqw, 24px)', SPOTS: TALL_SPOTS, GOAL_PILL: TALL_GOAL_PILL, SUMMIT: TALL_SUMMIT, SUMMIT_LEDGE: TALL_SUMMIT_LEDGE, CLIMBER_HEIGHT: TALL_CLIMBER_HEIGHT, RATIO: TALL_RATIO, TRAIL: TALL_TRAIL, VIEW: '0 0 2400 1478' };
     const spotFor = (i, n) => SPOTS[SPOTS.length - n + i];
-    /* eslint-enable no-shadow */
     const total = phases.length;
     const finished = new Set(completedPhases.map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < total));
     let done = 0;

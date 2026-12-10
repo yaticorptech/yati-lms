@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Protected admin API routes for user, course, bundle, enrollment and analytics management
  */
 const express = require('express');

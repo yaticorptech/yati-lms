@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description JWT authentication middleware for admin, student and superadmin route protection.
  *              Organization admins are deliberately refused by protectAdmin; their guard
  *              lives in src/organizations/middleware/authMiddleware.js

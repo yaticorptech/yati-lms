@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin course preview page opened in new tab with preview mode banner
  */
 import React, { useState, useEffect } from 'react';

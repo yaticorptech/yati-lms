@@ -60,9 +60,9 @@ const OPEN = (tile) => `
 
 describe('the Ideas dialogs', { skip: skipWithoutStyles }, () => {
     test('on a phone, a tile opens in the middle of the screen over a dimmed page', async () => {
-        const { result, errors } = await screen({ entry, api, styles: true, width: 390, height: 844, script: OPEN('Advice worth keeping') });
+        const { result, errors } = await screen({ entry, api, styles: true, width: 390, height: 844, script: OPEN('Mentor tips') });
         assert.deepEqual(errors, []);
-        assert.equal(result.title, 'Advice worth keeping');
+        assert.equal(result.title, 'Mentor tips');
         const middle = (result.top + result.bottom) / 2;
         assert.ok(Math.abs(middle - result.vh / 2) < 2, `centred (${middle} vs ${result.vh / 2})`);
         assert.ok(result.top > 0 && result.bottom < result.vh, 'clear of the top and bottom edges');
@@ -78,7 +78,7 @@ describe('the Ideas dialogs', { skip: skipWithoutStyles }, () => {
     });
 
     test('on a laptop it is centred as before', async () => {
-        const { result } = await screen({ entry, api, styles: true, width: 1280, height: 900, script: OPEN('Advice worth keeping') });
+        const { result } = await screen({ entry, api, styles: true, width: 1280, height: 900, script: OPEN('Mentor tips') });
         const middle = (result.top + result.bottom) / 2;
         assert.ok(Math.abs(middle - result.vh / 2) < 2);
     });

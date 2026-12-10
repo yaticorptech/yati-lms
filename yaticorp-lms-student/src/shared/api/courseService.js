@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared API service for course fetching, enrollment and progress
  */
 /**

@@ -38,8 +38,8 @@ describe('the Letters unit', () => {
         assert.equal(groupsOf('kn')[0].letters[0].speak, undefined, 'a Kannada letter is said as it is');
         // Chinese (2026-12-04, "the correct letters for the Chinese learner"): the pinyin initials and finals, each heard as its example character.
         assert.deepEqual(groupsOf('zh').map((g) => g.id), ['initials', 'finals', 'tones', 'numbers', 'first-1', 'first-2']);
-        assert.deepEqual(groupsOf('zh')[0].letters.filter((l) => ['b', 'zh', 'w'].includes(l.char)).map((l) => `${l.char} ${l.say} ${l.pinyin} ${l.speak}`), ['b bo 玻 bō 玻', 'zh zhi 知 zhī 知', 'w wu 乌 wū 乌']);
-        assert.deepEqual(groupsOf('zh')[1].letters.filter((l) => ['a', 'ü', 'ong'].includes(l.char)).map((l) => `${l.char} ${l.say} ${l.pinyin} ${l.speak}`), ['a a 啊 ā 啊', 'ü ü 迂 yū 迂', 'ong ong 轰 hōng 轰']);
+        assert.deepEqual(groupsOf('zh')[0].letters.filter((l) => ['b', 'zh', 'w'].includes(l.char)).map((l) => `${l.char} ${l.say} ${l.pinyin} ${l.speak}`), ['b bwo 玻 bō 玻', 'zh jrr 知 zhī 知', 'w woo 乌 wū 乌']);
+        assert.deepEqual(groupsOf('zh')[1].letters.filter((l) => ['a', 'ü', 'ong'].includes(l.char)).map((l) => `${l.char} ${l.say} ${l.pinyin} ${l.speak}`), ['a aa 啊 ā 啊', 'ü yoo (round lips) 迂 yū 迂', 'ong oong 轰 hōng 轰']);
         assert.deepEqual([groupsOf('zh')[0].letters.length, groupsOf('zh')[1].letters.length], [23, 24], 'the whole Hanyu Pinyin scheme');
         assert.deepEqual(groupsOf('zh')[3].letters.map((l) => `${l.char}${l.pinyin}`), ['一1', '二2', '三3', '四4', '五5', '六6', '七7', '八8', '九9', '十10'], 'the numbers with their figures (2026-12-04)');
     });
@@ -48,7 +48,7 @@ describe('the Letters unit', () => {
         // Letters with no words (Chinese tones, 2026-11-02 — every language's letters have words now): learnt by their sounds.
         const l = lessonOf('zh:letters-beginner-3', 'kn');
         assert.deepEqual([l.title, l.review, l.module, l.order, l.target], ['Letters: The four tones', 'letters', 'vocabulary', 0, 'zh']);
-        assert.deepEqual(l.words[0], { word: '妈', kannada: 'mā (1st tone, high)', pos: '', example: '', locale: 'zh-CN' });
+        assert.deepEqual(l.words[0], { word: '妈', kannada: 'mā (maa, 1st tone, high)', pos: '', example: '', locale: 'zh-CN' });
         const quiz = svc.quizOf(l);
         // Ten questions at least (2026-11-16): each of its five tones, then each again, another way.
         assert.equal(quiz.length, 10, 'each of its five tones, twice');

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for activation cards with QR code, CVV and status lifecycle
  */
 const mongoose = require('mongoose');

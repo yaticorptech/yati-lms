@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Root React app with route definitions for student panel and course preview
  */
 import React from 'react';
@@ -24,6 +23,7 @@ import { hasInfluencerSession } from './influencer/influencerSession';
 // guard on purpose: a parent has no account and arrives from a link.
 const GuardianReview = React.lazy(() => import('./opportunities/application/GuardianReview'));
 const Privacy = React.lazy(() => import('./pages/legal/Privacy'));
+const AppGoogleReturn = React.lazy(() => import('./pages/AppGoogleReturn'));
 // Delete my account: in the app, and the web address Google Play asks for (pages/legal/DeleteAccount.jsx).
 const DeleteAccount = React.lazy(() => import('./pages/legal/DeleteAccount'));
 const Terms = React.lazy(() => import('./pages/legal/Terms'));
@@ -124,6 +124,8 @@ const TeacherSso = () => {
 };
 /* The influencer portal (src/influencer, 2026-11-24): profile set-up, admin approval, then the dashboard. */
 const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
+// The website's half of the app's Google sign-in for influencers (2026-12-09): opened in the phone's browser.
+const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
 const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
 const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
@@ -303,7 +305,7 @@ const ApplyFallback = () => {
 const LOOP_TOUCH = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 const LOOP_CLICK = LOOP_TOUCH ? 'tap' : 'click';
 // Not on the Login and Sign up pages: they have a mascot of their own.
-const LOOP_HIDDEN_ON = ['/login', '/signup'];
+const LOOP_HIDDEN_ON = ['/login', '/signup', '/influencer-google'];
 // Out of sight, but kept loaded so it is back at once on the next page: the
 // student's own profile and Career Path's settings (asked 2026-10-10).
 const LOOP_QUIET_ON = ['/profile', '/career/settings'];
@@ -460,6 +462,8 @@ function App() {
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />
       <Route path="/login" element={<Login />} />
+      {/* Google sends the app's "Continue with Google" back here, and this hands it to the app (native/googleReturn.js). */}
+      <Route path="/app-google" element={<React.Suspense fallback={<CareerFallback />}><AppGoogleReturn /></React.Suspense>} />
       <Route path="/signup" element={<React.Suspense fallback={<CareerFallback />}><Signup /></React.Suspense>} />
       <Route path="/reset-password" element={<React.Suspense fallback={<CareerFallback />}><ResetPassword /></React.Suspense>} />
       {/* A superadmin opening a student's dashboard from the admin Users page. */}
@@ -603,6 +607,7 @@ function App() {
         </Route>
         </Route>
       </Route>
+      <Route path="/influencer-google" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerGoogleHandoff /></React.Suspense>} />
       <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
       <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
         <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />

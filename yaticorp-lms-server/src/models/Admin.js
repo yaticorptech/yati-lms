@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for admin accounts (platform and per-organization)
  *              with bcrypt password hashing and 2FA support
  */

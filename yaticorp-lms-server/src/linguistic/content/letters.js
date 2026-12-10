@@ -283,17 +283,22 @@ const KOREAN = [
 // 勒 is read lēi, so 乐 lè; 耶 is read yé, so 椰 yē (one reading only). The rest are the scheme's own and read as written.
 // `hanzi` and `reads`: the character and its pinyin, which its questions pair it with (2026-12-05, the user: "ask the
 // question in English letters and the answer in Chinese, or the vice versa" — "ui" was asked with "ui" for its answer).
-const pinyinOf = (text) => text.trim().split(/\s+/).map((p) => { const [char, say, eg, pinyin] = p.split(':'); return { ...L(char, say, '', eg), pinyin: `${eg} ${pinyin}`, hanzi: eg, reads: pinyin }; });
+// How each is said, in English letters a learner in India reads right (2026-12-09, the user: "add the correct and
+// understandable pronunciation"): the top line was the bare pinyin syllable, which misleads — "qi" read "kee" (it is
+// "chee"), "xi" "zee" (shee), "zhi" "zee" (jrr), "ci" "kee" (tsuh), "e" "ee" (uh). Now "chee", "shee", "jrr", "tsuh",
+// "uh"…; the pinyin with its tone mark stays under the letter ("欺 qī"). The tones, numbers and first characters show
+// both: "qī (chee)". A native speaker should check them.
+const pinyinOf = (text) => text.trim().split(/\s+/).map((p) => { const [char, say, eg, pinyin] = p.split(':'); return { ...L(char, say.replace(/_/g, ' '), '', eg), pinyin: `${eg} ${pinyin}`, hanzi: eg, reads: pinyin }; });
 const CHINESE = [
-    { id: 'initials', title: 'Pinyin initials 声母', letters: pinyinOf(`b:bo:玻:bō p:po:坡:pō m:mo:摸:mō f:fo:佛:fó d:de:得:dé t:te:特:tè n:ne:讷:nè l:le:乐:lè g:ge:哥:gē k:ke:科:kē h:he:喝:hē
-        j:ji:基:jī q:qi:欺:qī x:xi:希:xī zh:zhi:知:zhī ch:chi:蚩:chī sh:shi:诗:shī r:ri:日:rì z:zi:资:zī c:ci:雌:cí s:si:思:sī y:yi:衣:yī w:wu:乌:wū`) },
-    { id: 'finals', title: 'Pinyin finals 韵母', letters: pinyinOf(`a:a:啊:ā o:o:喔:ō e:e:鹅:é i:i:衣:yī u:u:乌:wū ü:ü:迂:yū ai:ai:哀:āi ei:ei:诶:éi ui:ui:威:wēi ao:ao:熬:áo ou:ou:欧:ōu iu:iu:优:yōu
-        ie:ie:椰:yē üe:üe:约:yuē er:er:儿:ér an:an:安:ān en:en:恩:ēn in:in:因:yīn un:un:温:wēn ün:ün:晕:yūn ang:ang:昂:áng eng:eng:鞥:ēng ing:ing:英:yīng ong:ong:轰:hōng`) },
-    { id: 'tones', title: 'The four tones', letters: pairsOf('妈:mā_(1st_tone,_high) 麻:má_(2nd,_rising) 马:mǎ_(3rd,_dip) 骂:mà_(4th,_falling) 吗:ma_(no_tone)') },
+    { id: 'initials', title: 'Pinyin initials 声母', letters: pinyinOf(`b:bwo:玻:bō p:pwo:坡:pō m:mwo:摸:mō f:fwo:佛:fó d:duh:得:dé t:tuh:特:tè n:nuh:讷:nè l:luh:乐:lè g:guh:哥:gē k:kuh:科:kē h:huh:喝:hē
+        j:jee:基:jī q:chee:欺:qī x:shee:希:xī zh:jrr:知:zhī ch:chrr:蚩:chī sh:shrr:诗:shī r:rr:日:rì z:dzuh:资:zī c:tsuh:雌:cí s:suh:思:sī y:yee:衣:yī w:woo:乌:wū`) },
+    { id: 'finals', title: 'Pinyin finals 韵母', letters: pinyinOf(`a:aa:啊:ā o:aw:喔:ō e:uh:鹅:é i:ee:衣:yī u:oo:乌:wū ü:yoo_(round_lips):迂:yū ai:eye:哀:āi ei:ay:诶:éi ui:way:威:wēi ao:ow:熬:áo ou:oh:欧:ōu iu:yo:优:yōu
+        ie:yeh:椰:yē üe:yweh:约:yuē er:ar:儿:ér an:ahn:安:ān en:un:恩:ēn in:een:因:yīn un:wun:温:wēn ün:yoon:晕:yūn ang:ahng:昂:áng eng:ung:鞥:ēng ing:eeng:英:yīng ong:oong:轰:hōng`) },
+    { id: 'tones', title: 'The four tones', letters: pairsOf('妈:mā_(maa,_1st_tone,_high) 麻:má_(maa,_2nd_tone,_rising) 马:mǎ_(maa,_3rd_tone,_down-up) 骂:mà_(maa,_4th_tone,_falling) 吗:ma_(ma,_no_tone,_short)') },
     // Each number with its figure under it (2026-12-04, "here you add the numbers"), so 四 is seen to be 4.
-    { id: 'numbers', title: 'Numbers 一–十', letters: pairsOf('一:yī 二:èr 三:sān 四:sì 五:wǔ 六:liù 七:qī 八:bā 九:jiǔ 十:shí').map((l, i) => ({ ...l, pinyin: String(i + 1) })) },
-    { id: 'first-1', title: 'First characters 1', letters: pairsOf('人:rén 大:dà 小:xiǎo 中:zhōng 上:shàng 下:xià 口:kǒu 日:rì 月:yuè 水:shuǐ') },
-    { id: 'first-2', title: 'First characters 2', letters: pairsOf('火:huǒ 山:shān 天:tiān 女:nǚ 子:zǐ 我:wǒ 你:nǐ 他:tā 好:hǎo 不:bù') }
+    { id: 'numbers', title: 'Numbers 一–十', letters: pairsOf('一:yī_(yee) 二:èr_(ar) 三:sān_(saan) 四:sì_(suh) 五:wǔ_(woo) 六:liù_(lyo) 七:qī_(chee) 八:bā_(baa) 九:jiǔ_(jyo) 十:shí_(shrr)').map((l, i) => ({ ...l, pinyin: String(i + 1) })) },
+    { id: 'first-1', title: 'First characters 1', letters: pairsOf('人:rén_(run) 大:dà_(daa) 小:xiǎo_(shyaow) 中:zhōng_(jong) 上:shàng_(shaang) 下:xià_(shyaa) 口:kǒu_(koh) 日:rì_(rr) 月:yuè_(yweh) 水:shuǐ_(shway)') },
+    { id: 'first-2', title: 'First characters 2', letters: pairsOf('火:huǒ_(hwo) 山:shān_(shaan) 天:tiān_(tyen) 女:nǚ_(nyoo,_round_lips) 子:zǐ_(dzuh) 我:wǒ_(wo) 你:nǐ_(nee) 他:tā_(taa) 好:hǎo_(how) 不:bù_(boo)') }
 ];
 
 /** Every course's groups of letters, by course code ('en' is English). */

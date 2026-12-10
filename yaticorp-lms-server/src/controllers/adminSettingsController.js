@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Manages organization-level platform settings
  */
 const Setting = require('../models/Setting');

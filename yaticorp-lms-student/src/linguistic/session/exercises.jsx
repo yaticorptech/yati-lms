@@ -1576,11 +1576,14 @@ export function TalkStep({ step, value, onChange, locked, result }) {
     );
 }
 
-/** A small seeded shuffle, so the meanings column is mixed the same way every time. */
-const mixed = (n, seed) => {
+/*
+ * The meanings column in a fresh random order each time the pairs are shown (2026-12-09, the user: "don't give the same
+ * ordered answer in all these questions"). The seeded mix before it made only about three orders for four words, and in
+ * all of them the first word's meaning was the bottom tile. Never every meaning straight across from its own word.
+ */
+const mixed = (n) => {
     const a = Array.from({ length: n }, (_, i) => i);
-    let s = [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-    for (let i = a.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) >>> 0; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     if (n > 1 && a.every((x, i) => x === i)) a.push(a.shift());
     return a;
 };
@@ -1588,7 +1591,8 @@ const mixed = (n, seed) => {
 /** Tap the matching pairs: a word learnt (English, or a course's) and its meaning in the student's language, in either order. */
 export function PairsStep({ step, done, onDone }) {
     const words = step.words;
-    const right = useMemo(() => mixed(words.length, words.map((w) => w.word).join('|')), [words]);
+    // Mixed once when the pairs open (each step mounts fresh, Session.jsx `key={step.key}`), not on every render.
+    const [right] = useState(() => mixed(words.length));
     const [pick, setPick] = useState(null);         // { side: 'en' | 'kn', i } (i is the word's place)
     const [matched, setMatched] = useState([]);
     const [wrong, setWrong] = useState(null);       // [enWord, knWord] flashing red

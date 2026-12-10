@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for community post comments supporting both User and Admin authors
  */
 const mongoose = require('mongoose');

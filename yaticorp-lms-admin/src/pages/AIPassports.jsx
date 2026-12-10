@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookMarked, ScanLine, Keyboard, Loader2, CheckCircle2, AlertCircle, Search, Plus, Upload, ChevronLeft, ChevronRight, Link2, Gift, Ban, RotateCcw, CreditCard, User, QrCode, Download, Printer, Inbox, Check, X, Clock } from 'lucide-react';
 import api from '../utils/api';
 import { useQrReader } from '../utils/qrReader';
+import { saveBlob } from '../native/saveFile';
 
 const READER_ID = 'passport-reader';
 const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -58,13 +59,8 @@ function LookupResult({ p }) {
     );
 }
 
-/** Save a PDF the API sent (the request carries the admin's token, so a plain link would not). */
-const saveBlob = (blob, name) => {
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: name });
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-};
+// Save a PDF the API sent (the request carries the admin's token, so a plain link would not):
+// saveBlob downloads it on the web and offers it through the share sheet in the app.
 
 /**
  * Create QR codes: N new random IDs in a named batch, then the A4 sticker
