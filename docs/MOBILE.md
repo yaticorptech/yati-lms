@@ -118,14 +118,15 @@ builds talk to the API over https only.
 
 ### Google Play
 
-A signed release is built on this Mac without Android Studio (JDK 21 and the
-SDK live under the home folder; Gradle is pinned to 8.14.3 in
+A signed release is built on this Mac without Android Studio (JDK 21 is found
+with `java_home`, the SDK is Android Studio's at `~/Library/Android/sdk`; Gradle
+is pinned to 8.14.3 in
 `android/gradle/wrapper/gradle-wrapper.properties` — the Android plugin 8.13
 does not run on Gradle 9):
 
 ```
 cd yaticorp-lms-student/android
-export JAVA_HOME=~/android-tools/jdk-21/Contents/Home ANDROID_HOME=~/android-sdk
+export JAVA_HOME=$(/usr/libexec/java_home -v 21) ANDROID_HOME=~/Library/Android/sdk
 ./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab  → upload to Play
 ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk     → install by hand
 ```
