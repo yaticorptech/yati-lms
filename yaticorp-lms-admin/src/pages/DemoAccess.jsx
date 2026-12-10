@@ -41,7 +41,7 @@ const open = (data) => {
     localStorage.setItem('adminToken', token);
     localStorage.setItem('adminData', JSON.stringify(adminData));
     // A full load, so the app starts as this account.
-    window.location.replace('/organization');
+    window.location.replace(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/organization`);
 };
 
 const Frame = ({ children }) => (
@@ -90,7 +90,7 @@ export default function DemoAccess() {
                         <button type="button" autoFocus onClick={() => open(data)} className="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200">
                             Open the demo organisation
                         </button>
-                        <button type="button" onClick={() => window.location.replace('/')} className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
+                        <button type="button" onClick={() => window.location.replace(`${import.meta.env.BASE_URL}`)} className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
                             Stay signed in
                         </button>
                     </div>

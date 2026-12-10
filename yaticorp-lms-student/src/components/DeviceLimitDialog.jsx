@@ -24,7 +24,7 @@ export default function DeviceLimitDialog({ conflict, onReplace, onClose }) {
     const Icon = mobile ? Smartphone : Laptop;
     const what = mobile ? '1 mobile' : conflict.residential ? '2 computers (residential card)' : '1 laptop, desktop or tablet';
     const blockedUntil = conflict.canRemoveAt;
-    const nextYear = new Date(Date.now() + 365 * 86400000);
+    const [nextYear] = useState(() => new Date(Date.now() + 365 * 86400000));
     const chosen = conflict.devices.find((d) => d.deviceId === pick);
 
     const confirm = async () => {

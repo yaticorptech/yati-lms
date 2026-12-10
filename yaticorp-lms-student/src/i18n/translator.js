@@ -18,7 +18,7 @@
 const DICT_VERSION = 16;
 
 /** The API (as utils/api.js uses it), for reporting text with no translation yet. */
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API = import.meta.env?.VITE_API_URL || 'http://localhost:5000/api';
 
 const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
 const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE', 'PRE']);
@@ -127,7 +127,7 @@ const note = (text) => {
     if (t.length < 2 || t.length > 300 || !/[A-Za-z]{2}/.test(t) || /[\u0900-\u0DFF]/.test(t) || sent.has(t)) return;
     missing.add(t);
 };
-setInterval(() => {
+if (typeof window !== 'undefined') setInterval(() => {
     if (!missing.size || !lang) return;
     const texts = [...missing].slice(0, 200);
     texts.forEach((t) => { missing.delete(t); sent.add(t); });

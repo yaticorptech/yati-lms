@@ -124,6 +124,8 @@ const TeacherSso = () => {
 };
 /* The influencer portal (src/influencer, 2026-11-24): profile set-up, admin approval, then the dashboard. */
 const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
+// The website's half of the app's Google sign-in for influencers (2026-12-09): opened in the phone's browser.
+const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
 const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
 const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
@@ -303,7 +305,7 @@ const ApplyFallback = () => {
 const LOOP_TOUCH = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 const LOOP_CLICK = LOOP_TOUCH ? 'tap' : 'click';
 // Not on the Login and Sign up pages: they have a mascot of their own.
-const LOOP_HIDDEN_ON = ['/login', '/signup'];
+const LOOP_HIDDEN_ON = ['/login', '/signup', '/influencer-google'];
 // Out of sight, but kept loaded so it is back at once on the next page: the
 // student's own profile and Career Path's settings (asked 2026-10-10).
 const LOOP_QUIET_ON = ['/profile', '/career/settings'];
@@ -603,6 +605,7 @@ function App() {
         </Route>
         </Route>
       </Route>
+      <Route path="/influencer-google" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerGoogleHandoff /></React.Suspense>} />
       <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
       <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
         <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />

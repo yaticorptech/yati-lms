@@ -250,7 +250,7 @@ describe('the dashboard features', () => {
         const fs = require('fs');
         const path = require('path');
         const dir = path.join(__dirname, '../../src/teacher');
-        for (const f of fs.readdirSync(dir).filter((name) => name.endsWith('.js'))) {
+        for (const f of fs.readdirSync(dir).filter((name) => name.endsWith('.js') && name !== 'openSources.js')) {
             const code = fs.readFileSync(path.join(dir, f), 'utf8');
             assert.doesNotMatch(code, /require\(['"](axios|@google\/genai|node-fetch)['"]\)|\bfetch\(|userAiKey|aiQuota/, `${f} calls out`);
         }

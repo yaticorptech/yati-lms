@@ -92,7 +92,8 @@ describe('a priced course, before enrolling', () => {
 describe('enrolling', () => {
     test('takes the price from the wallet, and then the course opens', async () => {
         const walletService = require('../../src/rewards/services/walletService');
-        await walletService.grantStartingCredit(buyer.user._id);
+        // New accounts start at 0 since the AI Passport gives the credit, so fund the wallet here.
+        await walletService.credit({ userId: buyer.user._id, amount: PRICE * 2, source: 'admin_adjustment', referenceKey: `enrol-test-${STAMP}`, description: 'Test credit' });
         const { Wallet } = require('../../src/rewards/models');
         const before = (await Wallet.findOne({ userId: buyer.user._id }).lean()).available;
 

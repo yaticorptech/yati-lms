@@ -33,6 +33,7 @@ import { CARD, LABEL, INPUT, BTN, BTN2, Stat, Empty, Banner, Rows, Pill, PageHea
 import { formatDate } from '../../utils/dates';
 import BsgNoticeCard from '../../components/BsgNoticeCard';
 import Select from '../../components/Select';
+import { saveBlob } from '../../native/saveFile';
 
 const BASE = '/organizations/me/nccnss';
 const SECTIONS = [['NSS', 'NSS'], ['NCC', 'NCC'], ['SCOUTS', 'Scouts & Guides'], ['CLUB', 'Clubs']];
@@ -454,10 +455,8 @@ const MembersTab = ({ scope, title, overview, onChanged }) => {
     };
     const exportCsv = async () => {
         const res = await api.get(`${BASE}/members/export`, { params, responseType: 'blob' });
-        const url = URL.createObjectURL(res.data);
-        const a = document.createElement('a');
-        a.href = url; a.download = `${title.replace(/\W+/g, '-').toLowerCase()}-members.csv`; a.click();
-        URL.revokeObjectURL(url);
+        // A download on the web, the share sheet in the app (a web view cannot save a download).
+        await saveBlob(res.data, `${title.replace(/\W+/g, '-').toLowerCase()}-members.csv`, { title: `${title} members` });
     };
 
     const memberFilters = club ? [['', 'Everyone'], ['pending', 'Asked to join']] : [['', 'Everyone'], ['pending', 'Asked to join'], ['atRisk', 'Behind'], ['eligible', 'Eligible'], ...(scope.scheme === 'SCOUTS' ? [['former', 'Former']] : [])];

@@ -163,9 +163,10 @@ const AttendanceTable = ({ s, att }) => (
 const AnnouncementsCard = ({ list }) => {
     const [open, setOpen] = useState(null);
     const [all, setAll] = useState(false);
+    const [now] = useState(() => Date.now());
     if (!list?.length) return null;
     const shown = all ? list : list.slice(0, 4);
-    const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : day(d); };
+    const ago = (d) => { const m = Math.round((now - new Date(d)) / 6e4); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : day(d); };
     return (
         <Card className="overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -199,8 +200,9 @@ const AnnouncementsCard = ({ list }) => {
 const WEEK = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday']];
 const hm = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
 const TimetableCard = ({ tt, s }) => {
-    const todayNum = new Date(Date.now() + 5.5 * 3600e3).getUTCDay();   // 0 Sunday … 6 Saturday, India time
-    const nowHM = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16);
+    const [india] = useState(() => new Date(Date.now() + 5.5 * 3600e3));   // now, in India time
+    const todayNum = india.getUTCDay();   // 0 Sunday … 6 Saturday
+    const nowHM = india.toISOString().slice(11, 16);
     if (!tt || !tt.slots.length) {
         return (
             <Card className="p-5">

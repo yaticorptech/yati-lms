@@ -18,6 +18,7 @@ import { Avatar } from './ui';
 import AddChildForm from './AddChildForm';
 import { signOutParent } from './parentSession';
 import InstallAppButton from '../components/InstallAppButton';
+import useBackClose from '../native/useBackClose';
 
 const ICONS = {
     attendance: CalendarCheck, timetable: CalendarDays, results: GraduationCap, fees: Wallet, ranking: Medal, 'extra-curricular': Users,
@@ -31,6 +32,7 @@ const GROUP_ICONS = { institution: School, ai: CreditCard };
  * the top bar, whose blur holds anything fixed in it, the "Remove this child?" popup could not show.
  */
 function Modal({ title, onClose, children, labelId }) {
+    useBackClose(onClose);   // Android's back button closes the popup, not the page
     useEffect(() => {
         const esc = (e) => { if (e.key === 'Escape') onClose(); };
         window.addEventListener('keydown', esc);
@@ -58,6 +60,7 @@ function ChildSwitcher({ onAdd }) {
     const [removeError, setRemoveError] = useState('');
     const [removing, setRemoving] = useState(false);
     const ref = useRef(null);
+    useBackClose(() => setOpen(false), open);
     useEffect(() => {
         if (!open) return undefined;
         const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
@@ -185,6 +188,7 @@ function Sidebar({ onNavigate, onSignOut }) {
 export default function ParentLayout() {
     const { me, meError, reloadMe, children, added } = useParent();
     const [drawer, setDrawer] = useState(false);
+    useBackClose(() => setDrawer(false), drawer);
     const [adding, setAdding] = useState(false);
     const [asking, setAsking] = useState(false);
     const { pathname } = useLocation();

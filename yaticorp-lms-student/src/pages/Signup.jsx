@@ -15,6 +15,7 @@ import { hasParentSession } from '../parent/parentSession';
 import InfluencerRegister from '../influencer/InfluencerRegister';
 import { hasInfluencerSession } from '../influencer/influencerSession';
 import { cleanPassport, getPendingPassport, setPendingPassport, clearPendingPassport } from '../components/rewards/passportPending';
+import { LegalLink } from './legal/LegalPopup';
 
 // Password strength validator
 const getPasswordStrengthError = (pw) => {
@@ -1084,7 +1085,7 @@ const Signup = () => {
 
                                 <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-300">
                                     <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(null); }} className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600" />
-                                    <span>I agree to the <Link to="/terms" target="_blank" className="font-bold text-indigo-300 hover:underline">Terms and Conditions</Link> and the <Link to="/privacy" target="_blank" className="font-bold text-indigo-300 hover:underline">Privacy Policy</Link>.</span>
+                                    <span>I agree to the <LegalLink doc="terms" className="font-bold text-indigo-300 hover:underline">Terms and Conditions</LegalLink> and the <LegalLink doc="privacy" className="font-bold text-indigo-300 hover:underline">Privacy Policy</LegalLink>.</span>
                                 </label>
 
                                 <div className="flex gap-3">

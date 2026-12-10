@@ -94,10 +94,7 @@ export default function Student360({ embedded = false }) {
     // The organization's total across every category (2026-11-05): from the server since 2026-11-06,
     // with "per proof" activities at their cap and extra (bonus, one-year) activities left out.
     const possible = data.totals?.possible ?? all.filter((a) => !a.bonus).reduce((n, a) => n + (a.mode === 'each' && a.cap != null ? a.cap : (a.marks || 0)), 0);
-    // Per-proof activities can give more than once: beyond `possible`, the ring stays full.
-    const perProof = all.some((a) => a.mode === 'each');
     const total = data.totals?.total || 0;
-    const left = Math.max(possible - total, 0);
     const count = (status) => proofs.filter((p) => p.status === status).length;
     // Sent back first (they need a new upload), then the rest, newest first (2026-11-04).
     const newest = [...proofs].sort((a, b) => ((b.status === 'rejected') - (a.status === 'rejected')) || (new Date(b.createdAt || 0) - new Date(a.createdAt || 0)));

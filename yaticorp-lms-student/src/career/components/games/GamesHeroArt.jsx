@@ -361,27 +361,29 @@ export function GameTokensArt({ className = '' }) {
   );
 }
 
+/** One player of GroupPlayersArt: shoulders, head and hair. */
+const Player = ({ x, y, s = 1, body, skin = '#fcd9b8', hair, id }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <ellipse cx="0" cy="44" rx="24" ry="5" fill="#000" opacity="0.25" />
+    {/* Shoulders, as a glossy tile. */}
+    <path d="M-24 44 C-24 22 -14 14 0 14 C14 14 24 22 24 44 Z" fill={`url(#${body})`} />
+    <path d="M-18 40 C-18 24 -10 19 0 19 C10 19 18 24 18 40 Z" fill="#fff" opacity="0.14" />
+    {/* Head and hair. */}
+    <circle cx="0" cy="0" r="15" fill={skin} />
+    <path d={hair} fill={`url(#${id})`} />
+    <circle cx="-5" cy="1" r="1.8" fill="#1f2937" />
+    <circle cx="5" cy="1" r="1.8" fill="#1f2937" />
+    <path d="M-5 7 Q0 11 5 7" stroke="#b45309" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    <circle cx="-9" cy="5" r="2.4" fill="#fb7185" opacity="0.35" />
+    <circle cx="9" cy="5" r="2.4" fill="#fb7185" opacity="0.35" />
+  </g>
+);
+
 /**
  * Group games, drawn to match GameTokensArt (2026-11-03): three players round a gold trophy on a lit podium,
  * a spark of play between them — glossy tiles and gradients, nothing photographic.
  */
 export function GroupPlayersArt({ className = '' }) {
-  const Player = ({ x, y, s = 1, body, skin = '#fcd9b8', hair, id }) => (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx="0" cy="44" rx="24" ry="5" fill="#000" opacity="0.25" />
-      {/* Shoulders, as a glossy tile. */}
-      <path d="M-24 44 C-24 22 -14 14 0 14 C14 14 24 22 24 44 Z" fill={`url(#${body})`} />
-      <path d="M-18 40 C-18 24 -10 19 0 19 C10 19 18 24 18 40 Z" fill="#fff" opacity="0.14" />
-      {/* Head and hair. */}
-      <circle cx="0" cy="0" r="15" fill={skin} />
-      <path d={hair} fill={`url(#${id})`} />
-      <circle cx="-5" cy="1" r="1.8" fill="#1f2937" />
-      <circle cx="5" cy="1" r="1.8" fill="#1f2937" />
-      <path d="M-5 7 Q0 11 5 7" stroke="#b45309" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      <circle cx="-9" cy="5" r="2.4" fill="#fb7185" opacity="0.35" />
-      <circle cx="9" cy="5" r="2.4" fill="#fb7185" opacity="0.35" />
-    </g>
-  );
   return (
     <svg className={className} viewBox="0 0 220 200" aria-hidden focusable="false">
       <defs>

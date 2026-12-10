@@ -83,7 +83,7 @@ test('network: connected boards, optimal answers accepted, worse ones rejected',
       }
     }
   });
-  assert.ok(count > 2000, `${count}`);
+  assert.ok(count >= 960, `${count}`); // one network a level since 2026-12-01
 });
 
 test('network: bigger boards and stricter caps as difficulty rises', () => {
