@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Lesson content editor supporting video, PDF, quiz and assignment types
  */
 import React, { useState, useEffect } from 'react';

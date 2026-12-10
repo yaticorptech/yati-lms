@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin management of student enrollments in courses and bundles
  */
 const Enrollment = require('../models/Enrollment');

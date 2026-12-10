@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student login with auto org detection from card number
  */
 const User = require('../models/User');

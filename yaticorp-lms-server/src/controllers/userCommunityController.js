@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student community: create posts, add comments, update and delete own posts
  */
 const CommunityPost = require('../models/CommunityPost');

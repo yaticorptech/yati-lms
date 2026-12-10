@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description JWT token generation utility with role and expiry support
  */
 const jwt = require('jsonwebtoken');

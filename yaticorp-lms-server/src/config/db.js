@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description MongoDB database connection using Mongoose
  */
 const mongoose = require('mongoose');

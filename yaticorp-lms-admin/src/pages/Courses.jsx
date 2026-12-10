@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin course listing with status filters, search and course card management
  */
 import React, { useEffect, useState } from 'react';

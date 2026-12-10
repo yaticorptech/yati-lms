@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description The student's courses — completed, available — as the
  *              tabbed "My Learning" section of the Dashboard. (Bundles were
  *              taken off every dashboard, 2026-10-26: a course open through a

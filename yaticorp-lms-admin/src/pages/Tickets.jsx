@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Support ticket management with status filters, admin notes and reply
  */
 import React, { useRef, useState } from 'react';

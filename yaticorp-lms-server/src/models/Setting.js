@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for global platform settings per organization
  */
 const mongoose = require('mongoose');

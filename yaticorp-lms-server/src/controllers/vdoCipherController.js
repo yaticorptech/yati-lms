@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Integration with VdoCipher for DRM-protected video delivery
  */
 const axios = require('axios');

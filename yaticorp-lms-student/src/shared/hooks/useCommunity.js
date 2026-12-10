@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Shared hook for community post state and actions
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';

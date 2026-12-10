@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Auto-refresh hook — calls the provided fetch function on mount
  * and then on a fixed interval. Clears on unmount.
  *

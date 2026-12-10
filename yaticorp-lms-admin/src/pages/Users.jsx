@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student management: add/edit/delete students with QR-only card flow
  */
 import React, { useState, useEffect, useRef } from 'react';
