@@ -126,7 +126,9 @@ const TeacherSso = () => {
 const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
 // The website's half of the app's Google sign-in for influencers (2026-12-09): opened in the phone's browser.
 const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
-const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
+// The influencers' own sign-in and join page (2026-12-10), apart from the students' Login and Sign up.
+const InfluencerLogin = React.lazy(() => import('./influencer/InfluencerLogin'));
+const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/influencer/login" replace />);
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
 const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
 // A sidebar (Overview, Institution ▾, AI Card ▾) and a child switcher (2026-11-19): parent/ParentLayout.jsx.
@@ -608,6 +610,7 @@ function App() {
         </Route>
       </Route>
       <Route path="/influencer-google" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerGoogleHandoff /></React.Suspense>} />
+      <Route path="/influencer/login" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerLogin /></React.Suspense>} />
       <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
       <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
         <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />
