@@ -5,11 +5,13 @@ import useRecordStars from './useRecordStars';
 import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
-import { changedAt, ladderConfig, makeLadderLevel } from '../../data/bands/wordLadder';
-import unseen from './unseen.js';
+import { changedAt, ladderConfig, levelWords, makeLadderLevel } from '../../data/bands/wordLadder';
+import { forgetRounds, metBefore, rememberRounds, roundKey } from './unseen.js';
+import { groupSeed } from './groupSeed.js';
 
 const freshSeed = () => Math.floor(Math.random() * 4294967296);
 const NEXT_MS = 1900;
+const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 /** One rung: the word's letters as tiles; the letter that changed from the rung below is lit. */
 function Tiles({ word, changed, tone, length }) {
@@ -27,7 +29,7 @@ function Tiles({ word, changed, tone, length }) {
 /**
  * 🪜 Word Ladder (2026-11-16, Rising Brains · Vocabulary; id "word-ladder"). Climb from the start word to the goal,
  * changing one letter at a time; each rung has a clue. Ladders and levels: data/bands/wordLadder.js. A ladder counts
- * when climbed without a revealed letter.
+ * when climbed without a hint.
  */
 export default function WordLadder({ onExit }) {
   const progress = useGameProgress('word-ladder', { bands: SECTION_BANDS.smart });
@@ -36,13 +38,26 @@ export default function WordLadder({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = ladderConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [list] = useState(() => unseen(() => makeLadderLevel(seeded(freshSeed()), config)));
+  // New words every level (2026-12-09): built from words this student has not climbed yet. Once the whole word book
+  // has been met, the memory starts again, so every word is seen once before any comes back. In a room every player
+  // must get the same ladders (./groupSeed.js), so nothing personal is left out there.
+  const [list] = useState(() => {
+    const solo = groupSeed() === null;
+    const level = makeLadderLevel(seeded(freshSeed()), config, solo ? (w) => metBefore(w) : undefined);
+    if (solo) {
+      const words = levelWords(level);
+      if (words.some((w) => metBefore(w))) forgetRounds();
+      rememberRounds(words.map(roundKey));
+    }
+    return level;
+  });
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [step, setStep] = useState(0); // rungs climbed on this ladder
   const [typed, setTyped] = useState('');
   const [tries, setTries] = useState(0);
-  const [helped, setHelped] = useState(false); // any letter revealed on this ladder
+  const [helped, setHelped] = useState(false); // a hint was given on this ladder
+  const [hintAt, setHintAt] = useState(-1); // the tile lit as a hint: WHICH letter to change, never the letter itself
   const [note, setNote] = useState('');
   const [shake, setShake] = useState(false);
   const [climbed, setClimbed] = useState(null); // the ladder just finished
@@ -71,7 +86,8 @@ function Round({ progress, onExit }) {
     if (guess !== rung.word) {
       const t = tries + 1;
       setTries(t);
-      setNote(t >= config.tries ? 'Here is a letter to help ↓' : 'That is a word, but not the one the clue means — try again!');
+      const at = changedAt(prev, rung.word);
+      setNote(t >= config.tries ? `Hint: change the ${ORDINAL[at] || 'marked'} letter.` : 'That is a word, but not the one the clue means — try again!');
       if (t >= config.tries) reveal();
       bump();
       return;
@@ -80,6 +96,7 @@ function Round({ progress, onExit }) {
     setTyped('');
     setNote('');
     setTries(0);
+    setHintAt(-1);
     if (step + 1 < L.steps.length) { setStep((s) => s + 1); return; }
     // The goal!
     setClimbed(L);
@@ -96,8 +113,11 @@ function Round({ progress, onExit }) {
   const reveal = () => {
     if (!rung) return;
     const at = changedAt(prev, rung.word);
+    // 2026-12-09 (the user: "it shows the answer — it should not"): one letter is the whole answer here, so the
+    // hint only lights the tile to change. The student still finds the letter from the clue.
     setHelped(true);
-    setTyped([...prev].map((ch, i) => (i === at ? rung.word[i] : ch)).join(''));
+    setHintAt(at);
+    setTyped('');
   };
 
   const objective = `Climb the ladder from the bottom word to the GOAL at the top. Each rung changes just ONE letter, and the clue tells you which word it is: COLD → CORD (a thick string) → CARD → WARD → WARM. ${list.length} ladders — climb ${config.pass} without help.`;
@@ -149,7 +169,7 @@ function Round({ progress, onExit }) {
                       {done
                         ? <Tiles word={st.word} changed={changedAt(below, st.word)} tone="bg-emerald-500 text-white" length={len} />
                         : current
-                          ? <Tiles word={typed.toLowerCase().padEnd(len, ' ').slice(0, len)} changed={-1} tone="bg-white text-violet-700 ring-2 ring-dashed ring-violet-300" length={len} />
+                          ? <Tiles word={typed.toLowerCase().padEnd(len, ' ').slice(0, len)} changed={hintAt} tone="bg-white text-violet-700 ring-2 ring-dashed ring-violet-300" length={len} />
                           : <Tiles word="" changed={-1} tone="bg-white/10 ring-1 ring-white/15" length={len} />}
                     </div>
                   );

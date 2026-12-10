@@ -15,7 +15,7 @@ const GAMES = [
   'picture-logic', 'number-forge',
   'shadow-detective', 'treasure-path',
   // Master Minds' relaxed set (2026-11-17)
-  'chess-master', 'final-vault', 'jigsaw', 'speak-up', 'wordcraft', 'arrow-escape', 'speed-distance', 'word-search',
+  'chess-master', 'final-vault', 'jigsaw', 'speak-up', 'arrow-escape', 'word-search',
   'sum-pop', 'change-maker', 'best-buy', 'number-trail', 'quick-estimate'
 ];
 

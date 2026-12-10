@@ -17,7 +17,7 @@ export default function useSpeech() {
   const started = useRef(0);
   const [seconds, setSeconds] = useState(0);
   const wanted = useRef(false);
-  // WORDCRAFT (2026-11-20): long silences while speaking, and when speech was last heard (for auto-stop).
+  // (2026-11-20): long silences while speaking, and when speech was last heard (for auto-stop).
   const lastHeard = useRef(0);
   const pauseCount = useRef(0);
   const [pauses, setPauses] = useState(0);

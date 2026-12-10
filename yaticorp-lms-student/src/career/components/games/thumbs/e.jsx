@@ -27,16 +27,6 @@ export const THUMBS = {
     </>
   ),
   'data-chart-quiz': (...a) => THUMBS['data-dash'](...a),
-  'speed-distance': () => (
-    <>
-      {tile('#1e3a8a')}
-      <rect x="6" y="34" width="44" height="5" rx="2.5" fill="#475569" />
-      <rect x="6" y="34" width="28" height="5" rx="2.5" fill="#f59e0b" />
-      <circle cx="34" cy="36.5" r="5" fill="#fbbf24" stroke="#fff" strokeWidth="2" />
-      <text x="20" y="28" textAnchor="middle" fontSize="14">🚆</text>
-      <text x="28" y="50" textAnchor="middle" fontSize="6" fontWeight="900" fill="#fff">km</text>
-    </>
-  ),
   'data-dash': () => (
     <>
       {tile('#d1fae5')}

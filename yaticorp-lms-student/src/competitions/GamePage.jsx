@@ -619,6 +619,7 @@ export default function GamePage() {
 
             {cheer && room && game.status === 'finished' && game.standings?.length > 0 && (
                 <GameCelebration
+                    arcade
                     eyebrow={`Group Brain · ${game.label}`}
                     // 2026-12-04 (the user): the team's name first, its players' names under it, then "won the match".
                     // 2026-12-05 (the user): the winner reading it sees "You won the match!" in big; everyone else the winner's name.
