@@ -101,8 +101,6 @@ export const SHORT_STEPS = {
   'jigsaw': ['Look at the picture before it hides.', 'Drag each piece to its place (or tap a piece, then its place).', 'Peek at the picture twice if you need to.'],
   'arrow-escape': ['Tap an arrow with a clear way to the edge.', 'It slides off — a blocked tap costs a heart.', 'Clear the board; hold an arrow to see its way out.'],
   'speak-up': ['Tap the microphone and speak.', 'Read, race the twister, answer, retell.', '60 passes a round; tap red words to hear them.'],
-  'wordcraft': ['Three challenges a level, the twister always one.', 'Tap the microphone and speak (or type where you must).', 'Twister: 5 in a row. Others: 60 passes.'],
-  'speed-distance': ['Read the journey.', 'Drag the 📍 along the track or clock line to your answer.', 'Press Check and watch the vehicles drive it out.']
 };
 
 const YOUNG_STEPS = { 'treasure-path': ['Find the explorer 🧒 on the ancient map.', 'Read the riddle and tap the answer.', 'Right answers walk on to the treasure 💰.'] };

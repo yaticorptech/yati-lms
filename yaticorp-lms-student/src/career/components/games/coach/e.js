@@ -8,10 +8,6 @@ export const COACH = {
     steps: ['Read the chart first: its title, the labels and the scale.', 'Answer each question — totals, differences, averages, percentages.', 'Three charts per level, against the clock.'],
     tip: 'Check the scale before reading a bar: one gridline may stand for 10, 25 or 50.'
   },
-  'speed-distance': {
-    steps: ['Read the journey: speed, time, distance — or two vehicles at once.', 'Drag the 📍 along the track (km) or the clock line (time) to your answer, then press Check.', 'Watch the vehicles drive it out. Get 4 of 6 right to clear the level.'],
-    tip: 'Distance = speed × time. When two vehicles close in, add their speeds; when one chases, subtract them.'
-  },
   'number-pattern-lab': {
     steps: [
       'Read the maze rule at the top — like “every step goes to a bigger number”.',
@@ -57,7 +53,6 @@ export const COACH = {
 export const BLURB = {
   'running-total-pro': 'Keep the running total — with bigger numbers and two totals at once.',
   'data-chart-quiz': 'Read real-world charts — sales, population, money — and answer fast.',
-  'speed-distance': 'Drag along the timeline: how far, when, and where they meet.',
   'number-pattern-lab': 'Find the path that keeps the rule!',
   'ratio-relay': 'Ratio problems in a relay — each answer runs the next leg.',
   'data-dash': 'Read charts and tables, then total, compare and average.',

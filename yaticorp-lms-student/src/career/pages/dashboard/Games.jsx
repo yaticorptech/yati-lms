@@ -17,7 +17,6 @@ const MathSprint = lazy(() => import('../../components/games/MathSprint'));
 const SentenceGap = lazy(() => import('../../components/games/SentenceGap'));
 const ColourMatch = lazy(() => import('../../components/games/ColourMatch'));
 const SpellingFix = lazy(() => import('../../components/games/SpellingFix'));
-const SpeedDistance = lazy(() => import('../../components/games/SpeedDistance'));
 const RunningTotalPro = lazy(() => import('../../components/games/RunningTotalPro'));
 const DataChartQuiz = lazy(() => import('../../components/games/DataChartQuiz'));
 const PercentSnap = lazy(() => import('../../components/games/PercentSnap'));
@@ -84,7 +83,6 @@ const RuleSwitch = lazy(() => import('../../components/games/RuleSwitch'));
 const Jigsaw = lazy(() => import('../../components/games/Jigsaw'));
 const ArrowEscape = lazy(() => import('../../components/games/ArrowEscape'));
 const SpeakUp = lazy(() => import('../../components/games/SpeakUp'));
-const WordCraft = lazy(() => import('../../components/games/WordCraft'));
 const FinalVault = lazy(() => import('../../components/games/FinalVault'));
 const ChessMaster = lazy(() => import('../../components/games/ChessMaster'));
 const WordSearch = lazy(() => import('../../components/games/WordSearch'));
@@ -297,7 +295,6 @@ const CATEGORIES = [
       { id: 'word-ladder', name: 'Word Ladder', blurb: 'Change one letter at a time to reach the goal word!', Component: WordLadder },
       { id: 'word-relation-matrix', name: 'Word Relation Matrix', blurb: 'Complete a grid where every row and column relation holds.', Component: WordRelationMatrix },
       { id: 'speak-up', name: 'Speak Up', blurb: 'Read aloud, race a twister, answer an interview, retell a story.', Component: SpeakUp },
-      { id: 'wordcraft', name: 'WORDCRAFT', blurb: 'Vocabulary & communication: twisters, pitches, stories, captions and more.', Component: WordCraft },
       { id: 'word-search', name: 'Word Search', blurb: 'Find themed words hidden in the letter grid.', Component: WordSearch },
     ]
   },
@@ -318,7 +315,6 @@ const CATEGORIES = [
       { id: 'percent-snap', name: 'Percent Snap', blurb: 'Percentages, in your head, against the clock.', Component: PercentSnap },
       { id: 'running-total-pro', name: 'Running Total Pro', blurb: 'Keep the running total — with bigger numbers and two totals at once.', Component: RunningTotalPro },
       { id: 'data-chart-quiz', name: 'Data Chart Quiz', blurb: 'Read real-world charts — sales, population, money — and answer fast.', Component: DataChartQuiz },
-      { id: 'speed-distance', name: 'Speed, Time & Distance', blurb: 'Drag along the timeline: how far, when, and where they meet.', Component: SpeedDistance },
       { id: 'running-total', name: 'Running Total', blurb: 'Numbers arrive one at a time. Keep the total.', Component: RunningTotal },
       { id: 'speed-sort', name: 'Speed Sort', blurb: 'Tap the numbers from smallest to largest.', Component: SpeedSort },
       { id: 'number-forge', name: 'Number Forge', blurb: 'Join the tiles with + − × ÷ to hit the target.', Component: NumberForge },
