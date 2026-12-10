@@ -7,11 +7,10 @@ import api from '../utils/api';
 import SupportDialog from '../components/SupportDialog';
 import { AuthContext } from '../context/AuthContext';
 import teacherApi, { enterTeacher, hasTeacherSession } from '../teacher/teacherSession';
-import { MessageCircleQuestion, X, CheckCircle2, Send, Eye, EyeOff, Lock, Loader2, ScanLine, CameraOff, ArrowRight, ArrowLeft, ChevronRight, UserPlus, User, Mail, Phone, CreditCard, Building2, Landmark, BookOpenCheck, Clock, GraduationCap, ShieldCheck, Sparkles, Gift, BookMarked, HeartHandshake, Megaphone, Users } from 'lucide-react';
+import { MessageCircleQuestion, X, CheckCircle2, Send, Eye, EyeOff, Lock, Loader2, ScanLine, CameraOff, ArrowRight, ArrowLeft, ChevronRight, UserPlus, User, Mail, Phone, CreditCard, Building2, Landmark, BookOpenCheck, Clock, GraduationCap, ShieldCheck, Sparkles, Gift, BookMarked, HeartHandshake } from 'lucide-react';
 import AuthBrandPanel from '../components/AuthBrandPanel';
 import ParentRegister from '../parent/ParentRegister';
 import { hasParentSession } from '../parent/parentSession';
-import InfluencerRegister from '../influencer/InfluencerRegister';
 import { hasInfluencerSession } from '../influencer/influencerSession';
 import { cleanPassport, getPendingPassport, setPendingPassport, clearPendingPassport } from '../components/rewards/passportPending';
 import { LegalLink } from './legal/LegalPopup';
@@ -138,18 +137,18 @@ const Signup = () => {
     const asTeacher = searchParams.get('as') === 'teacher';
     // A parent (2026-11-19): the third choice, after Teacher — their own card's form (parent/ParentRegister.jsx).
     const asParent = searchParams.get('as') === 'parent';
-    // An influencer (2026-11-24): the fourth choice, Google only (influencer/InfluencerRegister.jsx).
+    // Influencers have a page of their own since 2026-12-10 (influencer/InfluencerLogin.jsx); an old ?as=influencer link goes there.
     const asInfluencer = searchParams.get('as') === 'influencer';
-    // Parent and influencer have forms of their own; the card steps below are a student's or teacher's.
-    const ownForm = asParent || asInfluencer;
-    const role = asInfluencer ? 'influencer' : asParent ? 'parent' : asTeacher ? 'teacher' : 'student';
+    // A parent has a form of their own; the card steps below are a student's or teacher's.
+    const ownForm = asParent;
+    const role = asParent ? 'parent' : asTeacher ? 'teacher' : 'student';
     const swapped = Boolean(useLocation().state?.authSwapFrom);
     const loginLink = asTeacher ? '/login?as=teacher' : next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`;
     // The Student / Teacher switch (2026-10-30), as on the sign-in page. It is
     // the same ?as=teacher the links use; what is already typed stays.
     const chooseRole = (role) => {
         const params = new URLSearchParams(searchParams);
-        if (role === 'teacher' || role === 'parent' || role === 'influencer') params.set('as', role); else params.delete('as');
+        if (role === 'teacher' || role === 'parent') params.set('as', role); else params.delete('as');
         setSearchParams(params, { replace: true });
         setError(null); setFieldErrors({}); setCardUsed(false);
         setOrgMode(false); setOrgResult(null); setOrgPick(null); setOrgStage('phone');
@@ -571,6 +570,7 @@ const Signup = () => {
     if (hasTeacherSession()) return <Navigate to="/teacher" replace />;
     if (hasParentSession()) return <Navigate to="/parent" replace />;
     if (hasInfluencerSession()) return <Navigate to="/influencer" replace />;
+    if (asInfluencer) return <Navigate to="/influencer/login" replace />;
     if (pendingApproval) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#232840] via-[#1f2336] to-[#272240] p-4 text-slate-100">
@@ -611,12 +611,10 @@ const Signup = () => {
             <div className={`${swapped ? 'auth-swap-in auth-swap-register' : 'lg-rise'} grid w-full max-w-[30rem] overflow-hidden rounded-[28px] bg-[#232740] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)] ring-1 ring-white/[0.08] lg:max-w-[62rem] lg:grid-cols-[1fr_1.05fr]`}>
 
                 {/* ── Left: brand panel (desktop) ─────────────────────── */}
-                <AuthBrandPanel eyebrow={asInfluencer ? 'For creators' : asParent ? 'For parents' : asTeacher ? 'For teachers' : 'Get started'}
-                    title={asInfluencer ? 'Bring your audience to better learning.' : asParent ? 'See everything your child learns.' : asTeacher ? 'Bring your classroom online in minutes.' : 'One card. Every lesson, wherever you are.'}
-                    text={asInfluencer ? 'Join as an influencer partner with your Google account, link your channels, and get approved by our team.' : asParent ? 'Register your own card, add your child’s card number, and follow their courses, attendance, marks and more.' : asTeacher ? 'Register your card or the mobile number your organization added you with, and your classes are ready.' : 'Register the AI card you were given, set a password, and start learning right away.'}
-                    points={asInfluencer
-                        ? [[Megaphone, 'Sign up in seconds with Google'], [Users, 'Showcase every channel you run'], [ShieldCheck, 'Reviewed and approved by our team']]
-                        : asParent
+                <AuthBrandPanel eyebrow={asParent ? 'For parents' : asTeacher ? 'For teachers' : 'Get started'}
+                    title={asParent ? 'See everything your child learns.' : asTeacher ? 'Bring your classroom online in minutes.' : 'One card. Every lesson, wherever you are.'}
+                    text={asParent ? 'Register your own card, add your child’s card number, and follow their courses, attendance, marks and more.' : asTeacher ? 'Register your card or the mobile number your organization added you with, and your classes are ready.' : 'Register the AI card you were given, set a password, and start learning right away.'}
+                    points={asParent
                         ? [[HeartHandshake, 'Every child on one dashboard'], [ShieldCheck, 'You only look: nothing in their account changes'], [Sparkles, 'Their activity, day by day']]
                         : asTeacher
                         ? [[BookOpenCheck, 'Your classes and students in one place'], [GraduationCap, 'Follow every student’s progress'], [Sparkles, 'AI help built into every lesson']]
@@ -628,29 +626,22 @@ const Signup = () => {
                         <div className="lg-rise flex flex-col items-center text-center" style={{ animationDelay: '0.1s' }}>
                             <img src="/assets/YATICORP.png" alt="YATICORPX3" className="mb-5 h-8 w-auto object-contain lg:hidden" />
                             <p className="mb-3 text-xs font-black uppercase tracking-[0.2em] text-indigo-300">Welcome to LearnHub</p>
-                            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-400/30">{asInfluencer ? <Megaphone size={20} /> : asParent ? <HeartHandshake size={20} /> : asTeacher ? <BookOpenCheck size={20} /> : <UserPlus size={20} />}</span>
-                            <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">{asInfluencer ? 'Join as an influencer' : asParent ? 'Register your parent card' : asTeacher ? 'Register your teacher card' : 'Create your account'}</h2>
-                            <p className="mt-1.5 text-sm text-slate-400">{asInfluencer ? 'Continue with Google, then set up your account and creator profile.' : asParent ? 'Use your own card. Then add your child’s card number and follow their learning.' : orgMode && asTeacher ? ORG_HINT[orgStage] : stepHint}</p>
-                            {/* Who is signing up: tiles on phones, one segmented row from sm up. */}
-                            <div role="radiogroup" aria-label="Signing up as" className="mt-5 grid w-full grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-1 sm:rounded-xl sm:border sm:border-white/10 sm:bg-black/15 sm:p-1">
+                            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-400/30">{asParent ? <HeartHandshake size={20} /> : asTeacher ? <BookOpenCheck size={20} /> : <UserPlus size={20} />}</span>
+                            <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">{asParent ? 'Register your parent card' : asTeacher ? 'Register your teacher card' : 'Create your account'}</h2>
+                            <p className="mt-1.5 text-sm text-slate-400">{asParent ? 'Use your own card. Then add your child’s card number and follow their learning.' : orgMode && asTeacher ? ORG_HINT[orgStage] : stepHint}</p>
+                            {/* Who is signing up: one segmented row. Influencers join on their own page (/influencer/login). */}
+                            <div role="radiogroup" aria-label="Signing up as" className="mt-5 grid w-full grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/15 p-1">
                                 {[
-                                    ['student', 'Student', 'Learn with your card', GraduationCap, 'bg-indigo-500/15 ring-indigo-400/50', 'bg-indigo-500 text-white', 'sm:bg-indigo-600'],
-                                    ['teacher', 'Teacher', 'Run your classes', BookOpenCheck, 'bg-emerald-500/15 ring-emerald-400/50', 'bg-emerald-500 text-white', 'sm:bg-emerald-600'],
-                                    ['parent', 'Parent', 'Follow your child', HeartHandshake, 'bg-teal-500/15 ring-teal-400/50', 'bg-teal-500 text-white', 'sm:bg-teal-600'],
-                                    ['influencer', 'Influencer', 'Partner with us', Megaphone, 'bg-rose-500/15 ring-rose-400/50', 'bg-rose-500 text-white', 'sm:bg-rose-500']
-                                ].map(([id, label, hint, Icon, tileOn, chipOn, segOn]) => {
+                                    ['student', 'Student', GraduationCap, 'bg-indigo-600'],
+                                    ['teacher', 'Teacher', BookOpenCheck, 'bg-emerald-600'],
+                                    ['parent', 'Parent', HeartHandshake, 'bg-teal-600']
+                                ].map(([id, label, Icon, segOn]) => {
                                     const on = id === role;
                                     return (
                                         <button key={id} type="button" role="radio" aria-checked={on} onClick={() => chooseRole(id)}
-                                            className={`group relative flex min-h-[64px] items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 active:scale-[0.98] sm:min-h-0 sm:min-w-0 sm:flex-col sm:justify-center sm:gap-1 sm:rounded-lg sm:px-1 sm:py-2.5 sm:text-center sm:ring-0 sm:focus-visible:ring-inset ${on ? `${tileOn} ${segOn} sm:text-white sm:shadow-sm` : 'bg-white/[0.03] ring-white/[0.08] hover:bg-white/[0.06] sm:bg-transparent sm:hover:bg-white/[0.04]'}`}>
-                                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors sm:h-auto sm:w-auto sm:rounded-none sm:bg-transparent sm:text-current ${on ? chipOn : 'bg-white/[0.06] text-slate-400 group-hover:text-slate-200'}`}>
-                                                <Icon size={16} aria-hidden="true" />
-                                            </span>
-                                            <span className="min-w-0 pr-3 sm:w-full sm:pr-0">
-                                                <span className={`block truncate text-sm font-semibold leading-tight sm:text-[13px] ${on ? 'text-white' : 'text-slate-300 sm:text-slate-400 sm:group-hover:text-white'}`}>{label}</span>
-                                                <span className={`mt-0.5 block text-[11px] leading-snug sm:hidden ${on ? 'text-white/70' : 'text-slate-500'}`}>{hint}</span>
-                                            </span>
-                                            {on && <CheckCircle2 size={14} aria-hidden="true" className="absolute right-2 top-2 text-white/80 sm:hidden" />}
+                                            className={`group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2.5 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60 active:scale-[0.98] ${on ? `${segOn} text-white shadow-sm` : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}`}>
+                                            <Icon size={16} aria-hidden="true" />
+                                            <span className="block w-full truncate text-[13px] font-semibold leading-tight">{label}</span>
                                         </button>
                                     );
                                 })}
@@ -661,7 +652,6 @@ const Signup = () => {
 
                         {/* Step 1: card QR */}
                         {asParent && <ParentRegister />}
-                        {asInfluencer && <InfluencerRegister />}
 
                         {!ownForm && step === 1 && (
                             <form className="lg-rise mt-6 space-y-5" onSubmit={orgMode && asTeacher ? orgSubmit : handleValidateQR} style={{ animationDelay: '0.2s' }}>
