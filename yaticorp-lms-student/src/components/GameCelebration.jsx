@@ -3,6 +3,7 @@ import { Trophy, Star, X, ChevronRight, Zap } from 'lucide-react';
 import Portal from './Portal';
 import { Confetti } from './rewards/RewardCelebration';
 import useBackClose from '../native/useBackClose';
+import { levelBackdrop } from './levelBackdrop';
 
 // Where the sparkles sit around the screen, and when each one twinkles.
 // Fixed rather than random, so a re-render never moves them.
@@ -24,7 +25,7 @@ const SPARKS = [
  * `stars` (0–3) draws the stars row when given, `xp` the XP pill once the
  * server has paid it, `primary` ({ label, onClick }) the big button.
  */
-export default function GameCelebration({ eyebrow = 'Level complete', title, subtitle, detail, stars = null, xp = null, times = null, primary = null, onClose }) {
+export default function GameCelebration({ eyebrow = 'Level complete', title, subtitle, detail, stars = null, xp = null, times = null, primary = null, onClose, arcade = false }) {
     const titleId = useId();
     useEffect(() => {
         const onKey = (e) => e.key === 'Escape' && onClose();
@@ -39,8 +40,10 @@ export default function GameCelebration({ eyebrow = 'Level complete', title, sub
                 className="gc-in fixed inset-0 z-[190] flex items-center justify-center overflow-hidden px-6">
                 {/* The sky. A tap on it closes. */}
                 <button type="button" tabIndex={-1} aria-label="Close" onClick={onClose}
-                    className="absolute inset-0 cursor-default bg-[radial-gradient(ellipse_at_50%_36%,#6d28d9_0%,#3730a3_38%,#1e1b4b_70%,#0b1026_100%)]" />
-                <div aria-hidden="true" className="gc-rays pointer-events-none" />
+                    // 2026-12-10 (the user): group games take the individual win screen's backdrop (`arcade`); text unchanged.
+                    className={`absolute inset-0 cursor-default ${arcade ? '' : 'bg-[radial-gradient(ellipse_at_50%_36%,#6d28d9_0%,#3730a3_38%,#1e1b4b_70%,#0b1026_100%)]'}`}
+                    style={arcade ? { background: levelBackdrop(1) } : undefined} />
+                {!arcade && <div aria-hidden="true" className="gc-rays pointer-events-none" />}
                 <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[34%] h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/25 blur-3xl" />
                 {SPARKS.map(([left, top, delay, size], i) => (
                     <span key={i} aria-hidden="true" className="gc-twinkle pointer-events-none absolute text-amber-200" style={{ left, top, animationDelay: delay, fontSize: size }}>✦</span>

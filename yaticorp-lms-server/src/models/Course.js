@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for YATICORPX3 courses.
  *
  * A course with no `organizationId` is a platform course, written by the

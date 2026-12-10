@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Routes for Bunny.net CDN video integration
  */
 const express = require('express');

@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for tracking student lesson completion and quiz progress
  */
 const mongoose = require('mongoose');

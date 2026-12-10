@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Mongoose schema for course lessons supporting video, PDF, quiz and assignment types
  */
 const mongoose = require('mongoose');

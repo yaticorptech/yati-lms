@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Auto-refresh hook — calls fetchFn on mount then on a fixed interval.
  * Skips the interval tick if a fetch is already in-flight (avoids pile-up).
  * Pauses when the tab is hidden, resumes when visible again.

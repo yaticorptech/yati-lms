@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin authentication context: login, logout, 2FA, and routing a
  *              platform administrator or an organization administrator to their own panel
  */

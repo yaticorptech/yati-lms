@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Main student layout with sidebar, notifications and profile dropdown
  */
 import React, { useCallback, useContext, useState, useEffect, useLayoutEffect, useRef } from 'react';

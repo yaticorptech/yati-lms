@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Root React app with route definitions for the platform admin panel,
  *              the organization admin panel and public organization registration
  */

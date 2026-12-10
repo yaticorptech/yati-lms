@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student authentication context: login, logout, credit system and settings
  */
 /* eslint-disable react-refresh/only-export-components */

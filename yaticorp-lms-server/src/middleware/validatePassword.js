@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Password strength validation: min 8 chars, uppercase, lowercase, number, special char
  */
 /**

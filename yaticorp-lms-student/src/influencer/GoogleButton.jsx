@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import influencerApi from './influencerSession';
 import { isNative } from '../native/platform';
+import { APP_RETURN_URL, RETURN_PAGE } from '../native/googleReturn';
 
 let gisPromise = null;
 const loadGis = () => {

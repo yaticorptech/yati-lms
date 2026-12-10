@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description LMS-specific Axios client with base configuration
  */
 import { createClient } from './api/client';

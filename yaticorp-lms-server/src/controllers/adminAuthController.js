@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Handles admin login, 2FA setup and verification, for platform
  *              administrators and organization administrators alike
  */

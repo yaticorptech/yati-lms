@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin login page — email + password, with optional 2FA
  */
 import React, { useState } from 'react';

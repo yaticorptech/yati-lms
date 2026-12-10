@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Student enrolled courses listing with progress bars (no bundles:
  *              taken off every dashboard, 2026-10-26; a course open through a
  *              bundle is listed with the student's courses by the server)

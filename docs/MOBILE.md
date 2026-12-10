@@ -15,7 +15,7 @@ across with one command.
 
 | App | Built from | Bundle / package id | Native projects |
 |---|---|---|---|
-| Yaticorp LMS | `yaticorp-lms-student` (+ `yaticorp-lms-admin` under `/admin/`) | `com.yaticorp.lms` | `yaticorp-lms-student/ios/`, `yaticorp-lms-student/android/` |
+| Yaticorp LMS | `yaticorp-lms-student` (+ `yaticorp-lms-admin` under `/admin/`) | Android `com.yaticorp.x3`, iOS `com.yaticorp.lms` | `yaticorp-lms-student/ios/`, `yaticorp-lms-student/android/` |
 
 The server does not become an app. The app calls the public API over HTTPS,
 exactly as the websites do.
@@ -118,14 +118,15 @@ builds talk to the API over https only.
 
 ### Google Play
 
-A signed release is built on this Mac without Android Studio (JDK 21 and the
-SDK live under the home folder; Gradle is pinned to 8.14.3 in
+A signed release is built on this Mac without Android Studio (JDK 21 is found
+with `java_home`, the SDK is Android Studio's at `~/Library/Android/sdk`; Gradle
+is pinned to 8.14.3 in
 `android/gradle/wrapper/gradle-wrapper.properties` — the Android plugin 8.13
 does not run on Gradle 9):
 
 ```
 cd yaticorp-lms-student/android
-export JAVA_HOME=~/android-tools/jdk-21/Contents/Home ANDROID_HOME=~/android-sdk
+export JAVA_HOME=$(/usr/libexec/java_home -v 21) ANDROID_HOME=~/Library/Android/sdk
 ./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab  → upload to Play
 ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk     → install by hand
 ```
@@ -191,8 +192,20 @@ Developer Program membership.
 
 Both stores require that anyone who can create an account in the app can
 also delete it from inside the app (Apple guideline 5.1.1(v); Google Play's
-account-deletion policy also wants a web page for it). The app has sign-up
-(`/signup`) but no "Delete my account" yet — add it before submitting.
+account-deletion policy also wants a web page for it). The app has both:
+"Delete my account" in the profile menu opens `/delete-account`
+(`src/pages/legal/DeleteAccount.jsx`), which asks for the password and the
+word DELETE, then calls `DELETE /api/user/me` (`src/routes/userRoutes.js`,
+`src/services/accountDeletion.js`; test: `tests/users/deleteAccount.test.js`).
+Signed out, the same page says how to delete and gives the privacy email.
+
+- Web address for Play's "Delete account URL" field:
+  `https://learn.yaticorp.com/delete-account`
+- **Before submitting, the live API and the live student site must carry
+  this feature** — the app calls the live API, so a store build fails to
+  delete until it does. Check with
+  `curl -X DELETE https://api.learn.yaticorp.in/api/user/me`: `401` means it
+  is live, `404 Cannot DELETE` means the server is still on an older build.
 
 ## What behaves differently inside the app
 

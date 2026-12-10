@@ -34,23 +34,7 @@ const SHARE_HERO = 'radial-gradient(rgba(255,255,255,0.09) 1.5px, transparent 1.
 const MASCOT_CHEER = '/mascot/stills/star-celebrate.png';
 const MASCOT_POINT = '/mascot/stills/wink-point.png';
 const SPARKS = [['8%', '18%', 'text-xl', 'text-amber-300'], ['88%', '14%', 'text-2xl', 'text-white/70'], ['14%', '58%', 'text-sm', 'text-white/60'], ['90%', '62%', 'text-lg', 'text-amber-300/80'], ['78%', '88%', 'text-sm', 'text-sky-300']];
-// A different background on every level (2026-11-21, the user): level 1 orange, then round the list.
-const LEVEL_BG = ['#e9601b', '#7c3aed', '#0f766e', '#2563eb', '#db2777', '#15803d', '#b45309', '#4338ca', '#be123c', '#0369a1'];
-const levelBg = (level) => LEVEL_BG[(Math.max(1, Number(level) || 1) - 1) % LEVEL_BG.length];
-// The backdrop is a dark "night arcade" scene lit by the level's colour, not one flat colour: a flat-colour win screen
-// read as a copy of LinkedIn's games. The level colour stays as the glow and as the accent on the white card.
-const levelBackdrop = (level) => {
-  const i = (Math.max(1, Number(level) || 1) - 1) % LEVEL_BG.length;
-  const a = LEVEL_BG[i];
-  const b = LEVEL_BG[(i + 3) % LEVEL_BG.length];
-  return [
-    'radial-gradient(rgba(255,255,255,0.10) 1.5px, transparent 1.5px) 0 0 / 22px 22px',
-    `radial-gradient(120% 65% at 50% -8%, ${a} 0%, ${a}00 62%)`,
-    `radial-gradient(85% 55% at 105% 102%, ${b}d9 0%, ${b}00 65%)`,
-    `radial-gradient(75% 50% at -8% 88%, ${a}a6 0%, ${a}00 62%)`,
-    '#0d0f24',
-  ].join(', ');
-};
+import { levelBg, levelBackdrop } from './levelBackdrop';
 const SOLVE_TONES = ['bg-[#4c1d95]', 'bg-[#eab308]', 'bg-[#ef4444]', 'bg-[#0ea5e9]', 'bg-[#16a34a]', 'bg-[#db2777]'];
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.name]));
 
@@ -383,7 +367,7 @@ function ShareCard({ title, level, secs, stars, people, link, badge, onClose }) 
 // can be set with VITE_PUBLIC_URL; on the web the site's own address is used.
 const SITE = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/$/, '');
 
-export default function GameWinScreens({ gameId, title, level, secs, stars = null, xp: _xp = null, rival = null, ageBand = null, atEnd = false, onNext = null, onClose, onExit = null }) {
+export default function GameWinScreens({ gameId, title, level, secs, stars = null, xp: _xp = null, rival = null, ageBand = null, atEnd = false, onNext = null, onClose, onExit: _onExit = null }) {
   const [step, setStep] = useState('result');
   const [sharing, setSharing] = useState(false);
     const [people, setPeople] = useState({ players: [], total: 0, todayAvgSecs: null });
@@ -472,11 +456,6 @@ export default function GameWinScreens({ gameId, title, level, secs, stars = nul
 
   const scoreText = `${title} #${level} | ${clockText(secs)}${typeof stars === 'number' ? ` ${'⭐'.repeat(stars)}` : ''}\n${link}`;
   const openGame = (id) => { onClose(); window.dispatchEvent(new CustomEvent('yati:game-open', { detail: { gameId: id } })); };
-  const seeLeaderboard = () => {
-    onClose();
-    onExit?.();
-    setTimeout(() => document.querySelector('[data-mascot-target="game-leaderboard"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
-  };
 
   return (
     <Portal>
@@ -582,9 +561,6 @@ export default function GameWinScreens({ gameId, title, level, secs, stars = nul
                         </li>
                       ))}
                     </ul>
-                    <button type="button" onClick={seeLeaderboard} className="mx-auto mt-1 flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/40 hover:bg-white/10">
-                      See full leaderboard <ArrowRight className="h-4 w-4" />
-                    </button>
                   </section>
                 </div>
               )}

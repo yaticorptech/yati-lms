@@ -118,9 +118,8 @@ const RAW = {
             ['synonym-match', 'Synonyms & Antonyms', 'ready'],
             ['idiom-sense', 'Idiom Sense', 'ready'],
             ['word-search', 'Word Search', 'new'],
-            ['word-relation-matrix', 'Word Relation Matrix', 'new'],
+            ['word-relation-matrix', 'Word Relation Matrix', 'new'] // WORDCRAFT removed (2026-12-10, the user)
             // Speak Up removed from Master Minds (2026-11-26, the user).
-            ['wordcraft', 'WORDCRAFT', 'new'] // 2026-11-20: six speaking & vocabulary challenges, three a level
         ],
         math: [
             // 2026-11-18 (the user): Number Forge, Sum Pop, Change Maker, Best Buy, Number Trail and Estimate It
@@ -128,8 +127,8 @@ const RAW = {
             ['percent-snap', 'Percent Snap', 'ready'],
             // 2026-11-19, the user's picks: Rising Brains' Running Total and Data Dash for adults, and a new journey game
             ['running-total-pro', 'Running Total Pro', 'new'],
-            ['data-chart-quiz', 'Data Chart Quiz', 'new'],
-            ['speed-distance', 'Speed, Time & Distance', 'new']
+            ['data-chart-quiz', 'Data Chart Quiz', 'new']
+            // 2026-12-10 (the user): Speed, Time & Distance removed completely.
         ]
     }
 };

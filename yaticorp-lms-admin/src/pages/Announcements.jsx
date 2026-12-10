@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Admin page to create and manage student announcements
  */
 import React, { useState } from 'react';

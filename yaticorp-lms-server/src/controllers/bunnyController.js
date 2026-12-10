@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Integration with Bunny.net CDN for video streaming
  */
 const axios = require('axios');

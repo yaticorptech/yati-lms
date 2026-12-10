@@ -1,5 +1,4 @@
 /**
- * @author Preethesh Kulal
  * @description Data synchronization utilities
  */
 const User = require('../models/User');
