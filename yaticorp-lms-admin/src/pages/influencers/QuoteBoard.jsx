@@ -504,7 +504,7 @@ function StepsView({ q, go, onChanged }) {
     );
 }
 
-function Detail({ q, desk, onClose, onChanged }) {
+function Detail({ q, onClose, onChanged }) {
     const [view, setView] = useState('steps');
     const [editing, setEditing] = useState(false);
     useEffect(() => {
@@ -665,7 +665,7 @@ export default function QuoteBoard({ desk = 'quotes' }) {
                 {hasMore && <div className="border-t border-slate-100 p-3 text-center"><button type="button" onClick={() => setPage((n) => n + 1)} disabled={loading} className="rounded-xl px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-60">{loading ? 'Loading…' : 'Load more'}</button></div>}
             </div>
 
-            {open && <Detail key={open._id} q={open} desk={desk} onClose={() => setOpenId(null)} onChanged={onChanged} />}
+            {open && <Detail key={open._id} q={open} onClose={() => setOpenId(null)} onChanged={onChanged} />}
         </div>
     );
 }

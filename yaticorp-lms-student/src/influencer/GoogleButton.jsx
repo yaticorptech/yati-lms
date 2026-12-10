@@ -3,7 +3,7 @@
  * access token (openid email profile) and hands it to /api/influencer/auth/google, which either signs the
  * influencer in or answers that the Google account still needs registering.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import influencerApi from './influencerSession';
 import { isNative } from '../native/platform';
@@ -33,11 +33,11 @@ const loadClientId = () => {
     return clientIdPromise;
 };
 
-/** Opens Google's account chooser → the server's answer ({ token, … } or { needsRegistration, ticket, … }). */
-export const continueWithGoogle = async () => {
+/** Opens Google's account chooser → a Google access token (openid email profile). */
+export const googleAccessToken = async () => {
     const [google, clientId] = await Promise.all([loadGis(), loadClientId()]);
     if (!clientId) throw new Error('Google sign-in is not set up yet. Contact support.');
-    const accessToken = await new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
         const client = google.accounts.oauth2.initTokenClient({
             client_id: clientId,
             scope: 'openid email profile',
@@ -47,8 +47,13 @@ export const continueWithGoogle = async () => {
         });
         client.requestAccessToken();
     });
-    return (await influencerApi.post('/auth/google', { accessToken })).data;
 };
+
+/** Google's account chooser → the server's answer ({ token, … } or { needsRegistration, ticket, … }). */
+export const continueWithGoogle = async () => (await influencerApi.post('/auth/google', { accessToken: await googleAccessToken() })).data;
+
+/** The server's words for a failed Google sign-in. */
+export const googleError = (e) => e?.response?.data?.message || (e?.request && !e?.response ? 'Check your connection and try again.' : e?.message) || 'Google sign-in failed.';
 
 const GoogleMark = () => (
     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -59,26 +64,75 @@ const GoogleMark = () => (
     </svg>
 );
 
-/** The button itself. onResult gets the server's answer; onError a message. */
-// Google refuses to sign in inside an app's web view, so in the Android/iOS app
-// the button opens the website's sign-in in the system browser instead.
-const SITE_LOGIN = 'https://learn.yaticorp.com/login';
+// Google refuses to sign in inside an app's web view, so in the Android/iOS app the sign-in happens in the
+// phone's browser, on the website's /influencer-google page, and the app waits for the answer (2026-12-09):
+// the server keeps it under a one-time hand-off (server: src/influencers/handoff.js).
+const SITE = String(import.meta.env.VITE_SITE_URL || 'https://learn.yaticorp.com').replace(/\/+$/, '');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export default function GoogleButton({ onResult, onError, label = 'Continue with Google', disabled = false }) {
-    const [busy, setBusy] = useState(false);
-    if (isNative()) {
+function AppGoogleButton({ onResult, onError, label, disabled }) {
+    const [waiting, setWaiting] = useState(false);
+    const cancel = useRef(null);
+    useEffect(() => () => cancel.current?.(), []);
+    const click = async () => {
+        onError?.('');
+        let stopped = false;
+        cancel.current = () => { stopped = true; };
+        setWaiting(true);
+        try {
+            const { data: h } = await influencerApi.post('/auth/handoff');
+            window.open(`${SITE}/influencer-google#h=${encodeURIComponent(h.id)}`, '_blank');   // the system browser, in the app
+            const until = Date.now() + (h.expiresIn || 600) * 1000;
+            while (!stopped && Date.now() < until) {
+                await wait(2000);
+                if (stopped) return;
+                try {
+                    const { data } = await influencerApi.get(`/auth/handoff/${encodeURIComponent(h.id)}`, { params: { secret: h.secret } });
+                    if (data.result) {
+                        import('@capacitor/browser').then(({ Browser }) => Browser.close()).catch(() => {});
+                        setWaiting(false);
+                        await onResult(data.result);
+                        return;
+                    }
+                } catch (e) {
+                    if (e.response?.status === 410) throw e;
+                    // No connection for a moment: keep waiting.
+                }
+            }
+            if (!stopped) throw new Error('Google sign-in took too long. Tap Continue with Google to try again.');
+        } catch (e) {
+            if (!stopped) onError?.(googleError(e));
+        } finally {
+            if (!stopped) setWaiting(false);
+        }
+    };
+    const stop = () => { cancel.current?.(); setWaiting(false); };
+    if (waiting) {
         return (
-            <a href={SITE_LOGIN} target="_blank" rel="noreferrer"
-                className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 ring-1 ring-black/5">
-                <GoogleMark /> {label} (opens browser)
-            </a>
+            <div className="flex w-full flex-col items-center gap-2 rounded-xl bg-white px-4 py-3.5 text-center text-sm text-slate-700 ring-1 ring-black/5">
+                <span className="flex items-center gap-2 font-semibold text-slate-800"><Loader2 size={18} className="animate-spin text-slate-500" /> Finish signing in with Google in your browser…</span>
+                <span className="text-xs text-slate-500">This screen moves on by itself when you are done.</span>
+                <button type="button" onClick={stop} className="text-xs font-bold text-rose-600 hover:underline">Cancel</button>
+            </div>
         );
     }
+    return (
+        <button type="button" onClick={click} disabled={disabled}
+            className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 ring-1 ring-black/5 disabled:opacity-70">
+            <GoogleMark /> {label}
+        </button>
+    );
+}
+
+/** The button itself. onResult gets the server's answer; onError a message. */
+export default function GoogleButton({ onResult, onError, label = 'Continue with Google', disabled = false }) {
+    const [busy, setBusy] = useState(false);
+    if (isNative()) return <AppGoogleButton onResult={onResult} onError={onError} label={label} disabled={disabled} />;
     const click = async () => {
         setBusy(true);
         onError?.('');
         try { await onResult(await continueWithGoogle()); }
-        catch (e) { onError?.(e.response?.data?.message || (e.request && !e.response ? 'Check your connection and try again.' : e.message) || 'Google sign-in failed.'); }
+        catch (e) { onError?.(googleError(e)); }
         finally { setBusy(false); }
     };
     return (

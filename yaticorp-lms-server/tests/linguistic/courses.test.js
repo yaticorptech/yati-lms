@@ -102,7 +102,10 @@ describe('courses', () => {
         assert.match(prompts, /किस शब्द का अर्थ "[ऀ-ॿ, ]+" है\?/, 'which word means a Hindi meaning, asked in Hindi');
         const which = l.quiz.find((q) => /किस शब्द/.test(q.prompt));
         assert.ok(which.options.every((o) => KANNADA.test(o)), 'its choices are Kannada words');
-        assert.ok(!/[A-Za-z]{3}/.test(prompts), 'no English in the questions');
+        // Picture, spell and hear questions are worded by the app in the student's language (student sayScreens.js);
+        // their prompt here is only the English fallback.
+        const worded = l.quiz.filter((q) => !['picture', 'letters', 'hear'].includes(q.type)).map((q) => q.prompt);
+        assert.ok(!worded.some((p) => /[A-Za-z]{3}/.test(p)), `no English in the questions: ${worded.filter((p) => /[A-Za-z]{3}/.test(p)).join(' | ')}`);
         assert.ok(!l.quiz.some((q) => 'answer' in q), 'no answers sent ahead');
     });
 

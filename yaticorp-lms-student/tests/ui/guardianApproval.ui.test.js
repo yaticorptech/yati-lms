@@ -339,7 +339,7 @@ createRoot(document.getElementById('root')).render(
         assert.match(result.body, /Do you allow this student to continue with this job application\?/);
         assert.ok(result.buttons.some((b) => /^Decline$/i.test(b)));
         assert.ok(result.buttons.some((b) => /Approve & continue/i.test(b)));
-        assert.match(result.body, /Nobody at the school or the LMS can approve it for you/);
+        assert.match(result.body, /Nobody at the school or YATICORPX3 can approve it for you/);
     });
 
     // The email's own buttons carry the answer in the link.

@@ -9,12 +9,13 @@ const usePhaseClock = (view) => {
     const running = view.status === 'active' && view.phaseEndsAt;
     useEffect(() => {
         if (!running) return undefined;
-        const t = setInterval(() => setNow(Date.now()), 100);
+        // On the server's clock: the skew goes in here, so rendering never reads the ref.
+        const t = setInterval(() => setNow(Date.now() + skew.current), 100);
         return () => clearInterval(t);
     }, [running]);
     if (!running) return { left: 0, share: 0 };
     const total = Math.max(1, view.phaseEndsAt - view.phaseStartedAt);
-    const left = Math.max(0, view.phaseEndsAt - (now + skew.current));
+    const left = Math.max(0, view.phaseEndsAt - now);
     return { left, share: left / total };
 };
 

@@ -26,10 +26,10 @@ export default function CampusLayout() {
     // No department chosen at first (2026-11-14): the organization picks one; kept for this visit only.
     const [deptId, setDeptId] = useState(() => { try { return sessionStorage.getItem(DEPT_KEY) || ''; } catch { return ''; } });
     const ctx = state.ctx;
-    const departments = ctx?.departments || [];
+    const departments = useMemo(() => ctx?.departments || [], [ctx]);
     const dept = ctx?.department || departments.find((d) => d._id === deptId) || (departments.length === 1 ? departments[0] : null);
     const choose = (id) => { setDeptId(id); try { sessionStorage.setItem(DEPT_KEY, id); } catch { /* private mode */ } };
-    const value = useMemo(() => (ctx ? { ctx, role: ctx.role, departments, dept, setDeptId: choose, reload: load } : null), [ctx, dept, departments, load]); // eslint-disable-line react-hooks/exhaustive-deps
+    const value = useMemo(() => (ctx ? { ctx, role: ctx.role, departments, dept, setDeptId: choose, reload: load } : null), [ctx, dept, departments, load]);
     const { pathname, search } = useLocation();
     // Organization-wide pages: no department picker, and open without a department. Admissions too, on its
     // Applications and Accepted tabs (2026-11-14): only its Admitted tab is a department's register.

@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CameraOff, CheckCircle2, CreditCard, Eye, EyeOff, Loader2, Lock, Mail, Phone, ScanLine, User, X } from 'lucide-react';
+import { startCardCamera, cameraTrouble } from '../utils/cardCamera';
 import api from '../utils/api';
 import parentApi, { enterParent } from './parentSession';
 
@@ -62,16 +63,17 @@ export default function ParentRegister() {
             if (cancelled) return undefined;
             const inst = new Html5Qrcode('parent-card-scanner');
             scannerRef.current = inst;
-            return inst.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, (text) => {
+            // The back camera on a phone, any camera where there is none (utils/cardCamera.js), as student sign-in.
+            return startCardCamera(inst, Html5Qrcode, 220, (text) => {
                 if (cancelled) return;
                 setScanning(false);
                 checkCard({ qrCodeNumber: text.trim() });
-            }, () => {});
-        }).catch(() => {
+            });
+        }).catch((err) => {
             if (cancelled) return;
             scannerRef.current = null;
             setScanning(false);
-            setScanError('The camera is not available. Type your card number instead.');
+            setScanError(cameraTrouble(err));
         });
         return () => { cancelled = true; stopScanner(); };
         // checkCard only sets state; the camera restarts only with `scanning`.

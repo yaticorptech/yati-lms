@@ -9,8 +9,9 @@ import { Building2, Plus, Pencil, Trash2, KeyRound, Users, BookOpen, Landmark, U
 import api, { CAMPUS, errorOf } from '../api';
 import { useAuth } from '../context';
 import { LayoutDashboard } from 'lucide-react';
-import { PageHead, Card, Button, Dialog, Field, Input, Select, Banner, Chip, Empty, Skeleton, LoadFailed, useData, useToast, useConfirm, useSubmit, plural } from '../ui';
+import { PageHead, Card, Button, Dialog, Field, Input, Select, Banner, Chip, Empty, Skeleton, LoadFailed, useData, useToast, useConfirm, useSubmit } from '../ui';
 import { studentAppUrl } from '../../utils/studentUrl';
+import { isNative } from '../../native/platform';
 
 const PUC_STREAMS = ['Arts', 'Commerce', 'Science'];
 /**
@@ -294,8 +295,9 @@ const DegreeRow = ({ d, onEdit, onRemove, onOpenHod, onStudents }) => {
             {!puc && <td className="px-3 py-3"><span className="inline-flex items-center gap-1.5"><BookOpen size={14} className="text-ink-3" />{d.subjects}</span></td>}
             <td className="px-3 py-3">
                 {/* The head runs it from their teacher dashboard, which the organization opens from here. */}
-                {d.headId
+                {d.headId && onOpenHod
                     ? <button type="button" onClick={() => onOpenHod(d)} className="inline-flex items-center gap-1.5 font-semibold text-petrol-700 hover:underline" title="Open their dashboard"><LayoutDashboard size={14} /> {d.head}</button>
+                    : d.headId ? <span>{d.head}</span>
                     : d.head ? <span className="text-amber-700" title="Not linked to a teacher account — edit to pick them from the list.">{d.head} · not linked</span>
                         : <span className="text-ink-3">Not chosen</span>}
             </td>
@@ -563,8 +565,8 @@ export default function Departments() {
 
             {(has('degree') || has('puc')) && (list.loading ? <Card><Skeleton rows={3} className="h-24" /></Card> : list.failed ? <Card><LoadFailed what="the departments" onRetry={list.reload} /></Card> : (
                 <div className="space-y-6">
-                    {has('degree') && <DeptTable program="degree" rows={depts.filter((d) => d.program !== 'puc')} onAdd={() => setEditing({ new: 'degree' })} onEdit={setEditing} onRemove={remove} onOpenHod={openHod} onStudents={setStudentsOf} />}
-                    {has('puc') && <DeptTable program="puc" rows={depts.filter((d) => d.program === 'puc')} onAdd={() => setEditing({ new: 'puc' })} onEdit={setEditing} onRemove={remove} onRemoveSection={removeSection} onOpenHod={openHod} onStudents={setStudentsOf} />}
+                    {has('degree') && <DeptTable program="degree" rows={depts.filter((d) => d.program !== 'puc')} onAdd={() => setEditing({ new: 'degree' })} onEdit={setEditing} onRemove={remove} onOpenHod={isNative() ? undefined : openHod} onStudents={setStudentsOf} />}
+                    {has('puc') && <DeptTable program="puc" rows={depts.filter((d) => d.program === 'puc')} onAdd={() => setEditing({ new: 'puc' })} onEdit={setEditing} onRemove={remove} onRemoveSection={removeSection} onOpenHod={isNative() ? undefined : openHod} onStudents={setStudentsOf} />}
                 </div>
             ))}
 

@@ -65,6 +65,9 @@ router.use('/org/host/arena', protectOrgAdmin, requireActiveOrganization, requir
 router.use('/org/host', protectOrgAdmin, requireActiveOrganization, requireHosting, manage('organization'));
 router.use('/org/arena', protectOrgAdmin, requireActiveOrganization, require('./arena/org'));
 router.use('/org', protectOrgAdmin, requireActiveOrganization, require('./routes/org'));
+// An admin path this server does not have ends here as 404, not in the students' sign-in (a 401 there signs the admin out).
+router.use('/admin', (_req, res) => res.status(404).json({ message: 'Not found' }));
+router.use('/org', (_req, res) => res.status(404).json({ message: 'Not found' }));
 router.use('/', protectUser, require('./routes/student'));
 
 module.exports = router;
