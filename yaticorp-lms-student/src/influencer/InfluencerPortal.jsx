@@ -11,6 +11,7 @@ import InfluencerStudio from './InfluencerStudio';
 import ApplyWizard, { usePincode } from './ApplyWizard';
 import influencerApi, { readInfluencer, saveInfluencer, signOutInfluencer } from './influencerSession';
 import useBackClose from '../native/useBackClose';
+import { loadSalesIQ } from './salesiq';
 
 // ── Brand glyphs (simple marks, drawn here so no icon set is needed) ────────
 const Glyph = {
@@ -635,6 +636,7 @@ export default function InfluencerPortal() {
             .finally(() => setLoading(false));
     };
     useEffect(load, []);
+    useEffect(() => { loadSalesIQ(); }, []);
 
     const onSaved = (data) => { setMe(data); saveInfluencer(data); if (data.status === 'pending') window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
