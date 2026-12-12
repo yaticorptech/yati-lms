@@ -2,7 +2,7 @@
     "installCommand": "ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm install",
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/((?!assets/).*)",
             "destination": "/index.html"
         }
     ]
