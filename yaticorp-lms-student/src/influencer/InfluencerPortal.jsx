@@ -614,7 +614,7 @@ function UnderReview({ me }) {
 function Dashboard({ me, options, onSaved, tab, onTab, onTodo }) {
     const form = useMemo(() => emptyForm(me.profile), [me]);
     return <InfluencerStudio me={me} tab={tab} onTab={onTab} onTodo={onTodo} CreatorCard={<CreatorCard me={me} form={form} logo={me.profile?.logo} compact />}
-        profile={<ProfileSetup key={me.updatedAt || 'p'} me={me} options={options} onSaved={onSaved} editing onCancel={() => onTab('overview')} />} />;
+        profile={(close) => <ProfileSetup key={me.updatedAt || 'p'} me={me} options={options} onSaved={onSaved} editing onCancel={close} />} />;
 }
 
 const NAV = [['overview', 'Overview', Wallet], ['products', 'Products', Package], ['quotes', 'My quotes', FileSignature], ['profile', 'Profile', UserCog]];
