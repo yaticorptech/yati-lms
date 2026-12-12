@@ -100,15 +100,15 @@ function Hero({ signedIn }) {
         <section ref={root} className="cl-hero" aria-label="Yaticorp creator programme">
             <div ref={stage} className="cl-hero-canvas" aria-hidden="true" />
             <div className="cl-hero-veil" />
-            <div data-hero-content className="cl-wrap relative flex flex-col items-center justify-center pt-28 pb-24 text-center">
+            <div data-hero-content className="cl-wrap relative flex flex-col items-center justify-center pt-28 pb-24 text-center [@media(max-height:860px)]:pt-20 [@media(max-height:860px)]:pb-10">
                 <p className="cl-chip cl-hero-in"><span className="cl-dot" /> Creator Partner Programme</p>
-                <span className="cl-logo-wrap mt-8 w-[min(600px,84vw)]"><AnimatedLogo className="block h-auto w-full" /></span>
-                <h1 className="cl-h1 cl-hero-in mt-9 max-w-3xl">Create with Yaticorp. Inspire a <span className="cl-serif">future‑ready</span> generation.</h1>
-                <p className="cl-lead cl-hero-in mt-5 max-w-xl">Make videos on our AI learning products, quote your own price, and get paid once your video is verified.</p>
-                <div className="cl-hero-in mt-8 flex flex-wrap items-center justify-center gap-3">
+                <span className="cl-logo-wrap mt-8 w-[min(600px,84vw)] [@media(max-height:860px)]:mt-5 [@media(max-height:860px)]:w-[min(440px,72vw)]"><AnimatedLogo className="block h-auto w-full" /></span>
+                <h1 className="cl-h1 cl-hero-in mt-9 max-w-3xl [@media(max-height:860px)]:mt-5">Create with Yaticorp. Inspire a <span className="cl-serif">future‑ready</span> generation.</h1>
+                <p className="cl-lead cl-hero-in mt-5 max-w-xl [@media(max-height:860px)]:mt-3">Make videos on our AI learning products, quote your own price, and get paid once your video is verified.</p>
+                <div className="cl-hero-in mt-8 flex flex-wrap items-center justify-center gap-3 [@media(max-height:860px)]:mt-5">
                     <AuthButtons signedIn={signedIn} />
                 </div>
-                <ul className="cl-perks cl-hero-in mt-7 sm:mt-10" aria-label="Why creators join">
+                <ul className="cl-perks cl-hero-in mt-7 sm:mt-10 [@media(max-height:860px)]:mt-5" aria-label="Why creators join">
                     {PERKS.map(({ Icon, title, line }) => (
                         <li key={title}>
                             <span className="cl-perk-icon"><Icon size={17} /></span>
