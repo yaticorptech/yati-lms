@@ -9,7 +9,7 @@ import { forgetParent } from '../parent/parentSession';
 
 export const INFLUENCER_TOKEN = 'influencerToken';
 export const INFLUENCER_DATA = 'influencerData';
-/** A Google account with no influencer account yet, handed from the sign-in page to the sign-up form. */
+/** A Google account with no influencer account yet, kept while its account form is filled in (InfluencerLogin.jsx). */
 export const PENDING_GOOGLE = 'influencerPendingGoogle';
 
 export const hasInfluencerSession = () => {
@@ -39,7 +39,7 @@ export const enterInfluencer = (data) => {
 
 export const signOutInfluencer = () => {
     forgetInfluencer();
-    window.location.assign('/login');
+    window.location.assign('/influencer/login');
 };
 
 const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
