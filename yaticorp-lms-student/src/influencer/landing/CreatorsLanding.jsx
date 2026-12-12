@@ -148,7 +148,6 @@ function About() {
                     <p className="cl-lead" data-reveal>Since 2014 we've grown from IT services into an AI education company. Our AI Card puts 50+ AI tools in every student's hands. <span className="text-white">Partner with us, and your audience learns with them too.</span></p>
                     <div className="cl-stats mt-8" data-stagger>
                         <div><p className="cl-stat-num">2014</p><p className="cl-stat-label">year we started</p></div>
-                        <div><p className="cl-stat-num">50+</p><p className="cl-stat-label">AI tools in one card</p></div>
                         <div><p className="cl-stat-num"><span className="cl-iso"><img src="/assets/iso-9001.svg" alt="ISO" width="595" height="544" /></span></p><p className="cl-stat-label">9001 certified company</p></div>
                     </div>
                 </div>

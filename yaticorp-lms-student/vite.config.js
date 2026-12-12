@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
   worker: { format: 'es' },
   plugins: [
     react(),
-    tailwindcss(),
+    tailwindcss({ optimize: false }),
     // The 'mobile' build runs inside the Capacitor WebView, which has its own
     // install/update story — a service worker there would only fight it, so
     // the PWA is web-only.
