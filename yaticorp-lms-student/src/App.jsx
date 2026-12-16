@@ -128,6 +128,8 @@ const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'
 const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
 // The influencers' own sign-in and join page (2026-12-10), apart from the students' Login and Sign up.
 const InfluencerLogin = React.lazy(() => import('./influencer/InfluencerLogin'));
+// A super admin opening a creator's portal from Admin → Influencers → Creators (2026-12-16).
+const InfluencerAdminAccess = React.lazy(() => import('./influencer/InfluencerAdminAccess'));
 // The influencers' landing page (2026-12-12): what /influencer shows anyone not signed in as an influencer.
 const CreatorsLanding = React.lazy(() => import('./influencer/landing/CreatorsLanding'));
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
@@ -474,6 +476,8 @@ function App() {
       {/* …and a teacher's, from the admin Teachers page (2026-11-11). */}
       <Route path="/demo-switch" element={<React.Suspense fallback={<CareerFallback />}><DemoSwitch /></React.Suspense>} />
       <Route path="/admin-access/teacher" element={<React.Suspense fallback={<CareerFallback />}><TeacherAdminAccess /></React.Suspense>} />
+      {/* …and an influencer's, from the admin Creators page (2026-12-16). */}
+      <Route path="/admin-access/influencer" element={<React.Suspense fallback={<CareerFallback />}><InfluencerAdminAccess /></React.Suspense>} />
       {/* Public and outside the auth guard on purpose: Google's OAuth reviewer
           has to be able to open these, and so does anyone deciding whether to
           sign up at all. */}

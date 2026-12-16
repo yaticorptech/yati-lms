@@ -12,6 +12,12 @@ export const INFLUENCER_DATA = 'influencerData';
 /** A Google account with no influencer account yet, kept while its account form is filled in (InfluencerLogin.jsx). */
 export const PENDING_GOOGLE = 'influencerPendingGoogle';
 
+/** Set while a super admin is looking at a creator's portal (InfluencerAdminAccess.jsx): { by, name }. */
+export const INFLUENCER_ADMIN_VIEW = 'influencerAdminViewing';
+export const readInfluencerAdminView = () => {
+    try { return JSON.parse(localStorage.getItem(INFLUENCER_ADMIN_VIEW) || 'null'); } catch { return null; }
+};
+
 export const hasInfluencerSession = () => {
     try { return !!localStorage.getItem(INFLUENCER_TOKEN); } catch { return false; }
 };
@@ -22,7 +28,7 @@ export const saveInfluencer = (data) => {
     try { localStorage.setItem(INFLUENCER_DATA, JSON.stringify(data)); } catch { /* storage off */ }
 };
 export const forgetInfluencer = () => {
-    try { localStorage.removeItem(INFLUENCER_TOKEN); localStorage.removeItem(INFLUENCER_DATA); } catch { /* storage off */ }
+    try { localStorage.removeItem(INFLUENCER_TOKEN); localStorage.removeItem(INFLUENCER_DATA); localStorage.removeItem(INFLUENCER_ADMIN_VIEW); } catch { /* storage off */ }
 };
 
 /** Signed in or registered: keep the session and open the influencer portal (a full load). */
@@ -31,6 +37,7 @@ export const enterInfluencer = (data) => {
     forgetTeacher();
     forgetParent();
     const { token, ...rest } = data;
+    localStorage.removeItem(INFLUENCER_ADMIN_VIEW);
     localStorage.setItem(INFLUENCER_TOKEN, token);
     saveInfluencer(rest);
     try { sessionStorage.removeItem(PENDING_GOOGLE); } catch { /* storage off */ }

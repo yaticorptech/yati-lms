@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, BookOpen, LogOut, BookOpenCheck,
     Network, Shield, MessageCircleQuestion, RefreshCw,
-    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages } from 'lucide-react';
+    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages, History } from 'lucide-react';
 import api from '../utils/api';
 import useAutoLogout from "../utils/useAutoLogout";
 import useCenterTabs from '../hooks/useCenterTabs';
@@ -243,12 +243,16 @@ const AdminLayout = () => {
                         ...(superAdmin ? [{ to: '/organizations', label: 'Organizations', icon: Building2 }] : [])
                     ]} />
                     {/* Influencers (2026-11-24): Google sign-ups sent for approval. */}
+                    {/* Dashboard, Creators and Activity log (2026-12-16): the numbers, everyone enrolled, and who used the portal. */}
                     <NavGroup icon={Megaphone} label="Influencers" isActive={isActive} items={[
+                        { to: '/influencers/dashboard', label: 'Dashboard', icon: LayoutDashboard },
                         { to: '/influencers/applications', label: 'Applications', icon: ClipboardCheck, badge: influencerRequests },
+                        { to: '/influencers/creators', label: 'Creators', icon: Users },
                         { to: '/influencers/products', label: 'Products & resources', icon: Package },
                         { to: '/influencers/quotes', label: 'Quotes', icon: FileSignature, badge: campaignWaiting.quotes },
                         { to: '/influencers/scripts', label: 'Script approval', icon: ScrollText, badge: campaignWaiting.scripts },
-                        { to: '/influencers/videos', label: 'Video verify', icon: Film, badge: campaignWaiting.videos }
+                        { to: '/influencers/videos', label: 'Video verify', icon: Film, badge: campaignWaiting.videos },
+                        { to: '/influencers/activity', label: 'Activity log', icon: History }
                     ]} />
                     <NavGroup icon={BookOpen} label="Courses" isActive={isActive} items={[
                         { to: '/courses', label: 'Courses', icon: BookOpen },

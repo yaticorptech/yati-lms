@@ -13,6 +13,8 @@ router.get('/auth/config', auth.config);
 router.post('/auth/google', authLimiter, auth.google);
 router.post('/auth/register', authLimiter, auth.register);
 router.post('/auth/login', authLimiter, auth.login);
+// A super admin's "Open dashboard" (Admin → Influencers → Creators): their one-time code for a read-only session.
+router.post('/auth/admin-access/exchange', authLimiter, auth.adminAccess);
 // Google sign-in from the mobile app, finished in the phone's browser (handoff.js). The app's
 // every-few-seconds check has no limiter: it reads memory only and needs the secret.
 const handoff = require('./handoff');
@@ -21,6 +23,8 @@ router.post('/auth/handoff/:id/complete', authLimiter, handoff.complete);
 router.get('/auth/handoff/:id', handoff.poll);
 
 router.use(auth.protectInfluencer);
+// Each thing they use is kept for Admin → Influencers → Activity log (activity.js).
+router.use(require('./activity').watch);
 
 // ── The creator profile ─────────────────────────────────────────────────────
 const CATEGORIES = ['Education', 'Technology', 'Career & jobs', 'Lifestyle', 'Entertainment', 'Finance', 'Health & fitness', 'Gaming', 'Travel', 'Food', 'Other'];
@@ -307,3 +311,6 @@ router.use(require('./campaigns'));
 
 module.exports = router;
 module.exports.problems = problems;
+// Admin → Influencers → Creators edits the same fields with the same cleaning (insights.js).
+module.exports.readProfile = readProfile;
+module.exports.OPTIONS = { categories: CATEGORIES, audience: AUDIENCE, genders: GENDERS };

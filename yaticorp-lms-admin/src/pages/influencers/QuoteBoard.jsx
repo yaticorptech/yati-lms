@@ -6,6 +6,7 @@
  *             the amount is worked out from the quote and the quote moves to payment pending.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, CheckCircle2, ExternalLink, PenLine, Save, FileSignature, Film, Loader2, Megaphone, RefreshCw, RotateCcw, ScanSearch, Search, ScrollText, X, XCircle, Eye, ThumbsUp, MessageCircle, CalendarDays, Clock, IndianRupee } from 'lucide-react';
 import api from '../../utils/api';
 import { QuoteDocument, StageBadge, Stars, PLATFORM, platformText, inr, compact, when, priceLine, amountFor } from './quoteShared';
@@ -21,7 +22,7 @@ const DESKS = {
     },
     videos: {
         title: 'Video verify', icon: Film, text: 'Published videos. Retrieve the details, check them, give stars and verify.',
-        tabs: [['video_review', 'To verify'], ['video_changes', 'Sent back'], ['recording', 'Recording'], ['payment_pending,paid', 'Verified']]
+        tabs: [['video_review', 'To verify'], ['video_changes', 'Sent back'], ['recording', 'Recording'], ['payment_pending', 'To pay'], ['paid', 'Paid'], ['payment_pending,paid', 'All verified']]
     }
 };
 
@@ -557,16 +558,20 @@ function Detail({ q, onClose, onChanged }) {
 
 export default function QuoteBoard({ desk = 'quotes' }) {
     const D = DESKS[desk];
-    const [tab, setTab] = useState(D.tabs[0][0]);
-    const [q, setQ] = useState('');
-    const [query, setQuery] = useState('');
+    // A link from the dashboard or a creator's page picks the tab, the search and the quote to open (2026-12-16):
+    // ?tab=payment_pending&q=QT-2026-0004&open=<quote id>.
+    const [params] = useSearchParams();
+    const asked = params.get('tab');
+    const [tab, setTab] = useState(D.tabs.some(([id]) => id === asked) ? asked : D.tabs[0][0]);
+    const [q, setQ] = useState(params.get('q') || '');
+    const [query, setQuery] = useState(params.get('q') || '');
     const [quotes, setQuotes] = useState([]);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
     const [stages, setStages] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [openId, setOpenId] = useState(null);
+    const [openId, setOpenId] = useState(params.get('open') || null);   // opens once that quote is in the list
 
     useEffect(() => { const t = setTimeout(() => { setPage(1); setQuery(q.trim()); }, 300); return () => clearTimeout(t); }, [q]);
 
@@ -598,7 +603,6 @@ export default function QuoteBoard({ desk = 'quotes' }) {
                 <div>
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600"><Megaphone size={14} /> Influencers</p>
                     <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900"><Icon size={22} className="text-slate-400" /> {D.title}</h1>
-                    <p className="mt-1 text-sm text-slate-500">{D.text}</p>
                 </div>
                 <button type="button" onClick={() => (page === 1 ? load() : setPage(1))} className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 sm:self-auto">
                     <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
@@ -627,8 +631,8 @@ export default function QuoteBoard({ desk = 'quotes' }) {
             </div>
 
             {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-            {desk === 'videos' && tab === 'payment_pending,paid' && quotes.length > 0 && (
-                <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200"><IndianRupee size={16} /> <span><b>{inr(totals.value)}</b> across {quotes.length} verified video{quotes.length > 1 ? 's' : ''}.</span></div>
+            {desk === 'videos' && ['payment_pending', 'paid', 'payment_pending,paid'].includes(tab) && quotes.length > 0 && (
+                <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200"><IndianRupee size={16} /> <span><b>{inr(totals.value)}</b> {tab === 'payment_pending' ? 'to pay' : tab === 'paid' ? 'paid' : ''} across {quotes.length} verified video{quotes.length > 1 ? 's' : ''}.</span></div>
             )}
 
             <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">

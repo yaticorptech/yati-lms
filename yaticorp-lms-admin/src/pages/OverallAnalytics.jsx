@@ -118,7 +118,6 @@ export default function OverallAnalytics() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><ChartNoAxesCombined className="text-indigo-600" /> Overall analytics</h1>
-                    <p className="mt-1 text-sm text-slate-500">Everything happening across the platform: students, learning, every feature, rewards, cards and organizations. Course by course numbers are on <Link to="/analytics" className="font-semibold text-indigo-600 hover:underline">Course analytics</Link>.</p>
                 </div>
                 <button type="button" onClick={load} disabled={loading} className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:self-auto">
                     <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> {data ? `Updated ${new Date(data.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : 'Refresh'}

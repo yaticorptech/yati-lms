@@ -116,7 +116,6 @@ export default function Rewards() {
                     <span className="p-3 rounded-2xl bg-pink-100 text-pink-600"><Gift size={22} /></span>
                     <div>
                         <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Rewards</h1>
-                        <p className="text-sm text-slate-500">Streaks, XP, leaderboard, badges, reward points and the wallet.</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-3">

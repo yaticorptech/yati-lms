@@ -54,6 +54,7 @@ const AREAS = [
     [/^\/api\/admin\/cards/, 'Cards'],
     [/^\/api\/admin\/admins/, 'Admins'],
     [/^\/api\/(admin\/)?tickets/, 'Support'],
+    [/^\/api\/admin\/influencer/, 'Influencers'],
     [/^\/api\/admin\/settings/, 'Settings'],
     [/^\/api\/admin\/global-quiz/, 'Global Quiz'],
     [/^\/api\/admin\/announcements/, 'Announcements'],
@@ -105,6 +106,9 @@ const RULES = [
     ['POST', r('/api/admin/admins'), 'Added an admin'],
     ['PUT', r('/api/admin/admins/:id'), 'Edited an admin'],
     ['DELETE', r('/api/admin/admins/:id'), 'Removed an admin'],
+    ['PUT', r('/api/admin/influencers/creators/:id'), "Edited an influencer's details"],
+    ['DELETE', r('/api/admin/influencers/creators/:id'), 'Deleted an influencer account'],
+    ['POST', r('/api/admin/influencers/creators/:id/dashboard-access'), "Opened an influencer's dashboard"],
     ['PUT', r('/api/admin/tickets/:id'), 'Updated a support ticket'],
     ['PUT', r('/api/admin/settings'), 'Changed platform settings'],
     ['POST', r('/api/admin/global-quiz/quizzes'), 'Created a Global Quiz'],
@@ -150,7 +154,7 @@ const NAMED = {
     bundles: ['bundles', 'title', 'bundle'], announcements: ['announcements', 'title', 'announcement'],
     quizzes: ['global_quizzes', 'title', 'quiz'], badges: ['rewards_badges', 'name', 'badge'],
     tickets: ['tickets', 'subject', 'ticket'], competitions: ['competitions', 'title', 'competition'],
-    cards: ['cards', 'CardNumber', 'card']
+    cards: ['cards', 'CardNumber', 'card'], creators: ['influencers', 'name', 'influencer']
 };
 const lookupTarget = async (path) => {
     const parts = path.split('/').filter(Boolean);

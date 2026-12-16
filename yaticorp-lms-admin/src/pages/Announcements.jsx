@@ -76,7 +76,6 @@ const Announcements = () => {
                     <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 flex items-center gap-3">
                         <Megaphone size={28} className="text-indigo-600" /> Announcements
                     </h1>
-                    <p className="text-slate-500 mt-1 text-sm">Create and manage announcements visible to all students.</p>
                 </div>
                 <button
                     onClick={() => setShowForm(true)}
