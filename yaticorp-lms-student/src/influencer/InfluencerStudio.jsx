@@ -91,25 +91,62 @@ const MODELS = [
     ['per_views', 'Per views', 'Paid only on the views it gets']
 ];
 
+/**
+ * A quote being written is kept as a draft (2026-12-16, the user: "after filling each save it to draft"): on this
+ * device, per creator, product and revision, as each detail is filled. Closing the form or the tab and opening the
+ * same product again brings it back at the step they stopped on. The signature and the terms tick are never kept:
+ * a quote is signed when it is sent. A draft is dropped when the quote is sent, on "Start over", or after 30 days.
+ */
+const quoteDraftKey = (me, product, existing) => `influencerQuoteDraft:${me._id || me.email}:${product._id}:${existing ? `${existing._id}:${existing.revision || 0}` : 'new'}`;
+const readQuoteDraft = (key) => {
+    try {
+        const d = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!d?.f || !Array.isArray(d.f.platforms) || Date.now() - d.at > 30 * 864e5) return null;
+        return { ...d, f: { ...d.f, platforms: d.f.platforms.filter((k) => PLATFORM_KEYS.includes(k)) } };
+    } catch { return null; }
+};
+
 function QuoteComposer({ me, product, existing, backLabel, onClose, onSent }) {
     const p0 = existing?.pricing || {};
-    const [f, setF] = useState({
+    const blank = () => ({
         platforms: existing ? platformsOf(existing) : ['instagram_reel'], model: p0.model || 'base_plus_views', baseAmount: p0.baseAmount || '', rate: p0.rate || '', per: p0.per || 1000,
         viewCap: p0.viewCap || '', estimatedViews: p0.estimatedViews || '', timelineDays: existing?.timelineDays || 7,
         deliverables: existing?.deliverables || defaultDeliverables(['instagram_reel'], product.name),
         notes: existing?.notes || ''
     });
+    const draftKey = quoteDraftKey(me, product, existing);
+    const [kept] = useState(() => readQuoteDraft(draftKey));
+    const [restored, setRestored] = useState(!!kept);
+    const [f, setF] = useState(() => ({ ...blank(), ...(kept?.f || {}) }));
     const [sig, setSig] = useState('');
-    const [sigName, setSigName] = useState(me.name || '');
+    const [sigName, setSigName] = useState(kept?.sigName || me.name || '');
     const [agree, setAgree] = useState(false);
     const [errors, setErrors] = useState({});
     const [msg, setMsg] = useState('');
     const [busy, setBusy] = useState(false);
-    const [step, setStep] = useState(0);
-    const [more, setMore] = useState(!!(p0.viewCap || p0.estimatedViews));
-    const [editText, setEditText] = useState(!!existing?.notes);
+    const [step, setStep] = useState(kept ? Math.min(3, Math.max(0, Number(kept.step) || 0)) : 0);
+    const [more, setMore] = useState(kept ? !!kept.more : !!(p0.viewCap || p0.estimatedViews));
+    const [editText, setEditText] = useState(kept ? !!kept.editText : !!existing?.notes);
     const set = (k) => (e) => { const v = e.target.value; setF((x) => ({ ...x, [k]: v })); setErrors((x) => ({ ...x, [k]: '' })); if (k === 'deliverables') delTouched.current = true; };
-    const delTouched = useRef(!!existing);
+    const delTouched = useRef(kept ? !!kept.delTouched : !!existing);
+
+    // Kept after every change. Nothing is written for a form that was only opened and left as it was.
+    const untouched = () => JSON.stringify({ f: blank(), sigName: me.name || '', step: 0, more: !!(p0.viewCap || p0.estimatedViews), editText: !!existing?.notes });
+    const snapshot = JSON.stringify({ f, sigName, step, more, editText });
+    const base = useRef(kept ? '' : snapshot);
+    const done = useRef(false);
+    const [draftSaved, setDraftSaved] = useState(false);
+    useEffect(() => {
+        if (done.current || snapshot === base.current) return;
+        try { localStorage.setItem(draftKey, JSON.stringify({ ...JSON.parse(snapshot), delTouched: delTouched.current, at: Date.now() })); setDraftSaved(true); }
+        catch { /* storage is full or off: the form still works, it just isn't kept */ }
+    }, [snapshot, draftKey]);
+    const dropDraft = () => { try { localStorage.removeItem(draftKey); } catch { /* nothing kept */ } };
+    const startOver = () => {
+        dropDraft(); base.current = untouched(); delTouched.current = !!existing;
+        setF(blank()); setSigName(me.name || ''); setStep(0); setMore(!!(p0.viewCap || p0.estimatedViews)); setEditText(!!existing?.notes);
+        setSig(''); setAgree(false); setErrors({}); setMsg(''); setRestored(false); setDraftSaved(false);
+    };
     const togglePlatform = (k) => {
         setF((x) => {
             const platforms = x.platforms.includes(k) ? x.platforms.filter((p) => p !== k) : PLATFORM_KEYS.filter((p) => p === k || x.platforms.includes(p));
@@ -158,6 +195,7 @@ function QuoteComposer({ me, product, existing, backLabel, onClose, onSent }) {
         try {
             const body = { product: product._id, platforms: f.platforms, deliverables: f.deliverables, notes: f.notes, timelineDays: Number(f.timelineDays), pricing, signature: { image: sig, name: sigName }, agree };
             const r = existing ? await influencerApi.put(`/quotes/${existing._id}`, body) : await influencerApi.post('/quotes', body);
+            done.current = true; dropDraft();
             onSent(r.data);
         } catch (err) {
             const d = err.response?.data || {};
@@ -183,6 +221,15 @@ function QuoteComposer({ me, product, existing, backLabel, onClose, onSent }) {
                     <h1 id="composer-title" className="truncate font-semibold text-slate-900">{product.name}</h1>
                 </div>
             </div>
+            {restored ? (
+                <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm text-indigo-900 ring-1 ring-indigo-100">
+                    <CheckCircle2 size={16} className="shrink-0 text-indigo-600" />
+                    <span className="min-w-0 flex-1">Your draft is back, where you stopped. Sign it again before sending.</span>
+                    <button type="button" onClick={startOver} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"><RotateCcw size={13} /> Start over</button>
+                </div>
+            ) : draftSaved && (
+                <p aria-live="polite" className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-500"><CheckCircle2 size={13} className="shrink-0 text-emerald-600" /> Draft saved on this device. You can leave and finish it later.</p>
+            )}
 
                     <div key={step} className={`mx-auto w-full pt-6 pb-5 lg:pt-8 motion-safe:animate-[stageIn_.45s_cubic-bezier(.2,.8,.2,1)_both] ${step === 3 ? '' : 'max-w-3xl'}`}>
                         <style>{'@keyframes stageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}'}</style>
@@ -773,6 +820,33 @@ export default function InfluencerStudio({ me, CreatorCard, profile, tab = 'over
             .finally(() => setLoading(false));
     }, []);
     useEffect(() => { load(); }, [load]);
+    /**
+     * Live (2026-12-16, the user: after an approval the dashboard "needs a refresh"). What our team does to a quote
+     * (approves it, asks for changes, verifies the video, pays) now shows by itself: the studio asks again every
+     * 15 seconds while the tab is in front, and at once when they come back to it. Nothing is redrawn unless it
+     * changed, and ?quiet=1 keeps these checks out of the activity log.
+     */
+    const shown = useRef([]);
+    useEffect(() => { shown.current = quotes; }, [quotes]);
+    useEffect(() => {
+        let on = true;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const check = () => {
+            if (document.hidden) return;
+            Promise.all([influencerApi.get('/products', { params: { quiet: 1 } }), influencerApi.get('/quotes', { params: { quiet: 1 } })]).then(([p, q]) => {
+                if (!on) return;
+                const moved = q.data.quotes.find((x) => { const old = shown.current.find((y) => y._id === x._id); return old && old.stage !== x.stage; });
+                setProducts((old) => (same(old, p.data.products) ? old : p.data.products));
+                setQuotes((old) => (same(old, q.data.quotes) ? old : q.data.quotes));
+                setSummary((old) => (same(old, q.data.summary) ? old : q.data.summary));
+                if (moved) setToast(`${moved.number} · ${MINE[moved.stage]?.[0] || 'Updated'}`);
+            }).catch(() => { /* the next one tries again */ });
+        };
+        const timer = setInterval(check, 15000);
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('focus', check);
+        return () => { on = false; clearInterval(timer); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); };
+    }, []);
     useEffect(() => { setComposer(null); setSheet(null); }, [tab]);
     const onPage = !!(composer || sheet);   // the portal header tabs leave the quote page too
     useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);

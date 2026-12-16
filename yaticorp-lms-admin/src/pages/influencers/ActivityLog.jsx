@@ -6,9 +6,11 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, History, Loader2, Megaphone, RefreshCw, Search, X } from 'lucide-react';
+import { ArrowRight, History, Loader2, Megaphone, MonitorUp, RefreshCw, Search, X } from 'lucide-react';
 import api from '../../utils/api';
 import { ActivityLine, Avatar, KIND, StatusBadge, ago } from './creatorShared';
+import { useAuth } from '../../context/AuthContext';
+import { canOpenDashboard, openCreatorDashboard } from './openDashboard';
 
 const RANGES = [['1', 'Today'], ['7', '7 days'], ['30', '30 days'], ['', 'All time']];
 const dayTitle = (d) => {
@@ -18,6 +20,19 @@ const dayTitle = (d) => {
     return diff === 0 ? `Today · ${full}` : diff === 1 ? `Yesterday · ${full}` : full;
 };
 const chip = (on) => `inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 ${on ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`;
+
+const LIVE_EVERY = 15;
+/** How long before the server's own clock a thing happened: "now", "40s ago", "3 min ago". */
+const since = (d, at) => {
+    const sec = Math.max(0, Math.round((new Date(at).getTime() - new Date(d).getTime()) / 1000));
+    return sec < 10 ? 'now' : sec < 60 ? `${sec}s ago` : `${Math.round(sec / 60)} min ago`;
+};
+const LiveDot = ({ on, idle }) => (
+    <span className="relative flex h-2 w-2" aria-hidden="true">
+        {on && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />}
+        <span className={`relative inline-flex h-2 w-2 rounded-full ${idle ? 'bg-slate-300' : 'bg-emerald-500'}`} />
+    </span>
+);
 
 export default function ActivityLog() {
     const [params, setParams] = useSearchParams();
@@ -45,18 +60,46 @@ export default function ActivityLog() {
     // Search as they type, after a short pause.
     useEffect(() => { const t = setTimeout(() => { if (q.trim() !== query) set({ q: q.trim() || null }); }, 300); return () => clearTimeout(t); }, [q, query, set]);
 
+    const filters = useMemo(() => ({ kind: kind || undefined, days: days || undefined, creator: creator || undefined, q: query || undefined }), [kind, days, creator, query]);
     const load = useCallback(() => {
         setLoading(true); setError('');
-        api.get('/admin/influencers/activity', { params: { kind: kind || undefined, days: days || undefined, creator: creator || undefined, q: query || undefined, page } })
+        api.get('/admin/influencers/activity', { params: { ...filters, page } })
             .then((r) => {
                 setRows((old) => (page > 1 ? [...old, ...r.data.rows] : r.data.rows));
                 setHasMore(!!r.data.hasMore);
-                if (page === 1) setMeta({ stats: r.data.stats, creator: r.data.creator });
+                if (page === 1) setMeta({ stats: r.data.stats, creator: r.data.creator, live: r.data.live });
             })
             .catch((e) => setError(e.response?.data?.message || 'Could not load the activity log.'))
             .finally(() => setLoading(false));
-    }, [kind, days, creator, query, page]);
+    }, [filters, page]);
     useEffect(() => { load(); }, [load]);
+
+    // Live (2026-12-16): the newest rows and who is in the portal now are asked for again every LIVE_EVERY seconds,
+    // quietly, while this tab is in front and only the first page is open (older rows loaded below would be lost).
+    const [live, setLive] = useState(true);
+    // Open a creator's own portal, read-only (openDashboard.js); replaces the former live form view.
+    const canOpen = canOpenDashboard(useAuth().admin);
+    const [opening, setOpening] = useState('');
+    const openDashboard = async (id) => {
+        setOpening(id); setError('');
+        try { await openCreatorDashboard(id); } catch (e) { setError(e.message); } finally { setOpening(''); }
+    };
+    const watching = live && page === 1;
+    useEffect(() => {
+        if (!watching) return undefined;
+        let on = true;
+        const tick = () => {
+            if (document.hidden) return;
+            api.get('/admin/influencers/activity', { params: { ...filters, page: 1 } }).then((r) => {
+                if (!on) return;
+                setRows(r.data.rows); setHasMore(!!r.data.hasMore); setError('');
+                setMeta({ stats: r.data.stats, creator: r.data.creator, live: r.data.live });
+            }).catch(() => { /* the next one tries again */ });
+        };
+        const timer = setInterval(tick, LIVE_EVERY * 1000);
+        document.addEventListener('visibilitychange', tick);
+        return () => { on = false; clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+    }, [watching, filters]);
 
     const byDay = useMemo(() => {
         const groups = [];
@@ -69,6 +112,7 @@ export default function ActivityLog() {
     }, [rows]);
     const s = meta.stats;
     const who = meta.creator;
+    const now = meta.live;
     const filtered = !!(kind || creator || query);
 
     return (
@@ -78,10 +122,54 @@ export default function ActivityLog() {
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600"><Megaphone size={14} /> Influencers</p>
                     <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900"><History size={22} className="text-slate-400" /> Activity log</h1>
                 </div>
-                <button type="button" onClick={() => (page === 1 ? load() : setPage(1))} className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 sm:self-auto">
-                    <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
-                </button>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <button type="button" role="switch" aria-checked={live} onClick={() => setLive((v) => !v)} title={live ? 'Updating by itself. Click to pause.' : 'Paused. Click to update by itself again.'}
+                        className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold ring-1 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 ${live ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100' : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-50'}`}>
+                        <LiveDot on={watching} idle={!live} /> {live ? 'Live' : 'Paused'}
+                    </button>
+                    <button type="button" onClick={() => (page === 1 ? load() : setPage(1))} className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
+                        <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
+                    </button>
+                </div>
             </div>
+
+            {now && (
+                <section aria-labelledby="al-now" className="rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        <h2 id="al-now" className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                            <LiveDot on={watching && now.creators.length > 0} idle={!now.creators.length} /> In the portal now
+                            <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">{now.creators.length}</span>
+                        </h2>
+                        <p className="text-xs text-slate-400">Active in the last {now.minutes} minutes · {watching ? `updates every ${LIVE_EVERY} seconds` : live ? 'paused while older rows are open' : 'paused'}</p>
+                    </div>
+                    {now.creators.length ? (
+                        <ul className="mt-3 grid grid-cols-1 gap-2 *:min-w-0 sm:grid-cols-2 xl:grid-cols-3">
+                            {now.creators.map((c) => {
+                                const [Icon] = KIND[c.kind] || KIND.visit;
+                                return (
+                                    <li key={c.creatorId} className="flex items-center rounded-xl ring-1 ring-slate-200 transition hover:ring-indigo-200">
+                                        <button type="button" onClick={() => set({ creator: c.creatorId })} title="Show only this creator’s activity"
+                                            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+                                            <Avatar name={c.channel || c.name} size="h-9 w-9" />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block truncate text-sm font-semibold text-slate-900">{c.channel || c.name || 'A creator'}</span>
+                                                <span className="flex items-center gap-1.5 text-xs text-slate-500"><Icon size={12} className="shrink-0 text-slate-400" /><span className="truncate">{c.label}</span></span>
+                                            </span>
+                                            <span className="shrink-0 text-[11px] font-medium tabular-nums text-slate-400">{since(c.lastAt, now.at)}</span>
+                                        </button>
+                                        {canOpen && (
+                                            <button type="button" onClick={() => openDashboard(c.creatorId)} disabled={opening === c.creatorId} aria-label={`Open ${c.channel || c.name || 'this creator'}’s dashboard`} title="Open their dashboard in a new tab (read-only)"
+                                                className="mr-2 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 transition hover:bg-indigo-600 hover:text-white hover:ring-indigo-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:opacity-60">
+                                                {opening === c.creatorId ? <Loader2 size={13} className="animate-spin" /> : <MonitorUp size={13} />}<span className="hidden sm:inline">Open dashboard</span>
+                                            </button>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    ) : <p className="mt-2 text-sm text-slate-500">No creator has used the portal in the last {now.minutes} minutes.</p>}
+                </section>
+            )}
 
             {s && (
                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200 sm:grid-cols-4">

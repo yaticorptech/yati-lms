@@ -249,6 +249,28 @@ function activityRow(r, withIp = false) {
     };
 }
 
+/**
+ * Who is in the portal now (2026-12-16, the user: "admins can view what they are doing, live"): each creator whose
+ * last request came inside LIVE_MINUTES, with the latest thing they did. The admin page asks again every few seconds.
+ * "Now" is the last request, not an open tab: a creator reading one screen without touching it drops off the list.
+ * Only rows begun in the last day are read, so the index on `at` bounds the work however large the log grows.
+ */
+const LIVE_MINUTES = 5;
+const liveNow = async () => {
+    const now = Date.now();
+    const rows = await Activity.aggregate([
+        { $match: { scope: 'influencer', at: { $gte: new Date(now - DAY) }, lastAt: { $gte: new Date(now - LIVE_MINUTES * 60e3) }, influencerId: { $ne: null }, action: { $ne: 'locked' } } },
+        { $sort: { lastAt: -1 } },
+        { $group: { _id: '$influencerId', lastAt: { $first: '$lastAt' }, action: { $first: '$action' }, kind: { $first: '$kind' }, label: { $first: '$label' }, name: { $first: '$name' }, channel: { $first: '$channel' }, device: { $first: '$device' } } },
+        { $sort: { lastAt: -1 } },
+        { $limit: 24 }
+    ]);
+    return {
+        at: new Date(now), minutes: LIVE_MINUTES,
+        creators: rows.map((r) => ({ creatorId: r._id, name: r.name, channel: r.channel, action: r.action, kind: r.kind, label: r.label || Activity.ACTIONS[r.action]?.[1] || r.action, device: r.device || '', lastAt: r.lastAt }))
+    };
+};
+
 router.get('/activity', async (req, res, next) => {
     try {
         const PAGE = 50;
@@ -266,7 +288,7 @@ router.get('/activity', async (req, res, next) => {
         }
         const superAdmin = req.admin?.role === 'superadmin';
         const startOfToday = today().start;
-        const [rows, stats, person] = await Promise.all([
+        const [rows, stats, person, live] = await Promise.all([
             Activity.find(filter).sort({ at: -1, _id: -1 }).skip((page - 1) * PAGE).limit(PAGE + 1).lean(),
             page > 1 ? null : Promise.all([
                 Activity.countDocuments({ scope: 'influencer', action: 'signin', at: { $gte: startOfToday } }),
@@ -274,11 +296,13 @@ router.get('/activity', async (req, res, next) => {
                 Activity.distinct('influencerId', { scope: 'influencer', lastAt: { $gte: new Date(Date.now() - 7 * DAY) } }),
                 Activity.countDocuments(filter)
             ]),
-            creator && page === 1 ? Influencer.findById(creator).select('name email status active lastLoginAt googlePicture profile.channelName profile.logo').lean() : null
+            creator && page === 1 ? Influencer.findById(creator).select('name email status active lastLoginAt googlePicture profile.channelName profile.logo').lean() : null,
+            page > 1 ? null : liveNow()
         ]);
         res.json({
             rows: rows.slice(0, PAGE).map((r) => activityRow(r, superAdmin)), hasMore: rows.length > PAGE, page,
             ...(stats ? { stats: { signinsToday: stats[0], activeToday: stats[1].length, active7: stats[2].length, matching: stats[3] } } : {}),
+            ...(live ? { live } : {}),
             ...(creator && page === 1 ? { creator: person ? { _id: person._id, name: person.name, email: person.email, status: person.status, active: person.active !== false, lastLoginAt: person.lastLoginAt, channel: person.profile?.channelName || '', logo: pic(person.profile?.logo) || person.googlePicture || '' } : { _id: creator, deleted: true } } : {})
         });
     } catch (err) { next(err); }

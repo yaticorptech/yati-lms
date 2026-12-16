@@ -109,6 +109,10 @@ test('the dashboard counts creators, videos, money and what is waiting', async (
 test('the activity log filters by creator and kind; only a super admin sees the IP', async () => {
     const r = await call(admin.token)('GET', `/admin/influencers/activity?creator=${inf._id}&kind=profile`);
     assert.strictEqual(r.status, 200);
+    // Live: the creator who just used the portal is in it now, with the last thing they did, whatever the filters.
+    const now = r.body.live.creators.find((x) => String(x.creatorId) === String(inf._id));
+    assert.ok(now && now.label && r.body.live.minutes === 5, 'the creator shows as in the portal now');
+
     assert.deepStrictEqual(r.body.rows.map((x) => x.action), ['payout_saved']);
     assert.strictEqual(r.body.rows[0].ip, undefined);
     assert.strictEqual(r.body.creator.email, inf.email);

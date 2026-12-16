@@ -636,6 +636,30 @@ export default function InfluencerPortal() {
             .finally(() => setLoading(false));
     };
     useEffect(load, []);
+    /**
+     * Live (2026-12-16, the user: after approval the dashboard "needs a refresh"). An approval, a rejection or a
+     * change our team made to the account now shows by itself: the account is asked for again every 12 seconds
+     * while the tab is in front, and at once when they come back to it. Nothing is redrawn unless it changed.
+     */
+    const known = useRef('');
+    useEffect(() => {
+        let on = true;
+        const check = () => {
+            if (document.hidden) return;
+            influencerApi.get('/me', { params: { quiet: 1 } }).then((r) => {
+                if (!on) return;
+                const rest = { ...r.data }; delete rest.options;
+                const now = JSON.stringify(rest);
+                if (now === known.current) return;
+                known.current = now;
+                setMe(rest); saveInfluencer(rest);
+            }).catch(() => { /* the next one tries again */ });
+        };
+        const timer = setInterval(check, 12000);
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('focus', check);
+        return () => { on = false; clearInterval(timer); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); };
+    }, []);
     // A super admin looking at this creator's portal (InfluencerAdminAccess.jsx): a banner, and no support chat in the creator's name.
     const [adminView] = useState(readInfluencerAdminView);
     useEffect(() => { if (!adminView) loadSalesIQ(); }, [adminView]);

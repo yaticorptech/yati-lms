@@ -28,6 +28,8 @@ const ACTIONS = {
     studio: ['visit', 'Opened the studio (products and quotes)', 30],
     channel_check: ['profile', 'Checked a channel link', 10],
     profile_saved: ['profile', 'Saved their profile', 10],
+    // The application as it is filled in (2026-12-16): the form saves a draft after each detail, and this is that.
+    application_draft: ['profile', 'Filling in their application', 10],
     application_sent: ['profile', 'Sent their application for approval', 0],
     payout_saved: ['profile', 'Saved their payout details', 0],
     quote_sent: ['quote', 'Sent a signed quote', 0],
@@ -132,7 +134,7 @@ const RULES = [
     ['GET', /^\/me$/, 'visit'],
     ['GET', /^\/dashboard$/, 'dashboard'],
     ['GET', /^\/quotes$/, 'studio'],
-    ['PUT', /^\/me\/profile$/, (req, body) => (req.body?.submit && body?.status === 'pending' ? 'application_sent' : 'profile_saved')],
+    ['PUT', /^\/me\/profile$/, (req, body) => (req.body?.submit && body?.status === 'pending' ? 'application_sent' : ['incomplete', 'rejected'].includes(body?.status) ? 'application_draft' : 'profile_saved')],
     ['PUT', /^\/me\/payout$/, 'payout_saved', (req) => ({ method: req.body?.method === 'upi' ? 'UPI' : req.body?.method === 'bank' ? 'Bank account' : undefined })],
     ['POST', /^\/me\/socials\/check$/, 'channel_check', (req, body) => ({ platform: text(req.body?.platform, 20), result: text(body?.status, 20) })],
     ['POST', /^\/quotes$/, 'quote_sent', quote],
@@ -147,7 +149,8 @@ const RULES = [
  */
 Activity.watch = (req, res, next) => {
     const rule = RULES.find(([method, rx]) => method === req.method && rx.test(req.path));
-    if (!rule) return next();
+    // ?quiet=1: the portal checking for news by itself (an approval, a paid quote), not the creator doing something.
+    if (!rule || req.query?.quiet) return next();
     let body = null;
     const send = res.json.bind(res);
     res.json = (b) => { body = b; return send(b); };
