@@ -93,7 +93,8 @@ const RAW = {
             ['synonym-match', 'Synonyms & Antonyms'],
             ['idiom-sense', 'Idiom Sense'],
             ['word-search', 'Word Search'],
-            ['word-relation-matrix', 'Word Relation Matrix']
+            ['word-relation-matrix', 'Word Relation Matrix'],
+            ['word-wheel-trek', 'Word Wheel Trek']
         ],
         math: [
             ['percent-snap', 'Percent Snap'],

@@ -118,7 +118,8 @@ const RAW = {
             ['synonym-match', 'Synonyms & Antonyms', 'ready'],
             ['idiom-sense', 'Idiom Sense', 'ready'],
             ['word-search', 'Word Search', 'new'],
-            ['word-relation-matrix', 'Word Relation Matrix', 'new'] // WORDCRAFT removed (2026-12-10, the user)
+            ['word-relation-matrix', 'Word Relation Matrix', 'new'], // WORDCRAFT removed (2026-12-10, the user)
+            ['word-wheel-trek', 'Word Wheel Trek', 'new'] // 2026-12-11 (the user): swipe a letter wheel to fill a crossword
             // Speak Up removed from Master Minds (2026-11-26, the user).
         ],
         math: [

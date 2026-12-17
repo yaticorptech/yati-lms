@@ -9,7 +9,14 @@ import { ArrowBigUp, Delete, Keyboard, X } from 'lucide-react';
 import KannadaKeys from './KannadaKeys';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { LAYOUTS, LATIN, capitalOf, typeAt, deleteAt, keySay, KANA_CHART, katakanaOf, modifyKana, KEY_ROW, KEY_FIT } from './letters';
-import { isRtl } from '../meta';
+import { COLORS, isRtl } from '../meta';
+
+/*
+ * A joined letter (2026-12-16, the user on the Hindi letters test's "क्क": "how to type this kka in hindi — there is
+ * no option for that"): as Kannada's ಒತ್ತಕ್ಷರ key, आधा अक्षर makes the next consonant join the one before by ्
+ * (क, आधा अक्षर, क = क्क); while it is on, the consonants show their joined shapes.
+ */
+const JOIN = { hi: { virama: '्', label: 'आधा अक्षर', example: 'क, आधा अक्षर, क = क्क' } };
 
 /**
  * @param {string}   props.code      the language: kn, hi, ja, fr or ko
@@ -21,8 +28,15 @@ export default function LetterKeys({ code, inputRef, value, onChange, disabled =
     if (code === 'kn') return <KannadaKeys inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
     if (code === 'ja') return <JapaneseKeys inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
     if (LATIN[code]) return <LatinKeys code={code} inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
+    if (!LAYOUTS[code]) return null;
+    return <RowKeys code={code} inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
+}
+
+/** A language's keys in labelled rows (Hindi and the other scripts of India, Urdu, Arabic, Russian, Korean …). */
+function RowKeys({ code, inputRef, value, onChange, disabled }) {
+    const [join, setJoin] = useState(false);
     const rows = LAYOUTS[code];
-    if (!rows) return null;
+    const j = JOIN[code];
     const apply = (fn) => {
         const el = inputRef.current;
         const start = el?.selectionStart ?? value.length, end = el?.selectionEnd ?? value.length;
@@ -31,17 +45,23 @@ export default function LetterKeys({ code, inputRef, value, onChange, disabled =
         // Put the cursor after what changed, once React has written the value.
         requestAnimationFrame(() => { if (el) { el.focus(); el.setSelectionRange(out.cursor, out.cursor); } });
     };
+    const joining = (r) => !!j && join && r.label === 'Consonants';
+    const tap = (r, k) => {
+        apply((s, e) => typeAt(value, s, e, joining(r) ? j.virama + k : k, code));
+        if (joining(r)) setJoin(false);
+    };
     const key = `lingo-tile flex min-h-10 flex-col items-center justify-center px-0.5 py-1 text-lg leading-none text-[#4b4b4b] disabled:opacity-50 ${KEY_FIT}`;
     return (
-        <div className="@container space-y-2 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-2.5" lang={code} dir={isRtl(code) ? 'rtl' : undefined} data-letter-keys={code}>
+        <div className="@container space-y-2 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-2.5" lang={code} dir={isRtl(code) ? 'rtl' : undefined} data-letter-keys={code} data-join={join || undefined}>
             {rows.map((r) => (
                 <div key={r.label}>
-                    <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#AFAFAF]">{r.label}</p>
+                    <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#AFAFAF]">{joining(r) ? `${r.label} · ${j.label}` : r.label}</p>
                     {/* Rows as a phone keyboard's (2026-11-03, as the Kannada keys). */}
                     <div className={KEY_ROW} data-key-grid>
                         {r.keys.map((k) => (
-                            <button key={k} type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => apply((s, e) => typeAt(value, s, e, k, code))} aria-label={`Letter ${k}`} className={key}>
-                                {r.sign ? `◌${k}` : k}
+                            <button key={k} type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => tap(r, k)} aria-label={`Letter ${k}`} className={key}
+                                style={joining(r) ? { borderColor: COLORS.blue.face, background: COLORS.blue.light } : undefined}>
+                                {r.sign ? `◌${k}` : joining(r) ? `◌${j.virama}${k}` : k}
                                 {/* Its sound in English letters, under it (Japanese, 2026-10-29). */}
                                 {keySay(code, k) && <span className="mt-0.5 text-[10px] font-bold leading-none text-[#9AA3AF]" lang="en" data-key-say>{keySay(code, k)}</span>}
                             </button>
@@ -50,6 +70,13 @@ export default function LetterKeys({ code, inputRef, value, onChange, disabled =
                 </div>
             ))}
             <div className="flex gap-1.5">
+                {j && (
+                    <button type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => setJoin((x) => !x)} aria-pressed={join}
+                        aria-label={`${j.label}: the next consonant joins the one before (${j.example})`}
+                        className="lingo-tile inline-flex h-10 items-center px-2.5 text-[15px] font-bold" style={join ? { borderColor: COLORS.blue.face, background: COLORS.blue.face, color: '#fff' } : { color: COLORS.blue.ink }} data-join-key>
+                        {j.label}
+                    </button>
+                )}
                 <button type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => apply((s, e) => typeAt(value, s, e, ' ', code))} className="lingo-tile h-10 flex-1 text-xs text-[#777]">Space</button>
                 <button type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => apply((s, e) => deleteAt(value, s, e, code))} aria-label="Delete one letter" className="lingo-tile inline-flex h-10 items-center gap-1 px-3 text-xs text-[#777]"><Delete size={15} /> Delete</button>
             </div>

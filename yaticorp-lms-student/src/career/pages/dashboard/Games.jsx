@@ -86,6 +86,7 @@ const SpeakUp = lazy(() => import('../../components/games/SpeakUp'));
 const FinalVault = lazy(() => import('../../components/games/FinalVault'));
 const ChessMaster = lazy(() => import('../../components/games/ChessMaster'));
 const WordSearch = lazy(() => import('../../components/games/WordSearch'));
+const WordWheelTrek = lazy(() => import('../../components/games/WordWheelTrek'));
 const SumPop = lazy(() => import('../../components/games/SumPop'));
 const ChangeMaker = lazy(() => import('../../components/games/ChangeMaker'));
 const BestBuy = lazy(() => import('../../components/games/BestBuy'));
@@ -296,6 +297,7 @@ const CATEGORIES = [
       { id: 'word-relation-matrix', name: 'Word Relation Matrix', blurb: 'Complete a grid where every row and column relation holds.', Component: WordRelationMatrix },
       { id: 'speak-up', name: 'Speak Up', blurb: 'Read aloud, race a twister, answer an interview, retell a story.', Component: SpeakUp },
       { id: 'word-search', name: 'Word Search', blurb: 'Find themed words hidden in the letter grid.', Component: WordSearch },
+      { id: 'word-wheel-trek', name: 'Word Wheel Trek', blurb: 'Swipe the letters on the wheel to fill the crossword.', Component: WordWheelTrek },
     ]
   },
   {

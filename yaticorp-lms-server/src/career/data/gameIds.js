@@ -43,7 +43,9 @@ const GAME_IDS = Object.freeze([
   'star-trail', 'tile-slide', 'colour-flood', 'light-beam', 'path-painter', 'ice-glide', 'word-search', 'word-lock',
   'emoji-phrase', 'sum-pop', 'change-maker', 'best-buy', 'number-trail', 'quick-estimate',
   // Master Minds · Logic's own Chess (2026-11-17), in place of Colour Flood.
-  'chess-master'
+  'chess-master',
+  // Master Minds · Vocabulary (2026-12-11): swipe a letter wheel to fill a crossword.
+  'word-wheel-trek'
 ]);
 
 const GAME_ID_SET = new Set(GAME_IDS);

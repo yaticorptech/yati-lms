@@ -1690,8 +1690,8 @@ const myClasses = safe(async (req, res) => {
     ]);
     res.json({
         hodOf: req.campusRole === 'teacher' ? hodDepartments(req).map(deptView) : [],
-        // What the organization calls Student Ranking (Organization.three60.title), for the teacher's menu.
-        rankingName: String((await require('../organizations/models/Organization').findById(req.organization._id).select('three60.title').lean())?.three60?.title || '').trim() || 'Student Ranking',
+        // What the organization calls X3 Ranking (Organization.three60.title), for the teacher's menu.
+        rankingName: String((await require('../organizations/models/Organization').findById(req.organization._id).select('three60.title').lean())?.three60?.title || '').trim() || 'X3 Ranking',
         subjects: subjects.map((s) => {
             const d = C.find(req.campus, 'departments', s.departmentId);
             return {
@@ -1818,8 +1818,8 @@ hod.get('/students/:id/attendance', safe(async (req, res) => {
     });
 }));
 // Mentors (2026-11-14): the HOD chooses which teacher mentors which of the department's students —
-// their Student Ranking mentor (Teacher.students360, src/three60). A teacher given students is
-// switched on as a mentor, so Student Ranking shows in their dashboard.
+// their X3 Ranking mentor (Teacher.students360, src/three60). A teacher given students is
+// switched on as a mentor, so X3 Ranking shows in their dashboard.
 hod.get('/mentors', safe(async (req, res) => {
     const dept = req.campusDept;
     const { Teacher } = require('../teacher/models');
@@ -1853,14 +1853,14 @@ hod.put('/mentors/:teacherId', safe(async (req, res) => {
     await Teacher.updateOne({ _id: t._id }, { $set: { students360: next, ...(next.length ? { mentor360: true } : {}) } });
     res.json({ message: `${t.name} now mentors ${picked.length} student${picked.length === 1 ? '' : 's'} of ${dept.name}.` });
 }));
-// Student Ranking for the department (2026-11-14), read-only: each student's ranking marks (given
+// X3 Ranking for the department (2026-11-14), read-only: each student's ranking marks (given
 // by their mentor on checking proof, src/three60), the top three, and who mentors whom.
 hod.get('/ranking', safe(async (req, res) => {
     const dept = req.campusDept;
     const Organization = require('../organizations/models/Organization');
     const org = await Organization.findById(req.organization._id).select('three60').lean();
     const { totalsOf, unlocked } = require('../three60/activities');
-    const title = String(org?.three60?.title || '').trim() || 'Student Ranking';
+    const title = String(org?.three60?.title || '').trim() || 'X3 Ranking';
     if (!unlocked(org)) return res.json({ enabled: false, title, students: [] });
     const { Teacher } = require('../teacher/models');
     const [students, mentors] = await Promise.all([

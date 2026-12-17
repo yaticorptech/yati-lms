@@ -108,16 +108,16 @@ const FEATURES = {
         offNote: 'Turning it off keeps the competitions it already made; you run them from Competitions.'
     },
     three60: {
-        icon: Orbit, title: 'Student Ranking', tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200', iconTone: 'bg-emerald-50 text-emerald-600',
+        icon: Orbit, title: 'X3 Ranking', tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200', iconTone: 'bg-emerald-50 text-emerald-600',
         field: 'three60Allowed', endpoint: 'three60', onLabel: 'Unlocked',
-        aria: (org) => `Student Ranking for ${org.name}`,
-        what: 'Student Ranking tracks each student’s growth beyond the classroom (academics, campus involvement, skills, internships and more) and turns it into marks.',
+        aria: (org) => `X3 Ranking for ${org.name}`,
+        what: 'X3 Ranking tracks each student’s growth beyond the classroom (academics, campus involvement, skills, internships and more) and turns it into marks.',
         gets: [
-            'Its Student Ranking page: the activities, in categories, and the most marks each can give.',
+            'Its X3 Ranking page: the activities, in categories, and the most marks each can give.',
             'Its ranking teachers check the proof students upload and give the marks.',
             'Students on a ranking teacher’s list upload proof and see their ranking marks.'
         ],
-        offNote: 'Locking it again stops its teachers and students using Student Ranking. Its activities, proof and marks are kept.'
+        offNote: 'Locking it again stops its teachers and students using X3 Ranking. Its activities, proof and marks are kept.'
     },
     campus: {
         icon: School, title: 'Campus', tone: 'bg-teal-50 text-teal-800 ring-teal-200', iconTone: 'bg-teal-50 text-teal-700',

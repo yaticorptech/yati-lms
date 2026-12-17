@@ -264,7 +264,7 @@ const ranking360Of = async (user, org) => {
     const { studentActivities } = require('../three60/activities');
     const a = await studentActivities(org, user._id);
     return {
-        name: org.three60.name || 'Student Ranking',
+        name: org.three60.name || 'X3 Ranking',
         total: a.totals.total, possible: a.totals.possible,
         proofs: (a.proofs || []).map((p) => ({ activity: p.activityName, group: p.groupName, status: p.status, marks: p.marks, note: p.note || p.reviewNote || '', at: p.createdAt }))
     };

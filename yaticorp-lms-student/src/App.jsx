@@ -392,7 +392,7 @@ const LOOP_PAGES = {
   '/jobs': { label: 'Jobs', text: 'Jobs that match your skills and goal. Filter by type and location, apply, and save the ones you like.' },
   '/institution': { label: 'Institution', text: 'Your record at your college: your admission and attendance in each subject.' },
   '/tips': { label: 'Tips & Tricks', text: 'Keyboard shortcuts for Windows and Mac, everyday hacks for study, money and health, handy AI tools with a link to each, and quick tips for studying, careers and staying safe online.' },
-  '/360': { label: 'Student Ranking', text: 'Your Student Ranking activities and marks. Upload proof for each activity, and your ranking teacher checks it and gives the marks.' },
+  '/360': { label: 'X3 Ranking', text: 'Your X3 Ranking activities and marks. Upload proof for each activity, and your ranking teacher checks it and gives the marks.' },
   '/games': { label: 'Games', text: "Quick memory, logic, word and number games. Each level's stars earn you XP, within today's play time." },
   '/competitions': { label: 'Competitions', text: 'Play Chess, rapid-fire rounds, coding clashes and IQ puzzles in competitions, for your college, and take part in quizzes and hackathons.' },
   '/linguistic/dashboard': { label: 'Language Learning', text: 'Your language dashboard: where you are, your streak and XP, your roadmap, each skill and your certificates. Tap Learn to go on with your path.' },
@@ -462,7 +462,7 @@ function App() {
         phone, ~101px on a 390px one.
         hint={false}: no "Drag to lead it…" pill in the corner, on any screen.
         On a phone its feet stay above the bottom bar (data-loop-skip). */}
-    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? 'roam' : 'stand'} roamX={loopOnStage ? loopWalk : null} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
+    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? (loopWalk[2] === 'tap' ? 'follow' : 'roam') : 'stand'} roamX={loopOnStage && loopWalk ? loopWalk.slice(0, 2) : null} floorLow={loopOnStage} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
     <Routes>
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />

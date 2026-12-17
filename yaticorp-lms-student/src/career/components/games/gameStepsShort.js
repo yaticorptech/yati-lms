@@ -81,6 +81,7 @@ export const SHORT_STEPS = {
   // Master Minds: vocabulary
   'synonym-match': ['Read the word.', 'Check if the question asks for same or opposite.', 'Tap the right word.'],
   'idiom-sense': ['Read the saying, like “break the ice”.', 'Read the four meanings.', 'Tap the real meaning (start a friendly talk).'],
+  'word-wheel-trek': ['Swipe across letters on the wheel to spell a word.', 'Let go: board words fill their squares.', 'Fill the whole crossword to clear the level.'],
   'word-relation-matrix': ['Read the headings and the filled row.', 'Put words from the pool into the empty cells.', 'Make every row and column fit to win.'],
   // Master Minds: maths
   'percent-snap': ['Read the question, like 10% of 50.', 'Work it out in your head (5).', 'Answer before time runs out.'],
