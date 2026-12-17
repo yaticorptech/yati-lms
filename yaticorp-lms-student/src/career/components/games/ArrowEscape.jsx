@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import GameShell from './GameShell';
 import useGameProgress, { starsOn } from './levels';
 import useRecordStars from './useRecordStars';
-import { sfx } from './gameSfx';
+import { Volume2, VolumeX } from 'lucide-react';
+import { isSfxMuted, setSfxMuted, sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { DIRS, arrowConfig, blocker, dailySeed, makeArrowBoard, pathOut } from '../../data/bands/arrowEscape';
@@ -24,6 +25,9 @@ const HOLD_MS = 420;
 const LEAVE_MS_PER_CELL = 28;
 const EMPTY = { size: 1, rows: 1, cols: 1, arrows: [] }; // until the play area has been measured
 const BUMP_MS = 620;
+// A light background of its own on every level (2026-12-11, the user), round the list again after the last.
+const LEVEL_TINTS = ['#fbf1de', '#e7f2fd', '#e9f7ee', '#fdecf2', '#efeafd', '#fdf6d3', '#e3f5f4', '#fde9df', '#eef3e2', '#f3e9f9'];
+const INK = '#5b4330';
 
 /** The arrow's track: its own squares (tail → head), then straight on past the edge. */
 const track = (a, size) => {
@@ -63,12 +67,15 @@ function Round({ progress, onExit }) {
   const [hinted, setHinted] = useState(null);
   const [guide, setGuide] = useState(null);
   const [started, setStarted] = useState(false);
+  const [soundOff, setSoundOff] = useState(isSfxMuted);
+  const toggleSound = () => { const next = !soundOff; setSfxMuted(next); setSoundOff(next); };
+  const tint = LEVEL_TINTS[(Math.max(1, progress.level || 1) - 1) % LEVEL_TINTS.length];
   const hold = useRef(null); const held = useRef(false);
   useLayoutEffect(() => {
     if (!started || ready || !wrap.current) return;
     const r = wrap.current.getBoundingClientRect();
     const width = Math.max(200, r.width);
-    const height = Math.max(200, window.innerHeight - r.top - 24);
+    const height = Math.max(200, window.innerHeight - r.top - 36);
     setBoard(daily ? makeArrowBoard(seeded(dailySeed()), arrowConfig(2, 12, height / width)) : unseen(() => makeArrowBoard(seeded(freshSeed()), arrowConfig(progress.difficulty, progress.levelNo, height / width))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, ready]);
@@ -126,7 +133,7 @@ function Round({ progress, onExit }) {
   const up = (id) => { clearTimeout(hold.current); if (held.current) { held.current = false; setGuide(null); return; } tap(id); };
   const cancel = () => { clearTimeout(hold.current); held.current = false; setGuide(null); };
 
-  const W = size <= 14 ? 0.09 : 0.08; // thin lines, in squares
+  const W = size <= 14 ? 0.11 : 0.1; // lines, in squares
   const HEAD_W = size <= 8 ? 0.17 : 0.16;
   const guideArrow = guide !== null ? left.find((a) => a.id === guide) : null;
   const guideBlock = guideArrow ? blocker(guideArrow, left, size) : null;
@@ -152,49 +159,60 @@ function Round({ progress, onExit }) {
     >
       {started && !over && (
         <>
-          {/* Lives, small and above the board card (2026-11-20). Lives only (2026-11-19, the user: no level line, hint, theme or daily buttons) */}
-        {!daily && (
-          <div className="flex items-center justify-center gap-1.5 pb-1.5" aria-label={`${lives} lives left`}>
-            {Array.from({ length: cfg.hearts }, (_, i) => (
-              <svg key={i} viewBox="0 0 24 22" className={`h-5 w-5 transition duration-300 ${i < lives ? 'drop-shadow-[0_2px_3px_rgba(190,18,60,0.35)]' : 'scale-90 opacity-40 grayscale'}`} aria-hidden>
-                <path d="M12 21 C5 15.5 1 12 1 7 C1 3.5 3.7 1 7 1 C9.2 1 11 2.2 12 4 C13 2.2 14.8 1 17 1 C20.3 1 23 3.5 23 7 C23 12 19 15.5 12 21 Z" fill={i < lives ? '#e11d48' : '#cbd5e1'} />
-                {i < lives && <ellipse cx="7.5" cy="6" rx="2.6" ry="1.8" fill="#fff" opacity="0.45" />}
+          {/* 2026-12-11 (the user): the board on a light colour of the level's own, a dot on every square, lives at the
+              top left and a sound switch at the top right. Clean lines packed close together. */}
+          <div className="ae-wrap ae-plain mx-auto flex w-full max-w-lg select-none flex-col rounded-3xl px-2.5 pt-2.5 pb-3 transition-colors duration-500 max-sm:flex-1" style={{ background: tint, '--ae-ink': INK }}>
+            <div className="flex items-center justify-between px-1 pb-2">
+              {!daily ? (
+                <div className="flex items-center gap-1" aria-label={`${lives} lives left`}>
+                  {Array.from({ length: cfg.hearts }, (_, i) => (
+                    <svg key={i} viewBox="0 0 24 22" className={`h-5 w-5 transition duration-300 ${i < lives ? '' : 'scale-90 opacity-40 grayscale'}`} aria-hidden>
+                      <path d="M12 21 C5 15.5 1 12 1 7 C1 3.5 3.7 1 7 1 C9.2 1 11 2.2 12 4 C13 2.2 14.8 1 17 1 C20.3 1 23 3.5 23 7 C23 12 19 15.5 12 21 Z" fill={i < lives ? '#e11d48' : '#b9ab96'} />
+                      {i < lives && <ellipse cx="7.5" cy="6" rx="2.6" ry="1.8" fill="#fff" opacity="0.45" />}
+                    </svg>
+                  ))}
+                </div>
+              ) : <span />}
+              <button type="button" onClick={toggleSound} aria-label={soundOff ? 'Sound off — turn sound on' : 'Sound on — turn sound off'} aria-pressed={!soundOff}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/70 ring-1 ring-black/10 transition hover:bg-white" style={{ color: INK }}>
+                {soundOff ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
+              </button>
+            </div>
+
+            {/* The board */}
+            <div ref={wrap} className="relative w-full">
+            {ready && (
+              <svg viewBox={`-0.3 -0.3 ${board.cols + 0.6} ${board.rows + 0.6}`} className="block w-full touch-none overflow-visible" role="group" aria-label={`${left.length} arrows on the board`}>
+                {/* A dot on every square: where the arrows were shows as dots once they have gone. */}
+                <g aria-hidden fill={INK} opacity="0.22">
+                  {Array.from({ length: board.rows * board.cols }, (_, i) => <circle key={i} cx={(i % board.cols) + 0.5} cy={Math.floor(i / board.cols) + 0.5} r="0.06" />)}
+                </g>
+                {guideArrow && pathOut(guideArrow, size).map(([r, c], i) => {
+                  const bad = guideBlock && i >= guideBlock.free;
+                  return <rect key={i} x={c + 0.2} y={r + 0.2} width="0.6" height="0.6" rx="0.3" className={bad ? 'ae-guide-bad' : 'ae-guide-ok'} />;
+                })}
+                {arrows.map((a) => {
+                  const an = anims[a.id];
+                  const tr = track(a, size);
+                  let off = 0;
+                  if (an?.kind === 'leave') off = ((now - an.start) / an.ms) * (size + a.cells.length + 1);
+                  if (an?.kind === 'bump') { const p = Math.min(1, (now - an.start) / an.ms); off = an.dist * (p < 0.45 ? p / 0.45 : 1 - (p - 0.45) / 0.55); }
+                  const pts = windowPoints(tr, Math.max(0, off), a.cells.length === 1 ? 2 : a.cells.length);
+                  const head = pts[pts.length - 1];
+                  const cls = an?.kind === 'bump' ? 'ae-red' : hinted === a.id ? 'ae-hint' : '';
+                  return (
+                    <g key={a.id} className={`ae-arrow ${cls}`} onPointerDown={() => down(a.id)} onPointerUp={() => up(a.id)} onPointerLeave={cancel} onPointerCancel={cancel}>
+                      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="transparent" strokeWidth="0.85" strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: 'stroke' }} />
+                      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" className="ae-line" strokeWidth={W} strokeLinecap="round" strokeLinejoin="round" />
+                      <path d={headPath(a.dir, HEAD_W)} transform={`translate(${head[0]} ${head[1]})`} className="ae-head" />
+                    </g>
+                  );
+                })}
+                {Object.values(anims).filter((x) => x.kind === 'bump' && x.cell).map((x, i) => <circle key={i} cx={x.cell[1] + 0.5} cy={x.cell[0] + 0.5} r="0.38" className="ae-block" />)}
               </svg>
-            ))}
+            )}
+            </div>
           </div>
-        )}
-
-        {/* No card behind the board (2026-11-20, the user): black arrows straight on the page, the picture filling the width. */}
-        <div ref={wrap} className="ae-wrap ae-plain mx-auto flex w-full max-w-lg select-none flex-col items-center justify-start px-1 max-sm:flex-1">
-          {/* The board */}
-          {ready && <div className="relative w-full">
-            <svg viewBox={`-0.3 -0.3 ${board.cols + 0.6} ${board.rows + 0.6}`} className="block w-full touch-none overflow-visible" role="group" aria-label={`${left.length} arrows on the board`}>
-              {guideArrow && pathOut(guideArrow, size).map(([r, c], i) => {
-                const bad = guideBlock && i >= guideBlock.free;
-                return <rect key={i} x={c + 0.2} y={r + 0.2} width="0.6" height="0.6" rx="0.3" className={bad ? 'ae-guide-bad' : 'ae-guide-ok'} />;
-              })}
-              {arrows.map((a) => {
-                const an = anims[a.id];
-                const tr = track(a, size);
-                let off = 0;
-                if (an?.kind === 'leave') off = ((now - an.start) / an.ms) * (size + a.cells.length + 1);
-                if (an?.kind === 'bump') { const p = Math.min(1, (now - an.start) / an.ms); off = an.dist * (p < 0.45 ? p / 0.45 : 1 - (p - 0.45) / 0.55); }
-                const pts = windowPoints(tr, Math.max(0, off), a.cells.length === 1 ? 2 : a.cells.length);
-                const head = pts[pts.length - 1];
-                const cls = an?.kind === 'bump' ? 'ae-red' : hinted === a.id ? 'ae-hint' : '';
-                return (
-                  <g key={a.id} className={`ae-arrow ${cls}`} onPointerDown={() => down(a.id)} onPointerUp={() => up(a.id)} onPointerLeave={cancel} onPointerCancel={cancel}>
-                    <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="transparent" strokeWidth="0.85" strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: 'stroke' }} />
-                    <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" className="ae-line" strokeWidth={W} strokeLinecap="round" strokeLinejoin="round" />
-                    <path d={headPath(a.dir, HEAD_W)} transform={`translate(${head[0]} ${head[1]})`} className="ae-head" />
-                  </g>
-                );
-              })}
-              {Object.values(anims).filter((x) => x.kind === 'bump' && x.cell).map((x, i) => <circle key={i} cx={x.cell[1] + 0.5} cy={x.cell[0] + 0.5} r="0.38" className="ae-block" />)}
-            </svg>
-          </div>}
-
-        </div>
         </>
       )}
     </GameShell>

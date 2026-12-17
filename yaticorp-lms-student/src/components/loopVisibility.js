@@ -39,12 +39,13 @@ export function useLoopStage(on = true, walk = null) {
     return () => { stages -= 1; emit(); };
   }, [on]);
   // `walk`: [from, to], the column (fractions of the screen's width) Loop walks in; null and it stands in its corner.
-  const from = walk ? walk[0] : null; const to = walk ? walk[1] : null;
+  // A third entry, 'tap': it walks along that strip to below wherever the student taps (a phone), instead of pacing.
+  const from = walk ? walk[0] : null; const to = walk ? walk[1] : null; const tap = walk ? walk[2] || null : null;
   useEffect(() => {
     if (!on) return undefined;
-    stageWalk = from == null ? null : [from, to]; emit();
+    stageWalk = from == null ? null : [from, to, tap]; emit();
     return () => { stageWalk = null; emit(); };
-  }, [on, from, to]);
+  }, [on, from, to, tap]);
 }
 
 /** True while a screen has invited Loop onto it. */

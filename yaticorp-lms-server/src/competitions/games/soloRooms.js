@@ -48,6 +48,7 @@ const SOLO_ROOMS = {
     'solo-idiom-sense': { solo: 'idiom-sense', label: 'Idiom Sense', section: 'master', category: 'vocab' },
     'solo-word-search': { solo: 'word-search', label: 'Word Search', section: 'master', category: 'vocab' },
     'solo-word-relation-matrix': { solo: 'word-relation-matrix', label: 'Word Relation Matrix', section: 'master', category: 'vocab' },
+    'solo-word-wheel-trek': { solo: 'word-wheel-trek', label: 'Word Wheel Trek', section: 'master', category: 'vocab' },
     'solo-percent-snap': { solo: 'percent-snap', label: 'Percent Snap', section: 'master', category: 'math' },
     'solo-running-total-pro': { solo: 'running-total-pro', label: 'Running Total Pro', section: 'master', category: 'math' },
     'solo-data-chart-quiz': { solo: 'data-chart-quiz', label: 'Data Chart Quiz', section: 'master', category: 'math' }
