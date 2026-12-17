@@ -56,7 +56,7 @@ export default function AddTeacherModal({ endpoint, organizations, onClose, onAd
     const [research, setResearch] = useState(true);
     // What their dashboard shows, each on or off (also on the Teachers page later):
     // Scouts & Guides and 360. Without a card, both start on; with one, 360 starts off.
-    // Not chosen here any more (2026-11-14): Student Ranking comes when an HOD makes them a mentor, Scouts &
+    // Not chosen here any more (2026-11-14): X3 Ranking comes when an HOD makes them a mentor, Scouts &
     // Guides when they lead a unit (or on the Teachers page later).
     const features = { mentor360: false };
     const nothingOn = false;
@@ -156,7 +156,7 @@ export default function AddTeacherModal({ endpoint, organizations, onClose, onAd
                                     </div>
                                 </div>
                             )}
-                            <p className="text-xs text-slate-500">Their subjects are assigned by the department’s HOD. Student Ranking comes when an HOD makes them a mentor.</p>
+                            <p className="text-xs text-slate-500">Their subjects are assigned by the department’s HOD. X3 Ranking comes when an HOD makes them a mentor.</p>
                             <p className="text-xs text-slate-500">To let someone into this organization dashboard, add them under <strong>Users</strong>.</p>
                         </div>
                     )}

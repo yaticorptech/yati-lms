@@ -890,12 +890,12 @@ const getAuditLog = async (req, res) => {
 const setThree60Access = async (req, res) => {
     try {
         const { enabled } = req.body || {};
-        if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Say whether Student Ranking is on or off.' });
+        if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Say whether X3 Ranking is on or off.' });
         const organization = await Organization.findByIdAndUpdate(req.params.id, { $set: { 'three60.allowed': enabled } }, { returnDocument: 'after' });
         if (!organization) return res.status(404).json({ message: 'Organization not found' });
         await OrgAuditLog.record({ orgId: organization._id, admin: req.admin, action: 'three60-access', req, details: { allowed: enabled } });
         res.json({
-            message: enabled ? `Student Ranking is unlocked for ${organization.name}.` : `Student Ranking is locked for ${organization.name}.`,
+            message: enabled ? `X3 Ranking is unlocked for ${organization.name}.` : `X3 Ranking is locked for ${organization.name}.`,
             three60Allowed: Boolean(organization.three60?.allowed)
         });
     } catch (error) {

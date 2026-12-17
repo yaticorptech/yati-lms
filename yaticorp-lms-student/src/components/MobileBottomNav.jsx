@@ -53,7 +53,7 @@ const ITEMS = [
   { to: '/enrolled-courses', label: 'My Courses', short: 'My Courses', icon: BookOpen },
   // 360 (2026-11-02): only while the sidebar has it too (organization opened it, a 360 teacher added them).
   { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
-  { to: '/360', label: 'Student Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
+  { to: '/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
   { to: '/extracurricular', label: 'Extra Curricular', short: 'Extra Curricular', icon: Shield, flag: 'extra' },
   { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy },
   { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb }
@@ -69,7 +69,7 @@ const initialsOf = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) =
  * The last tab: the student's photo. It opens a small card above the bar —
  * My Profile, and the wallet balance (its history opens in the wallet popup).
  */
-function MeTab({ user, rewards, onOpenWallet, three60Points = null, rankingName = 'Student Ranking', rankingTo = '/360' }) {
+function MeTab({ user, rewards, onOpenWallet, three60Points = null, rankingName = 'X3 Ranking', rankingTo = '/360' }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
@@ -177,7 +177,7 @@ function Tab({ item, active, onClick, className = '' }) {
   );
 }
 
-export default function MobileBottomNav({ isJobsEnabled, isCareerPathEnabled, isLinguisticEnabled = true, user, rewards, onOpenWallet, isThree60Enabled = false, three60Points = null, rankingName = 'Student Ranking', isCampusEnabled = false, isExtraEnabled = false, rankingTo = '/360' }) {
+export default function MobileBottomNav({ isJobsEnabled, isCareerPathEnabled, isLinguisticEnabled = true, user, rewards, onOpenWallet, isThree60Enabled = false, three60Points = null, rankingName = 'X3 Ranking', isCampusEnabled = false, isExtraEnabled = false, rankingTo = '/360' }) {
   const { pathname } = useLocation();
   const stripRef = useRef(null);
   const [more, setMore] = useState(true);

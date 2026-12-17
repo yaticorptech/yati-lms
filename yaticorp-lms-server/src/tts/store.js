@@ -7,15 +7,21 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const axios = require('axios');
+const r2 = require('./r2');
 
 const URL_BASE = () => (process.env.INDIC_TTS_URL || '').replace(/\/+$/, '');
 const TOKEN = () => process.env.INDIC_TTS_TOKEN || '';
-const CACHE = process.env.INDIC_TTS_CACHE || path.join(__dirname, '..', '..', 'cache', 'tts');
+// On Vercel the project folder cannot be written to: there the clips pass through the temporary folder, and R2 keeps them.
+let CACHE = process.env.INDIC_TTS_CACHE || path.join(__dirname, '..', '..', 'cache', 'tts');
 const MAX_CHARS = 600;
 const LANGUAGES = ['as', 'bn', 'brx', 'doi', 'en', 'gu', 'hi', 'kn', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur'];
 
-fs.mkdirSync(CACHE, { recursive: true });
+try { fs.mkdirSync(CACHE, { recursive: true }); fs.accessSync(CACHE, fs.constants.W_OK); } catch {
+    CACHE = path.join(os.tmpdir(), 'yati-tts');
+    fs.mkdirSync(CACHE, { recursive: true });
+}
 
 /**
  * How it is said (2026-11-12): `voice` is 'f', 'm', or either with a style after a colon — 'm:mood-sad,pitch-low'.
@@ -71,6 +77,44 @@ const keep = async (clip, audio) => {
 const lettersManifest = (lang) => path.join(CACHE, `letters.${String(lang || '').toLowerCase().split('-')[0]}.json`);
 const letterRev = (lang) => { try { return Math.floor(fs.statSync(lettersManifest(lang)).mtimeMs / 1000); } catch { return 0; } };
 
+/*
+ * R2 (2026-12-16, r2.js): the clips kept for good, since the server's own disk does not last on Vercel. Every clip
+ * made is put there; a clip not on this machine is looked for there before the voice service is asked.
+ */
+const r2Key = (clip) => `tts/${keyOf(clip)}.wav`;
+const missed = new Map(); // a clip just looked for in R2 and not there: not asked again for a few seconds
+const MISS_MS = 5000;
+/** Writes `audio` (already tidied) as this clip's file. */
+const store = async (clip, audio) => {
+    const file = fileOf(clip);
+    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+    await fs.promises.writeFile(tmp, audio);
+    await fs.promises.rename(tmp, file);
+    return file;
+};
+/** Puts this clip's file into R2 (a failure is logged; the clip is still served). */
+const toR2 = async (clip, file) => {
+    if (!r2.on()) return;
+    try { await r2.put(r2Key(clip), await fs.promises.readFile(file), 'audio/wav'); missed.delete(keyOf(clip)); } catch (e) { console.error('[tts] R2 put failed:', e.message); }
+};
+/**
+ * The clip's file if it is made already — on this machine, or in R2 (brought here first) — else null. Never asks the
+ * voice service.
+ */
+const find = async (clip) => {
+    const file = fileOf(clip);
+    if (fs.existsSync(file)) return file;
+    if (fs.existsSync(legacyOf(clip))) return make(clip); // its tidied copy, made here in milliseconds
+    if (!r2.on()) return null;
+    const k = keyOf(clip);
+    if (Date.now() - (missed.get(k) || 0) < MISS_MS) return null;
+    try {
+        const audio = await r2.get(r2Key(clip));
+        if (!audio) { missed.set(k, Date.now()); return null; }
+        return store(clip, audio);
+    } catch (e) { console.error('[tts] R2 get failed:', e.message); return null; }
+};
+
 const pending = new Map(); // the same clip asked twice at once is made once
 /**
  * The clip's file, made by the voice service first when it is not on disk yet. `background` (2026-11-14): made ahead
@@ -83,7 +127,11 @@ const make = async (clip, { background = false } = {}) => {
     const job = (async () => {
         // Recorded before clips were tidied: its tidied copy, made from it now. No voice service, no wait.
         const legacy = legacyOf(clip);
-        if (fs.existsSync(legacy)) return keep(clip, await fs.promises.readFile(legacy));
+        if (fs.existsSync(legacy)) { const made = await keep(clip, await fs.promises.readFile(legacy)); await toR2(clip, made); return made; }
+        // Made already, kept in R2 (on another server, or before this one started): brought here, not made again.
+        if (r2.on()) {
+            try { const audio = await r2.get(r2Key(clip)); if (audio) return store(clip, audio); } catch (e) { console.error('[tts] R2 get failed:', e.message); }
+        }
         const r = await axios.post(`${URL_BASE()}/tts`, background ? { ...clip, priority: 1 } : clip, {
             responseType: 'arraybuffer',
             // 30 min (2026-11-12): a batch with a long story sentence can take over 10 on a CPU. The batch script
@@ -91,10 +139,12 @@ const make = async (clip, { background = false } = {}) => {
             timeout: process.env.TTS_TIMEOUT_MS != null ? Number(process.env.TTS_TIMEOUT_MS) : 1800000,
             headers: TOKEN() ? { Authorization: `Bearer ${TOKEN()}` } : {}
         });
-        return keep(clip, Buffer.from(r.data));
+        const made = await keep(clip, Buffer.from(r.data));
+        await toR2(clip, made);
+        return made;
     })().finally(() => pending.delete(file));
     pending.set(file, job);
     return job;
 };
 
-module.exports = { URL_BASE, CACHE, LANGUAGES, clean, keyOf, fileOf, legacyOf, has, make, lettersManifest, letterRev };
+module.exports = { URL_BASE, get CACHE() { return CACHE; }, LANGUAGES, clean, keyOf, fileOf, legacyOf, has, find, make, r2Key, lettersManifest, letterRev };

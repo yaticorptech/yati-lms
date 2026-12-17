@@ -1410,7 +1410,7 @@ createRoot(document.getElementById('root')).render(<div className="lingo flex ga
 
     test('starting a Kannada course (chosen in the dropdowns) as a Hindi speaker: every screen names Kannada; from the first unit (2026-10-28)', async () => {
         const fresh = { ...DASH, started: false, goalSet: false, language: { code: 'hi', name: 'Hindi', native: 'हिन्दी' }, languageChosen: true, course: { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', full: false } };
-        const { result, errors } = await screen({ entry: app('/linguistic'), api: apiModule({ ...SHELL_API, '/linguistic/': fresh }, '(url, body) => ({ ok: true })'), styles: true, device: DEVICES.galaxyZFold6Folded, script: `
+        const { result, errors } = await screen({ entry: app('/linguistic'), api: apiModule({ ...SHELL_API, '/linguistic/': fresh, '/linguistic/letters': { course: { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ' }, locale: 'kn-IN', groups: [{ id: 'vowels', title: 'Vowels', letters: [{ char: 'ಅ', say: 'a' }] }] } }, '(url, body) => ({ ok: true })'), styles: true, device: DEVICES.galaxyZFold6Folded, budget: 20_000, script: `
             await sleep(1200);
             const btn = () => $('[data-lingo-session] [data-primary]');
             const title = () => $('[data-onboarding] h1')?.textContent;
@@ -1427,10 +1427,11 @@ createRoot(document.getElementById('root')).render(<div className="lingo flex ga
             out.options = $$('[data-start]').length;
             out.label = btn().textContent.trim();
             const gets = window.__calls.filter((c) => c[0] === 'GET' && c[1] === '/linguistic/').length;
+            out.wide = (() => { ${SESSION_WIDE} })();
             btn().click(); await sleep(700);
             out.sent = window.__calls.filter((c) => c[0] === 'POST').map((c) => [c[1], c[2]]);
+            // Letters first (2026-12-16): the section reloads (here the stub keeps it unstarted) on its way to the letters page.
             out.reloaded = window.__calls.filter((c) => c[0] === 'GET' && c[1] === '/linguistic/').length > gets;
-            out.wide = (() => { ${SESSION_WIDE} })();
             return out;` });
         assert.deepEqual(errors, []);
         assert.equal(result.__error, undefined, result.__error);
@@ -1441,7 +1442,7 @@ createRoot(document.getElementById('root')).render(<div className="lingo flex ga
         assert.equal(result.options, 0, 'no choice of where to start');
         assert.match(result.label, /start learning/i);
         assert.deepEqual(result.sent, [['/linguistic/about', { reason: 'travel', know: 0 }], ['/linguistic/knows', { speak: ['hi'], write: ['hi'], read: ['hi'] }], ['/linguistic/course', { course: 'kn', start: 'beginner' }], ['/linguistic/plan', {}]], 'the course from Beginner; the plan\'s days set by the server; no /level (that is English\'s)');
-        assert.equal(result.reloaded, true, 'the section opens');
+        assert.equal(result.reloaded, true, 'the section reloads, then shows the letters first');
         assert.ok(result.wide <= 1, `nothing wider than the phone (${result.wide}px)`);
     });
 

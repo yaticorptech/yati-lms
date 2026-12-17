@@ -165,7 +165,7 @@ const OrgDashboard = () => {
                         <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
                         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><Lock size={22} aria-hidden="true" /></span>
                         <DialogTitle className="mt-4 text-xl font-bold text-white">Complete your profile to get full access</DialogTitle>
-                        <p className="mt-1 text-sm text-indigo-100">Your teachers set up their profiles from your departments and sections, and Student Ranking uses them to track your students.</p>
+                        <p className="mt-1 text-sm text-indigo-100">Your teachers set up their profiles from your departments and sections, and X3 Ranking uses them to track your students.</p>
                     </div>
                     <div className="space-y-4 p-6">
                         <ol className="space-y-2">

@@ -1,5 +1,5 @@
 /**
- * The demo cards see Institution, Student Ranking (360) and Extra Curricular without being in an organization
+ * The demo cards see Institution, X3 Ranking (360) and Extra Curricular without being in an organization
  * (src/services/demoInstitution.js, 2026-11-18): they count as students of YATICORPX3 Institution. A plain card in
  * no organization still sees none of the three.
  */
@@ -43,7 +43,7 @@ test('a demo card has the Institution dashboard, admitted, with attendance and m
     assert.ok(saved.campus.attendance.length > 0);
 });
 
-test('a demo card has Student Ranking with its activities', async () => {
+test('a demo card has X3 Ranking with its activities', async () => {
     const r = await user.call(demo.token)('GET', '/360');
     assert.equal(r.status, 200);
     assert.equal(r.body.enabled, true, JSON.stringify(r.body).slice(0, 300));

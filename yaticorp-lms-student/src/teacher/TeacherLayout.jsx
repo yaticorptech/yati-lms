@@ -50,7 +50,7 @@ const ALL = NAV.flatMap((g) => g.items);
 const UNITS = { to: '/teacher/scout-units', label: 'My Units', short: 'Units', icon: Compass, color: 'amber' };
 const CLUBS = { to: '/teacher/clubs', label: 'My Clubs', short: 'Clubs', icon: Users, color: 'violet', clubsOnly: true };
 // 360: the classes they teach (course, section, subject) and their students (pages/Mentor360.jsx).
-const MENTOR = { to: '/teacher/360', label: 'Student Ranking', short: 'Ranking', icon: Orbit, color: 'teal' };
+const MENTOR = { to: '/teacher/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, color: 'teal' };
 // Campus: attendance for the subjects their department gave them (pages/Attendance.jsx).
 const ATTENDANCE = { to: '/teacher/attendance', label: 'Attendance', short: 'Attendance', icon: CalendarCheck, color: 'emerald' };
 // Campus: the head of a department sets its timetable and posts announcements (pages/Department.jsx).
@@ -74,7 +74,7 @@ const HOD_ITEMS = [
  * neither; My Clubs only while they are in charge of a club. With a card the
  * research tools come first, as before.
  */
-const navFor = (research, mentor, scouts, attendance, hod, rankingName = 'Student Ranking') => {
+const navFor = (research, mentor, scouts, attendance, hod, rankingName = 'X3 Ranking') => {
     // A teacher's own classes first (taking attendance, their mentees), then — for a HOD — the
     // department they run, then clubs and units.
     const mine = [...(attendance ? [ATTENDANCE] : []), ...(mentor ? [{ ...MENTOR, label: rankingName, short: rankingName }] : [])];
@@ -134,8 +134,8 @@ const useHasAttendance = (teacherId) => {
     const read = (k) => { try { return !!teacherId && sessionStorage.getItem(k) === String(teacherId); } catch { return false; } };
     const [has, setHas] = useState(() => read(ATT_KEY));
     const [hod, setHod] = useState(() => read(HOD_KEY));
-    // What the organization calls Student Ranking (e.g. "Swastika 360"), for the menu.
-    const [name, setName] = useState(() => { try { return sessionStorage.getItem('teacher-ranking-name') || 'Student Ranking'; } catch { return 'Student Ranking'; } });
+    // What the organization calls X3 Ranking (e.g. "Swastika 360"), for the menu.
+    const [name, setName] = useState(() => { try { return sessionStorage.getItem('teacher-ranking-name') || 'X3 Ranking'; } catch { return 'X3 Ranking'; } });
     useEffect(() => { try { sessionStorage.setItem('teacher-ranking-name', name); } catch { /* storage unavailable */ } }, [name]);
     useEffect(() => {
         if (!teacherId) return undefined;
@@ -149,7 +149,7 @@ const useHasAttendance = (teacherId) => {
         }).catch(() => {
             if (!live) return;
             setHas(false); setHod(false);
-            // No Campus: the name from Student Ranking itself (a mentor without classes).
+            // No Campus: the name from X3 Ranking itself (a mentor without classes).
             teacherApi.get('/360').then((x) => { if (live && x.data?.title) setName(x.data.title); }).catch(() => {});
         });
         return () => { live = false; };

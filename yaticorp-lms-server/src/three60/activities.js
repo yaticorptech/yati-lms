@@ -54,12 +54,12 @@ const MAX_PROOFS = 5000;
 const idOk = (id) => mongoose.isValidObjectId(id);
 const bad = (res, message, extra = {}) => res.status(400).json({ message, ...extra });
 const fail = (res, what, error) => {
-    console.error(`[Student Ranking activities] ${what} failed:`, error.message);
+    console.error(`[X3 Ranking activities] ${what} failed:`, error.message);
     return res.status(500).json({ message: 'Something went wrong. Please try again.' });
 };
 /** Whether the platform's superadmin has unlocked 360 for the organization (2026-11-04). A 403, never a 401: that signs the panel out. */
 const unlocked = (org) => Boolean(org?.three60?.allowed);
-const locked = (res) => res.status(403).json({ code: 'THREE60_LOCKED', message: 'Student Ranking is locked for your organization. Ask the YATICORPX3 team to unlock it.' });
+const locked = (res) => res.status(403).json({ code: 'THREE60_LOCKED', message: 'X3 Ranking is locked for your organization. Ask the YATICORPX3 team to unlock it.' });
 const same = (a, b) => String(a) === String(b);
 const round = (n) => Math.round(n * 100) / 100;
 const MAX_CAP = 100000;
@@ -233,7 +233,7 @@ const storeFile = async (buffer, name) => {
 const dropFile = (objectPath) => {
     if (!objectPath || !process.env.BUNNY_STORAGE_ZONE) return Promise.resolve();
     return axios.delete(`https://${process.env.BUNNY_STORAGE_HOST || 'storage.bunnycdn.com'}/${process.env.BUNNY_STORAGE_ZONE}/${objectPath}`, { headers: { AccessKey: process.env.BUNNY_STORAGE_API_KEY } })
-        .catch((e) => console.warn('[Student Ranking activities] proof file not removed:', e.message));
+        .catch((e) => console.warn('[X3 Ranking activities] proof file not removed:', e.message));
 };
 
 /** The teacher's mark for an "up to N" activity: replaced if there is one, added if not. */
@@ -347,7 +347,7 @@ const install = ({ orgAdmin, mentor, student }) => {
                 const user = await User.findById(req.user._id).select('organizationId +activityProofs').lean();
                 const orgId = await require('../services/demoInstitution').orgIdFor(req.user._id);
                 const org = orgId ? await Organization.findById(orgId).select('three60').lean() : null;
-                if (!org?.three60?.enabled || !unlocked(org)) return res.status(403).json({ message: 'Student Ranking is not open for you yet.' });
+                if (!org?.three60?.enabled || !unlocked(org)) return res.status(403).json({ message: 'X3 Ranking is not open for you yet.' });
                 if (!require('../services/demoInstitution').isDemoOrg(org._id) && !(await isTracked(org._id, req.user._id))) return res.status(403).json({ code: 'NOT_ADDED', message: 'Your ranking teacher has not added you yet.' });
                 const { group, activity } = idOk(req.body?.activityId) ? findActivity(org, req.body.activityId) : {};
                 if (!activity) return bad(res, 'Choose the activity this proof is for.');

@@ -6,6 +6,9 @@
 #   bash scripts/overnightAudio.sh            the Kannada course (the default)
 #   bash scripts/overnightAudio.sh kn,hi      those courses
 #   bash scripts/overnightAudio.sh all        every course
+#   bash scripts/overnightAudio.sh letters    only the letters pages, every course (2026-12-16: a new learner's
+#                                             first screen; fast, and no student waits for letters after it)
+#   bash scripts/overnightAudio.sh letters kn,hi   only those courses' letters pages
 #
 # It starts the voice service (yaticorp-lms-tts) if it is not already running, keeps the Mac awake while it works
 # (caffeinate), makes only the clips that are missing (safe to run again; Ctrl+C stops it and the next run carries
@@ -16,7 +19,8 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 SERVER_DIR="$(pwd)"
 TTS_DIR="$SERVER_DIR/../yaticorp-lms-tts"
-COURSES="${1:-kn}"
+LETTERS_ONLY=""
+if [ "${1:-}" = "letters" ]; then LETTERS_ONLY=1; COURSES="${2:-all}"; else COURSES="${1:-kn}"; fi
 LOG="$SERVER_DIR/logs/overnight-audio.log"
 mkdir -p "$SERVER_DIR/logs"
 
@@ -42,7 +46,8 @@ fi
 
 ARGS=()
 [ "$COURSES" != "all" ] && ARGS=(--courses "$COURSES")
-say "Making the missing clips for: $COURSES"
+[ -n "$LETTERS_ONLY" ] && ARGS+=(--letters)
+say "Making the missing clips for: $COURSES${LETTERS_ONLY:+ (letters only)}"
 # caffeinate -i: the Mac does not sleep while this runs (the screen may still turn off).
 caffeinate -i node scripts/makeIndicAudio.js "${ARGS[@]}" 2>&1 | grep -v dotenv | tee -a "$LOG"
 

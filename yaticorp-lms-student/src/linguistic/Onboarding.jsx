@@ -25,6 +25,7 @@ import { Bar, Chunky, Mascot } from './ui';
 import { SessionFrame } from './session/Session';
 import KnowsPick from './parts/KnowsPick';
 import { tr, trf } from './say';
+import { focusLesson } from './audioDownloader';
 
 /** A language's name in another ("en" in Kannada: ಇಂಗ್ಲಿಷ್), by the browser's own list; null where it has none. */
 const nameIn = (code, lang) => { try { const n = new Intl.DisplayNames([lang], { type: 'language' }).of(code); return n && n !== code ? n : null; } catch { return null; } };
@@ -196,7 +197,17 @@ export default function Onboarding({ dash, onDone }) {
             .then(() => (!english ? null : linguisticApi.chooseLevel(start)))
             // Advanced, from scratch (2026-11-07): the first lesson like a Beginner; finding their level: the test.
             .then(() => (toTest ? linguisticApi.jump('advanced').catch(() => null) : null))
-            .then((jump) => { forgetStart(); if (jump?.lesson) navigate(`/linguistic/${jump.module}/${jump.lesson}`, { replace: true }); else onDone(); })
+            .then((jump) => {
+                forgetStart();
+                const test = jump?.lesson ? `/linguistic/${jump.module}/${jump.lesson}` : null;
+                if (test) focusLesson(jump.lesson);
+                // Letters first (2026-12-16, the owner: "first only the letters download, then they see all the letters with
+                // audio, next the test; meanwhile the first unit downloads, then the lessons one by one"). Only the chosen
+                // course's letters come down, with a bar; the Letters page then offers Continue (LettersChart.jsx).
+                // The section reloads too (onDone), so it shows the letters, not these questions again.
+                if (!english) { navigate('/linguistic/letters', { replace: true, state: { firstRun: true, next: test || '/linguistic' } }); onDone(); return; }
+                if (test) navigate(test, { replace: true }); else onDone();
+            })
             .catch((e) => { setError(e.message); setBusy(false); });
     };
     const next = () => {

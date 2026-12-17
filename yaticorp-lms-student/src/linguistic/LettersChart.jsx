@@ -7,13 +7,14 @@
  * Drawn here; the student's reference pictures only showed the idea.
  */
 import { useEffect, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Volume2, ArrowRight } from 'lucide-react';
 import { linguisticApi } from './api';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { COLORS, play, canSpeakIn, prefetch, setVoiceCourse, lettersBundleReady, allBundled } from './meta';
 import AudioPack, { needsPack, lettersPackId } from './AudioPack';
 import { chartSpeech } from './speechText';
-import { Loading, Problem, Panel } from './ui';
+import { Loading, Problem, Panel, Chunky } from './ui';
+import { startBackgroundAudio } from './audioDownloader';
 
 const TONE = ['blue', 'green', 'purple', 'orange', 'red'];
 
@@ -48,6 +49,10 @@ export default function LettersChart() {
     const [heard, setHeard] = useState('');
     const [packed, setPacked] = useState(false); // the letters' audio is on the device
     const navigate = useNavigate();
+    // Straight from the first-time questions (Onboarding.jsx): after the letters, Continue goes on to the test or Unit 1.
+    const { state: from } = useLocation();
+    const firstRun = Boolean(from?.firstRun);
+    const next = from?.next || '/linguistic';
     // With the index of the letters inside the app (lettersBundleReady), so the download screen is passed over at once.
     const load = () => Promise.all([linguisticApi.letters(), lettersBundleReady()]).then(([c]) => { setChart(c); setError(null); }).catch((e) => { setError(e); setChart(null); });
     useEffect(() => { load(); }, []);
@@ -56,12 +61,15 @@ export default function LettersChart() {
         if (!chart) return undefined;
         return prefetch(chartSpeech(chart));
     }, [chart]);
+    // The letters are in: Unit 1 comes down next in the background, then the lessons one by one (audioDownloader.js).
+    const ready = Boolean(chart) && (packed || !needsPack(lettersPackId(chart.course.code)) || allBundled(chartSpeech(chart, { table: false })));
+    useEffect(() => { if (ready) startBackgroundAudio(); }, [ready]);
     if (chart === undefined) return <Loading label="Opening the letters…" />;
     if (!chart) return <Problem error={error} onRetry={load} />;
     setVoiceCourse(chart.course.code);
     // Every letter's sound downloaded first, as a unit's audio is (2026-11-11).
     // Not when every letter's sound is inside the app (2026-12-07): no download, the page opens at once.
-    if (!packed && needsPack(lettersPackId(chart.course.code)) && !allBundled(chartSpeech(chart, { table: false }))) return <AudioPack chart={chart} onReady={() => setPacked(true)} onCancel={() => navigate('/linguistic')} />;
+    if (!ready) return <AudioPack chart={chart} onReady={() => setPacked(true)} onCancel={() => navigate('/linguistic')} />;
     const english = chart.course.code === 'en';
     // A sound not made yet takes the AI voice up to a minute (2026-11-17, "some letters have no voice"): said so, not silent.
     const hear = (char, speak) => {
@@ -120,6 +128,13 @@ export default function LettersChart() {
                         </table>
                     </div>
                 </Panel>
+            )}
+            {firstRun && (
+                <div className="sticky bottom-3 z-10 flex justify-center pb-[env(safe-area-inset-bottom)]" data-letters-continue>
+                    <Chunky color="green" onClick={() => navigate(next, { replace: true })} className="w-full max-w-sm">
+                        {next === '/linguistic' ? 'Continue to Unit 1' : 'Continue to the test'} <ArrowRight size={18} />
+                    </Chunky>
+                </div>
             )}
         </div>
     );
