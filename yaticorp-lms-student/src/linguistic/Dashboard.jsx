@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
-import { Target, ChevronRight, Download, Play, Mic, PenLine, BookOpen, X, BarChart3, Check, ArrowRight, Zap, Gift } from 'lucide-react';
+import { Target, ChevronRight, Download, Play, Mic, PenLine, BookOpen, X, BarChart3, Check, ArrowRight, Zap, Gift, Search } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { ensureDriveLinked, downloadWithDrive } from '../integrations/google/driveGate';
 const CERT_DRIVE_REASON = 'So the certificates you earn here are kept in your own Google Drive.';
@@ -17,7 +17,6 @@ import { linguisticApi } from './api';
 import { isWalletCancel } from '../utils/walletCharge';
 import { COLORS, MODULES, MODULE_ORDER, levelOf, langOf, sectionsText } from './meta';
 import { Chunky, Mascot, Loading } from './ui';
-import KnowsPick from './parts/KnowsPick';
 import { planLabel, planStatus, markedDays } from './parts/plan';
 
 const ART = '/linguistic/dashboard';
@@ -502,34 +501,90 @@ function Levels({ dash }) {
 
 /** The three ways of knowing a language (2026-10-28), and the skill of the course that grows each. */
 const KNOWS = [
-    { id: 'speak', label: 'Speak', ask: 'Which languages do you speak?', icon: Mic, color: 'orange' },
-    { id: 'write', label: 'Write', ask: 'Which languages can you write?', icon: PenLine, color: 'purple' },
-    { id: 'read', label: 'Read', ask: 'Which languages can you read?', icon: BookOpen, color: 'blue' }
+    { id: 'speak', label: 'Speak', icon: Mic, color: 'orange' },
+    { id: 'write', label: 'Write', icon: PenLine, color: 'purple' },
+    { id: 'read', label: 'Read', icon: BookOpen, color: 'blue' }
 ];
 
-/** The languages asked about, one way at a time: speak, write, then read. */
-function KnowsSheet({ dash, onClose, onSaved }) {
-    const [at, setAt] = useState(0);
-    const [picked, setPicked] = useState({ speak: dash.knows?.speak || [], write: dash.knows?.write || [], read: dash.knows?.read || [] });
+/**
+ * The languages they speak, write and read, all in one pop-up (2026-12-16, the user: "only one popup, don't give it again
+ * and again"): every language a row, a tick for Speak, Write and Read beside it, and one Save — at least one of each.
+ * `required` (2026-12-16, "we must know their language knowledge before they start"): asked by itself while they are
+ * not known — right after the start screens, before the dashboard is shown (2026-12-17) — with no Close or Cancel.
+ * The translation language chosen on the start screens is ticked to begin with, to change.
+ */
+const findLanguage = (q, l) => !q.trim() || [l.name, l.native].some((n) => String(n || '').toLowerCase().includes(q.trim().toLowerCase()));
+const KNOWS_GRID = 'grid grid-cols-[minmax(0,1fr)_repeat(3,3.5rem)] items-center gap-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,4.5rem)]';
+// `alone` (2026-12-17, the user: "don't show the dashboard first — ask the questions, then show the dashboard"): asked by
+// the section itself (LingoShell.jsx) before any page of it is drawn, on a plain page with nothing behind it.
+export function KnowsSheet({ dash, onClose, onSaved, required = false, alone = false }) {
+    const helper = dash.languageChosen && dash.language?.code;
+    const first = (id) => dash.knows?.[id] || (helper ? [helper] : []);
+    const [picked, setPicked] = useState(() => ({ speak: first('speak'), write: first('write'), read: first('read') }));
+    const [find, setFind] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const k = KNOWS[at], last = at === KNOWS.length - 1;
+    // English first, then their translation language, then the rest as the section lists them.
+    const all = dash.languages || [], top = ['en', helper].filter(Boolean);
+    const list = [...top.map((c) => all.find((l) => l.code === c)).filter(Boolean), ...all.filter((l) => !top.includes(l.code))];
+    const toggle = (id, code) => setPicked((p) => ({ ...p, [id]: p[id].includes(code) ? p[id].filter((c) => c !== code) : [...p[id], code] }));
+    const missing = KNOWS.filter((k) => !picked[k.id].length);
+    const close = required ? () => {} : onClose;
     const save = () => { setBusy(true); setError(''); linguisticApi.setKnows(picked).then(onSaved).catch((e) => { setError(e.message); setBusy(false); }); };
     return createPortal(
-        <div className="lingo fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-            <div className="lingo-pop max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="lingo-knows" data-knows-sheet={k.id}>
-                <div className="mb-4 flex items-start gap-3">
+        <div className={`lingo fixed inset-0 z-[90] flex items-center justify-center p-4 ${alone ? 'bg-[#F7F7F7]' : 'bg-black/40'}`} onClick={close} data-knows-required={required || undefined} data-knows-alone={alone || undefined}>
+            <div className="lingo-pop flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col rounded-3xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="lingo-knows" data-knows-sheet="all">
+                <div className="mb-3 flex shrink-0 items-start gap-3">
                     <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold uppercase tracking-wider text-[#AFAFAF]">Your languages · {at + 1} of {KNOWS.length}</p>
-                        <h2 id="lingo-knows" className="text-xl font-extrabold text-[#3c3c3c]">{k.ask}</h2>
+                        <p className="text-xs font-extrabold uppercase tracking-wider text-[#AFAFAF]">Your languages</p>
+                        <h2 id="lingo-knows" className="text-xl font-extrabold leading-tight text-[#3c3c3c]">Which languages do you speak, write and read?</h2>
+                        <p className="mt-1 text-sm font-semibold text-[#777]">{required ? 'Before you start, tell us the languages you already know. ' : ''}Tick every one that fits.</p>
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#AFAFAF] hover:bg-[#F7F7F7]"><X size={22} strokeWidth={3} /></button>
+                    {!required && <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#AFAFAF] hover:bg-[#F7F7F7]"><X size={22} strokeWidth={3} /></button>}
                 </div>
-                <KnowsPick key={k.id} languages={dash.languages || []} picked={picked[k.id]} onChange={(list) => setPicked((p) => ({ ...p, [k.id]: list }))} kind={k.id} />
-                {error && <p className="mt-3 text-sm font-bold" style={{ color: COLORS.red.ink }} role="alert">{error}</p>}
-                <div className="mt-5 flex gap-3">
-                    <Chunky variant="ghost" color="blue" onClick={() => (at ? setAt(at - 1) : onClose())} className="flex-1" disabled={busy}>{at ? 'Back' : 'Cancel'}</Chunky>
-                    <Chunky color="green" onClick={() => (last ? save() : setAt(at + 1))} disabled={busy || !picked[k.id].length} className="flex-1" data-knows-next>{busy ? 'Saving…' : last ? 'Save' : 'Next'}</Chunky>
+                <label className="relative mb-3 block shrink-0">
+                    <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#AFAFAF]" aria-hidden="true" />
+                    <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search languages" aria-label="Search languages"
+                        className="w-full rounded-2xl border-2 border-[#E5E5E5] bg-white py-2.5 pl-11 pr-4 text-[16px] font-semibold text-[#4b4b4b] placeholder:text-[#AFAFAF] focus:border-[#84D8FF] focus:outline-none" />
+                </label>
+                {/* The table: the heading stays on top while the languages scroll under it. */}
+                <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border-2 border-[#F0F0F0]" data-knows-table>
+                    <div className={`${KNOWS_GRID} sticky top-0 z-10 border-b-2 border-[#F0F0F0] bg-white px-3 py-2`}>
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#AFAFAF]">Language</span>
+                        {KNOWS.map(({ id, label, icon: Icon, color }) => (
+                            <span key={id} className="flex flex-col items-center text-center text-[12px] font-extrabold" style={{ color: COLORS[color].ink }} data-knows-col={id}>
+                                <Icon size={18} strokeWidth={2.5} aria-hidden="true" />
+                                {label}<span className="tabular-nums text-[11px] text-[#AFAFAF]">{picked[id].length} chosen</span>
+                            </span>
+                        ))}
+                    </div>
+                    {list.filter((l) => findLanguage(find, l)).map((l) => (
+                        <div key={l.code} className={`${KNOWS_GRID} border-b border-[#F4F4F4] px-3 py-2 last:border-b-0`} data-knows-language={l.code}>
+                            <span className="flex min-w-0 items-center gap-2.5">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#AFAFAF] text-[13px] font-black text-white" lang={l.code}>{l.code === 'en' ? 'En' : langOf(l.code).mark}</span>
+                                <span className="min-w-0">
+                                    <span className="block truncate text-[15px] font-extrabold text-[#3c3c3c]" lang={l.code} dir="auto">{l.native}</span>
+                                    <span className="block truncate text-xs font-semibold text-[#777]">{l.name}</span>
+                                </span>
+                            </span>
+                            {KNOWS.map(({ id, label, color }) => {
+                                const on = picked[id].includes(l.code);
+                                return (
+                                    <button key={id} type="button" onClick={() => toggle(id, l.code)} aria-pressed={on} aria-label={`${label}: ${l.name}`} data-knows-tick={`${l.code}:${id}`}
+                                        className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border-2 transition-colors"
+                                        style={on ? { background: COLORS[color].face, borderColor: COLORS[color].edge, color: '#fff' } : { borderColor: '#E5E5E5', color: 'transparent' }}>
+                                        <Check size={20} strokeWidth={3.5} />
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    ))}
+                </div>
+                {error && <p className="mt-3 shrink-0 text-sm font-bold" style={{ color: COLORS.red.ink }} role="alert">{error}</p>}
+                {!error && missing.length > 0 && <p className="mt-3 shrink-0 text-sm font-semibold text-[#777]" data-knows-missing>Tick at least one language for {missing.map((k) => k.label).join(', ')}.</p>}
+                <div className="mt-4 flex shrink-0 gap-3">
+                    {!required && <Chunky variant="ghost" color="blue" onClick={onClose} className="flex-1" disabled={busy}>Cancel</Chunky>}
+                    <Chunky color="green" onClick={save} disabled={busy || missing.length > 0} className="flex-1" data-knows-save>{busy ? 'Saving…' : 'Save'}</Chunky>
                 </div>
             </div>
         </div>,
@@ -541,7 +596,23 @@ function KnowsSheet({ dash, onClose, onSaved }) {
  * The languages the student speaks, writes and reads (asked last on the start screens, 2026-10-28): how many
  * and which, for each; a row (or Change) opens the questions again.
  */
-const KNOW_PIC = { speak: 'f-uk', write: 'f-in', read: 'f-book' };
+/*
+ * Each row's picture says what the row is (2026-12-16, the user): a microphone for Speak and a pen for Write, on a
+ * cream tile like the book's. The UK and India flags were here, cut from the reference picture in its order — they
+ * read as "English" and "Hindi", whatever the student chose.
+ */
+const KNOW_ICON = { speak: Mic, write: PenLine };
+const KnowPic = ({ id }) => {
+    const Icon = KNOW_ICON[id];
+    if (!Icon) return <Pic name="f-book" className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" />;
+    return (
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14" aria-hidden="true" data-knows-pic={id}>
+            <span className="flex h-[86%] w-[86%] items-center justify-center rounded-[22%] bg-gradient-to-b from-[#FFFDF8] to-[#EFE3CF] shadow-[0_2px_5px_rgba(80,50,20,.22),inset_0_1px_0_#fff]">
+                <Icon className="h-[58%] w-[58%] text-[#7A4A1E]" strokeWidth={2.3} />
+            </span>
+        </span>
+    );
+};
 function KnowsCard({ dash, onSaved }) {
     const [open, setOpen] = useState(false);
     const name = (code) => (dash.languages || []).find((l) => l.code === code) || { code, name: langOf(code).name, native: langOf(code).name };
@@ -559,7 +630,7 @@ function KnowsCard({ dash, onSaved }) {
                             return (
                                 <li key={k.id} data-knows-row={k.id} data-count={list.length}>
                                     <button type="button" onClick={() => setOpen(true)} className={`${ROW} group flex w-full items-center gap-3 p-3 text-left hover:ring-emerald-200`}>
-                                        <Pic name={KNOW_PIC[k.id]} className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" />
+                                        <KnowPic id={k.id} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[15px] font-bold text-[#14213D]">{k.label} · <span className="tabular-nums">{list.length} language{list.length === 1 ? '' : 's'}</span></span>
                                             <span className="mt-1.5 flex flex-wrap gap-1.5">

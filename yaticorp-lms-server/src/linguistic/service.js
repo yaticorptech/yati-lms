@@ -569,13 +569,11 @@ const courseDone = (progress, course = courseOf(progress)) => LEGACY_SHOWN.every
  * Bhagyashree's two accounts (2026-10-28, user: "I am working on that"): they change the language they learn at any
  * time, finished or not. By card number, so it holds whichever database the server uses.
  */
-// Akanksha's card (240100019664) added 2026-11-18: every language open, nothing locked.
-const FREE_COURSE_CARDS = new Set(['240100045056', '240100019423', '240100019664']);
-// The developer cards (DEVICE_LIMIT_EXEMPT_CARDS in .env) too (2026-11-05): they switch language any time.
-const changesCourseFreely = (user) => FREE_COURSE_CARDS.has(normaliseCardNumber(user?.cardNumber))
-    || require('../services/deviceGuard').isExemptCard(user?.cardNumber)
-    // The demo cards too (services/fullAccess.js, 2026-11-05).
-    || require('../services/fullAccess').hasFullAccess(user);
+// Only these two (2026-12-17, the owner: "once the user chooses the language to learn, don't give the access to change
+// it — only Bhagyashree's cards"): Akanksha's card, the developer cards and the demo cards keep the language they
+// started, as every student does, until they finish it. (Which languages are open to them is a rule of its own.)
+const FREE_COURSE_CARDS = new Set(['240100045056', '240100019423']);
+const changesCourseFreely = (user) => FREE_COURSE_CARDS.has(normaliseCardNumber(user?.cardNumber));
 /**
  * Bhagyashree's card 240100045056 only (2026-12-09, the user: "if not obtain the 50% give the access to move forward"):
  * a quiz, assessment, entry test or speaking lesson she submits counts as passed whatever the score, so the next
