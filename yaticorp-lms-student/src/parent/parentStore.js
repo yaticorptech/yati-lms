@@ -19,7 +19,7 @@ export const saveSeen = (childId, t) => { try { localStorage.setItem(`${SEEN}:${
 export const SECTIONS = [
     { group: 'Institution', key: 'institution', items: [
         // The user's order (2026-11-19): attendance, student ranking, timetable, extra-curricular, fees, results.
-        ['attendance', 'Attendance'], ['ranking', 'Student Ranking'], ['timetable', 'Timetable'], ['extra-curricular', 'Extra-curricular'], ['fees', 'Fees'], ['results', 'Results']
+        ['attendance', 'Attendance'], ['ranking', 'X3 Ranking'], ['timetable', 'Timetable'], ['extra-curricular', 'Extra-curricular'], ['fees', 'Fees'], ['results', 'Results']
     ] },
     { group: 'AI Card', key: 'ai', items: [
         ['activity', 'Activity'], ['courses', 'Courses'], ['multilingo', 'Multilingo'], ['career', 'Career Path'], ['interviews', 'Interview practice'],

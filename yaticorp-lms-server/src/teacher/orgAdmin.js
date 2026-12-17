@@ -239,7 +239,7 @@ router.put('/:teacherId/features', async (req, res) => {
         if (!t) return notMine(res);
         const features = { scouts: t.scouts !== false, mentor360: Boolean(t.mentor360) };
         const [key] = Object.keys(set);
-        const what = key === 'scouts' ? 'Scouts & Guides' : 'Student Ranking';
+        const what = key === 'scouts' ? 'Scouts & Guides' : 'X3 Ranking';
         res.json({ features, message: `${what} is ${set[key] ? 'on' : 'off'} for ${t.name}.` });
     } catch (error) {
         console.error('[org-teachers] features failed:', error.message);

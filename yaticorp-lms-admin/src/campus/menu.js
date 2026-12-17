@@ -2,7 +2,7 @@
  * Campus's menu (2026-11-14): the sidebar's Campus dropdown (layouts/OrgAdminLayout.jsx) and,
  * on phones and tablets where there is no sidebar, the strip on top of every Campus page
  * (CampusLayout.jsx). `soon`: locked for now, shown greyed with a lock.
- * No Overview (2026-11-14): the organization's Dashboard is that. Courses, Student Ranking and
+ * No Overview (2026-11-14): the organization's Dashboard is that. Courses, X3 Ranking and
  * Extra-curricular sit in here too, out of the main menu, while Campus is on (`outside`: their own
  * pages, not under /organization/campus).
  */
@@ -17,7 +17,7 @@ export const CAMPUS_ITEMS = [
     { to: `${CAMPUS_HOME}/students`, label: 'Students', icon: Users, badge: 'requests' },
     { to: `${CAMPUS_HOME}/announcements`, label: 'Announcements', icon: Megaphone },
     { to: '/organization/courses', label: 'Courses', icon: BookOpen, outside: true },
-    { to: '/organization/360-activities', label: 'Student Ranking', icon: Orbit, outside: true, ranking: true },
+    { to: '/organization/360-activities', label: 'X3 Ranking', icon: Orbit, outside: true, ranking: true },
     { to: '/organization/ncc-nss', label: 'Extra-curricular', icon: Shield, outside: true },
     // Locked for now (2026-11-14): shown greyed with a lock.
     { to: `${CAMPUS_HOME}/internal-marks`, label: 'Internal marks', icon: ClipboardList, soon: true },
@@ -62,7 +62,7 @@ export const campusMenuFor = (role) => CAMPUS_STAFF_MENUS[role] || CAMPUS_ITEMS;
 export const MOVED_INTO_CAMPUS = CAMPUS_ITEMS.filter((i) => i.outside).map((i) => i.to);
 /** The main menu's own Students, hidden while Campus is on: Campus → Students is the one list then (2026-11-16). */
 export const REPLACED_BY_CAMPUS = ['/organization/students'];
-/** Its label, with the organization's own name for Student Ranking (kept by OrgAdminLayout). */
+/** Its label, with the organization's own name for X3 Ranking (kept by OrgAdminLayout). */
 export const labelOf = (item) => {
     if (!item.ranking) return item.label;
     try { return sessionStorage.getItem('org-ranking-name') || item.label; } catch { return item.label; }

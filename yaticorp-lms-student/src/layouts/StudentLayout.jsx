@@ -152,8 +152,8 @@ const useThree60 = (userId) => {
     const orgVersion = useOrgVersion();
     const [open, setOpen] = useState(() => { try { return !!userId && sessionStorage.getItem(THREE60_KEY) === String(userId); } catch { return false; } });
     const [points, setPoints] = useState(null);   // their ranking marks so far, for the top bar
-    // What their institution calls it (Student Ranking by default; src/three60).
-    const [title, setTitle] = useState('Student Ranking');
+    // What their institution calls it (X3 Ranking by default; src/three60).
+    const [title, setTitle] = useState('X3 Ranking');
     useEffect(() => {
         if (!userId) return undefined;
         let live = true;

@@ -1,6 +1,6 @@
 /**
  * The parent dashboard's pages (2026-11-19): the Overview of the child chosen in the switcher, and one page for each
- * item of the sidebar — the institution's (attendance, timetable, results, fees, Student Ranking, extra-curricular) and
+ * item of the sidebar — the institution's (attendance, timetable, results, fees, X3 Ranking, extra-curricular) and
  * the AI card's (activity, courses, Multilingo, Career Path, interviews, certificates, Global Quiz, competitions, jobs,
  * badges).
  */
@@ -103,7 +103,7 @@ export function Overview() {
                             {campus && <Tile to="/parent/attendance" icon={CalendarCheck} label="Attendance" value={`${campus.attendance.percent ?? 0}%`} sub={campus.attendance.lastPresent ? `Last attended ${ago(`${campus.attendance.lastPresent.date}T12:00:00`)} · ${campus.attendance.absences.length} absent in 30 days` : `${campus.attendance.absences.length} absent in 30 days`} tone="bg-sky-50 text-sky-700" alert={campus.attendance.held > 0 && campus.attendance.percent < 75} />}
                             {campus && <Tile to="/parent/results" icon={GraduationCap} label="Results" value={lastResult ? (lastResult.sgpa != null ? `SGPA ${lastResult.sgpa}` : lastResult.result) : 'None yet'} sub={lastResult ? lastResult.name : 'No results published'} tone="bg-indigo-50 text-indigo-700" />}
                             {campus && <Tile to="/parent/fees" icon={Wallet} label="Fees due" value={`₹${(campus.fees.balance || 0).toLocaleString('en-IN')}`} sub={`Paid ₹${(campus.fees.paid || 0).toLocaleString('en-IN')} of ₹${(campus.fees.total || 0).toLocaleString('en-IN')}`} tone="bg-amber-50 text-amber-700" alert={campus.fees.balance > 0} />}
-                            <Tile to="/parent/ranking" icon={Medal} label={r360?.name || 'Student Ranking'} value={r360 ? `${r360.total} / ${r360.possible}` : 'Not open'} sub={r360 ? `${r360.proofs.length} proofs sent` : 'At their institution'} tone="bg-indigo-50 text-indigo-700" />
+                            <Tile to="/parent/ranking" icon={Medal} label={r360?.name || 'X3 Ranking'} value={r360 ? `${r360.total} / ${r360.possible}` : 'Not open'} sub={r360 ? `${r360.proofs.length} proofs sent` : 'At their institution'} tone="bg-indigo-50 text-indigo-700" />
                             <Tile to="/parent/certificates" icon={Award} label="Certificates" value={certificates.length} sub={certificates[0] ? `Latest: ${certificates[0].title}` : 'None yet'} tone="bg-emerald-50 text-emerald-700" />
                             <Tile to="/parent/career" icon={Compass} label="Career Path" value={career?.goal || 'Not started'} sub={career ? `${career.roadmapPercent ?? 0}% of the roadmap · ${career.tasks.completed} tasks done` : ''} tone="bg-emerald-50 text-emerald-700" />
                         </div>
@@ -126,7 +126,7 @@ export const AttendancePage = institutionPage('Attendance', (d) => <AttendanceCa
 export const TimetablePage = institutionPage('Timetable', (d) => <TimetableCard campus={d.campus} />);
 export const ResultsPage = institutionPage('Results', (d) => <ResultsCard campus={d.campus} full />);
 export const FeesPage = institutionPage('Fees', (d) => <FeesCard campus={d.campus} full />);
-export function RankingPage() { return <WithChild title="Student Ranking">{(d) => <Ranking r360={d.ranking360} />}</WithChild>; }
+export function RankingPage() { return <WithChild title="X3 Ranking">{(d) => <Ranking r360={d.ranking360} />}</WithChild>; }
 export function ExtraPage() { return <WithChild title="Extra-curricular">{(d) => <Extra extra={d.extraCurricular} />}</WithChild>; }
 
 export function ActivityPage() {

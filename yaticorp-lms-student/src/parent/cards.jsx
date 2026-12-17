@@ -98,11 +98,11 @@ export function Timeline({ days, limit = 0 }) {
 
 export function Ranking({ r360 }) {
     return (
-        <Card title={r360?.name || 'Student Ranking'} icon={Medal} tone="indigo" id="ranking">
-            {!r360 ? <Empty>Student Ranking is not open at your child’s institution.</Empty> : (
+        <Card title={r360?.name || 'X3 Ranking'} icon={Medal} tone="indigo" id="ranking">
+            {!r360 ? <Empty>X3 Ranking is not open at your child’s institution.</Empty> : (
                 <>
                     <p className="flex items-baseline gap-2"><span className="text-3xl font-extrabold text-indigo-700">{r360.total}</span><span className="text-sm text-slate-500">of {r360.possible} marks</span></p>
-                    <div className="mt-2"><Bar value={r360.possible ? (r360.total / r360.possible) * 100 : 0} tone="bg-indigo-500" label="Student Ranking marks" /></div>
+                    <div className="mt-2"><Bar value={r360.possible ? (r360.total / r360.possible) * 100 : 0} tone="bg-indigo-500" label="X3 Ranking marks" /></div>
                     {r360.proofs.length > 0 ? <ul className="mt-3">{r360.proofs.map((p, i) => <Row key={i}><span className="text-slate-700">{p.activity}{p.group ? <span className="block text-xs text-slate-400">{p.group}</span> : null}{p.status === 'approved' && p.marks != null ? <span className="block text-xs font-semibold text-emerald-700">{p.marks} marks</span> : null}</span><Pill status={p.status} /></Row>)}</ul>
                         : <p className="mt-3 text-sm text-slate-500">No proofs sent yet.</p>}
                 </>
