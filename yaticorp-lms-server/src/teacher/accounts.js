@@ -10,6 +10,7 @@
  * account cannot be made, so two people can never register the same card.
  */
 const crypto = require('crypto');
+const { freeOrphanCard } = require('../services/cardHolder');
 const Card = require('../models/Card');
 const Setting = require('../models/Setting');
 const { normaliseCardNumber, findUserByCardNumber } = require('../utils/cardNumber');
@@ -80,7 +81,7 @@ const freeCard = async (input, adminAdding) => {
     const cardKey = { CardNumber: String(input.CardNumber).trim(), CVV: { $in: [...new Set([cvv, cvv.toUpperCase()])] }, qrCodeNumber: String(input.qrCodeNumber).trim() };
     const card = await Card.findOne(cardKey);
     if (!card) throw new AccountError('Those card details did not match. Check the card number, CVV and QR code.', 'card', 'CARD_INVALID');
-    if (card.status === 'used') throw new AccountError('This card already has an account.', 'card', 'CARD_USED');
+    if (card.status === 'used' && !(await freeOrphanCard(card))) throw new AccountError('This card already has an account.', 'card', 'CARD_USED');
     if (!AVAILABLE_CARD.includes(card.status)) throw new AccountError('This card is inactive and cannot be used.', 'card', 'CARD_INACTIVE');
     if (!isVerified(card) && !adminAdding) throw new AccountError(NOT_VERIFIED.message, 'card', NOT_VERIFIED.code);
     // Already a student's or a teacher's, whatever the card's status says.

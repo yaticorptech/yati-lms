@@ -24,7 +24,7 @@ const KIND = {
   'grid-recall': 'grid', 'pattern-recall': 'grid', 'grid-navigator': 'grid', 'spot-the-change': 'change', 'dual-image-recall': 'change', 'whats-missing': 'change', 'lights-out': 'grid', 'picture-word-hunt': 'grid',
   // fill cells of a puzzle grid
   'word-search': 'fill',
-  'mini-sudoku': 'fill', 'sudoku-challenge': 'fill', 'constraint-grid': 'fill', 'picture-logic': 'fill', 'word-relation-matrix': 'fill', 'shape-builder': 'fill', 'tic-tac-toe': 'fill',
+  'mini-sudoku': 'fill', 'sudoku-challenge': 'fill', 'constraint-grid': 'fill', 'picture-logic': 'fill', 'word-relation-matrix': 'fill', 'word-wheel-trek': 'fill', 'shape-builder': 'fill', 'tic-tac-toe': 'fill',
   // put things in order
   'speed-sort': 'order', 'clue-chain': 'order', 'scale-balance': 'order',
   // move to a goal

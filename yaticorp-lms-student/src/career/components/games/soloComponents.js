@@ -58,6 +58,7 @@ export const SOLO_COMPONENTS = {
     'idiom-sense': lazy(() => import('./IdiomSense')),
     'word-search': lazy(() => import('./WordSearch')),
     'word-relation-matrix': lazy(() => import('./WordRelationMatrix')),
+    'word-wheel-trek': lazy(() => import('./WordWheelTrek')),
     'percent-snap': lazy(() => import('./PercentSnap')),
     'running-total-pro': lazy(() => import('./RunningTotalPro')),
     'data-chart-quiz': lazy(() => import('./DataChartQuiz')),
