@@ -286,7 +286,7 @@ export const StudentList = ({ tabs }) => {
                                         open, platform and bundle courses included. */}
                                     <th className="px-6 py-4 font-semibold" title="Average across all the student's enrolled courses, not only yours">Overall progress</th>
                                     <th className="px-6 py-4 font-semibold">XP</th>
-                                    {on360 && <th className="px-6 py-4 font-semibold" title="Marks from approved Student Ranking activity proofs">ranking score</th>}
+                                    {on360 && <th className="px-6 py-4 font-semibold" title="Marks from approved X3 Ranking activity proofs">ranking score</th>}
                                     <th className="px-6 py-4 font-semibold">Last active</th>
                                     <th className="px-6 py-4 font-semibold">Account status</th>
                                     <th className="sticky right-0 bg-slate-50 px-6 py-4 font-semibold text-right">Details</th>

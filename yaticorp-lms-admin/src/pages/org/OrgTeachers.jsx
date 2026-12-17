@@ -136,7 +136,7 @@ const TeachersTab = ({ onNotice, onPending }) => {
                         <span className="shrink-0 rounded-xl bg-indigo-100 p-2.5 text-indigo-600"><UserPlus size={20} /></span>
                         <div className="min-w-0">
                             <p className="font-bold text-slate-800">Add teachers</p>
-                            <p className="mt-0.5 text-sm text-slate-500">With their YATICORPX3 card, or without one (just name and mobile number) for Scouts &amp; Guides and Student Ranking. Many at once with a spreadsheet.</p>
+                            <p className="mt-0.5 text-sm text-slate-500">With their YATICORPX3 card, or without one (just name and mobile number) for Scouts &amp; Guides and X3 Ranking. Many at once with a spreadsheet.</p>
                         </div>
                     </div>
                     <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">

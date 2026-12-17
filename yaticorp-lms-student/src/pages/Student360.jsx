@@ -68,7 +68,7 @@ export default function Student360({ embedded = false }) {
     if (failed && !data) {
         return (
             <div role="alert" className="flex flex-col items-center py-16 text-center">
-                <p className="font-medium text-slate-500">{data?.title || 'Student Ranking'} could not be loaded just now.</p>
+                <p className="font-medium text-slate-500">{data?.title || 'X3 Ranking'} could not be loaded just now.</p>
                 <button type="button" onClick={retry} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">Try again</button>
             </div>
         );
@@ -78,7 +78,7 @@ export default function Student360({ embedded = false }) {
         return (
             <div className="mx-auto max-w-md py-16 text-center">
                 <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Orbit size={22} /></span>
-                <p className="font-semibold text-slate-700">{data.notAdded ? 'Your ranking teacher has not added you yet.' : `${data.title || 'Student Ranking'} is not open for you yet.`}</p>
+                <p className="font-semibold text-slate-700">{data.notAdded ? 'Your ranking teacher has not added you yet.' : `${data.title || 'X3 Ranking'} is not open for you yet.`}</p>
                 <p className="mt-1 text-sm text-slate-500">{data.notAdded ? 'Once your mentor adds you to their ranking list, your activities show here.' : 'Your organization opens it when it is ready.'}</p>
                 <Link to="/" className="mt-4 inline-block text-sm font-bold text-indigo-600 hover:underline">Back to Dashboard</Link>
             </div>
@@ -148,9 +148,9 @@ export default function Student360({ embedded = false }) {
                                 </span>}
                                 <div className="min-w-0">
                                     {!embedded && <><p className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700 ring-1 ring-indigo-100">
-                                        <Orbit size={12} aria-hidden="true" />{data.title || 'Student Ranking'}
+                                        <Orbit size={12} aria-hidden="true" />{data.title || 'X3 Ranking'}
                                     </p>
-                                    <h1 className="mt-1.5 text-xl font-black leading-tight tracking-tight text-slate-900 sm:text-2xl">{data.organization || data.title || 'Student Ranking'}</h1></>}
+                                    <h1 className="mt-1.5 text-xl font-black leading-tight tracking-tight text-slate-900 sm:text-2xl">{data.organization || data.title || 'X3 Ranking'}</h1></>}
                                     {teachers.length > 0 && (
                                         <p className={`flex min-w-0 items-center gap-1.5 text-slate-600 ${embedded ? 'text-base' : 'mt-1 text-sm'}`}>
                                             <UserRound size={14} className="shrink-0 text-indigo-500" aria-hidden="true" />

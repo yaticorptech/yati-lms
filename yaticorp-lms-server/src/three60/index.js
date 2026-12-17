@@ -78,8 +78,8 @@ const subjectsFrom = (given) => {
 };
 
 /** The organization's list: each course, its sections, and how many teachers marked each course. */
-/** What the institution calls 360 (Organization.three60.title); Student Ranking by default. */
-const rankingName = (org) => String(org?.three60?.title || '').trim() || 'Student Ranking';
+/** What the institution calls 360 (Organization.three60.title); X3 Ranking by default. */
+const rankingName = (org) => String(org?.three60?.title || '').trim() || 'X3 Ranking';
 
 const overview = (org) => ({
     title: rankingName(org),
@@ -115,7 +115,7 @@ orgAdmin.put('/', async (req, res) => {
         const { unlocked, locked } = require('./activities');
         if (!unlocked(org)) return locked(res);
         if (typeof req.body?.enabled === 'boolean') org.set('three60.enabled', req.body.enabled);
-        // Its own name for it, shown to its teachers and students; blank goes back to Student Ranking.
+        // Its own name for it, shown to its teachers and students; blank goes back to X3 Ranking.
         if (typeof req.body?.title === 'string') org.set('three60.title', req.body.title.trim().slice(0, 40));
         await org.save();
         res.json(overview(org));

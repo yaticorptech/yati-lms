@@ -109,7 +109,7 @@ const StudentSheet = ({ student, onClose, onChanged, initialShow = 'proof' }) =>
     const [, , test, empty] = SHOW.find(([key]) => key === show);
     const groups = (sheet?.groups || []).map((g) => ({ ...g, activities: g.activities.filter(test) })).filter((g) => g.activities.length);
     return (
-        <Modal title={`${student.name} · Student Ranking activities`} onClose={onClose} wide labelId="student-sheet-title"
+        <Modal title={`${student.name} · X3 Ranking activities`} onClose={onClose} wide labelId="student-sheet-title"
             footer={<button type="button" onClick={onClose} className={btn.secondary}>Close</button>}>
             <ErrorNote onRetry={!sheet ? load : undefined}>{error}</ErrorNote>
             {!sheet ? (!error && <Loading label="Loading activities…" />) : (
@@ -435,11 +435,11 @@ export default function Mentor360() {
 
     const load = useCallback(() => teacherApi.get('/360')
         .then((r) => { setData(r.data); setError(''); })
-        .catch((err) => setError(messageOf(err, 'Could not load your Student Ranking dashboard.'))), []);
+        .catch((err) => setError(messageOf(err, 'Could not load your X3 Ranking dashboard.'))), []);
     // New proof from students shows without a refresh: asked again every 15s while on screen.
     useAutoRefresh(load, 15000);
 
-    if (!data && !error) return <Loading label="Loading your Student Ranking dashboard…" />;
+    if (!data && !error) return <Loading label="Loading your X3 Ranking dashboard…" />;
     const students = data?.students || [];
     const research = hasResearch(teacher);
     const missing = data ? missingOf(teacher, data.classes || [], data.courses) : [];
@@ -449,7 +449,7 @@ export default function Mentor360() {
 
     return (
         <div className="space-y-6">
-            <PageHeader icon={Orbit} title={data?.title || 'Student Ranking'} color="teal"
+            <PageHeader icon={Orbit} title={data?.title || 'X3 Ranking'} color="teal"
                 subtitle={data?.organization ? `${data.organization.name} · your students and their activities` : `Welcome, ${teacher?.name || 'teacher'}`} />
             <ErrorNote onRetry={!data ? load : undefined}>{error}</ErrorNote>
             <OkNote>{note}</OkNote>
@@ -476,8 +476,8 @@ export default function Mentor360() {
                     <div className="absolute inset-0 flex items-start justify-center p-4 pt-10">
                         <div role="status" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xl">
                             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-600"><Lock size={22} aria-hidden="true" /></span>
-                            <h2 className="mt-3 text-lg font-bold text-slate-800">{data.title || 'Student Ranking'} is locked</h2>
-                            <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{data.title || 'Student Ranking'} is not unlocked for {data.organization.name} yet. Ask your organization to have the YATICORPX3 team unlock it. The classes you teach stay in your profile meanwhile.</p>
+                            <h2 className="mt-3 text-lg font-bold text-slate-800">{data.title || 'X3 Ranking'} is locked</h2>
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{data.title || 'X3 Ranking'} is not unlocked for {data.organization.name} yet. Ask your organization to have the YATICORPX3 team unlock it. The classes you teach stay in your profile meanwhile.</p>
                         </div>
                     </div>
                 </div>

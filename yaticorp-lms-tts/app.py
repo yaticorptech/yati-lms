@@ -170,7 +170,9 @@ def _generate(batch):
         )
     seqs = out.sequences.to(torch.float32).cpu().numpy()
     lengths = getattr(out, "audios_length", None) or [seqs.shape[-1]] * len(batch)
-    return [_fit(np.atleast_1d(seqs[i].squeeze()[: int(lengths[i])]), batch[i]["text"]) for i in range(len(batch))]
+    # atleast_1d before the cut (2026-12-10): a clip of a single sample squeezed to a 0-d array, and cutting it
+    # failed the whole batch ("too many indices for array"). Now it is a 1-sample clip, which the worker retries.
+    return [_fit(np.atleast_1d(seqs[i].squeeze())[: int(lengths[i])], batch[i]["text"]) for i in range(len(batch))]
 
 
 def first_burst(audio, sr):

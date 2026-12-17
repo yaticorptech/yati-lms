@@ -1,6 +1,6 @@
 /**
  * The demo cards' institution (2026-11-18, the owner: "without joining an organization show those features, because
- * this is used for demo purposes"). Institution (Campus), Student Ranking (360) and Extra Curricular belong to a
+ * this is used for demo purposes"). Institution (Campus), X3 Ranking (360) and Extra Curricular belong to a
  * student's organization; a demo card is in none. For those three sections only, a demo card counts as a student of
  * "YATICORPX3 Institution": an organization made here the first time it is needed, with Campus and 360 on, sample
  * departments, subjects, fees, exams, a timetable, notices, 360 activities and clubs. The card's account is never
@@ -172,7 +172,7 @@ const joinScouts = async (userId, orgId) => {
 const forgetScouts = (userId) => { inScouts.delete(String(userId)); withProofs.delete(String(userId)); };
 
 /*
- * Three proofs already sent for Student Ranking (2026-11-18, the owner: "add 3 uploaded proofs in all the demo
+ * Three proofs already sent for X3 Ranking (2026-11-18, the owner: "add 3 uploaded proofs in all the demo
  * cards"): two accepted with their marks, one waiting. The certificates are pictures in the student app
  * (public/demo-proofs). Only for an account with no proofs yet; once per account while the server runs.
  */
@@ -219,7 +219,7 @@ const addProofs = async (userId, orgId) => {
 };
 
 /**
- * The organization a student counts as in for Institution, Student Ranking and Extra Curricular: their own; for a
+ * The organization a student counts as in for Institution, X3 Ranking and Extra Curricular: their own; for a
  * demo card in none, the demo institution (admitted there on first use). Null otherwise.
  */
 const orgIdFor = async (userOrId) => {

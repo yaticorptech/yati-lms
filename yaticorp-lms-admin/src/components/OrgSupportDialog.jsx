@@ -13,7 +13,7 @@ import api from '../utils/api';
 import { Dialog, DialogTitle, INPUT, LABEL, BTN, BTN2, Banner } from './orgUi';
 import SupportHistory from './SupportHistory';
 
-const SUBJECTS = ['Students and joining', 'Teachers', 'Courses', 'Student Ranking activities', 'Competitions', 'Account and sign-in', 'Something else'];
+const SUBJECTS = ['Students and joining', 'Teachers', 'Courses', 'X3 Ranking activities', 'Competitions', 'Account and sign-in', 'Something else'];
 
 // `preset`: { topic, subject, message } to start from (a locked feature's "Ask to enable").
 const OrgSupportDialog = ({ organization, onClose, preset }) => {
