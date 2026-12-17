@@ -123,7 +123,7 @@ const ensureOrganization = async () => {
 };
 
 /**
- * Every section a demo student can be given, opened on each scan (2026-11-20): Student Ranking (the
+ * Every section a demo student can be given, opened on each scan (2026-11-20): X3 Ranking (the
  * organisation's 360 unlocked and on, and the card's demo teacher tracking them) and Institution
  * (admitted, studying, in the demo department). Each step only fills what is missing; never throws.
  */
@@ -137,7 +137,7 @@ const openEverything = async (organization, user) => {
             const teacher = await ensureTeacher(user.cardNumber);
             if (teacher) await Teacher.updateOne({ _id: teacher._id }, { $set: { mentor360: true }, $addToSet: { students360: user._id } });
         }
-    } catch (error) { console.error('[demo-cards] could not open Student Ranking:', error.message); }
+    } catch (error) { console.error('[demo-cards] could not open X3 Ranking:', error.message); }
     try {
         const campus = require('../campus/core');
         const { campus: c } = await campus.loadCampus(organization._id);

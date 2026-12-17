@@ -41,6 +41,23 @@ const verifyGoogleToken = async (accessToken) => {
 };
 
 /** What the influencer's own screens get: never the password. */
+// The platforms they linked, with the follower counts from the last channel check (verify.js), for their creator ID
+// in the studio (2026-12-12). Only the count and whether the channel was found; the rest of the check stays with admins.
+const PLATFORM_KEYS = ['youtube', 'instagram', 'linkedin', 'facebook'];
+const channelsOf = (inf) => PLATFORM_KEYS
+    .map((platform) => {
+        const url = inf.profile?.socials?.[platform];
+        if (!url) return null;
+        const r = inf.verification?.results?.[platform];
+        return {
+            platform,
+            url,
+            followers: typeof r?.followers === 'number' ? r.followers : null,
+            found: r?.status ? ['found', 'private'].includes(r.status) : null
+        };
+    })
+    .filter(Boolean);
+
 const view = (inf) => ({
     _id: inf._id,
     role: 'influencer',
@@ -54,6 +71,7 @@ const view = (inf) => ({
     submittedAt: inf.submittedAt,
     decidedAt: inf.decidedAt,
     rejectionReason: inf.rejectionReason,
+    channels: channelsOf(inf),
     createdAt: inf.createdAt
 });
 

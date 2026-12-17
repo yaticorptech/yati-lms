@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YATICORPX3 brochure — A3 tri-fold</title>
+<!--
+  A3 tri-fold (roll fold), 420 × 297 mm, printed both sides.
+  Page 1 OUTSIDE, left → right:  Institutions (the flap that folds in, 138 mm) | Back page (141 mm) | Front page (141 mm)
+  Page 2 INSIDE,  left → right:  Students (141 mm) | Parents (141 mm) | Teachers (138 mm)
+  Print: A3, landscape, both sides, flip on the LONG edge, "actual size" (100%). Fold the right panel (front) over first? No:
+  fold the narrow panel in first, then the front panel over it — the fold marks at the top and bottom show where.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: 420mm 297mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, system-ui, sans-serif; color: #1c2340; background: #8a8fa3; }
+  :root {
+    --navy: #0b1a4a; --navy2: #13245e; --blue: #375ddf; --sky: #0398dc; --gold: #f1c40f;
+    --student: #375ddf; --parent: #0e9f6e; --teacher: #7c3aed; --org: #0398dc;
+    --ink: #1c2340; --muted: #5b6380;
+  }
+  .sheet { width: 420mm; height: 297mm; display: flex; position: relative; overflow: hidden; page-break-after: always; break-after: page; margin: 0 auto 12mm; background: #fff; }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  @media screen { body { padding: 12mm 0; } .sheet { box-shadow: 0 6px 30px rgba(0,0,0,.35); } }
+  .panel { height: 297mm; position: relative; overflow: hidden; padding: 13mm 11mm 11mm; display: flex; flex-direction: column; }
+  .w141 { width: 141mm; flex: 0 0 141mm; }
+  .w138 { width: 138mm; flex: 0 0 138mm; }
+
+  /* fold marks: short lines at the top and bottom edge of each fold */
+  .fold { position: absolute; width: 0; border-left: 0.3mm dashed #9aa3c0; height: 5mm; z-index: 5; }
+  .fold.top { top: 0; } .fold.bottom { bottom: 0; }
+  .sheet.dark .fold { border-color: rgba(255,255,255,.45); }
+
+  h1, h2, h3, .sora { font-family: Sora, Inter, sans-serif; }
+  .eyebrow { font-family: Sora, sans-serif; font-size: 8.5pt; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+  .lead { font-size: 10pt; line-height: 1.45; color: var(--muted); }
+
+  /* feature lists */
+  .group { margin-top: 4.2mm; }
+  .group h3 { font-size: 10.5pt; font-weight: 700; display: flex; align-items: center; gap: 2mm; margin-bottom: 1.6mm; }
+  .group h3 .dot { width: 2.4mm; height: 2.4mm; border-radius: 50%; display: inline-block; }
+  .feat { list-style: none; }
+  .feat li { position: relative; padding-left: 5.2mm; font-size: 8.6pt; line-height: 1.38; margin: 1.15mm 0; color: #2a3150; }
+  .feat li::before { content: ""; position: absolute; left: 0; top: 1.05mm; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: var(--c, var(--blue)); opacity: .14; }
+  .feat li::after { content: ""; position: absolute; left: 0.95mm; top: 1.75mm; width: 1.25mm; height: 0.75mm; border-left: 0.45mm solid var(--c, var(--blue)); border-bottom: 0.45mm solid var(--c, var(--blue)); transform: rotate(-45deg); }
+  .feat b { color: var(--ink); font-weight: 700; }
+
+  /* "most important" box */
+  .star { border-radius: 4mm; padding: 4mm 4.5mm 3.2mm; margin-top: 4mm; background: color-mix(in srgb, var(--c) 8%, white); border: 0.35mm solid color-mix(in srgb, var(--c) 30%, white); }
+  .star .tag { display: inline-block; font-family: Sora, sans-serif; font-size: 7.2pt; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #fff; background: var(--c); padding: 0.9mm 2.6mm; border-radius: 10mm; margin-bottom: 1.2mm; }
+
+  /* inside panel header band */
+  .band { margin: -13mm -11mm 0; padding: 12mm 11mm 7mm; color: #fff; position: relative; background: linear-gradient(135deg, var(--c) 0%, color-mix(in srgb, var(--c) 70%, #0b1a4a) 100%); }
+  .band h2 { font-size: 22pt; font-weight: 800; line-height: 1.05; }
+  .band p { font-size: 9.6pt; line-height: 1.4; opacity: .92; margin-top: 2mm; max-width: 88mm; }
+  .band .eyebrow { opacity: .85; }
+  .band img.mascot { position: absolute; right: 6mm; bottom: -6mm; height: 40mm; filter: drop-shadow(0 2mm 2mm rgba(0,0,0,.25)); }
+  .panel.inside { background: #fbfcff; }
+  .panel.inside + .panel.inside { border-left: 0.2mm solid #e7eaf5; }
+  .foot { margin-top: auto; font-size: 7.6pt; color: var(--muted); display: flex; align-items: center; gap: 2mm; padding-top: 3mm; }
+  .foot img { height: 4mm; }
+
+  /* outside: dark */
+  .sheet.dark { background: var(--navy); color: #fff; }
+  .dark .panel { color: #fff; }
+  .dark .lead { color: #c9d2f2; }
+  .dark .feat li { color: #dfe5ff; }
+  .dark .feat b { color: #fff; }
+  .dark .feat li::before { opacity: .28; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(2mm); pointer-events: none; }
+
+  /* front */
+  .front { background: radial-gradient(120mm 120mm at 85% 18%, rgba(3,152,220,.35), transparent 60%), radial-gradient(110mm 110mm at 10% 95%, rgba(55,93,223,.45), transparent 60%), linear-gradient(160deg, #0f2366 0%, #0b1a4a 55%, #081236 100%); }
+  .front .logo { width: 92mm; }
+  .front h1 { font-size: 27pt; font-weight: 800; line-height: 1.08; margin-top: 9mm; letter-spacing: -.01em; }
+  .front h1 em { font-style: normal; background: linear-gradient(90deg, #5ac8fa, #8fa8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .front .sub { font-size: 10.5pt; line-height: 1.45; color: #c9d2f2; margin-top: 3.5mm; max-width: 112mm; }
+  .front .kit { width: 104mm; margin: 6mm auto 0; display: block; filter: drop-shadow(0 6mm 7mm rgba(0,0,0,.5)); }
+  .chips { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 5mm; }
+  .chip { font-family: Sora, sans-serif; font-size: 8.4pt; font-weight: 700; padding: 1.6mm 3.4mm; border-radius: 10mm; background: rgba(255,255,255,.1); border: 0.3mm solid rgba(255,255,255,.25); }
+  .chip i { font-style: normal; display: inline-block; width: 2mm; height: 2mm; border-radius: 50%; margin-right: 1.6mm; vertical-align: 0.2mm; }
+  .front .proof { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; }
+  .front .proof .num { font-family: Sora, sans-serif; font-size: 22pt; font-weight: 800; line-height: 1; }
+  .front .proof .lbl { font-size: 8.4pt; color: #c9d2f2; margin-top: 1mm; }
+  .front .proof img { height: 34mm; margin-bottom: -3mm; }
+
+  /* back */
+  .back { background: linear-gradient(180deg, #0d1d55 0%, #0b1a4a 100%); border-left: 0.2mm solid rgba(255,255,255,.08); }
+  .why { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; margin-top: 4mm; }
+  .why div { background: rgba(255,255,255,.06); border: 0.3mm solid rgba(255,255,255,.12); border-radius: 3mm; padding: 3mm; }
+  .why b { display: block; font-family: Sora, sans-serif; font-size: 9pt; margin-bottom: .8mm; }
+  .why span { font-size: 7.8pt; color: #c9d2f2; line-height: 1.35; }
+  .kitrow { display: flex; gap: 3mm; align-items: center; margin-top: 5mm; background: linear-gradient(135deg, rgba(241,196,15,.16), rgba(241,196,15,.04)); border: 0.3mm solid rgba(241,196,15,.45); border-radius: 3.5mm; padding: 3.2mm; }
+  .kitrow img { width: 30mm; border-radius: 1.6mm; box-shadow: 0 1.5mm 3mm rgba(0,0,0,.35); }
+  .kitrow p { font-size: 8.4pt; line-height: 1.4; color: #f4f0dc; }
+  .kitrow p b { color: #ffd84a; }
+  .qrbox { display: flex; gap: 4mm; align-items: center; margin-top: 5mm; background: #fff; color: var(--ink); border-radius: 3.5mm; padding: 3.5mm; }
+  .qrbox img { width: 27mm; height: 27mm; }
+  .qrbox h3 { font-size: 11pt; font-weight: 800; color: var(--navy); }
+  .qrbox p { font-size: 8.2pt; color: var(--muted); line-height: 1.35; margin-top: 1mm; }
+  .qrbox .url { font-family: Sora, sans-serif; font-weight: 700; color: var(--blue); font-size: 8.8pt; margin-top: 1.4mm; }
+  .contact { margin-top: auto; font-size: 7.6pt; line-height: 1.45; color: #c9d2f2; }
+  .contact .row { display: flex; gap: 4mm; }
+  .contact b { color: #fff; font-family: Sora, sans-serif; font-size: 8pt; }
+  .contact .big { font-family: Sora, sans-serif; font-size: 10pt; font-weight: 700; color: #fff; margin-bottom: 1.6mm; }
+  .contact .offices { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 4mm; margin-top: 2mm; }
+
+  /* organization flap */
+  .org { background: radial-gradient(90mm 90mm at 100% 0%, rgba(3,152,220,.28), transparent 60%), linear-gradient(180deg, #0f2366 0%, #0b1a4a 100%); --c: #5ac8fa; }
+  .org h2 { font-size: 21pt; font-weight: 800; line-height: 1.08; margin-top: 2.4mm; }
+  .org .star { background: rgba(90,200,250,.08); border-color: rgba(90,200,250,.35); }
+  .org .star .tag { color: #0b1a4a; }
+  .org .group h3 { color: #fff; }
+  .org img.mascot { position: absolute; right: 7mm; top: 10mm; height: 30mm; }
+
+  /* Larger type on the feature panels, so each fills its page (2026-12-16 review) */
+  .inside .feat li, .org .feat li { font-size: 10.6pt; line-height: 1.42; margin: 1.9mm 0; padding-left: 6mm; }
+  .inside .feat li::before, .org .feat li::before { width: 3.8mm; height: 3.8mm; top: 1.15mm; }
+  .inside .feat li::after, .org .feat li::after { left: 1.15mm; top: 1.95mm; width: 1.5mm; height: 0.9mm; }
+  .inside .group, .org .group { margin-top: 7mm; }
+  .inside .group h3, .org .group h3 { font-size: 13pt; margin-bottom: 2.2mm; }
+  .inside .star, .org .star { padding: 5mm 5.5mm 4mm; margin-top: 6mm; }
+  .inside .star .tag, .org .star .tag { font-size: 8pt; margin-bottom: 1.8mm; }
+  .band { padding: 13mm 11mm 9mm; }
+  .band h2 { font-size: 25pt; }
+  .band p { font-size: 11pt; max-width: 84mm; }
+  .band img.mascot { height: 46mm; bottom: -8mm; }
+  .org h2 { font-size: 24pt; }
+  .org .lead { font-size: 11pt; }
+  .org img.mascot { height: 36mm; }
+  .steps { margin-top: 6mm; }
+  .steps h3 { font-family: Sora, sans-serif; font-size: 11pt; font-weight: 800; color: #fff; margin-bottom: 2.5mm; }
+  .steps ol { list-style: none; display: grid; gap: 2.6mm; }
+  .steps li { display: flex; gap: 3mm; align-items: flex-start; font-size: 8.4pt; color: #c9d2f2; line-height: 1.35; }
+  .steps li span { flex: none; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--gold); color: var(--navy); font: 800 9pt Sora, sans-serif; display: grid; place-items: center; }
+  .steps li b { display: block; color: #fff; font-family: Sora, sans-serif; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 — OUTSIDE ============================== -->
+<section class="sheet dark" aria-label="Outside">
+  <span class="fold top" style="left:138mm"></span><span class="fold bottom" style="left:138mm"></span>
+  <span class="fold top" style="left:279mm"></span><span class="fold bottom" style="left:279mm"></span>
+
+  <!-- Institutions: the flap that folds in -->
+  <div class="panel w138 org">
+    <div class="eyebrow" style="color:#5ac8fa">For institutions</div>
+    <h2>Run your whole<br>campus digitally</h2>
+    <p class="lead" style="margin-top:2.5mm;max-width:92mm">Admissions to alumni, attendance to exams, one dashboard for colleges and schools.</p>
+
+    <div class="star">
+      <ul class="feat">
+        <li><b>Students and teachers.</b> Add them, approve join requests, verify cards, set what each teacher sees.</li>
+        <li><b>Campus management.</b> Timetable, attendance, examination, internal marks and fees.</li>
+        <li><b>X3 Ranking.</b> Your own activities and marks, to grow and rank every student.</li>
+        <li><b>Announcements.</b> Notices to students and to parents.</li>
+      </ul>
+    </div>
+
+    <div class="group"><h3><span class="dot" style="background:#5ac8fa"></span>People</h3>
+      <ul class="feat">
+        <li><b>Admissions, student requests and alumni</b></li>
+        <li><b>Departments and HOD logins</b>, with HODs assigning mentors</li>
+        <li><b>Staff access</b> with limited sign-ins</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:#5ac8fa"></span>Academics</h3>
+      <ul class="feat">
+        <li><b>Courses, sections and subjects</b> in one simple list</li>
+        <li><b>Results</b> published to students and parents</li>
+        <li><b>Feedback</b> collected from students</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:#5ac8fa"></span>Activities</h3>
+      <ul class="feat">
+        <li><b>NCC, NSS, Scouts &amp; Guides and clubs</b>, units and leaders</li>
+        <li><b>Competitions</b>: enter teams or host your own</li>
+        <li><b>Language-learning reports</b> for your students</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:#5ac8fa"></span>Control</h3>
+      <ul class="feat">
+        <li><b>Audit log</b>: who changed what, and when</li>
+        <li><b>Printable lists and reports</b>, plus dedicated support</li>
+      </ul></div>
+  </div>
+
+  <!-- Back page -->
+  <div class="panel w141 back">
+    <div class="eyebrow" style="color:#5ac8fa">Why YATICORPX3</div>
+    <h2 class="sora" style="font-size:19pt;font-weight:800;line-height:1.1;margin-top:2mm">One card. One app.<br>Every learner's growth.</h2>
+    <div class="why">
+      <div><b>AI-powered</b><span>AI mock interviews, career plans and a natural AI voice.</span></div>
+      <div><b>On every device</b><span>Android app and the web, on phones and laptops.</span></div>
+      <div><b>Indian languages</b><span>Learn in Kannada, Hindi, Tamil, Telugu and more.</span></div>
+      <div><b>Safe and private</b><span>Your files stay in your own Google Drive.</span></div>
+      <div><b>For everyone</b><span>Students, parents, teachers and institutions in one place.</span></div>
+      <div><b>Lifetime access</b><span>One-time payment. No hidden charges.</span></div>
+    </div>
+
+    <div class="kitrow">
+      <img src="img/x3-card-front.jpg" alt="X3 Card">
+      <p>Every registered student receives the <b>X3 Kit</b>: <b>X3 Card</b>, <b>X3 Passport</b> and <b>X3 Badge</b>, delivered to your doorstep.</p>
+    </div>
+
+    <div class="qrbox">
+      <img src="img/qr-learn.png" alt="QR code: x3.yaticorp.com">
+      <div>
+        <h3>Start learning today</h3>
+        <p>Scan to sign up with your X3 Card, or visit:</p>
+        <div class="url">x3.yaticorp.com</div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <h3>Get started in 3 steps</h3>
+      <ol>
+        <li><span>1</span><div><b>Get your X3 Card</b>Through your college, school or yaticorp.com.</div></li>
+        <li><span>2</span><div><b>Sign up with the card</b>On the app or at x3.yaticorp.com.</div></li>
+        <li><span>3</span><div><b>Start growing</b>Courses, career, languages and campus, in one place.</div></li>
+      </ol>
+    </div>
+
+    <div class="contact">
+      <div class="big">Yaticorp India Pvt Ltd</div>
+      <div>+91 96069 77984 · contact@yaticorp.com · www.yaticorp.com</div>
+      <div style="margin-top:1.6mm">Door No. V6-4-152/14(2), 2nd Floor, Sri Ram Building, Kottara Chowki, Mangalore 575006</div>
+    </div>
+  </div>
+
+  <!-- Front page -->
+  <div class="panel w141 front">
+    <img class="logo" src="img/YATICORP.png" alt="YATICORP X3">
+    <div class="eyebrow" style="color:#8fd3ff;margin-top:3mm">Think beyond AI</div>
+    <h1>From classroom<br>to <em>career</em>,<br>in one app.</h1>
+    <p class="sub">Learning, career, languages and campus life for students, parents, teachers and institutions.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#8fa8ff"></i>Students</span>
+      <span class="chip"><i style="background:#34d399"></i>Parents</span>
+      <span class="chip"><i style="background:#c4a1ff"></i>Teachers</span>
+      <span class="chip"><i style="background:#5ac8fa"></i>Institutions</span>
+    </div>
+    <img class="kit" src="img/x3-box.webp" alt="The YATICORP X3 kit: X3 Card, X3 Passport and X3 Badge">
+  </div>
+</section>
+
+<!-- ============================== PAGE 2 — INSIDE ============================== -->
+<section class="sheet" aria-label="Inside">
+  <span class="fold top" style="left:141mm"></span><span class="fold bottom" style="left:141mm"></span>
+  <span class="fold top" style="left:282mm"></span><span class="fold bottom" style="left:282mm"></span>
+
+  <!-- Students -->
+  <div class="panel w141 inside" style="--c: var(--student)">
+    <div class="band">
+      <div class="eyebrow">For students</div>
+      <h2>Learn. Grow.<br>Get hired.</h2>
+      <p>Courses, career, languages and jobs, all with one X3 Card.</p>
+    </div>
+    <div class="star">
+      <ul class="feat">
+        <li><b>Courses with certificates.</b> Video lessons, notes and quizzes, with a verifiable certificate.</li>
+        <li><b>Career Path.</b> An AI roadmap, daily planner, skills and levels for your dream career.</li>
+        <li><b>AI mock interviews.</b> An AI interviewer that listens and talks, with a score and report.</li>
+        <li><b>Multilingo.</b> Indian and world languages, from letters to speaking, in a natural AI voice.</li>
+        <li><b>X3 Ranking.</b> Your activities beyond the classroom, turned into marks.</li>
+      </ul>
+    </div>
+    <div class="group"><h3><span class="dot" style="background:var(--student)"></span>Career and jobs</h3>
+      <ul class="feat">
+        <li><b>Interview practice and aptitude tests</b>, with history and reports</li>
+        <li><b>Jobs board</b>: part-time jobs and internships, with parent approval</li>
+        <li><b>Grants and scholarships</b> matched to you</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:var(--student)"></span>Play and compete</h3>
+      <ul class="feat">
+        <li><b>Brain games</b>, chess and Ludo with friends</li>
+        <li><b>Global Quiz, competitions and hackathons</b>, with certificates</li>
+        <li><b>Leaderboard</b>, XP, levels and badges</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:var(--student)"></span>Campus life</h3>
+      <ul class="feat">
+        <li><b>Attendance, timetable, results, fees</b> and notices</li>
+        <li><b>NCC or NSS, Scouts &amp; Guides and clubs</b></li>
+        <li><b>X3 Passport, wallet</b> and Google Drive storage</li>
+      </ul></div>
+    <div class="foot"><img src="img/YATICORP-dark.png" alt="">Students</div>
+  </div>
+
+  <!-- Parents -->
+  <div class="panel w141 inside" style="--c: var(--parent)">
+    <div class="band">
+      <div class="eyebrow">For parents</div>
+      <h2>Stay close to<br>your child's growth</h2>
+      <p>Everything from college and learning on your phone. View only, safe and simple.</p>
+    </div>
+    <div class="star">
+      <ul class="feat">
+        <li><b>Attendance at a glance.</b> See today's and past attendance any time.</li>
+        <li><b>Results and marks.</b> Exam results as soon as they are published.</li>
+        <li><b>X3 Ranking.</b> Your child's activity marks and growth.</li>
+        <li><b>Parent announcements.</b> College notices, with an unread count for each child.</li>
+      </ul>
+    </div>
+    <div class="group"><h3><span class="dot" style="background:var(--parent)"></span>From the college</h3>
+      <ul class="feat">
+        <li><b>Timetable</b>: your child's classes</li>
+        <li><b>Fees</b>: fee details and dues</li>
+        <li><b>Extra-curricular</b>: NCC, NSS, Scouts and clubs</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:var(--parent)"></span>Your child's learning</h3>
+      <ul class="feat">
+        <li><b>Recent activity</b>, courses and certificates</li>
+        <li><b>Languages</b> learnt and the career plan</li>
+        <li><b>Interview practice</b>, quizzes, competitions and badges</li>
+        <li><b>Part-time jobs</b>: approve before your child applies</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:var(--parent)"></span>Simple and secure</h3>
+      <ul class="feat">
+        <li><b>Your own Parent Card</b> to sign in</li>
+        <li><b>Add children by card number</b>, and switch between them</li>
+        <li><b>View only</b>: nothing can be changed by mistake</li>
+      </ul></div>
+    <div class="foot"><img src="img/YATICORP-dark.png" alt="">Parents</div>
+  </div>
+
+  <!-- Teachers -->
+  <div class="panel w138 inside" style="--c: var(--teacher)">
+    <div class="band">
+      <div class="eyebrow">For teachers</div>
+      <h2>Less paperwork,<br>more teaching</h2>
+      <p>Classes, mentoring and research tools in one dashboard.</p>
+    </div>
+    <div class="star">
+      <ul class="feat">
+        <li><b>Attendance in a few taps</b>, with attendance reports.</li>
+        <li><b>Internal marks</b> for every subject you teach.</li>
+        <li><b>X3 Ranking mentor.</b> Check students' proofs and give marks.</li>
+        <li><b>Research path.</b> Ten stages from topic to publication (with an X3 Card).</li>
+      </ul>
+    </div>
+    <div class="group"><h3><span class="dot" style="background:var(--teacher)"></span>Classroom</h3>
+      <ul class="feat">
+        <li><b>My classes and subjects</b>, as assigned by the HOD</li>
+        <li><b>Timetable</b> and <b>announcements</b> to students</li>
+        <li><b>Department (HOD)</b>: subjects, mentors and department ranking</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:var(--teacher)"></span>Research tools</h3>
+      <ul class="feat">
+        <li><b>Research methodologies</b> learning guides</li>
+        <li><b>Thesis and independent writing</b>, exported to Word and PDF</li>
+        <li><b>Plagiarism check</b> against research papers and Wikipedia</li>
+        <li><b>APA references, questionnaires</b> and a publications map</li>
+      </ul></div>
+    <div class="group"><h3><span class="dot" style="background:var(--teacher)"></span>Activities</h3>
+      <ul class="feat">
+        <li><b>Scouts &amp; Guides units and clubs</b> you lead</li>
+        <li><b>One sign-in</b> with your card or mobile number</li>
+      </ul></div>
+    <div class="foot"><img src="img/YATICORP-dark.png" alt="">Teachers</div>
+  </div>
+</section>
+
+</body>
+</html>

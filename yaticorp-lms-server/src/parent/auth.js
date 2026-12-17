@@ -8,6 +8,7 @@
  * sign-in box as everyone: the student sign-in answers PARENT_CARD for a parent's card, and the app finishes here.
  */
 const bcrypt = require('bcrypt');
+const { freeOrphanCard } = require('../services/cardHolder');
 const jwt = require('jsonwebtoken');
 const Card = require('../models/Card');
 const generateToken = require('../utils/generateToken');
@@ -91,7 +92,7 @@ const register = async (req, res) => {
 
         const card = await cardByNumber(digits);
         if (!card) return res.status(400).json({ field: 'card', code: 'CARD_INVALID', message: 'No card has that number. Check the number printed on your card.' });
-        if (card.status === 'used' || card.parent?.password) return res.status(400).json({ field: 'card', code: 'CARD_USED', message: 'This card already has an account. Sign in instead.' });
+        if ((card.status === 'used' && !(await freeOrphanCard(card))) || card.parent?.password) return res.status(400).json({ field: 'card', code: 'CARD_USED', message: 'This card already has an account. Sign in instead.' });
         if (!AVAILABLE_CARD.includes(card.status)) return res.status(400).json({ field: 'card', code: 'CARD_INACTIVE', message: 'This card is inactive and cannot be used.' });
         const { isVerified, NOT_VERIFIED } = require('../services/cardVerification');
         if (!isVerified(card)) return res.status(400).json({ field: 'card', ...NOT_VERIFIED });

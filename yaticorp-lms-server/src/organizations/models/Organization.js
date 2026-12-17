@@ -222,7 +222,7 @@ const organizationSchema = new mongoose.Schema({
         allowed: { type: Boolean, default: false },
         enabled: { type: Boolean, default: false },
         // What the institution calls it (2026-11-13): shown to its teachers and students in
-        // place of "Student Ranking" — e.g. "Star Scholar", "Merit Index". Blank: Student Ranking.
+        // place of "X3 Ranking" — e.g. "Star Scholar", "Merit Index". Blank: X3 Ranking.
         title: { type: String, trim: true, maxlength: 40, default: '' },
         programs: [new mongoose.Schema({
             name: { type: String, required: true, trim: true, maxlength: 80 },

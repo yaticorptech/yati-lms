@@ -126,7 +126,10 @@ const TeacherSso = () => {
 const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
 // The website's half of the app's Google sign-in for influencers (2026-12-09): opened in the phone's browser.
 const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
-const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
+// The influencers' own sign-in and join page (2026-12-10), apart from the students' Login and Sign up.
+const InfluencerLogin = React.lazy(() => import('./influencer/InfluencerLogin'));
+// The influencers' landing page (2026-12-12): what /influencer shows anyone not signed in as an influencer.
+const CreatorsLanding = React.lazy(() => import('./influencer/landing/CreatorsLanding'));
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
 const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
 // A sidebar (Overview, Institution ▾, AI Card ▾) and a child switcher (2026-11-19): parent/ParentLayout.jsx.
@@ -387,7 +390,7 @@ const LOOP_PAGES = {
   '/jobs': { label: 'Jobs', text: 'Jobs that match your skills and goal. Filter by type and location, apply, and save the ones you like.' },
   '/institution': { label: 'Institution', text: 'Your record at your college: your admission and attendance in each subject.' },
   '/tips': { label: 'Tips & Tricks', text: 'Keyboard shortcuts for Windows and Mac, everyday hacks for study, money and health, handy AI tools with a link to each, and quick tips for studying, careers and staying safe online.' },
-  '/360': { label: 'Student Ranking', text: 'Your Student Ranking activities and marks. Upload proof for each activity, and your ranking teacher checks it and gives the marks.' },
+  '/360': { label: 'X3 Ranking', text: 'Your X3 Ranking activities and marks. Upload proof for each activity, and your ranking teacher checks it and gives the marks.' },
   '/games': { label: 'Games', text: "Quick memory, logic, word and number games. Each level's stars earn you XP, within today's play time." },
   '/competitions': { label: 'Competitions', text: 'Play Chess, rapid-fire rounds, coding clashes and IQ puzzles in competitions, for your college, and take part in quizzes and hackathons.' },
   '/linguistic/dashboard': { label: 'Language Learning', text: 'Your language dashboard: where you are, your streak and XP, your roadmap, each skill and your certificates. Tap Learn to go on with your path.' },
@@ -608,7 +611,10 @@ function App() {
         </Route>
       </Route>
       <Route path="/influencer-google" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerGoogleHandoff /></React.Suspense>} />
-      <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
+      <Route path="/influencer/login" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerLogin /></React.Suspense>} />
+      <Route path="/influencer" element={hasInfluencerSession()
+        ? <React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense>
+        : <React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><CreatorsLanding /></React.Suspense>} />
       <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
         <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />
         {PARENT_PAGES.map(([path, Page]) => <Route key={path} path={path} element={<React.Suspense fallback={parentLoading}><Page /></React.Suspense>} />)}

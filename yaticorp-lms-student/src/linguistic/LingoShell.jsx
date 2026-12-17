@@ -13,6 +13,7 @@ import { COLORS, deviceLanguage, languageAsked, markLanguageAsked } from './meta
 import { Loading, Problem } from './ui';
 import LanguagePicker from './LanguagePicker';
 import Onboarding from './Onboarding';
+import { KnowsSheet } from './Dashboard';
 import PlanQuestion from './PlanQuestion';
 import { Stats } from './Rail';
 import useGoBack from '../hooks/useGoBack';
@@ -52,6 +53,9 @@ export default function LingoShell() {
     if (!dash.started) return <Onboarding dash={dash} onDone={load} />;
     // Started, but no learning plan in this course yet (2026-10-26): it is made, its days set by itself (2026-11-04), before the path.
     if (!dash.plan) return <PlanQuestion dash={dash} onDone={load} />;
+    // The languages they speak, write and read (2026-12-17, the user: "don't show the dashboard first — ask the questions,
+    // then show the dashboard"): asked here, with no page behind it; the dashboard comes once they are saved.
+    if (!dash.knows) return <KnowsSheet dash={dash} required alone onSaved={load} />;
 
     return (
         // Every page of the section is full width (2026-10-26, "make it full screen"), as the dashboard is.

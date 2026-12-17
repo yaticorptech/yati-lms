@@ -11,6 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, Check, CheckCircle2, ChevronDown, Clock3, Eraser, ExternalLink, Eye, FileSignature, FileText, Film, ImageIcon, Link2, Loader2, Package, Paperclip, PenLine, RotateCcw, ScrollText, Search, Send, Sparkles, Star, TrendingUp, UserCog, Wallet, X } from 'lucide-react';
 import influencerApi from './influencerSession';
 import { SocialGlyph } from './CreatorPass';
+import StudioOverview from './StudioOverview';
+import CreatorProfile from './CreatorProfile';
 import { QuoteDocument, Stars, PLATFORM, platformsOf, platformText, inr, compact, when, priceLine, amountFor } from './quoteShared';
 
 // ── Where a quote is, from the influencer's side ────────────────────────────
@@ -758,6 +760,10 @@ export default function InfluencerStudio({ me, CreatorCard, profile, tab = 'over
     const [toast, setToast] = useState('');
     const [find, setFind] = useState('');
     const [qf, setQf] = useState('all');
+    // The Profile tab shows their creator card; "Edit profile" opens the form. Leaving the tab closes the form.
+    const [editProfile, setEditProfile] = useState(false);
+    const [seenTab, setSeenTab] = useState(tab);
+    if (tab !== seenTab) { setSeenTab(tab); if (tab !== 'profile') setEditProfile(false); }
 
     const load = useCallback(() => {
         setError('');
@@ -797,8 +803,6 @@ export default function InfluencerStudio({ me, CreatorCard, profile, tab = 'over
     const openQuote = (id) => { setTab('quotes'); setQf('all'); setOpenQ(id); };
 
     const TABS = [['overview', 'Overview', Wallet], ['products', 'Products', Package], ['quotes', 'My quotes', FileSignature], ['profile', 'Profile', UserCog]];
-    const s = summary || {};
-    const first = me.name?.split(' ')[0] || 'there';
 
     return (
         <div className="pb-24 lg:pb-0">
@@ -807,96 +811,20 @@ export default function InfluencerStudio({ me, CreatorCard, profile, tab = 'over
             {sheet && !composer && <ProductPage product={sheet} quote={quoteFor[sheet._id]} done={doneFor[sheet._id] || 0} onClose={() => setSheet(null)}
                 onQuote={() => setComposer({ product: sheet })}
                 onView={() => { const id = quoteFor[sheet._id]._id; setSheet(null); openQuote(id); }} />}
-            {!onPage && tab === 'profile' && profile}
+            {!onPage && tab === 'profile' && (editProfile
+                ? profile(() => { setEditProfile(false); window.scrollTo({ top: 0, behavior: 'smooth' }); })
+                : <CreatorProfile me={me} quotes={quotes} summary={summary} loading={loading} stageOf={(q) => MINE[q.stage]}
+                    onEdit={() => { setEditProfile(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    onOpenQuote={openQuote} onAllQuotes={() => go('quotes')} onBrowse={() => go('products')} />)}
 
-            {/* Summary: who they are, what they earned, the next move. */}
-            {!onPage && tab === 'overview' && <section className="rounded-3xl bg-white p-5 ring-1 ring-slate-200 sm:p-7">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-4">
-                        <div className="relative h-14 w-14 shrink-0">
-                            <div className="h-full w-full overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-200">{me.profile?.logo ? <img src={me.profile.logo} alt="" className="h-full w-full object-cover" /> : null}</div>
-                            <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white" title="Approved partner"><Check size={12} strokeWidth={3} /></span>
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-sm text-slate-500">{greet()}, {first}</p>
-                            <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{me.profile?.channelName || me.name}</h1>
-                        </div>
-                    </div>
-                    {todo.length > 0 ? (
-                        <button type="button" onClick={() => openQuote(todo[0]._id)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:from-indigo-700 hover:to-violet-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300/50">
-                            {MINE[todo[0].stage][0]} <ArrowRight size={16} />
-                        </button>
-                    ) : (
-                        <button type="button" onClick={() => go('products')} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:from-indigo-700 hover:to-violet-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300/50">
-                            <FileSignature size={16} /> Send a quote
-                        </button>
-                    )}
-                </div>
-                <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
-                    {[
-                        ['Earned', inr(s.earned || 0), 'text-slate-900', ''],
-                        ['Pending', inr(s.pending || 0), 'text-amber-600', '15–30 days'],
-                        ['Paid', inr(s.paid || 0), 'text-emerald-600', '']
-                    ].map(([k, v, c, hint]) => (
-                        <div key={k} className="min-w-0 rounded-2xl bg-slate-50 p-3 sm:p-4">
-                            <dt className="truncate text-xs text-slate-500">{k}{hint && <span className="hidden text-slate-400 sm:inline"> · {hint}</span>}</dt>
-                            <dd className={`mt-1 truncate text-lg font-semibold tabular-nums sm:text-2xl ${c}`}>{loading ? '—' : v}</dd>
-                        </div>
-                    ))}
-                </dl>
-            </section>}
+            {/* Overview: greeting and their card, earnings, open campaigns, products (StudioOverview.jsx). */}
+            {!onPage && tab === 'overview' && <StudioOverview me={me} greeting={greet()} quotes={quotes} summary={summary} products={products} loading={loading}
+                todo={todo} earnedRows={earnedRows} quoteFor={quoteFor} stages={MINE} tones={TONE}
+                onOpenQuote={openQuote} onGo={go} onSeeEarnings={() => { go('quotes'); setQf('done'); }}
+                onPayout={() => { go('profile'); setEditProfile(true); }} onProduct={(p) => setSheet(p)} />}
 
             {error && <div role="alert" className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}<button type="button" onClick={load} className="font-semibold hover:underline">Try again</button></div>}
             {loading && <div className="flex justify-center py-20 text-slate-400"><Loader2 className="animate-spin" /></div>}
-
-            {!onPage && !loading && tab === 'overview' && (
-                <div className="mt-6 space-y-8">
-                    {!me.payoutDetails?.method && (s.pending > 0 || s.earned > 0) && (
-                        <button type="button" onClick={() => go('profile')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left text-sm text-amber-900 transition hover:bg-amber-100">
-                            <span><b>Add your UPI or bank details</b> so we can pay you.</span><ArrowRight size={16} className="shrink-0" />
-                        </button>
-                    )}
-                    {todo.length > 0 && (
-                        <section>
-                            <h2 className="mb-3 text-sm font-semibold text-slate-900">Your move <span className="font-normal text-slate-400">· {todo.length}</span></h2>
-                            <ul className="grid gap-2 sm:grid-cols-2">
-                                {todo.map((q) => (
-                                    <li key={q._id}><button type="button" onClick={() => openQuote(q._id)} className="group flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-indigo-200 transition hover:bg-indigo-50/40 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300/40">
-                                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{MINE[q.stage][0]}</span><span className="block truncate text-xs text-slate-500">{q.productName}</span></span>
-                                        <ArrowRight size={16} className="shrink-0 text-indigo-400 transition group-hover:translate-x-0.5" />
-                                    </button></li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-
-                    <section>
-                        <div className="mb-3 flex items-center justify-between gap-3">
-                            <h2 className="text-sm font-semibold text-slate-900">Earnings</h2>
-                            {earnedRows.length > 5 && <button type="button" onClick={() => { go('quotes'); setQf('done'); }} className="text-sm font-semibold text-indigo-600 hover:underline">See all</button>}
-                        </div>
-                        {earnedRows.length ? (
-                            <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
-                                {earnedRows.slice(0, 5).map((q) => (
-                                    <li key={q._id}><button type="button" onClick={() => openQuote(q._id)} className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50">
-                                        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{q.productName}</span>
-                                        <span className="text-right">
-                                            <span className="block font-semibold tabular-nums text-slate-900">{inr(q.payout?.amount)}</span>
-                                            <span className={`block text-[11px] font-semibold ${q.stage === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>{q.stage === 'paid' ? `Paid${q.payout?.paidAt ? ` · ${payDate(q.payout.paidAt)}` : ''}` : q.payout?.at ? `Pending · by ${payDate(payDay(q.payout.at, 30))}` : 'Pending'}</span>
-                                        </span>
-                                    </button></li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <div className="rounded-2xl bg-white p-8 text-center ring-1 ring-slate-200">
-                                <p className="font-semibold text-slate-900">No earnings yet</p>
-                                <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">Send a quote for a product. Once your video is verified, the amount shows here.</p>
-                                <button type="button" onClick={() => go('products')} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-indigo-700 hover:to-violet-700">Browse products <ArrowRight size={15} /></button>
-                            </div>
-                        )}
-                    </section>
-                </div>
-            )}
 
             {!onPage && !loading && tab === 'products' && (
                 <div className="mt-8">

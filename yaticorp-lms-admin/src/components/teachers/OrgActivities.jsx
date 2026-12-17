@@ -78,8 +78,8 @@ const OrgActivities = ({ onNotice }) => {
     const fileInput = useRef(null);
     const [chosen, setChosen] = useState('');       // the key of the category on the right
     const [open360, setOpen360] = useState(false);
-    // What the institution calls this (Student Ranking by default): its teachers and students see it.
-    const [title, setTitle] = useState('Student Ranking');
+    // What the institution calls this (X3 Ranking by default): its teachers and students see it.
+    const [title, setTitle] = useState('X3 Ranking');
     const [naming, setNaming] = useState(null);   // the name being typed, or null
     const [allowed, setAllowed] = useState(true);   // unlocked by the platform
     const [failed, setFailed] = useState(false);
@@ -162,7 +162,7 @@ const OrgActivities = ({ onNotice }) => {
         } catch (err) { setError(errorOf(err, 'That did not go through.')); }
         finally { setSwitching(false); }
     };
-    /** Rename it for this institution (blank: back to Student Ranking). The menu follows at once. */
+    /** Rename it for this institution (blank: back to X3 Ranking). The menu follows at once. */
     const saveName = async (e) => {
         e?.preventDefault();
         setSwitching(true); setError('');
@@ -262,13 +262,13 @@ const OrgActivities = ({ onNotice }) => {
                     {naming === null ? (
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 id="org-activities-title" className="text-lg font-bold text-slate-800">{title}</h1>
-                            <button type="button" onClick={() => setNaming(title === 'Student Ranking' ? '' : title)} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm shadow-indigo-600/30 transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400" aria-label="Rename">
+                            <button type="button" onClick={() => setNaming(title === 'X3 Ranking' ? '' : title)} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm shadow-indigo-600/30 transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400" aria-label="Rename">
                                 <Pencil size={13} aria-hidden="true" /> Rename
                             </button>
                         </div>
                     ) : (
                         <form onSubmit={saveName} className="flex flex-wrap items-center gap-2">
-                            <input autoFocus value={naming} maxLength={40} onChange={(e) => setNaming(e.target.value)} placeholder="Student Ranking" aria-label="Name your students and teachers see"
+                            <input autoFocus value={naming} maxLength={40} onChange={(e) => setNaming(e.target.value)} placeholder="X3 Ranking" aria-label="Name your students and teachers see"
                                 onKeyDown={(e) => { if (e.key === 'Escape') setNaming(null); }} className={`${INPUT} !w-64 !py-1.5`} />
                             <button type="submit" disabled={switching} className={`${BTN} !py-1.5 text-xs`}><Check size={14} />Save</button>
                             <button type="button" onClick={() => setNaming(null)} className={`${BTN2} !py-1.5 text-xs`}><X size={14} />Cancel</button>
@@ -533,8 +533,8 @@ const OrgActivities = ({ onNotice }) => {
                 <div role="status" className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-7">
                     <div className="text-center">
                         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><Lock size={22} aria-hidden="true" /></span>
-                        <h1 className="mt-3 text-lg font-bold text-slate-800">Student Ranking is locked</h1>
-                        <p className="mt-1.5 text-sm leading-relaxed text-slate-600"><strong className="text-slate-800">Student Ranking</strong> tracks each student’s growth beyond the classroom (academics, campus involvement, skills, internships and more) and turns it into marks.</p>
+                        <h1 className="mt-3 text-lg font-bold text-slate-800">X3 Ranking is locked</h1>
+                        <p className="mt-1.5 text-sm leading-relaxed text-slate-600"><strong className="text-slate-800">X3 Ranking</strong> tracks each student’s growth beyond the classroom (academics, campus involvement, skills, internships and more) and turns it into marks.</p>
                     </div>
                     <ol className="mt-5 space-y-3">
                         {LOCKED_STEPS.map(([title, text], i) => (
@@ -544,7 +544,7 @@ const OrgActivities = ({ onNotice }) => {
                             </li>
                         ))}
                     </ol>
-                    <p className="mt-5 rounded-xl bg-indigo-50 px-4 py-3 text-center text-sm font-medium text-indigo-800">This section is not unlocked for your organization yet. Ask the YATICORPX3 team to unlock Student Ranking.</p>
+                    <p className="mt-5 rounded-xl bg-indigo-50 px-4 py-3 text-center text-sm font-medium text-indigo-800">This section is not unlocked for your organization yet. Ask the YATICORPX3 team to unlock X3 Ranking.</p>
                 </div>
             </div>
         </div>

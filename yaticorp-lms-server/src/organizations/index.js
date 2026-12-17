@@ -144,7 +144,7 @@ router.get('/me/status', async (req, res) => {
             // A Bharat Scouts & Guides office: the app shows its own menu (notices first).
             bsgOffice: req.organization.bsgOffice || '',
             // What it calls 360 (src/three60): its menu shows this.
-            rankingName: String(req.organization.three60?.title || '').trim() || 'Student Ranking',
+            rankingName: String(req.organization.three60?.title || '').trim() || 'X3 Ranking',
             state: req.organization.state || ''
         },
         // A teacher signed in to the organization panel: the app shows them

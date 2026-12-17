@@ -337,14 +337,14 @@ const Mentors = ({ dept }) => {
     );
 };
 
-/* ── Student Ranking: the department's marks and top three (read-only) ── */
+/* ── X3 Ranking: the department's marks and top three (read-only) ── */
 const MEDAL = ['bg-amber-400 text-white', 'bg-slate-300 text-slate-800', 'bg-orange-300 text-orange-900'];
 const Ranking = ({ dept }) => {
     const data = useHod('/ranking', { departmentId: dept._id });
     const [q, setQ] = useState('');
     if (data.loading && !data.data) return <Loading label="Loading the ranking…" />;
     if (data.error) return <ErrorNote onRetry={data.reload}>{data.error}</ErrorNote>;
-    const title = data.data?.title || 'Student Ranking';
+    const title = data.data?.title || 'X3 Ranking';
     if (!data.data?.enabled) return <Card><EmptyState icon={Orbit} title={`${title} is not on`} color="teal">Your organization has not unlocked it yet.</EmptyState></Card>;
     const all = data.data.students || [];
     const top = all.filter((x) => x.marks > 0).slice(0, 3);
@@ -689,7 +689,7 @@ export default function Department() {
     // Each part is its own item in the sidebar's Department section (2026-11-14): /teacher/department/:part.
     const tab = useParams().part || 'subjects';
     const dept = info.depts.find((d) => d._id === deptId) || info.depts[0];
-    const TABS = [['subjects', 'Subjects', BookOpen, 'from-emerald-400 to-teal-600'], ['attendance', 'Attendance', CalendarCheck, 'from-teal-400 to-emerald-600'], ['timetable', 'Timetable', CalendarRange, 'from-sky-400 to-blue-600'], ['announcements', 'Announcements', Megaphone, 'from-amber-400 to-orange-500'], ['students', 'Students', GraduationCap, 'from-indigo-400 to-violet-600'], ['teachers', 'Teachers', Users, 'from-rose-400 to-pink-600'], ['mentors', 'Mentors', Orbit, 'from-cyan-400 to-sky-600'], ['ranking', 'Student Ranking', Trophy, 'from-amber-400 to-orange-500']];
+    const TABS = [['subjects', 'Subjects', BookOpen, 'from-emerald-400 to-teal-600'], ['attendance', 'Attendance', CalendarCheck, 'from-teal-400 to-emerald-600'], ['timetable', 'Timetable', CalendarRange, 'from-sky-400 to-blue-600'], ['announcements', 'Announcements', Megaphone, 'from-amber-400 to-orange-500'], ['students', 'Students', GraduationCap, 'from-indigo-400 to-violet-600'], ['teachers', 'Teachers', Users, 'from-rose-400 to-pink-600'], ['mentors', 'Mentors', Orbit, 'from-cyan-400 to-sky-600'], ['ranking', 'X3 Ranking', Trophy, 'from-amber-400 to-orange-500']];
     // Only attendance is open (2026-11-14), with the subjects and teachers it needs; the rest is locked.
     const LOCKED = {};
     return (

@@ -47,7 +47,7 @@ const NAV = [
     { to: '/organization/teachers', label: 'Teachers', short: 'Teachers', icon: Presentation, badge: 'pendingTeacherRequests' },
     { to: '/organization/courses', label: 'Courses', short: 'Courses', icon: BookOpen },
     // The 360 activities, their marks and "Open 360 to students" (src/pages/org/Org360Activities.jsx).
-    { to: '/organization/360-activities', label: 'Student Ranking', short: 'Student Ranking', icon: Orbit },
+    { to: '/organization/360-activities', label: 'X3 Ranking', short: 'X3 Ranking', icon: Orbit },
     // Extra-curricular: NCC, NSS, Scouts & Guides and clubs (src/pages/org/OrgNccNss.jsx).
     { to: '/organization/ncc-nss', label: 'Extra-curricular', short: 'Extra-curricular', icon: Shield },
     // Inter-college competitions: register the college's team, pick players.
@@ -249,7 +249,7 @@ const OrgAdminLayout = () => {
     const [staff, setStaff] = useState(null);
     // Campus (src/campus): on when the platform switched it on for this organization.
     const [campus, setCampus] = useState(null);
-    // Student Ranking (360) goes by the name the organization gave it.
+    // X3 Ranking (360) goes by the name the organization gave it.
     const nav = (organization?.bsgOffice ? officeNav(organization.bsgOffice) : navFor(staff))
         .map((n) => (n.to === '/organization/360-activities' && organization?.rankingName ? { ...n, label: organization.rankingName, short: organization.rankingName } : n));
     const [loading, setLoading] = useState(true);
@@ -266,7 +266,7 @@ const OrgAdminLayout = () => {
     const isActive = (path, exact) => (exact ? location.pathname === path : location.pathname === path || location.pathname.startsWith(path + '/'));
     // Campus lives in this dashboard (src/campus): on when the platform switched it on, for the organization's own sign-in.
     const showCampus = Boolean(campus) && !staff && !organization?.bsgOffice;
-    // While Campus is on, Courses, Student Ranking and Extra-curricular are in its dropdown instead.
+    // While Campus is on, Courses, X3 Ranking and Extra-curricular are in its dropdown instead.
     // …and its Students is the one student list then (2026-11-16): the main menu's Students goes.
     const menuNav = showCampus ? nav.filter((n) => !MOVED_INTO_CAMPUS.includes(n.to) && !REPLACED_BY_CAMPUS.includes(n.to)) : nav;
     const campusCounts = useCampusCounts(showCampus, location.pathname);

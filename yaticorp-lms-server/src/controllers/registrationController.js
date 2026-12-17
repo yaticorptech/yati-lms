@@ -4,6 +4,7 @@
  */
 const User = require('../models/User');
 const Card = require('../models/Card');
+const { freeOrphanCard } = require('../services/cardHolder');
 const { NOT_VERIFIED, isVerified, fromPlatformAdmin } = require('../services/cardVerification');
 const { normaliseCardNumber } = require('../utils/cardNumber');
 const Course = require('../models/Course');
@@ -125,7 +126,7 @@ const validateQR = async (req, res) => {
         }
         // Codes the app reads to say the right thing: a used card belongs to
         // an account already, so the student is pointed at signing in.
-        if (card.status === 'used') {
+        if (card.status === 'used' && !(await freeOrphanCard(card))) {
             return res.status(400).json({ code: 'CARD_USED', message: `This ${what} has already been used to register an account.` });
         }
         if (card.status === 'inactive') {
@@ -246,7 +247,7 @@ const verifyCard = async (req, res) => {
             return res.status(404).json({ message: 'Invalid Card Credentials or Card does not exist' });
         }
 
-        if (card.status === 'used') {
+        if (card.status === 'used' && !(await freeOrphanCard(card))) {
             return res.status(400).json({ message: 'This Card has already been used to register an account' });
         }
 
@@ -321,7 +322,7 @@ const registerStudent = async (req, res) => {
         if (!card) {
             return res.status(400).json({ field: 'card', code: 'CARD_INVALID', message: 'Those card details did not match. Please verify your card again.' });
         }
-        if (card.status === 'used') {
+        if (card.status === 'used' && !(await freeOrphanCard(card))) {
             return res.status(400).json({ field: 'card', code: 'CARD_USED', message: 'This card already has an account. Sign in instead.' });
         }
         if (!AVAILABLE_CARD.includes(card.status)) {

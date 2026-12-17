@@ -55,23 +55,23 @@ export default function AudioPack({ lessonId, chart, onReady, onCancel }) {
             {/* One Back only (2026-11-13): the letters page has its own at the top, so none here for it. */}
             {!chart && <button type="button" onClick={onCancel} aria-label="Back" className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-extrabold text-[#777] hover:bg-[#F7F7F7] hover:text-[#4b4b4b]" data-audio-back><ArrowLeft size={22} /> Back</button>}
             <Mascot pose={phase === 'done' ? 'thumbs-up' : busy ? 'thinking' : 'wave-hi'} className="h-32 w-32" />
-            <p className="mt-4 text-xs font-extrabold uppercase tracking-[0.18em]" style={{ color: COLORS.blue.ink }}>Your lesson</p>
-            <h1 className="mt-1 max-w-md text-2xl font-extrabold text-[#3c3c3c]">{state.title || unit?.title ? `Preparing “${state.title || unit.title}”` : 'Preparing your lesson'}</h1>
+            <p className="mt-4 text-xs font-extrabold uppercase tracking-[0.18em]" style={{ color: COLORS.blue.ink }}>{chart ? 'Your letters' : 'Your lesson'}</p>
+            <h1 className="mt-1 max-w-md text-2xl font-extrabold text-[#3c3c3c]">{chart ? `Downloading the ${chart.course.name} letters` : state.title || unit?.title ? `Preparing “${state.title || unit.title}”` : 'Preparing your lesson'}</h1>
             <p className="mt-2 max-w-md text-[15px] font-semibold text-[#777]">
-                {phase === 'done' ? 'Ready. Opening your lesson…'
-                    : 'Please wait a moment while your lesson loads.'}
+                {phase === 'done' ? (chart ? 'Ready. Opening the letters…' : 'Ready. Opening your lesson…')
+                    : chart ? 'Only this language’s letters, so every letter plays at once.' : 'Please wait a moment while your lesson loads.'}
             </p>
             {unit && phase === 'idle' && <p className="mt-1 text-sm font-bold text-[#AFAFAF]">{unit.lessons.length} lesson{unit.lessons.length === 1 ? '' : 's'} in this unit</p>}
 
             {(busy || phase === 'done') && (
-                <div className="mt-7 w-full max-w-sm" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Loading your lesson">
+                <div className="mt-7 w-full max-w-sm" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={chart ? 'Downloading the letters' : 'Loading your lesson'}>
                     <div className="h-4 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
                         <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${busy && pct < 3 ? 'animate-pulse' : ''}`} style={{ width: `${Math.max(pct, busy ? 3 : 0)}%`, background: phase === 'done' ? COLORS.green.face : COLORS.blue.face }} />
                     </div>
                     <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-bold text-[#777]">
                         {phase === 'done' ? <><CheckCircle2 size={16} style={{ color: COLORS.green.face }} /> Ready</>
-                            : phase === 'preparing' ? 'Loading…'
-                                : `Loading… ${pct}%`}
+                            : phase === 'preparing' ? (chart ? 'Starting the download…' : 'Loading…')
+                                : `${chart ? 'Downloading' : 'Loading'}… ${pct}%`}
                     </p>
                     {phase === 'downloading' && <p className="mt-1 text-xs font-semibold text-[#AFAFAF]">It will open automatically as soon as it is ready.</p>}
                 </div>

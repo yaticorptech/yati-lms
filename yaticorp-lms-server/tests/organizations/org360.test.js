@@ -67,7 +67,7 @@ let bca, bba;
 const save = (programs) => asOrg('PUT', '/me/classes/programs', { programs });
 
 test('the organization saves its courses and sections at once; mistakes are 400s', async () => {
-    assert.deepEqual((await asOrg('GET', '/me/classes')).body, { title: 'Student Ranking', customTitle: '', allowed: false, enabled: false, activityGroups: [], summary: { possible: 0, extra: 0, uncapped: [], target: null, groups: [] }, programs: [] });
+    assert.deepEqual((await asOrg('GET', '/me/classes')).body, { title: 'X3 Ranking', customTitle: '', allowed: false, enabled: false, activityGroups: [], summary: { possible: 0, extra: 0, uncapped: [], target: null, groups: [] }, programs: [] });
     assert.equal((await save([{ name: '', sections: 2 }])).body.field, 'name');
     assert.equal((await save([{ name: 'BCA', sections: 0 }])).body.field, 'sections');
     const twice = await save([{ name: 'BCA', sections: 2 }, { name: 'bca', sections: 1 }]);
@@ -99,7 +99,7 @@ test('until the platform unlocks 360, the organization, its teachers and student
     assert.equal((await asGeeta('GET', '/360/students')).body.code, 'THREE60_LOCKED');
     // A student never sees it, even with the organization's own switch on.
     await Organization.updateOne({ _id: org._id }, { $set: { 'three60.enabled': true } });
-    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false, title: 'Student Ranking' });
+    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false, title: 'X3 Ranking' });
     await Organization.updateOne({ _id: org._id }, { $set: { 'three60.enabled': false } });
 });
 
@@ -170,12 +170,12 @@ test('each teacher keeps their own set of the organization’s students, assigne
 });
 
 test('a student sees the teachers tracking them once the organization opens 360', async () => {
-    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false, title: 'Student Ranking' });
+    assert.deepEqual((await userApp.call(s1.token)('GET', '/360')).body, { enabled: false, title: 'X3 Ranking' });
     await asOrg('PUT', '/me/classes', { enabled: true });
     const r = await userApp.call(s1.token)('GET', '/360');
     assert.equal(r.body.enabled, true);
     assert.deepEqual(r.body.teachers.map((t) => `${t.name}:${t.subjects.join(',')}`), ['Geeta Rao:Java']);
-    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true, title: 'Student Ranking' }, 'no 360 teacher has s2: 360 stays shut for them');
+    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true, title: 'X3 Ranking' }, 'no 360 teacher has s2: 360 stays shut for them');
 });
 
 test('a teacher who leaves stops teaching and tracking', async () => {
@@ -233,7 +233,7 @@ test('the organization lists its activities in categories, saved at once; mistak
 
 test('only students a 360 teacher added take part; that teacher gives one mark per activity from the proof', async () => withStorage(async () => {
     // s2 is on no 360 teacher's list: 360 stays shut for them.
-    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true, title: 'Student Ranking' });
+    assert.deepEqual((await userApp.call(s2.token)('GET', '/360')).body, { enabled: false, notAdded: true, title: 'X3 Ranking' });
     assert.equal((await sendProof(s2, { activityId: String(pres._id) })).body.code, 'NOT_ADDED');
     assert.equal((await sendProof(outsider, { activityId: String(pres._id) })).status, 403, '360 is not open in the other organization');
 

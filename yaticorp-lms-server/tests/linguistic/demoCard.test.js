@@ -49,12 +49,15 @@ test('only English and Kannada are open to it; the rest are locked, as being wor
     assert.match(speak.body.message, /Hindi is being worked on/);
 });
 
-test('the other way round is open too: a Kannada speaker learning English', async () => {
-    assert.equal((await app.call(demo.token)('POST', '/course', { course: 'en' })).status, 200);
-    assert.equal((await app.call(demo.token)('POST', '/language', { language: 'kn' })).status, 200);
+// 2026-12-17, the owner: only Bhagyashree's cards change the language they learn once it is started — a demo card
+// (which starts as an English speaker learning Kannada) keeps it, as every student does, until it is finished.
+test('a demo card keeps the language it started (2026-12-17)', async () => {
+    const r = await app.call(demo.token)('POST', '/course', { course: 'en' });
+    assert.equal(r.status, 400);
+    assert.match(r.body.message, /Finish all its sections/);
     const home = (await app.call(demo.token)('GET', '/')).body;
-    assert.equal(home.language.code, 'kn');
-    assert.equal(home.course.code, 'en', 'a choice already made is not put back');
+    assert.equal(home.course.code, 'kn');
+    assert.equal(home.freeCourse, undefined);
 });
 
 test('nothing changes for any other card', async () => {

@@ -255,15 +255,17 @@ const quizOf = (lesson, seed) => {
     // Letters to choose read aloud too (2026-11-12, the user: "give the voice for this also"), each by its name once —
     // its card's spoken form ("u" for U, not "capital U"). Not "which letter makes the sound …": that would answer it.
     const speakOf = () => Object.fromEntries(words.map((x) => [x.word, x.speak || x.word]));
-    // A lesson asked by its words only (the joined letters): any letter of it to choose from, and no sentence that has a
-    // word starting with the letter asked.
+    // A lesson asked by its words only (the joined letters): any letter of it to choose from. In every lesson, no
+    // sentence to choose that has a word starting with the letter asked.
     const choosable = lesson.wordsOnly ? words.filter((x) => x.for) : worded;
-    const othersBy = (w, f) => shuffle(choosable.filter((x) => x !== w && !(lesson.wordsOnly && f === named && startsIn(x.sentence || x.for, w.word))).map(f), rnd).slice(0, 3);
+    const othersBy = (w, f) => shuffle(choosable.filter((x) => x !== w && !(f === named && startsIn(x.sentence || x.for, w.word))).map(f), rnd).slice(0, 3);
     // Asked in the student's language (2026-11-02, "change the way of the question"): "Which sentence has a word that
     // starts with “H”?" — sentences to choose; "Which letter does “apple” start with? 🍎 I eat a red apple." — letters.
     const aw = ASK_WORDS[lesson.language] || ASK_WORDS.en;
     const why = (w) => (en ? `${w.word} is for ${w.for}.` : `${w.word} — ${w.for}${w.forSound ? ` (${w.forSound})` : ''}`);
-    const byWord = (w, i, n) => (n % 2 === 0
+    // Too few sentences without such a word (“T”: nearly every sentence has "the"): the letter is asked instead.
+    const enoughFor = (w) => choosable.filter((x) => x !== w && !startsIn(x.sentence || x.for, w.word)).length >= 3;
+    const byWord = (w, i, n) => (n % 2 === 0 && enoughFor(w)
         // Each sentence read aloud as it is tapped (2026-11-12, the user: "why is this sentence's voice not coming").
         ? { id: `L~${i}~word`, type: 'mcq', kind: 'letterWord', prompt: aw.wordWith(w.word), options: shuffle([named(w), ...othersBy(w, named)], rnd), answer: named(w), explanation: why(w), optionsSay: w.locale || 'en-IN' }
         : { id: `L~${i}~first`, type: 'mcq', kind: 'wordLetter', prompt: `${aw.firstOf(w.for)} ${w.pic}${w.sentence ? ` ${w.sentence}` : ''}`, options: shuffle([w.word, ...othersBy(w, (x) => x.word)], rnd), answer: w.word, explanation: why(w), optionsSay: w.locale || 'en-IN', optionsSpeak: speakOf() });
@@ -307,7 +309,8 @@ const quizOf = (lesson, seed) => {
  */
 const TWINS_QUIZ = 12;
 const LETTERS_QUIZ = 10;
-const startsIn = (text, syl) => String(text || '').normalize('NFC').split(/[\s.,!?।“”"]+/).some((t) => t.startsWith(syl.normalize('NFC')));
+// Capital or small alike (2026-12-17, the owner: asked for “O”, "I open the door with a key." was a wrong choice).
+const startsIn = (text, syl) => String(text || '').normalize('NFC').toLowerCase().split(/[\s.,!?।“”"]+/).some((t) => t.startsWith(syl.normalize('NFC').toLowerCase()));
 const twinsQuiz = (lesson, seed) => {
     const words = lesson.words || [];
     const a = askIn(lesson.language);

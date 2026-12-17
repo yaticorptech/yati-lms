@@ -73,22 +73,20 @@ async function run() {
     const units = unitsOf(path);
     let fresh = 0, failed = 0, done = 0;
     const got = [];           // what came down this run: { section, unit }
-    const total = units.length + 1;
+    const total = units.length + 1; // the letters, then each unit (the letters' table comes last, uncounted)
     const step = () => { done += 1; emit({ kind: 'progress', done, total }); };
 
-    // The letters page first: small, and the first thing a new student opens.
+    // The letters page first: small, and the first thing a new student opens. Only the letters here; their whole
+    // table of combinations (hundreds of sounds) waits until the lessons are down (2026-12-16: it held up Unit 1).
     const code = path?.course?.code;
-    // The letters and their whole table (the letters page waits only for the letters; the table has its own mark).
     const tableId = code ? `${lettersPackId(code)}-table` : null;
-    if (code && (daily || needsPack(lettersPackId(code)) || needsPack(tableId))) {
-        try {
-            const chart = await linguisticApi.letters();
-            const pack = chartPack(chart);
-            const was = needsPack(tableId);
-            const out = await downloadClips(await speechOf(pack), { signal, background: true });
-            if (signal.stopped) return;
-            if (out.failed) failed += 1; else if (!out.skipped) { markPack(pack.key, [...pack.lessonIds, tableId]); if (was) { fresh += 1; got.push({ section: path?.levels?.[0]?.label || 'Section 1', unit: 'Letters' }); } }
-        } catch { /* a course without a letters page */ }
+    let chart = null;
+    if (code) { try { chart = await linguisticApi.letters(); } catch { /* a course without a letters page */ } }
+    if (chart && (daily || needsPack(lettersPackId(code)))) {
+        const pack = chartPack(chart, { table: false });
+        const out = await downloadClips(await speechOf(pack), { signal, background: true });
+        if (signal.stopped) return;
+        if (out.failed) failed += 1; else if (!out.skipped) markPack(pack.key, pack.lessonIds);
     }
     step();
 
@@ -132,6 +130,14 @@ async function run() {
         (async () => { for (const u of rest_) { if (signal.stopped) return; await doUnit(u); } })()
     ]);
     if (signal.stopped) return;
+    // Last, the letters' whole table of combinations.
+    if (chart && (daily || needsPack(tableId))) {
+        const was = needsPack(tableId);
+        const pack = chartPack(chart);
+        const out = await downloadClips(await speechOf(pack), { signal, background: true });
+        if (signal.stopped) return;
+        if (out.failed) failed += 1; else if (!out.skipped) { markPack(pack.key, [...pack.lessonIds, tableId]); if (was) { fresh += 1; got.push({ section: path?.levels?.[0]?.label || 'Section 1', unit: 'Letters' }); } }
+    }
     // A day counts as checked only when everything came down; else the next run tries again.
     if (!failed) write(DAY, today);
     if (fresh && !failed) emit({ kind: 'done', units: fresh, got });
