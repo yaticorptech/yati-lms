@@ -457,7 +457,7 @@ function App() {
         phone, ~101px on a 390px one.
         hint={false}: no "Drag to lead it…" pill in the corner, on any screen.
         On a phone its feet stay above the bottom bar (data-loop-skip). */}
-    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? 'roam' : 'stand'} roamX={loopOnStage ? loopWalk : null} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
+    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? (loopWalk[2] === 'tap' ? 'follow' : 'roam') : 'stand'} roamX={loopOnStage && loopWalk ? loopWalk.slice(0, 2) : null} floorLow={loopOnStage} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
     <Routes>
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />

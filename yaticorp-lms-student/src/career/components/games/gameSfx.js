@@ -4,8 +4,13 @@
  * Made on the first call, which always comes from a tap, so browsers allow it.
  */
 let ctx = null;
+// Sound on/off (2026-12-11, the user: a sound switch on the board, as in Arrow Escape): kept on the device, for every game.
+const MUTE_KEY = 'yati-sfx-muted';
+let muted = (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } })();
+export const isSfxMuted = () => muted;
+export const setSfxMuted = (on) => { muted = !!on; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* private mode */ } };
 const audio = () => {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || muted) return null;
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;

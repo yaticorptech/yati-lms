@@ -74,6 +74,7 @@ export const GAME_GOAL = {
   "word-association-grid": "Sort 16 words into 4 groups of 4.",
   "word-balloon-pop": "Pop the balloon with the right word.",
   "word-relation-matrix": "Fill the grid so every row and column fits.",
+  "word-wheel-trek": "Spell words from the wheel and fill the whole crossword.",
   "word-scramble": "Unscramble the letters to make a word.",
   "code-breaker": "Guess the secret colour code.",
   "lights-out": "Turn all the lights off.",

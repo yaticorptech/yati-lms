@@ -11,7 +11,11 @@ const YOUNG_PICTURE = new Set(['memory-match', 'colour-match', 'animal-pair-safa
 // Rising Brains (2026-11-16, the user's design): the Memory & Focus pictures cut from it (public/games/smart).
 const SMART_PICTURE = new Set(['sequence-recall', 'number-recall', 'sequence-vault', 'focus-filter', 'dual-image-recall']);
 // Master Minds (2026-11-16): its Memory & Focus pictures (public/games/master); otherwise styled exactly as Rising Brains.
-const MASTER_PICTURE = new Set(['grid-recall', 'reverse-recall', 'departure-board', 'rule-switch', 'interference-recall']);
+const MASTER_PICTURE = new Set(['grid-recall', 'reverse-recall', 'departure-board', 'rule-switch', 'interference-recall',
+  // Logic & Deduction (2026-12-17, the user's design): cut from it, 800 × 500.
+  'chess-master', 'final-vault', 'jigsaw', 'arrow-escape',
+  // Vocabulary (2026-12-17, the user's design), likewise.
+  'word-search', 'word-relation-matrix', 'word-wheel-trek']);
 const MASTER_SVG = new Set(['departure-board']); // drawn as an SVG poster (2026-11-16)
 // Sudoku Challenge wears Mini Sudoku's picture (2026-11-16, the user: Mini Sudoku removed from Rising Brains).
 const ART_ALIAS = { 'sudoku-challenge': 'mini-sudoku' };

@@ -153,9 +153,9 @@
 
   /* ================= parameters + state ================= */
   // YATICORP change, not in the shipped package: `side` and `standAbove` belong to mode 'stand' (see standSpot).
-  var DEFAULTS = { height: 170, mobileHeight: 0, top: 380, gain: 0.55, prints: 16, tilt: 15, mode: 'follow', explain: true, facecam: false, side: 'right', standAbove: '', roamBand: 0, roamX: null };
+  var DEFAULTS = { height: 170, mobileHeight: 0, top: 380, gain: 0.55, prints: 16, tilt: 15, mode: 'follow', explain: true, facecam: false, side: 'right', standAbove: '', roamBand: 0, roamX: null, floorLow: false };
   var P = Object.assign({}, DEFAULTS);
-  ['height', 'mobileHeight', 'top', 'gain', 'prints', 'tilt', 'mode', 'explain', 'facecam', 'side', 'standAbove', 'roamBand', 'roamX'].forEach(function (k) { if (opts[k] !== undefined) P[k] = opts[k]; });
+  ['height', 'mobileHeight', 'top', 'gain', 'prints', 'tilt', 'mode', 'explain', 'facecam', 'side', 'standAbove', 'roamBand', 'roamX', 'floorLow'].forEach(function (k) { if (opts[k] !== undefined) P[k] = opts[k]; });
   // YATICORP change, not in the shipped package: sized from the screen. About a quarter of its shorter side, so it
   // is smaller on a small phone and bigger on a large one, up to `mobileHeight` below 640px wide (when set) and
   // `height` above; never taller than a fifth of the screen (a phone on its side) and never under 72px. On phones
@@ -915,7 +915,9 @@
   }
   function band() {
     var fh = figH(), mx = Math.max(18, W * 0.035) + fh * 0.3;
-    var y1 = H - (navInset.bottom ? navInset.bottom + 14 : Math.max(18, H * 0.035));
+    // YATICORP change (2026-12-11): floorLow — on a full-screen layer that covers the phone's bottom bar, Loop stands
+    // on the very bottom of the screen instead of above that hidden bar.
+    var y1 = P.floorLow ? H - Math.max(8, H * 0.012) : H - (navInset.bottom ? navInset.bottom + 14 : Math.max(18, H * 0.035));
     var y0 = Math.max(H * 0.32, fh * 1.25, navInset.top ? navInset.top + fh + BUBBLE_ROOM : 0);
     return { x0: Math.max(mx, navInset.left ? navInset.left + fh * 0.45 : 0), x1: W - mx, y0: Math.min(y0, y1 - fh * 0.25), y1: y1 };
   }
@@ -1463,6 +1465,7 @@
       var gp = guideScreenPoint(guide.el);
       guide.point = gp.point;
       var gc = clearOfAvoid(gp.x, gp.y) || gp;                                    // YATICORP change: see AVOID
+      if (P.roamBand) gc = { x: gc.x, y: b.y1 };                                  // YATICORP change: stays on the bottom strip
       toFloor(gc.x, gc.y, target3); have = true;
     } else if (goingHome) {
       if (cursorSpeed > 60) goingHome = false;                                    // the student moved: back to following them
@@ -1471,6 +1474,12 @@
       // YATICORP change: over an open dropdown, the nearest spot beside it on Loop's side (see AVOID).
       var me = standRects.length ? toScreen(pos) : null;
       var fc = pointer.seen ? (me ? clearOfAvoid(pointer.x, pointer.y, me.x, me.y) : clearOfAvoid(pointer.x, pointer.y)) : null;
+      // YATICORP change (2026-12-11): with roamBand, following a tap keeps to the strip along the bottom (and roamX's
+      // column): Loop walks across to below the finger, never up onto the cards or text it touched.
+      if (fc && P.roamBand) {
+        var fx0 = P.roamX ? Math.max(b.x0, W * P.roamX[0]) : b.x0, fx1 = P.roamX ? Math.max(fx0, Math.min(b.x1, W * P.roamX[1])) : b.x1;
+        fc = { x: clamp(fc.x, fx0, fx1), y: b.y1 };
+      }
       if (fc) { toFloor(fc.x, fc.y, target3); have = true; arriveR = h * 0.32; }
     } else {
       if (!roam.target || roam.pause < 0) {

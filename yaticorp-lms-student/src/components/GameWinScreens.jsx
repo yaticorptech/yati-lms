@@ -418,12 +418,13 @@ export default function GameWinScreens({ gameId, title, level, secs, stars = nul
   // screen and says these in turn (2026-12-01, the user). It replaces the drawn mascot that paced in the corner.
   const onStage = step === 'more' && more.length > 0 && !sharing;
   // It never walks on the game cards (2026-12-01, the user): it walks from left to right and back along the bottom
-  // of the screen, on a strip of floor the cards scroll under. On a phone or tablet it does not walk: it stands on
-  // that floor, in the bottom-left corner. It stands there for a moment first either way, so its walk starts from the left.
+  // of the screen, on a strip of floor the cards scroll under. On a phone or tablet it walks along that same floor to
+  // below wherever the student taps (2026-12-11). It stands there for a moment first either way, so its walk starts from the left.
   const [walk, setWalk] = useState(null);
   useEffect(() => {
     if (!onStage) return undefined;
-    const measure = () => setWalk(window.innerWidth >= 1024 && !window.matchMedia('(pointer: coarse)').matches ? [0, 1] : null);
+    // 2026-12-11 (the user): on a phone it walks too — along the bottom, to below wherever the student taps.
+    const measure = () => setWalk(window.innerWidth >= 1024 && !window.matchMedia('(pointer: coarse)').matches ? [0, 1] : [0, 1, 'tap']);
     const t = setTimeout(measure, 500);
     window.addEventListener('resize', measure);
     return () => { clearTimeout(t); window.removeEventListener('resize', measure); setWalk(null); };
@@ -539,7 +540,7 @@ export default function GameWinScreens({ gameId, title, level, secs, stars = nul
               </div>
 
               {more.length > 0 && (
-                <div className="mx-auto mt-8 w-full max-w-lg pb-36 sm:pb-44 lg:max-w-3xl">
+                <div className="mx-auto mt-8 w-full max-w-lg pb-52 sm:pb-56 lg:max-w-3xl">
                   {/* Each game is its own card on the backdrop (2026-11-30, the user): no box around them all. */}
                   <section>
                     <div className="flex items-baseline justify-between gap-3">
@@ -569,7 +570,7 @@ export default function GameWinScreens({ gameId, title, level, secs, stars = nul
         </div>
       </div>
       {/* The mascot's floor: the page's own dark colour over the bottom of the screen, so the cards pass under it. */}
-      {onStage && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[191] h-32 bg-gradient-to-b from-transparent via-[#0d0f24] via-25% to-[#0d0f24] sm:h-40" />}
+      {onStage && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[191] h-36 bg-gradient-to-b from-transparent via-[#0d0f24] via-20% to-[#0d0f24] sm:h-40" />}
       {sharing && <ShareCard title={title} level={level} secs={secs} stars={stars} people={people} link={link} badge={title_} onClose={() => setSharing(false)} />}
     </Portal>
   );
