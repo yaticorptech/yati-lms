@@ -69,6 +69,7 @@ const BLURBS = {
     'idiom-sense': 'What does the phrase really mean?',
     'word-search': 'Find themed words hidden in the letter grid.',
     'word-relation-matrix': 'Complete a grid where every row and column relation holds.',
+    'word-wheel-trek': 'Swipe the letters on the wheel to fill the crossword.',
     'percent-snap': 'Percentages, in your head, against the clock.',
     'running-total-pro': 'Keep the running total — with bigger numbers and two totals at once.',
     'data-chart-quiz': 'Read real-world charts — sales, population, money — and answer fast.',

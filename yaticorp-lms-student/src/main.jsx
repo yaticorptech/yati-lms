@@ -29,6 +29,20 @@ if (import.meta.env.DEV && typeof navigator !== 'undefined' && navigator.service
   }).catch(() => {})
 }
 
+// After a new deploy (2026-12-12), a tab still running the old build asks for code files that no longer exist
+// ("Failed to load module script … MIME type text/html"). The page is loaded once more, fresh; once a minute at most.
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    try {
+      const last = Number(sessionStorage.getItem('chunk-reload-at') || 0)
+      if (Date.now() - last < 60000) return
+      sessionStorage.setItem('chunk-reload-at', String(Date.now()))
+    } catch { return }
+    event.preventDefault()
+    window.location.reload()
+  })
+}
+
 // Inside the iOS or Android app only; on the website this does nothing.
 initNative()
 // Local test builds only (VITE_LIVE_URL): pull new builds from the developer's Mac.

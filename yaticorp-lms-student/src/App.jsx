@@ -126,7 +126,10 @@ const TeacherSso = () => {
 const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'));
 // The website's half of the app's Google sign-in for influencers (2026-12-09): opened in the phone's browser.
 const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
-const InfluencerRoute = ({ children }) => (hasInfluencerSession() ? children : <Navigate to="/login" replace />);
+// The influencers' own sign-in and join page (2026-12-10), apart from the students' Login and Sign up.
+const InfluencerLogin = React.lazy(() => import('./influencer/InfluencerLogin'));
+// The influencers' landing page (2026-12-12): what /influencer shows anyone not signed in as an influencer.
+const CreatorsLanding = React.lazy(() => import('./influencer/landing/CreatorsLanding'));
 /* The parent dashboard (src/parent, 2026-11-19): a parent's own sign-in, home and one page per child. */
 const ParentRoute = ({ children }) => (hasParentSession() ? children : <Navigate to="/login" replace />);
 // A sidebar (Overview, Institution ▾, AI Card ▾) and a child switcher (2026-11-19): parent/ParentLayout.jsx.
@@ -457,7 +460,7 @@ function App() {
         phone, ~101px on a 390px one.
         hint={false}: no "Drag to lead it…" pill in the corner, on any screen.
         On a phone its feet stay above the bottom bar (data-loop-skip). */}
-    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? 'roam' : 'stand'} roamX={loopOnStage ? loopWalk : null} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
+    {showLoop && <LoopWalker hidden={loopHidden} mode={loopOnStage && loopWalk ? (loopWalk[2] === 'tap' ? 'follow' : 'roam') : 'stand'} roamX={loopOnStage && loopWalk ? loopWalk.slice(0, 2) : null} floorLow={loopOnStage} roamBand={loopOnStage && loopWalk ? 0.01 : 0} layer={loopOnStage ? 196 : null} side={loopOnStage ? 'left' : 'right'} greeting={LOOP_GREETING} explain={LOOP_EXPLAIN} describeButton={describeLoopButton} height={120} mobileHeight={108} hint={false} />}
     <Routes>
       {/* A college's public admission form (2026-11-16): the link it shares with new students. */}
       <Route path="/apply/:orgCode" element={<React.Suspense fallback={<ApplyFallback />}><ApplyPage /></React.Suspense>} />
@@ -608,7 +611,10 @@ function App() {
         </Route>
       </Route>
       <Route path="/influencer-google" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerGoogleHandoff /></React.Suspense>} />
-      <Route path="/influencer" element={<InfluencerRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense></InfluencerRoute>} />
+      <Route path="/influencer/login" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerLogin /></React.Suspense>} />
+      <Route path="/influencer" element={hasInfluencerSession()
+        ? <React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense>
+        : <React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><CreatorsLanding /></React.Suspense>} />
       <Route path="/parent" element={<ParentRoute><React.Suspense fallback={<YatiLoader fullScreen label="Opening your dashboard" />}><ParentProvider><ParentLayout /></ParentProvider></React.Suspense></ParentRoute>}>
         <Route index element={<React.Suspense fallback={parentLoading}><ParentOverview /></React.Suspense>} />
         {PARENT_PAGES.map(([path, Page]) => <Route key={path} path={path} element={<React.Suspense fallback={parentLoading}><Page /></React.Suspense>} />)}

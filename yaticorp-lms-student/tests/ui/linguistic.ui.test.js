@@ -216,7 +216,7 @@ describe('Linguistic Ability', { skip: skipWithoutStyles }, () => {
             const btn = () => $('[data-lingo-session] [data-primary]');
             const at = () => $('[data-onboarding]')?.dataset.onboarding;
             const out = { tabs: $$('[data-tab]').length, steps: [], shown: [] };
-            out.welcome = [at(), btn().textContent.trim(), btn().disabled];
+            out.welcome = [at(), btn().textContent.trim(), btn().disabled, text($('[data-onboarding-greet]')), text($('[data-onboarding] h1'))];
             const pass = async () => { out.shown.push([at(), btn().disabled]); btn().click(); await sleep(400); };
             const stepIs = async (name, ...picks) => {
                 out.steps.push([at(), btn().disabled]);
@@ -227,7 +227,6 @@ describe('Linguistic Ability', { skip: skipWithoutStyles }, () => {
                 if (name === 'level') { out.cefr = $$('[data-cefr]').map((x) => x.textContent); out.levels = $$('[data-level]').map((x) => x.dataset.level); out.levelTitle = text($('[data-onboarding] h1')); out.last = btn().textContent.trim(); out.times = $$('[data-plan-days]').length; }
                 btn().click(); await sleep(450);
             };
-            await pass();
             out.learn = { english: $('[data-course="en"]')?.getAttribute('aria-pressed'), tiles: $$('[data-course]').length };
             const box = $('[data-language-search]');
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'hin'); box.dispatchEvent(new Event('input', { bubbles: true })); await sleep(120);
@@ -256,9 +255,9 @@ describe('Linguistic Ability', { skip: skipWithoutStyles }, () => {
         assert.deepEqual(errors, []);
         assert.equal(result.__error, undefined, result.__error);
         assert.equal(result.tabs, 0, 'the section waits behind the start screens');
-        assert.deepEqual(result.welcome, ['welcome', 'Get started', false], 'first, Get started');
+        assert.deepEqual(result.welcome, ['learn', 'Continue', false, 'Hi! Welcome to Language Learning.', 'Which language do you want to learn?'], 'no welcome screen of its own (2026-12-14): the greeting sits on the first question');
         assert.deepEqual(result.learn, { english: 'true', tiles: 5, found: ['hi'] }, 'English to begin; the languages searched');
-        assert.deepEqual(result.shown, [['welcome', false], ['learn', false], ['speak', false], ['write', false], ['read', false]], 'the screens with nothing to choose (or already chosen) go on');
+        assert.deepEqual(result.shown, [['learn', false], ['speak', false], ['write', false], ['read', false]], 'the screens with nothing to choose (or already chosen) go on');
         assert.deepEqual(result.knows, { first: ['ja'], title: 'Which languages do you speak?', top: 'en', count: '2 chosen', write: 'Which languages can you write?', none: true, read: 'Which languages can you read?' }, 'the three language questions; one or more each');
         const asked = ['why', 'translate', 'level'];
         assert.deepEqual(result.steps, asked.flatMap((n) => [[n, true], [n, false, true]]), 'CONTINUE is grey, and does nothing, until an answer is chosen');
@@ -1405,7 +1404,7 @@ createRoot(document.getElementById('root')).render(<div className="lingo flex ga
         assert.deepEqual(errors, []);
         assert.equal(result.__error, undefined, result.__error);
         assert.equal(result.at, 'why', 'the reason, not Get started');
-        assert.deepEqual([result.reason, result.back, result.kept], ['true', 'learn', [1, 'learn', 'beginner']], 'the answers still picked (the old level answer as Beginner, 2026-11-04), and the place kept, by name too');
+        assert.deepEqual([result.reason, result.back, result.kept], ['true', 'learn', [0, 'learn', 'beginner']], 'the answers still picked (the old level answer as Beginner, 2026-11-04), and the place kept, by name too');
     });
 
     test('starting a Kannada course (chosen in the dropdowns) as a Hindi speaker: every screen names Kannada; from the first unit (2026-10-28)', async () => {
@@ -1416,7 +1415,7 @@ createRoot(document.getElementById('root')).render(<div className="lingo flex ga
             const title = () => $('[data-onboarding] h1')?.textContent;
             const go = async (pick) => { if (pick) { $(pick).click(); await sleep(100); } btn().click(); await sleep(400); };
             const out = {};
-            await go(); out.learning = $('[data-course="kn"]')?.getAttribute('aria-pressed'); await go();
+            out.learning = $('[data-course="kn"]')?.getAttribute('aria-pressed'); await go();
             out.why = title();
             await go('[data-reason="travel"]');
             out.translate = { picked: $('[data-language="hi"]')?.getAttribute('aria-pressed'), kannada: $('[data-language="kn"]')?.disabled };
