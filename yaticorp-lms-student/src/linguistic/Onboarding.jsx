@@ -1,10 +1,12 @@
 /**
  * Linguistic Ability — starting out, the way language apps ask it (asked
  * 2026-10-23; Duolingo, Babbel and Busuu's questions 2026-10-26; and
- * Talkpal's, the same day: "first get them started, then ask these"). A
- * welcome to Get started; the language to learn (searched in a grid);
+ * Talkpal's, the same day: "first get them started, then ask these"). The
+ * language to learn (searched in a grid), greeted on the same screen (2026-12-14:
+ * no screen of its own for the welcome);
  * their reason; the language they know — translations and tips
- * are in it (searched in a list); where a little every day takes them; the languages they speak, write and read;
+ * are in it (searched in a list); where a little every day takes them; (the languages they speak, write and read are
+ * asked on the dashboard, in a pop-up, once these are done: 2026-12-16);
  * then, last (2026-11-04), Beginner or Advanced — Advanced takes the Advanced entry test straight away. The time is
  * not asked (2026-11-04, "set it automatically, don't give the learning days to choose"): the roadmap is made for
  * 90 days, or 60 of the Advanced lessons once the test is passed (server service.js, autoPlan). Everyone starts at
@@ -23,7 +25,6 @@ import { linguisticApi } from './api';
 import { COLORS, langOf, deviceLanguage } from './meta';
 import { Bar, Chunky, Mascot } from './ui';
 import { SessionFrame } from './session/Session';
-import KnowsPick from './parts/KnowsPick';
 import { tr, trf } from './say';
 
 /** A language's name in another ("en" in Kannada: ಇಂಗ್ಲಿಷ್), by the browser's own list; null where it has none. */
@@ -65,11 +66,12 @@ const Choice = ({ on, onClick, disabled = false, children, attr = {} }) => (
     </button>
 );
 
-/** The mascot asking the question. */
-const Ask = ({ pose, title, text }) => (
+/** The mascot asking the question; on the first, a greeting above it. */
+const Ask = ({ pose, greet, title, text }) => (
     <div className="mb-6 flex items-end gap-3">
         <Mascot pose={pose} className="h-24 w-24 shrink-0 sm:h-28 sm:w-28" />
         <div className="lingo-bubble mb-3 min-w-0 px-4 py-3">
+            {greet && <p className="mb-1 text-[15px] font-extrabold" style={{ color: COLORS.green.ink }} data-onboarding-greet>{greet}</p>}
             <h1 className="text-xl font-extrabold leading-tight text-[#3c3c3c] sm:text-2xl" style={{ textWrap: 'balance' }}>{title}</h1>
             {text && <p className="mt-1 text-[15px] font-semibold text-[#777]">{text}</p>}
         </div>
@@ -86,16 +88,6 @@ const SearchBox = ({ value, onChange, label }) => (
 );
 const matches = (q, ...names) => !q.trim() || names.some((n) => String(n || '').toLowerCase().includes(q.trim().toLowerCase()));
 
-/** A screen with no question: the mascot, a title and a line (Get started; Let's get you started). */
-const Message = ({ pose, title, text, children }) => (
-    <div className="flex flex-col items-center gap-4 pt-4 text-center sm:pt-8">
-        <Mascot pose={pose} className="h-40 w-40 sm:h-48 sm:w-48" />
-        <h1 className="text-2xl font-extrabold leading-tight text-[#3c3c3c] sm:text-3xl" style={{ textWrap: 'balance' }}>{title}</h1>
-        {text && <p className="max-w-md text-[17px] font-semibold leading-relaxed text-[#777]">{text}</p>}
-        {children}
-    </div>
-);
-
 /*
  * Where a student left the start screens (asked 2026-10-26: asked once, from
  * Get started; never again once answered): one who leaves half-way comes
@@ -105,19 +97,24 @@ const Message = ({ pose, title, text, children }) => (
 /**
  * The screens, in turn (2026-10-27: the aim, "Let's get you started", learning style, skills, topics, age,
  * minutes a day and time of day were taken out, at the user's word; 2026-10-28: "where to start" too — every
- * student starts at Section 1, Unit 1, and opens each unit and section by finishing the one before); then, last
- * (asked the same day), the languages they speak, write and read — shown on the section's dashboard.
+ * student starts at Section 1, Unit 1, and opens each unit and section by finishing the one before).
  */
+// 'speak', 'write' and 'read' taken out 2026-12-16, the user: asked in a pop-up on the dashboard once these screens are
+// done (Dashboard.jsx, KnowsSheet), still before the first lesson; one who left on one of them comes back at the level.
 // 'start' (2026-11-07, the user's Duolingo picture "Now, let's find the best place to start!"): only after Advanced —
 // from scratch, or the Advanced entry test to find their level; in the language they know.
 // 'chart' ("Reach your learning goals faster!") taken out 2026-11-12, the user: "remove this from the starting questions";
 // one who left on it comes back at the question before it (OLD_STEPS).
-const STEPS = ['welcome', 'learn', 'why', 'translate', 'speak', 'write', 'read', 'level', 'start'];
+// 'welcome' (Get started) taken out 2026-12-14, the user: "don't make a separate page only for the welcome message":
+// the greeting is on the first question; one who left on it starts at that question.
+const STEPS = ['learn', 'why', 'translate', 'level', 'start'];
+/** Screens taken out since, and the one asked in their place. */
+const MOVED = { speak: 'level', write: 'level', read: 'level' };
 /** The screens before then: a place kept by its number in this list is read by its name (the level and the time were asked here). */
 const OLD_STEPS = ['welcome', 'learn', 'know', 'aim', 'started', 'why', 'style', 'focus', 'topics', 'age', 'translate', 'practice', 'when', 'time', 'chart', 'start'];
 /** Where one who left half-way comes back to: the screen they were on, or the last one still asked before it. */
 const placeOf = (saved) => {
-    const name = saved.at || OLD_STEPS[saved.step] || 'welcome';
+    const name = MOVED[saved.at] || saved.at || OLD_STEPS[saved.step] || 'welcome';
     if (STEPS.includes(name)) return STEPS.indexOf(name);
     for (let i = OLD_STEPS.indexOf(name); i >= 0; i--) if (STEPS.includes(OLD_STEPS[i])) return STEPS.indexOf(OLD_STEPS[i]);
     return 0;
@@ -147,22 +144,19 @@ export default function Onboarding({ dash, onDone }) {
     const [reason, setReason] = useState(saved.reason ?? null);
     // Beginner or Advanced (an answer kept from the five-answer question: the top one was Advanced).
     const [level, setLevel] = useState(saved.level || (saved.know == null ? null : saved.know === 4 ? 'advanced' : 'beginner'));
-    const [speak, setSpeak] = useState(saved.speak || []);
-    const [write, setWrite] = useState(saved.write || []);
-    const [read, setRead] = useState(saved.read || []);
     // An Advanced learner's start (2026-11-07): 'scratch' (the first lesson) or 'test' (the Advanced entry test).
     const [begin, setBegin] = useState(saved.begin ?? null);
     // Kept as they go, to come back to the same question.
     useEffect(() => {
-        try { localStorage.setItem(startKey(), JSON.stringify({ step, at: STEPS[step], course, from, reason, level, speak, write, read, begin })); } catch { /* storage off */ }
-    }, [step, course, from, reason, level, speak, write, read, begin]);
+        try { localStorage.setItem(startKey(), JSON.stringify({ step, at: STEPS[step], course, from, reason, level, begin })); } catch { /* storage off */ }
+    }, [step, course, from, reason, level, begin]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
     const at = STEPS[Math.min(step, STEPS.length - 1)];
     // One cannot learn the language one speaks (English for English speakers is a course of its own).
     const clash = !!from && course !== 'en' && from === course;
-    const answered = { welcome: true, learn: !!course, why: !!reason, translate: !!from && !clash, speak: speak.length > 0, write: write.length > 0, read: read.length > 0, level: !!level, start: !!begin }[at];
+    const answered = { learn: !!course, why: !!reason, translate: !!from && !clash, level: !!level, start: !!begin }[at];
     const english = course === 'en';
     const name = courses.find((c) => c.code === course)?.name || 'English';
     const toAdvanced = level === 'advanced';
@@ -174,7 +168,7 @@ export default function Onboarding({ dash, onDone }) {
 
     const finish = () => {
         setBusy(true); setError('');
-        const saves = [linguisticApi.setAbout(reason, LEVELS.find((l) => l.level === level).know), linguisticApi.setKnows({ speak, write, read })];
+        const saves = [linguisticApi.setAbout(reason, LEVELS.find((l) => l.level === level).know)];
         // Their language first (the course is checked against it — the course they had steps aside to English if it is the one they
         // speak); then the course at its starting level; then the plan in it, its days set by itself (it sets the daily goal to
         // match). Everyone starts at the first unit of the first section (2026-10-28).
@@ -196,34 +190,32 @@ export default function Onboarding({ dash, onDone }) {
             .then(() => (!english ? null : linguisticApi.chooseLevel(start)))
             // Advanced, from scratch (2026-11-07): the first lesson like a Beginner; finding their level: the test.
             .then(() => (toTest ? linguisticApi.jump('advanced').catch(() => null) : null))
-            .then((jump) => { forgetStart(); if (jump?.lesson) navigate(`/linguistic/${jump.module}/${jump.lesson}`, { replace: true }); else onDone(); })
+            // Otherwise to the dashboard (2026-12-16), wherever the section was opened: the languages they speak, write and read
+            // are asked there, in a pop-up, before the first lesson.
+            .then((jump) => { forgetStart(); if (jump?.lesson) navigate(`/linguistic/${jump.module}/${jump.lesson}`, { replace: true }); else { navigate('/linguistic/dashboard', { replace: true }); onDone(); } })
             .catch((e) => { setError(e.message); setBusy(false); });
     };
     const next = () => {
         if (!answered || busy) return;
         if (last) { finish(); return; }
-        // The language they know best is one they speak, write and read: ticked to begin with, to change.
-        if (at === 'translate' && from) { if (!speak.length) setSpeak([from]); if (!write.length) setWrite([from]); if (!read.length) setRead([from]); }
         setStep((s) => s + 1);
     };
+    // A question back; on the first, out of the section (the arrow at the top and, 2026-12-14, Back by CONTINUE).
+    const back = () => (step ? setStep((s) => s - 1) : navigate('/'));
 
     return (
         <SessionFrame label={`Start learning ${name}`}>
             <header className="mx-auto flex w-full max-w-[1000px] shrink-0 items-center gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-4 sm:px-10 sm:pt-8">
-                <button type="button" onClick={() => (step ? setStep((s) => s - 1) : navigate('/'))} aria-label={step ? 'Back' : 'Leave'}
+                <button type="button" onClick={back} aria-label={step ? 'Back' : 'Leave'}
                     className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#AFAFAF] hover:bg-[#F7F7F7]"><ArrowLeft size={26} strokeWidth={3} /></button>
                 <Bar value={((step + (answered ? 1 : 0)) / STEPS.length) * 100} className="h-4 flex-1" label="Getting started" />
             </header>
 
             <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-onboarding={at}>
                 <div className="lingo-in mx-auto w-full max-w-[600px] px-4 pb-8 pt-4 sm:pt-8" key={at}>
-                    {at === 'welcome' && (
-                        <Message pose="wave-hi" title="Welcome to Language Learning!" text="Learn a language in short lessons every day: words, speaking, listening, reading and writing. Answer a few questions, and we will make your roadmap." />
-                    )}
-
                     {at === 'learn' && (
                         <>
-                            <Ask pose="curious-question" title="Which language do you want to learn?" />
+                            <Ask pose="wave-hi" greet="Hi! Welcome to Language Learning." title="Which language do you want to learn?" text="Answer a few questions, and we will make your roadmap." />
                             <SearchBox value={findCourse} onChange={setFindCourse} label="Search the languages to learn" />
                             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                                 {courses.filter((c) => matches(findCourse, c.name, c.native)).map((c) => {
@@ -280,26 +272,6 @@ export default function Onboarding({ dash, onDone }) {
                     )}
 
 
-
-                    {/* The languages they already know (2026-10-28): to speak, to write, to read — one or more of each. */}
-                    {at === 'speak' && (
-                        <>
-                            <Ask pose="wave-hi" title="Which languages do you speak?" text="Choose every language you can speak." />
-                            <KnowsPick languages={languages} picked={speak} onChange={setSpeak} kind="speak" />
-                        </>
-                    )}
-                    {at === 'write' && (
-                        <>
-                            <Ask pose="presenting" title="Which languages can you write?" text="Choose every language you can write." />
-                            <KnowsPick languages={languages} picked={write} onChange={setWrite} kind="write" />
-                        </>
-                    )}
-                    {at === 'read' && (
-                        <>
-                            <Ask pose="curious-question" title="Which languages can you read?" text="Choose every language you can read." />
-                            <KnowsPick languages={languages} picked={read} onChange={setRead} kind="read" />
-                        </>
-                    )}
 
                     {/* Last (2026-11-04): Beginner, or Advanced through its test. */}
                     {at === 'level' && (
@@ -361,8 +333,12 @@ export default function Onboarding({ dash, onDone }) {
                 <div className="mx-auto flex max-w-[1000px] items-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-10 sm:py-7">
                     {!answered && <p className="hidden flex-1 text-[15px] font-bold text-[#AFAFAF] sm:block" data-choose-first>{S('Choose an answer to continue.')}</p>}
                     <span className={answered ? 'hidden flex-1 sm:block' : 'hidden'} />
+                    {/* Back, before CONTINUE (2026-12-14, the user's picture). */}
+                    <Chunky color="blue" variant="outline" onClick={back} disabled={busy} className="shrink-0 sm:min-w-[150px]" data-footer-back>
+                        <ArrowLeft size={18} strokeWidth={3} aria-hidden="true" />{S('Back')}
+                    </Chunky>
                     <Chunky color="green" onClick={next} disabled={!answered || busy} className="flex-1 sm:min-w-[150px] sm:flex-none" data-primary>
-                        {busy ? S('Saving…') : at === 'welcome' ? 'Get started' : last ? S(toTest ? 'Start the test' : 'Start learning') : 'Continue'}
+                        {busy ? S('Saving…') : last ? S(toTest ? 'Start the test' : 'Start learning') : 'Continue'}
                     </Chunky>
                 </div>
             </footer>
