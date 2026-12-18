@@ -13,6 +13,14 @@ const express = require('express');
 const { protectUser } = require('../middleware/authMiddleware');
 const store = require('./store');
 
+// Said once at start (2026-12-18), so the host's log shows whether the stored clips in R2 are in use.
+{
+    const r2 = require('./r2');
+    if (!r2.on()) console.log('[tts] R2 storage off: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET are not all set');
+    // One read at start, so a wrong key shows in the log at once rather than as slow letters.
+    else r2.exists('tts/_check.txt').then(() => console.log('[tts] R2 storage on and reachable'), (e) => console.error('[tts] R2 storage set but failing:', e.message));
+}
+
 const router = express.Router();
 router.use(protectUser);
 
