@@ -14,7 +14,7 @@ import { tr, line, writeWord } from '../say';
 import { isShortHindi, nextHindi } from './hindiShort';
 import Dialogue from '../parts/Dialogue';
 import TalkRecorder from '../parts/TalkRecorder';
-import { ticksOf, needOf, canTranscribe, writeTicksOf } from '../parts/speakTicks';
+import { ticksOf, needOf, mustOf, saidEnough, canTranscribe, writeTicksOf } from '../parts/speakTicks';
 import LetterKeys, { KeysPopup } from '../parts/LetterKeys';
 import { hasLetters } from '../parts/letters';
 import Comic from '../parts/Comic';
@@ -288,7 +288,7 @@ export function PassageStep({ step }) {
             <p className="text-sm font-extrabold uppercase tracking-wider" style={{ color: COLORS.blue.ink }}>{T('Read')}</p>
             <div className="flex items-start justify-between gap-3">
                 <Title>{p.title}</Title>
-                <button type="button" onClick={toggle} aria-pressed={reading} className="lingo-btn inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 text-sm" style={{ background: '#fff', borderColor: '#E5E5E5', color: COLORS.blue.ink }}>
+                <button type="button" onClick={toggle} aria-pressed={reading} data-enter-continues className="lingo-btn inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 text-sm" style={{ background: '#fff', borderColor: '#E5E5E5', color: COLORS.blue.ink }}>
                     {reading ? <>{loading ? <Loader2 size={15} className="animate-spin" /> : <Square size={15} />} {T('Stop')}</> : <><Headphones size={17} /> {T('Read aloud')}</>}
                 </button>
             </div>
@@ -1427,6 +1427,9 @@ export function SpeakStep({ step, value, onChange, locked }) {
     const writes = canTranscribe();
     const ticks = ticksOf(s, value.said, value.seconds);
     const heard = ticks.filter(Boolean).length;
+    // The name is a must (2026-12-18): its point marked, and asked for while it is not heard.
+    const must = mustOf(s);
+    const nameLeft = !!value.said && must.some((i) => !ticks[i]);
     // A stretch of two seconds or more is a recording; the seconds add up, for the pace.
     const stopped = (secs) => onChange({ ...value, seconds: (value.seconds || 0) + secs, recorded: value.recorded || secs >= 2 });
     return (
@@ -1471,13 +1474,14 @@ export function SpeakStep({ step, value, onChange, locked }) {
                                 <li key={c} className="lingo-tile flex min-h-12 items-center gap-3 px-3 text-left text-[15px] text-[#4b4b4b]" style={on ? { borderColor: COLORS.green.face, background: COLORS.green.light } : undefined}
                                     data-speak-point={i} data-on={on ? 'yes' : 'no'}>
                                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: on ? COLORS.green.face : '#E5E5E5', background: on ? COLORS.green.face : '#fff' }} aria-hidden="true">{on && <Check size={15} strokeWidth={4} className="text-white" />}</span>
-                                    <span className="flex-1">{c}</span>
+                                    <span className="flex-1">{c}{must.includes(i) && <span className="ml-1 font-black" style={{ color: COLORS.red.face }} data-speak-must aria-hidden="true">*</span>}</span>
                                     <span className="sr-only">{on ? 'heard' : 'not heard yet'}</span>
                                 </li>
                             );
                         })}
                     </ul>
-                    <p className="mt-2 text-sm font-extrabold tabular-nums" style={{ color: heard >= needOf(s) ? COLORS.green.ink : '#AFAFAF' }} aria-live="polite" data-speak-heard={heard}>{line(step.language, 'heard', heard, s.checklist.length, needOf(s))}</p>
+                    <p className="mt-2 text-sm font-extrabold tabular-nums" style={{ color: saidEnough(s, ticks) ? COLORS.green.ink : '#AFAFAF' }} aria-live="polite" data-speak-heard={heard}>{line(step.language, 'heard', heard, s.checklist.length, needOf(s))}</p>
+                    {nameLeft && <p className="mt-1 text-sm font-extrabold" style={{ color: COLORS.red.ink }} role="status" data-speak-name-left>{T('Say your name too — it is a must.')}</p>}
                 </div>
             )}
         </div>

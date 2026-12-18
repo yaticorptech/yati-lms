@@ -27,7 +27,7 @@ describe('complete the conversation', () => {
         assert.equal(CHATS[0].en[0], 'Do you have a pet?', 'the user\'s picture');
     });
 
-    test('in every translation and Words lesson: the English course for all 20 languages, and all 20 courses', async () => {
+    test('in a topic\'s first translation and Words lesson, none twice: the English course for all 20 languages, and all 20 courses', async () => {
         for (const code of CODES) {
             for (const [course, language] of [[null, code], [code, code === 'hi' ? 'kn' : 'hi']]) {
                 const docs = await LinguisticLesson.find({ course, module: { $in: ['translation', 'vocabulary'] }, review: null, status: 'published', deletedAt: null }).lean();
@@ -38,8 +38,11 @@ describe('complete the conversation', () => {
                     if (!['translation', 'vocabulary'].includes(l.module)) continue;
                     lessons += 1;
                     const at = `${course || 'en'} for ${language} ${doc.seedKey}`;
+                    // A topic's first Words and translation lesson only (2026-12-18: none asked twice in its topic).
+                    if ((Number(doc.part) || 1) > 1) { assert.equal(l.chats, undefined, `${at}: no conversation again`); continue; }
                     assert.equal(l.chats?.length, 1, `${at}: a conversation`);
                     const q = l.chats[0];
+                    assert.ok(!seen.has(q.id), `${at}: not asked before`);
                     seen.add(q.id);
                     const learnt = course || 'en';
                     const c = CHATS.find((x) => `chat~${x.id}` === q.id);

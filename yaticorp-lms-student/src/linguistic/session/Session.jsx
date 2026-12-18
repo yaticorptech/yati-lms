@@ -164,6 +164,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     const tally = useRef({ right: 0, wrong: 0, xp: 0, xpBy: {}, praise: 0 });
     const started = useRef(0);
     const primaryRef = useRef(() => {});
+    const readyRef = useRef(false);
     const floatRef = useRef(null);
     useEffect(() => { started.current = Date.now(); }, []);
 
@@ -343,6 +344,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     }, [autoNext, quitting, index]);
 
     // Enter checks and continues (but makes a new line in long writing, and still presses the app's other buttons).
+    // Read aloud on a reading passage (2026-12-18: tapped, it kept the cursor, and Enter read again in place of Continue) is not one.
     // A key of the on-screen keyboard (2026-12-04, the letters test: Enter after tapping 不 pressed 不 again) is not one.
     useEffect(() => {
         const onKey = (e) => {
@@ -350,7 +352,12 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
             if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
             const t = e.target;
             if (t?.closest?.('[data-multiline], [data-quit]')) return;
-            if ((t?.tagName === 'BUTTON' || t?.tagName === 'A') && !t.closest('[data-option], [data-pair], [data-tiles], [data-placed], [data-continue], [data-letter-keys]')) return;
+            if ((t?.tagName === 'BUTTON' || t?.tagName === 'A') && !t.closest('[data-option], [data-pair], [data-tiles], [data-placed], [data-continue], [data-letter-keys], [data-enter-continues]')) {
+                // A button of the screen itself tapped before (a speaker, a card turned, the next word, a sample shown) kept
+                // the cursor, and Enter pressed it again in place of Continue (2026-12-18, the user: "somewhere Enter does not
+                // move to the next"): with CONTINUE or CHECK ready, Enter is that. Not the microphone: Enter stops it.
+                if (!readyRef.current || !t.closest('[data-answer-area]') || t.closest('[data-own-enter], [data-primary]')) return;
+            }
             e.preventDefault();
             primaryRef.current();
         };
@@ -364,6 +371,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     // A result with grammar corrections (a paragraph, a sentence, a passage, a talk): shown in the popup.
     const grammar = result?.sentences?.length ? result : null;
     const ready = info || !!retry || (step.kind !== 'pairs' && answered(step, value));
+    useEffect(() => { readyRef.current = !busy && !quitting && (!!ending || ready); });
     // The screen's own words in the student's language (say.js): Kannada for a Kannada speaker.
     const T = tr(step.language);
     const label2 = T(info || retry || sheet ? 'Continue' : mode === 'end' ? (index === lastIndex ? 'Finish' : 'Continue')
