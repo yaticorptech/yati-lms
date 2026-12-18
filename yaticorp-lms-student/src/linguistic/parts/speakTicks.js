@@ -67,3 +67,8 @@ export const canTranscribe = () => typeof window !== 'undefined' && !!(window.Sp
 
 /** How many points must be heard to go on (the server says; half, rounded up). */
 export const needOf = (speaking) => speaking?.need ?? Math.ceil((speaking?.checklist || []).length / 2);
+
+/** The points that must be heard whatever the count (2026-12-18: the name; the server says which). */
+export const mustOf = (speaking) => speaking?.must || [];
+/** Enough said to go on: the count reached, and every must point heard. */
+export const saidEnough = (speaking, ticks) => ticks.filter(Boolean).length >= needOf(speaking) && mustOf(speaking).every((i) => ticks[i]);

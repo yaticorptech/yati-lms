@@ -202,7 +202,7 @@ describe('vocabulary, translation, writing and speaking', () => {
         const kn = await lessonBy('translation-beginner-en-kn~2');
         const typed = await api('POST', `/lessons/${kn._id}/check`, { section: 'items', id: 'i5', given: 'ನಾನು ಪತ್ರವನ್ನು ಬರೆಯುತ್ತೇನೆ' });
         assert.equal(typed.body.correct, true, 'a Kannada alternative, without its full stop');
-        assert.equal(await LearningActivity().countDocuments({ userId: asha.user._id, type: 'linguistic_translation' }), 2);
+        assert.equal(await LearningActivity().countDocuments({ userId: asha.user._id, type: 'linguistic_translation' }), 0, 'no XP for a practice translation (2026-12-18): round figures');
     });
     test('writing: a jumbled sentence and a sentence are checked; a paragraph is checked here, its grammar corrected, never sent to a teacher (2026-10-26)', async () => {
         const l = await lessonBy('reading-beginner-1');
@@ -249,6 +249,9 @@ describe('vocabulary, translation, writing and speaking', () => {
         assert.equal(short.status, 400, 'fewer than five words said');
         const off = await api('POST', `/lessons/${l._id}/speaking`, { said: 'The weather is very nice and cloudy.', seconds: 4, recorded: true, checklist: [true, true, true] });
         assert.equal(off.status, 400); assert.match(off.body.message, /0 of 3 heard, 2 needed/);
+        // The name is a must (2026-12-18): two of three heard, the name not among them, is not enough.
+        const nameless = await api('POST', `/lessons/${l._id}/speaking`, { said: 'Coming from Mysuru, reading books is what everyone at home likes.', seconds: 5, recorded: true });
+        assert.equal(nameless.status, 400); assert.match(nameless.body.message, /name/);
         const some = await api('POST', `/lessons/${l._id}/speaking`, { said: 'My name is Asha and I am from Mysuru.', seconds: 5, recorded: true });
         assert.equal(some.status, 200); assert.equal(some.body.ticked, 2, 'name and place: two of three is enough');
     });
