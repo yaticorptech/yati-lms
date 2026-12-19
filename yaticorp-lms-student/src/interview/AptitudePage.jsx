@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeft, ArrowRight, Brain, Calculator, Shapes, Puzzle, BookA, Shuffle, Check, X, Lightbulb,
-    Trophy, RotateCcw, Play, History, Star
+    Trophy, RotateCcw, Play, History, Star, GraduationCap
 } from 'lucide-react';
 import { interviewApi, fmtDate } from './api';
 import { isWalletCancel } from '../utils/walletCharge';
@@ -83,7 +83,21 @@ function Home() {
                                 {data.setSize} quick questions at a time{data.level ? <>, picked for <span className="font-black text-white">{data.level}</span></> : ''}.
                             </p>
                             <p className="mt-1 hidden text-sm text-indigo-100 sm:block">{data.school ? 'Maths puzzles, patterns, logic and words: train your brain for exams, tests and interviews.' : 'The kind of questions placement and entrance tests ask.'}</p>
-                            {!data.placed && <p className="mt-2 rounded-xl bg-white/15 px-3 py-2 text-xs text-white ring-1 ring-white/20" data-unplaced>Add your class or course to your Career Path profile, and the questions will match your level.</p>}
+                            {/* Highlighted 2026-12-19 (the user: "highlight this"): an amber note that opens Career Path onboarding. */}
+                            {!data.placed && (
+                                <Link
+                                    to="/career/onboarding"
+                                    data-unplaced
+                                    className="group mt-3 inline-flex max-w-full items-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 px-3.5 py-2.5 text-xs font-black text-amber-950 shadow-[0_10px_24px_-10px_rgba(217,119,6,0.8)] ring-2 ring-amber-200/70 transition-transform hover:-translate-y-0.5 sm:text-sm"
+                                >
+                                    <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/60">
+                                        <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-white/50" />
+                                        <GraduationCap size={15} className="relative" />
+                                    </span>
+                                    <span className="min-w-0">Add your class or course to your Career Path profile, and the questions will match your level.</span>
+                                    <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
+                                </Link>
+                            )}
                         </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 md:w-72">

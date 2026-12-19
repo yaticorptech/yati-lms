@@ -3,7 +3,7 @@ import client from '../../utils/api';
 
 const unwrap = (err) => {
     const body = err.response?.data;
-    const e = new Error(body?.message || (!err.response ? 'You appear to be offline.' : 'Something went wrong.'));
+    const e = new Error(body?.message || (!err.response ? 'You appear to be offline.' : "That didn't work. Please try again."));
     e.status = err.response?.status;
     throw e;
 };

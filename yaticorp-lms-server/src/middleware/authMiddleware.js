@@ -8,6 +8,20 @@ const Admin = require('../models/Admin');
 const User = require('../models/User');
 const AdminAuditLog = require('../models/AdminAuditLog');
 
+/*
+ * Only a bad or expired sign-in is a 401 (2026-12-18, the user: building Career Path "logged out, took me to sign
+ * in"). The guard's try also held the database look-ups and next() — the route itself — so any error there (a database
+ * hiccup, a bug further down) came back as "token invalid", and the app, rightly treating every 401 as signed out,
+ * sent the student to the sign-in page. Anything else is now a 500: the screen shows an error and they stay signed in.
+ */
+const authFailure = (error, res) => {
+    if (error?.name === 'TokenExpiredError') return res.status(401).json({ message: 'Session expired' });
+    if (error?.name === 'JsonWebTokenError' || error?.name === 'NotBeforeError') return res.status(401).json({ message: 'Not authorized, token invalid' });
+    console.error('[auth] request failed after sign-in was checked:', error);
+    if (res.headersSent) return undefined;
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' });
+};
+
 const protectAdmin = async (req, res, next) => {
     let token;
 
@@ -51,11 +65,7 @@ const protectAdmin = async (req, res, next) => {
             AdminAuditLog.watch(req, res);
             next();
         } catch (error) {
-            if (error.name === "TokenExpiredError") {
-                return res.status(401).json({ message: "Session expired" });
-            }
-            console.error(error);
-            return res.status(401).json({ message: "Not authorized, token invalid" });
+            return authFailure(error, res);
         }
     } else {
         return res.status(401).json({ message: 'Not authorized, no token' });
@@ -93,6 +103,8 @@ const protectUser = async (req, res, next) => {
             // the superadmin behind it. Kept on the request so the few things
             // only the student may do (changing their password) can refuse it.
             req.impersonatedBy = decoded.impersonatedBy || null;
+            // Free AI credits spent by work that finished after its own answer (Career Path's plan): told now.
+            require('../career/services/aiQuota').sendOwedNotice(req.user._id, res);
             // Only on the devices the student is allowed (services/deviceGuard.js): a device removed
             // in favour of another, or a 3rd one, is signed out here and meets the choice at sign-in.
             // The device is the one the token was issued to (did); a token from before this check uses the
@@ -121,16 +133,17 @@ const protectUser = async (req, res, next) => {
                     }
                 }
             }
+            // Signed in, checked: from here a 401 can only be someone else's status passed on (Google's, refusing an
+            // AI key, did exactly that mid-build, 2026-12-18), and the app signs out on any 401. Sent as 502 instead.
+            if (!res.__signedIn) {
+                res.__signedIn = true;
+                const send = res.status.bind(res);
+                res.status = (code) => send(code === 401 ? 502 : code);
+            }
             next();
         } catch (error) {
-    console.error(error);
-
-    if (error.name === "TokenExpiredError") {
-        return res.status(401).json({ message: "Session expired" }); // ✅ IMPORTANT
-    }
-
-    return res.status(401).json({ message: "Not authorized, token invalid" });
-}
+            return authFailure(error, res);
+        }
     } else {
         return res.status(401).json({ message: 'Not authorized, no token' });
     }

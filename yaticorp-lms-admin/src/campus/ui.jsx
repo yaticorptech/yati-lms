@@ -333,7 +333,7 @@ export const useSubmit = () => {
     const [error, setError] = useState('');
     const run = async (fn) => {
         setBusy(true); setError('');
-        try { return await fn(); } catch (err) { setError(err?.response?.data?.message || 'Something went wrong. Please try again.'); return undefined; } finally { setBusy(false); }
+        try { return await fn(); } catch (err) { setError(err?.response?.data?.message || "That didn't work. Please try again."); return undefined; } finally { setBusy(false); }
     };
     return { busy, error, setError, run };
 };

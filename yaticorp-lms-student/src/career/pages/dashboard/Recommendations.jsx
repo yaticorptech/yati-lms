@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { ResourceRow } from '../../components/recommendations/ResourceAccordion';
 import {
   Search, Sparkles, X, Lightbulb, Target, BookMarked,
   Hammer, GraduationCap, Briefcase, MonitorPlay, BadgeCheck, BookOpen,
-  Code2, TvMinimalPlay, ChevronRight, RotateCw
+  Code2, TvMinimalPlay, ChevronRight, RotateCw, Map, ArrowRight
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
@@ -16,6 +17,7 @@ import useMinimumLoading from '../../../hooks/useMinimumLoading';
 import useBackClose from '../../../native/useBackClose';
 import { isWalletCancel } from '../../../utils/walletCharge';
 import GeminiCreditTip from '../../../components/GeminiCreditTip';
+import '../../components/roadmap/roadmapMotion.css';
 
 /*
  * Tile palettes. Written out in full because Tailwind scans source for literal
@@ -197,6 +199,59 @@ function CategoryPanel({ category, labelled = false }) {
   );
 }
 
+/**
+ * "Build your roadmap first" — shown instead of an error toast when a student asks for recommendations before they
+ * have a roadmap (2026-12-19, the user: "give a popup, not Something went wrong").
+ */
+function NeedRoadmapPopup({ onClose }) {
+  useBackClose(onClose);
+  useEffect(() => {
+    const esc = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return createPortal(
+    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="need-roadmap-title"
+        className="animate-scale-in w-full max-w-sm overflow-hidden rounded-3xl bg-surface shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative bg-gradient-to-br from-brand-700 via-indigo-600 to-fuchsia-600 px-6 pt-6 pb-5 text-white">
+          <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 rounded-full p-1.5 text-white/80 hover:bg-white/15">
+            <X className="h-4 w-4" />
+          </button>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+            <Map className="h-6 w-6" />
+          </span>
+          <h2 id="need-roadmap-title" className="mt-4 text-xl leading-tight font-black">Build your roadmap first</h2>
+        </div>
+        <div className="px-6 py-5">
+          <p className="text-sm leading-relaxed text-ink-600">
+            Your recommendations are picked to fit your roadmap. Once your roadmap is ready, come back here and your
+            mentor will find internships, courses, books and scholarships for you.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <Link
+              to="/career/roadmap"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-5 py-3 text-sm font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)]"
+            >
+              <Map className="h-4 w-4" />
+              Build my roadmap
+            </Link>
+            <button type="button" onClick={onClose} className="w-full rounded-2xl px-5 py-2.5 text-sm font-bold text-ink-500 hover:bg-surface-100">
+              Not now
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function Recommendations() {
   const [data, setData] = useState(null);
   // The roadmap carries its own reference lists — skills, subjects, projects,
@@ -204,6 +259,7 @@ export default function Recommendations() {
   const [roadmap, setRoadmap] = useState(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [needRoadmap, setNeedRoadmap] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   // The category open in front of the page, from a tile. Nothing to start —
   // the grid is the catalogue.
@@ -242,13 +298,22 @@ export default function Recommendations() {
   }, []);
 
   const handleGenerate = async () => {
+    // No roadmap yet: a popup that says so, not a request that fails with an error toast.
+    if (!roadmap) { setNeedRoadmap(true); return; }
+    if (generating) return;
     setGenerating(true);
     try {
       await api.post('/recommendations/generate');
       await fetchRecs();
       toast.success('Your resource list has been rebuilt.', 'Recommendations ready');
     } catch (err) {
-      if (!isWalletCancel(err)) toast.error(err.response?.data?.message || 'Could not generate recommendations.');
+      if (isWalletCancel(err)) return;
+      // The server's "Roadmap and Goal must exist" (the roadmap was removed since the page loaded): the same popup.
+      if (err.response?.status === 400 && /roadmap and goal must exist/i.test(err.response?.data?.message || '')) {
+        setNeedRoadmap(true);
+        return;
+      }
+      toast.error(err.response?.data?.message || 'Could not generate recommendations.');
     } finally {
       setGenerating(false);
     }
@@ -359,6 +424,7 @@ export default function Recommendations() {
 
   return (
     <div className="fp-enter space-y-6">
+      {needRoadmap && <NeedRoadmapPopup onClose={() => setNeedRoadmap(false)} />}
       {/* The banner that stood here went on 2026-10-27 (this is the Skills tab's
           "What to learn" view now, under its switch); its search stays. */}
       {!nothingAtAll && (
@@ -405,21 +471,79 @@ export default function Recommendations() {
             </Card>
           )}
 
+          {/* Redesigned 2026-12-19 (the user: "this also, better design"), in the style of the other empty Career
+              Path cards, in this tab's orange: a band, the four kinds of things the mentor finds as tiles, then one
+              button. Without a roadmap that button goes to build one (the popup stays for any other way in). */}
           {nothingAtAll && (
-            <EmptyState
-              icon={Lightbulb}
-              title="Nothing to show yet"
-              description={roadmap
-                // A roadmap with no resource lists of its own still has a goal to
-                // curate for: it is not asked to build one it has (QA, 2026-10-16).
-                ? 'Let your AI mentor put together internships, courses, books and scholarships that fit your goal.'
-                : 'Build your roadmap first, then let your AI mentor put together internships, courses, books and scholarships that fit your goal.'}
-              action={
-                <span className="inline-flex items-center gap-2"><Button icon={Sparkles} loading={generating} loadingText="Curating…" onClick={handleGenerate}>
-                  Get recommendations
-                </Button><GeminiCreditTip /></span>
-              }
-            />
+            <section className="animate-fade-in-up overflow-hidden rounded-3xl border border-line-200/80 bg-surface shadow-float">
+              <div className="relative overflow-hidden bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 px-5 py-6 text-white sm:px-8">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                  style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.75) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+                />
+                <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/20 blur-2xl" />
+                <p className="relative flex items-center gap-2 text-[0.68rem] font-black tracking-[0.16em] text-white/85 uppercase">
+                  <span className="animate-pop-in flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 ring-1 ring-white/30">
+                    <Lightbulb className="h-4 w-4" />
+                  </span>
+                  What to learn
+                </p>
+                <h2 className="relative mt-3 text-xl leading-tight font-black sm:text-2xl">Nothing to show yet</h2>
+                <p className="relative mt-2 max-w-xl text-sm leading-relaxed text-white/90">
+                  {roadmap
+                    // A roadmap with no resource lists of its own still has a goal to curate for (QA, 2026-10-16).
+                    ? 'Your AI mentor can now pick internships, courses, books and scholarships that fit your goal.'
+                    : 'Build your roadmap first. Then your AI mentor picks internships, courses, books and scholarships that fit your goal.'}
+                </p>
+              </div>
+
+              <div className="px-5 py-6 sm:px-8">
+                <p className="mb-3 text-[0.68rem] font-black tracking-[0.14em] text-ink-400 uppercase">Your mentor will find</p>
+                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {[
+                    { icon: Briefcase, label: 'Internships', tone: 'bg-sky-50 text-sky-600 ring-sky-100' },
+                    { icon: MonitorPlay, label: 'Courses', tone: 'bg-violet-50 text-violet-600 ring-violet-100' },
+                    { icon: BookOpen, label: 'Books', tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100' },
+                    { icon: GraduationCap, label: 'Scholarships', tone: 'bg-amber-50 text-amber-600 ring-amber-100' }
+                  ].map(({ icon: Icon, label, tone }) => (
+                    // Icon over the word on a phone so long words ("Scholarships") stay inside the tile (2026-12-19).
+                    <li key={label} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-line-200 bg-surface-50/60 p-3 text-center lg:flex-row lg:text-left">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${tone}`}>
+                        <Icon className="h-[18px] w-[18px]" />
+                      </span>
+                      <span className="min-w-0 text-sm font-bold break-words text-ink-800">{label}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-6 flex items-center justify-center gap-2">
+                  {roadmap ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleGenerate}
+                        disabled={generating}
+                        className="roadmap-cta group relative inline-flex flex-1 items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(234,88,12,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 sm:flex-none"
+                      >
+                        {generating ? <RotateCw className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}
+                        {generating ? 'Curating…' : 'Get recommendations'}
+                      </button>
+                      <GeminiCreditTip side="right" />
+                    </>
+                  ) : (
+                    <Link
+                      to="/career/roadmap"
+                      className="roadmap-cta group relative inline-flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(234,88,12,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
+                    >
+                      <Map className="h-5 w-5" />
+                      Build my roadmap first
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </section>
           )}
 
           {/* No list of the platform's own courses here: Enrolled Courses is

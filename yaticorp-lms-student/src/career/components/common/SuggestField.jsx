@@ -92,6 +92,8 @@ export default function SuggestField({
    */
   const [box, setBox] = useState(null);
 
+  // One scroll per opening, so a page that can't scroll any further never keeps trying.
+  const scrolledRef = useRef(false);
   const place = useCallback(() => {
     const el = inputRef.current;
     if (!el) return;
@@ -103,33 +105,43 @@ export default function SuggestField({
     // companies rendered as one enormous column.
     const wanted = Math.min(matches.length, maxVisible) * ROW_HEIGHT + LIST_PADDING;
 
-    const below = window.innerHeight - r.bottom - GAP;
-    const above = r.top - GAP;
-    // Flip up only when there is genuinely more room there — a field near the
-    // bottom of the window would otherwise open off-screen.
-    const up = below < wanted && above > below;
-    const room = up ? above : below;
+    // The list always opens DOWNWARDS (2026-12-19, the user: "the drop down should display down, not upwards").
+    // When there isn't room under the field, the page scrolls the field up instead of flipping the list above it;
+    // the scroll listener below then places it again. visualViewport leaves out a phone's on-screen keyboard.
+    // The list also stops above the phone's bottom nav bar, so the bar is never covered (2026-12-19).
+    let viewH = window.visualViewport?.height || window.innerHeight;
+    const nav = document.querySelector('[data-bottom-nav]');
+    const navBox = nav?.getBoundingClientRect();
+    if (navBox && navBox.height > 0 && navBox.top < viewH) viewH = navBox.top - 4;
+    const below = viewH - r.bottom - GAP;
+    if (below < wanted && !scrolledRef.current) {
+      scrolledRef.current = true;
+      // Never scroll the field itself off the top.
+      const by = Math.min(wanted - below + 12, r.top - 12);
+      if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' });
+    }
 
     setBox({
       left: r.left,
       width: r.width,
-      top: up ? undefined : r.bottom + GAP,
-      bottom: up ? window.innerHeight - r.top + GAP : undefined,
+      top: r.bottom + GAP,
       // Never taller than it needs to be, and never taller than the space it
       // has. MIN_HEIGHT keeps a couple of rows visible in a very short window.
-      maxHeight: Math.max(MIN_HEIGHT, Math.min(wanted, room - 8))
+      maxHeight: Math.max(MIN_HEIGHT, Math.min(wanted, below - 8))
     });
   }, [matches.length, maxVisible]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) { scrolledRef.current = false; return; }
     place();
     // Capture phase so it also follows an inner scroller, not just the window.
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('resize', place);
     return () => {
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
     };
   }, [visible, place]);
 

@@ -17,7 +17,8 @@
     "cap:sync": "npm run build:mobile && cap sync",
     "cap:ios": "cap open ios",
     "cap:android": "cap open android",
-    "cap:assets": "capacitor-assets generate --ios --android"
+    "cap:assets": "capacitor-assets generate --ios --android",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "file:native-plugins/speech-recognition",
@@ -30,6 +31,8 @@
     "@capacitor/share": "^8.0.2",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
     "axios": "^1.13.5",
     "chart.js": "^4.5.1",
     "chess.js": "^1.4.0",
@@ -45,7 +48,8 @@
     "react-markdown": "^10.1.0",
     "react-router-dom": "^6.30.3",
     "socket.io-client": "^4.8.1",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.2",
@@ -54,14 +58,17 @@
     "@capacitor/ios": "^8.5.2",
     "@eslint/js": "^9.39.1",
     "@tailwindcss/vite": "^4.2.1",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^5.1.1",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "tailwindcss": "^4.2.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
     "vite": "^7.3.1",
     "vite-plugin-pwa": "^2.0.0"
   }

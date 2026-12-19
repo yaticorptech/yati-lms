@@ -147,28 +147,50 @@ function Round({ progress, onExit }) {
         </p>
       }
     >
+      {/* 2026-12-19 (the user: "too basic — professional, premium"): a midnight card with a gold accent. The streak,
+          the count towards the target and its bar on top; the sum on a glass panel; lettered answer keys below. */}
       {started && !over && (
-        <div className="mx-auto max-w-md text-center">
-          {question.pic && <Picture pic={question.pic} />}
-          <p
-            className={`font-black break-words tabular-nums transition-colors ${question.kind === 'count' ? 'text-3xl' : question.text.length > 16 ? 'text-2xl min-[400px]:text-3xl sm:text-4xl' : 'text-3xl min-[400px]:text-4xl sm:text-5xl'} ${
-              flash === 'right' ? 'text-emerald-600' : 'text-ink-900'
-            }`}
-          >
-            {question.text}
-          </p>
-          <p className="mt-2 min-h-5 text-sm font-bold text-rose-700" role="status" aria-live="polite">
+        <div className="relative mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] bg-[#0b1026] p-5 text-center text-white shadow-[0_28px_60px_-26px_rgba(79,70,229,0.95)] ring-1 ring-white/10 max-sm:flex-1 sm:p-7" data-math-sprint>
+          <span aria-hidden className="pointer-events-none absolute -top-24 -left-20 size-64 rounded-full bg-indigo-500/35 blur-3xl" />
+          <span aria-hidden className="pointer-events-none absolute -right-24 -bottom-24 size-72 rounded-full bg-amber-400/20 blur-3xl" />
+          <span aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/70 to-transparent" />
+
+          <div className="relative flex items-center justify-between gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black ring-1 ring-inset ${streak >= 3 ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 ring-amber-200' : 'bg-white/[0.07] text-white/75 ring-white/15'}`}>
+              <Flame className="h-3.5 w-3.5" /> {streak >= 3 ? `${streak} in a row` : 'Streak'}
+            </span>
+            <span className="rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-black tabular-nums ring-1 ring-white/15 ring-inset">
+              <span className="text-amber-300">{score}</span><span className="text-white/50"> / {config.target}</span>
+            </span>
+          </div>
+          <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Towards the target" aria-valuemin={0} aria-valuemax={config.target} aria-valuenow={Math.min(score, config.target)}>
+            <div className="h-full rounded-full bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 transition-[width] duration-300 ease-out" style={{ width: `${Math.min(100, (score / config.target) * 100)}%` }} />
+          </div>
+
+          <div className={`relative mt-5 flex flex-1 flex-col items-center justify-center rounded-3xl bg-white/[0.06] px-4 py-7 ring-1 backdrop-blur transition-colors ring-inset ${flash === 'right' ? 'ring-emerald-400/80' : 'ring-white/12'}`}>
+            <span className="mb-3 text-[0.62rem] font-black tracking-[0.3em] text-amber-200/80 uppercase">{question.kind === 'count' ? 'Count' : 'Solve'}</span>
+            {question.pic && <Picture pic={question.pic} />}
+            <p
+              className={`bg-clip-text font-black break-words text-transparent tabular-nums transition-colors ${question.kind === 'count' ? 'text-3xl' : question.text.length > 16 ? 'text-2xl min-[400px]:text-3xl sm:text-4xl' : 'text-4xl min-[400px]:text-5xl sm:text-6xl'} ${
+                flash === 'right' ? 'bg-gradient-to-b from-emerald-200 to-emerald-400' : 'bg-gradient-to-b from-white via-amber-100 to-amber-300'
+              }`}
+            >
+              {question.text}
+            </p>
+          </div>
+          <p className="relative mt-3 min-h-5 text-sm font-bold text-rose-300" role="status" aria-live="polite">
             {busy ? `It's ${fmt(question.answer)}. ${question.explain}` : ''}
           </p>
-          <div className={`mt-4 grid gap-2.5 ${question.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {question.options.map((option) => (
+          <div className={`relative mt-2 grid gap-3 ${question.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {question.options.map((option, i) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => answer(option)}
                 disabled={busy}
-                className={`fp-press rounded-2xl bg-surface-50 font-black text-ink-900 ring-1 ring-line-200 transition-all ring-inset tabular-nums ${young ? 'min-h-16 text-3xl' : 'min-h-14 text-xl'} ${busy ? '' : 'hover:bg-amber-50 hover:ring-amber-300'} ${toneOf(option)}`}
+                className={`fp-press relative flex items-center justify-center rounded-2xl bg-gradient-to-b from-white/[0.14] to-white/[0.05] font-black text-white shadow-[0_5px_0_rgba(0,0,0,0.5)] ring-1 ring-white/20 transition-all ring-inset tabular-nums active:translate-y-0.5 ${young ? 'min-h-20 text-4xl' : 'min-h-16 text-2xl'} ${busy ? '' : 'hover:ring-amber-300/80'} ${toneOf(option)}`}
               >
+                <span aria-hidden className="absolute top-1.5 left-2 grid size-5 place-items-center rounded-full bg-amber-300 text-[0.6rem] font-black text-slate-950">{'ABCD'[i]}</span>
                 {fmt(option)}
               </button>
             ))}

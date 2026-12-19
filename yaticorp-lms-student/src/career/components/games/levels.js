@@ -1,6 +1,7 @@
 import { useGroupPlay } from './groupPlay.js';
 import { setCurrentGame } from './unseen.js';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { beginLevel, endLevel, resumeLevel } from './stickySeed.js';
 import api from '../../services/api';
 import lms from '../../../utils/api';
 import { gameKey, currentStudentId } from './gameStorage';
@@ -245,8 +246,15 @@ export const pullProgress = async () => {
 /** The best stars earned on one level, so a replay cannot lower the record. */
 export const recordStars = (gameId, level, stars) => {
   const key = `${gameId}:${level}`;
+  // A cleared level is behind the student at once (2026-12-18, the user: "level 2 is complete and they come back —
+  // do not show level 2 again, show level 3"): the saved level moves on as the level is cleared, not only when
+  // "Next level" is pressed, so leaving from the result screen opens the next level the next time. The screen stays
+  // on the result; `advance` then lands on the same number.
+  const levels = read(LEVEL_KEY);
+  const moved = stars > 0 && (levels[gameId] || 1) === level && level < TOTAL_LEVELS;
+  if (moved) write(LEVEL_KEY, { ...levels, [gameId]: level + 1 });
   const all = read(STAR_KEY);
-  if ((all[key] || 0) >= stars) return;
+  if ((all[key] || 0) >= stars) { if (moved) pushGame(gameId); return; }
   write(STAR_KEY, { ...all, [key]: stars });
   pushGame(gameId);
 };
@@ -386,6 +394,16 @@ export default function useGameProgress(gameId, opts = {}) {
   // Played in a room (2026-11-26, ./groupPlay.js): the room's level, the same for everyone in it, and nothing of
   // the student's own ladder read or moved.
   const group = useGroupPlay();
+  // The same puzzle on the way back to a level (2026-12-18, the user; ./stickySeed.js): the level's random numbers
+  // start from its kept seed whenever the level is drawn — as the game opens, on a retry, on the next level.
+  // `mount` tells this opening of the game from the last one: the same level opened again starts its numbers again.
+  const [mount] = useState(() => ({}));
+  if (!group) beginLevel(gameId, level, mount, attempt);
+  useEffect(() => {
+    if (group) return undefined;
+    resumeLevel();
+    return endLevel;
+  }, [group]);
   if (group) {
     return {
       gameId, level: group.level, difficulty: group.difficulty, levelNo: group.levelNo, stage: 'medium',

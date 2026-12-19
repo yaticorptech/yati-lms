@@ -51,7 +51,6 @@ const NumberHop = lazy(() => import('../../components/games/NumberHop'));
 const FruitShop = lazy(() => import('../../components/games/FruitShop'));
 const CountAndCatch = lazy(() => import('../../components/games/CountAndCatch'));
 const MissingNumberRace = lazy(() => import('../../components/games/MissingNumberRace'));
-const TrainBuilder = lazy(() => import('../../components/games/TrainBuilder'));
 const SequenceVault = lazy(() => import('../../components/games/SequenceVault'));
 const AudioEcho = lazy(() => import('../../components/games/AudioEcho'));
 const FocusFilter = lazy(() => import('../../components/games/FocusFilter'));
@@ -67,6 +66,7 @@ const NumberMaze = lazy(() => import('../../components/games/NumberMaze'));
 const RatioRelay = lazy(() => import('../../components/games/RatioRelay'));
 const DataDash = lazy(() => import('../../components/games/DataDash'));
 const MentalMathCircuit = lazy(() => import('../../components/games/MentalMathCircuit'));
+const MathRunner = lazy(() => import('../../components/games/MathRunner'));
 const DepartureBoard = lazy(() => import('../../components/games/DepartureBoard'));
 const InterferenceRecall = lazy(() => import('../../components/games/InterferenceRecall'));
 const NetworkLogic = lazy(() => import('../../components/games/NetworkLogic'));
@@ -297,7 +297,7 @@ const CATEGORIES = [
       { id: 'word-relation-matrix', name: 'Word Relation Matrix', blurb: 'Complete a grid where every row and column relation holds.', Component: WordRelationMatrix },
       { id: 'speak-up', name: 'Speak Up', blurb: 'Read aloud, race a twister, answer an interview, retell a story.', Component: SpeakUp },
       { id: 'word-search', name: 'Word Search', blurb: 'Find themed words hidden in the letter grid.', Component: WordSearch },
-      { id: 'word-wheel-trek', name: 'Word Wheel Trek', blurb: 'Swipe the letters on the wheel to fill the crossword.', Component: WordWheelTrek },
+      { id: 'word-wheel-trek', name: 'Word Wheel', blurb: 'Swipe the letters on the wheel to fill the crossword.', Component: WordWheelTrek },
     ]
   },
   {
@@ -324,12 +324,12 @@ const CATEGORIES = [
       { id: 'fruit-shop', name: 'Fruit Shop Challenge', blurb: 'Fill the basket, add up the bill and give the change.', Component: FruitShop },
       { id: 'count-and-catch', name: 'Count & Catch', blurb: 'Work out the sum, then catch that many in your basket.', Component: CountAndCatch },
       { id: 'missing-number-race', name: 'Missing Number Race', blurb: 'Fill the missing numbers in the train to win the race.', Component: MissingNumberRace },
-      { id: 'shape-count-dash', name: 'Train Builder', blurb: 'Build trains that add up to the station number!', Component: TrainBuilder },
       { id: 'equation-rush', name: 'Equation Rush', blurb: 'Equation Rush', Component: EquationRush },
       { id: 'number-pattern-lab', name: 'Number Maze', blurb: 'Find the path that keeps the rule!', Component: NumberMaze },
       { id: 'ratio-relay', name: 'Ratio Relay', blurb: 'Ratio problems in a relay — each answer runs the next leg.', Component: RatioRelay },
       { id: 'data-dash', name: 'Data Dash', blurb: 'Read charts and tables, then total, compare and average.', Component: DataDash },
       { id: 'mental-math-circuit', name: 'Mental Math Circuit', blurb: 'Switch the circuit so the number arrives on target.', Component: MentalMathCircuit },
+      { id: 'math-runner', name: 'Math Runner 3D', blurb: 'Race down the track and run through the gate with the right answer!', Component: MathRunner },
       { id: 'sum-pop', name: 'Sum Pop', blurb: 'Sums with negatives, then products — pop the target.', Component: SumPop },
       { id: 'change-maker', name: 'Change Maker', blurb: 'Run the till: bill, discount, GST, change.', Component: ChangeMaker },
       { id: 'best-buy', name: 'Best Buy', blurb: 'Unit prices, stacked discounts, EMIs, interest.', Component: BestBuy },
@@ -919,7 +919,7 @@ function GroupHub({ mine = null, onSolo = null }) {
 
       {tugMenu && <TugOfWarMenu zone={zoneFor('tugofwar')} onClose={() => setTugMenu(false)} />}
       {/* ---- Every group game, in the solo games' cards ---- */}
-      <div className={`grid auto-rows-fr grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${groupOut ? 'pointer-events-none opacity-50 grayscale' : ''}`} aria-disabled={groupOut || undefined} data-group-games>
+      <div data-odd-centre="from-380" className={`grid auto-rows-fr grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${groupOut ? 'pointer-events-none opacity-50 grayscale' : ''}`} aria-disabled={groupOut || undefined} data-group-games>
         {zoneIds.map((id, i) => {
           const g = GROUP_GAMES[id];
           const off = catalog[id]?.enabled === false;
@@ -1926,7 +1926,7 @@ export default function Games() {
                       </span>
                       <span className={`text-lg font-black sm:text-xl ${look.title}`}>{category.name}</span>
                     </h2>
-                    <div data-solo-games className="fp-game-stage grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    <div data-solo-games data-odd-centre className="fp-game-stage grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                       {games.map(({ game, badge }, i) => (
                         <GameCard
                           key={game.id}
@@ -1955,7 +1955,7 @@ export default function Games() {
         {!group && !choosing && extraGames.length > 0 && (
           <details className="rounded-2xl bg-white p-3.5 ring-1 ring-line-200 sm:p-4" data-classic-games>
             <summary className="cursor-pointer text-sm font-black text-ink-700">More classic games ({extraGames.length})</summary>
-            <div className="mt-3 grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div data-odd-centre className="mt-3 grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {extraGames.map((game, i) => (
                 <GameCard key={game.id} game={game} theme={GROUP_ACCENTS[CARD_CYCLE[i % CARD_CYCLE.length]]} art={soloArt(game.id)} index={i}
                   reached={levelReached(game.id)} stars={starsForGame(game.id)} recent={game.id === recentId} onPlay={play} />

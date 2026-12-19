@@ -463,7 +463,7 @@ module.exports = {
         "The merchant said: “I need a chief I can trust!”": "商人说：“I need a chief I can trust!”",
         "Kumar gave back the gold, and his honesty brought him far more.": "Kumar 归还了金子，而他的诚实给他带来了多得多的回报。",
         "The Advanced entry test: how much do you know? 20 questions — 10 on Beginner (Section 3), 10 on Advanced. Get half of each right (50% or more of each) and Advanced opens now. Below that, you learn on from your own section, from its start. You have one try.": "高级（Advanced）准入测试：你掌握了多少？共 20 道题——10 道考初级（Beginner，第 3 部分），10 道考高级。两部分各答对一半（每部分 50% 或以上），高级就会马上开启。如果低于这个分数，你将从自己所在部分的开头继续学习。你只有一次机会。",
-        "The English letters test: listen to 15 letters, and tap each one on the English keyboard. Get 70% or more to start Section 1. You can take it again as many times as you like.": "英语字母测试：听 15 个字母，并在英文键盘上点出每一个字母。得分达到 70% 或以上，即可开始第 1 部分。你可以不限次数地重新参加。",
+        "The English letters test: listen to 15 letters, and tap each one on the English keyboard. Get 50% or more to start Section 1. You can take it again as many times as you like.": "英语字母测试：听 15 个字母，并在英文键盘上点出每一个字母。得分达到 50% 或以上，即可开始第 1 部分。你可以不限次数地重新参加。",
         "Read the story in English, then answer the questions.": "阅读这个英语故事，然后回答问题。",
         "Listen to the conversation, then answer the questions — and then it is your turn to speak.": "听这段对话，然后回答问题——接着就轮到你说了。",
         "Write an email asking for a meeting, then one sentence. Each is checked here, sentence by sentence.": "写一封请求会面的电子邮件，然后再写一个句子。每一部分都会在这里逐句检查。",

@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import GameShell from './GameShell';
 import useGameProgress, { starsOn } from './levels';
 import useRecordStars from './useRecordStars';
-import { Volume2, VolumeX } from 'lucide-react';
-import { isSfxMuted, setSfxMuted, sfx } from './gameSfx';
+import { sfx } from './gameSfx';
 import { SECTION_BANDS } from './catalog';
 import { seeded } from '../../data/seeded';
 import { DIRS, arrowConfig, blocker, dailySeed, makeArrowBoard, pathOut } from '../../data/bands/arrowEscape';
@@ -67,8 +66,6 @@ function Round({ progress, onExit }) {
   const [hinted, setHinted] = useState(null);
   const [guide, setGuide] = useState(null);
   const [started, setStarted] = useState(false);
-  const [soundOff, setSoundOff] = useState(isSfxMuted);
-  const toggleSound = () => { const next = !soundOff; setSfxMuted(next); setSoundOff(next); };
   const tint = LEVEL_TINTS[(Math.max(1, progress.level || 1) - 1) % LEVEL_TINTS.length];
   const hold = useRef(null); const held = useRef(false);
   useLayoutEffect(() => {
@@ -139,6 +136,18 @@ function Round({ progress, onExit }) {
   const guideBlock = guideArrow ? blocker(guideArrow, left, size) : null;
   const objective = 'Tap an arrow to slide it out — only if nothing is in its way. Clear the whole board. A blocked arrow runs up to what is in its way, slides back, and costs a life (3). Stuck? Press and hold an arrow to see its way out. No mistakes is a perfect run.';
 
+  // The lives: above the card on wide screens, in the top row beside the level on a phone (2026-12-19, the user).
+  const hearts = (
+    <div className="flex items-center justify-center gap-1 max-sm:pr-1 sm:mx-auto sm:mb-2 sm:gap-1.5" aria-label={`${lives} lives left`}>
+                  {Array.from({ length: cfg.hearts }, (_, i) => (
+                    <svg key={i} viewBox="0 0 24 22" className={`h-4.5 w-4.5 transition duration-300 sm:h-6 sm:w-6 ${i < lives ? '' : 'scale-90 opacity-40 grayscale'}`} aria-hidden>
+                      <path d="M12 21 C5 15.5 1 12 1 7 C1 3.5 3.7 1 7 1 C9.2 1 11 2.2 12 4 C13 2.2 14.8 1 17 1 C20.3 1 23 3.5 23 7 C23 12 19 15.5 12 21 Z" fill={i < lives ? '#e11d48' : '#b9ab96'} />
+                      {i < lives && <ellipse cx="7.5" cy="6" rx="2.6" ry="1.8" fill="#fff" opacity="0.45" />}
+                    </svg>
+                  ))}
+                </div>
+  );
+
   return (
     <GameShell
       title="Arrow Escape"
@@ -148,6 +157,7 @@ function Round({ progress, onExit }) {
       scoreLabel={daily ? 'Board' : 'Cleared'}
       progress={progress}
       onRestart={progress.retry}
+      barSlot={!daily ? hearts : null}
       onExit={onExit}
       intro={!started ? { gameId: progress.gameId, level: progress.level, objective, stars: starsOn(progress.gameId, progress.level), onStart: () => setStarted(true) } : null}
       result={over ? {
@@ -159,26 +169,11 @@ function Round({ progress, onExit }) {
     >
       {started && !over && (
         <>
-          {/* 2026-12-11 (the user): the board on a light colour of the level's own, a dot on every square, lives at the
-              top left and a sound switch at the top right. Clean lines packed close together. */}
-          <div className="ae-wrap ae-plain mx-auto flex w-full max-w-lg select-none flex-col rounded-3xl px-2.5 pt-2.5 pb-3 transition-colors duration-500 max-sm:flex-1" style={{ background: tint, '--ae-ink': INK }}>
-            <div className="flex items-center justify-between px-1 pb-2">
-              {!daily ? (
-                <div className="flex items-center gap-1" aria-label={`${lives} lives left`}>
-                  {Array.from({ length: cfg.hearts }, (_, i) => (
-                    <svg key={i} viewBox="0 0 24 22" className={`h-5 w-5 transition duration-300 ${i < lives ? '' : 'scale-90 opacity-40 grayscale'}`} aria-hidden>
-                      <path d="M12 21 C5 15.5 1 12 1 7 C1 3.5 3.7 1 7 1 C9.2 1 11 2.2 12 4 C13 2.2 14.8 1 17 1 C20.3 1 23 3.5 23 7 C23 12 19 15.5 12 21 Z" fill={i < lives ? '#e11d48' : '#b9ab96'} />
-                      {i < lives && <ellipse cx="7.5" cy="6" rx="2.6" ry="1.8" fill="#fff" opacity="0.45" />}
-                    </svg>
-                  ))}
-                </div>
-              ) : <span />}
-              <button type="button" onClick={toggleSound} aria-label={soundOff ? 'Sound off — turn sound on' : 'Sound on — turn sound off'} aria-pressed={!soundOff}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/70 ring-1 ring-black/10 transition hover:bg-white" style={{ color: INK }}>
-                {soundOff ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
-              </button>
-            </div>
-
+          {/* 2026-12-11 (the user): the board on a light colour of the level's own, a dot on every square, lives above it
+              (2026-12-19). Clean lines packed close together. */}
+          {/* 2026-12-19 (the user): the lives sit in the middle, above the card; no sound switch. */}
+          {!daily && <div className="max-sm:hidden">{hearts}</div>}
+          <div className="ae-wrap ae-plain mx-auto flex w-full max-w-lg select-none flex-col rounded-3xl px-2.5 pt-2.5 pb-3 transition-colors duration-500 max-sm:-mx-4 max-sm:-mb-6 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:flex-1 max-sm:rounded-none" style={{ background: tint, '--ae-ink': INK }}>
             {/* The board */}
             <div ref={wrap} className="relative w-full">
             {ready && (

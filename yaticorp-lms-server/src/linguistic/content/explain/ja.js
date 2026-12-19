@@ -466,7 +466,7 @@ module.exports = {
         "The merchant said: “I need a chief I can trust!”": "商人は “I need a chief I can trust!” と言いました。",
         "Kumar gave back the gold, and his honesty brought him far more.": "Kumar は金を返しました。そしてその正直さのおかげで、ずっと多くのものを手に入れました。",
         "The Advanced entry test: how much do you know? 20 questions — 10 on Beginner (Section 3), 10 on Advanced. Get half of each right (50% or more of each) and Advanced opens now. Below that, you learn on from your own section, from its start. You have one try.": "Advanced（上級）のレベル判定テスト：あなたはどれくらい知っていますか？ 20問あります — 10問は Beginner（セクション3）から、10問は Advanced からです。それぞれ半分以上（それぞれ50%以上）正解すると、今すぐ Advanced が開きます。それに届かなかった場合は、今のセクションの最初から学習を続けます。受けられるのは1回だけです。",
-        "The English letters test: listen to 15 letters, and tap each one on the English keyboard. Get 70% or more to start Section 1. You can take it again as many times as you like.": "英語の文字テスト：15個の文字を聞いて、それぞれを英語のキーボードでタップしましょう。70%以上取ると、セクション1を始められます。何回でも受け直すことができます。",
+        "The English letters test: listen to 15 letters, and tap each one on the English keyboard. Get 50% or more to start Section 1. You can take it again as many times as you like.": "英語の文字テスト：15個の文字を聞いて、それぞれを英語のキーボードでタップしましょう。50%以上取ると、セクション1を始められます。何回でも受け直すことができます。",
         "Read the story in English, then answer the questions.": "英語の物語を読んで、質問に答えましょう。",
         "Listen to the conversation, then answer the questions — and then it is your turn to speak.": "会話を聞いて、質問に答えましょう — それから、今度はあなたが話す番です。",
         "Write an email asking for a meeting, then one sentence. Each is checked here, sentence by sentence.": "ミーティングをお願いするメールを書き、次に文を一つ書きましょう。どちらも、ここで一文ずつチェックされます。",

@@ -10,7 +10,7 @@
  * whole when it is served. Its unit (order 0) comes before the topics' units (units.js).
  */
 const { groupsOf, kagunita } = require('./content/letters');
-const { infoOf, WORLD } = require('./languages');
+const { infoOf } = require('./languages');
 const courses = require('./courses');
 const { shuffle, seeded } = require('./vocabQuiz');
 
@@ -22,17 +22,18 @@ const SUMMARY = 'Each letter, its sound, and the letter heard.';
  * Section 1 shut until it is passed): the Letters unit's last stop. 15 letters, each typed on the language's keyboard —
  * each heard, then tapped on the language's keyboard. Its pass mark keeps Section 1 shut along the path (service.js access).
  */
-const EXAM_PASS = 70;
-// The world's languages (Spanish … Korean: languages.js WORLD) pass at 50% (2026-12-07, the user: "put the 50% for the
-// international languages … do this only in international languages"); English ("in english keep it 70%") and the
-// languages of India stay at 70%.
+// 50% for every language (2026-12-18, the user: "in letter test people should get at least 50% … not 70%"). It was
+// 70% for English and the languages of India, 50% for the world's (2026-12-07); 70 is kept only so seed.js can find
+// the old lines and marks and bring them to 50.
+const EXAM_PASS = 50;
 const EXAM_PASS_WORLD = 50;
-const examPassOf = (code) => (code && code !== 'en' && WORLD.includes(code) ? EXAM_PASS_WORLD : EXAM_PASS);
+const EXAM_PASS_OLD = 70;
+const examPassOf = () => EXAM_PASS;
 const EXAM_SIZE = 15;
 const EXAM_TITLE = 'Letters test';
 const examSummary = (pass) => `Type each letter on the keyboard. Pass it (${pass}%) to start Section 1.`;
 /** The test's line on the path, every pass mark it has had: a stored summary still one of these is brought up to date (seed.js). */
-const EXAM_SUMMARIES = [EXAM_PASS, EXAM_PASS_WORLD].map(examSummary);
+const EXAM_SUMMARIES = [EXAM_PASS, EXAM_PASS_OLD].map(examSummary);
 
 /** Every course's Letters lessons, and its letters test, as stubs. */
 const stubs = () => courses.courseCodes().flatMap((code) => [
@@ -370,4 +371,4 @@ const chartOf = (code) => {
     return { course: { code, name: info.name, native: info.native }, locale: info.locale || 'en-IN', groups: groupsOf(code), table: kagunita(code) };
 };
 
-module.exports = { stubs, build, quizOf, examOf, placeOf, inUse, groupAt, chartOf, SUMMARY, EXAM_PASS, EXAM_PASS_WORLD, examPassOf, EXAM_SUMMARIES, EXAM_TITLE };
+module.exports = { stubs, build, quizOf, examOf, placeOf, inUse, groupAt, chartOf, SUMMARY, EXAM_PASS, EXAM_PASS_WORLD, EXAM_PASS_OLD, examPassOf, EXAM_SUMMARIES, EXAM_TITLE };

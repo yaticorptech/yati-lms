@@ -3,7 +3,7 @@ import client from '../../utils/api';
 
 const unwrap = (err) => {
     const body = err.response?.data;
-    throw new Error(body?.error || body?.message || 'Something went wrong. Try again.');
+    throw new Error(body?.error || body?.message || "That didn't work. Please try again.");
 };
 const get = (path) => client.get(`/jobs${path}`).then((r) => r.data).catch(unwrap);
 const post = (path, body) => client.post(`/jobs${path}`, body).then((r) => r.data).catch(unwrap);

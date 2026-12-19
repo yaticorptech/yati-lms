@@ -18,7 +18,7 @@ export default function TeacherBottomNav({ items, teacher }) {
     const isActive = (item) => (item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`));
 
     return (
-        <nav aria-label="Teacher shortcuts" data-keyboard-open={keyboardOpen || undefined}
+        <nav aria-label="Teacher shortcuts" data-bottom-nav data-keyboard-open={keyboardOpen || undefined}
             className={`mbn-in fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 sidebar:hidden ${keyboardOpen ? 'hidden' : ''}`}>
             <div className="mbn-island relative mx-auto flex max-w-lg items-stretch gap-1 rounded-[28px] border border-slate-200/70 bg-white p-1.5">
                 {items.map((item) => {

@@ -4,7 +4,7 @@ import { ExternalLink, KeyRound, X, ArrowRight, ArrowLeft, CheckCircle2, Loader2
 import api from '../utils/api';
 import Portal from './Portal';
 import { KEY_STEPS } from './aiKeySteps';
-import { AI_EXHAUSTED_EVENT, AI_CREDIT_USED_EVENT } from '../utils/aiExhausted';
+import { AI_EXHAUSTED_EVENT, AI_CREDIT_USED_EVENT, AI_KEY_ASK_EVENT } from '../utils/aiExhausted';
 import { busyOnScreen, isBusyPath } from './busyScreen';
 import { useLoopHidden } from './loopVisibility';
 import useBackClose from '../native/useBackClose';
@@ -20,6 +20,7 @@ const rememberNudge = () => { try { localStorage.setItem(NUDGE_KEY, tokenTail())
 
 // What happened, in the student's words: [title, lead, tone].
 const HEADLINE = {
+    'before-build': ['Add your Gemini key to build your Career Path', 'Career Path builds your plan with AI. Paste your own free Gemini key (it takes about a minute) and your path starts building right away.', 'nudge'],
     'credit-used': ['You just used free AI credits', 'Career Path, mock interviews and your Learning Bio share a daily AI allowance. Add your own free Gemini key and use AI with no daily limit.', 'nudge'],
     'own-key-quota': ['Your Gemini credits are used up', 'Your key has spent today’s free credits. Paste a new key to keep going right now.', 'out'],
     'own-key-rejected': ['Your Gemini key stopped working', 'Google refused the key you saved. Create a fresh one and paste it below.', 'out'],
@@ -62,16 +63,22 @@ export default function GeminiExhaustedDialog() {
             setInfo((cur) => (cur && cur.code !== 'credit-used' ? cur : e.detail));
         };
         const used = () => { if (!nudgedThisSignIn()) setNudgeWaiting(true); };
+        // Asked for before a build: opens at once, over any other note, and answers the build when it closes.
+        const ask = (e) => { setNudgeWaiting(false); setInfo((cur) => { cur?.resolve?.(false); return e.detail; }); };
         window.addEventListener(AI_EXHAUSTED_EVENT, out);
         window.addEventListener(AI_CREDIT_USED_EVENT, used);
-        return () => { window.removeEventListener(AI_EXHAUSTED_EVENT, out); window.removeEventListener(AI_CREDIT_USED_EVENT, used); };
+        window.addEventListener(AI_KEY_ASK_EVENT, ask);
+        return () => { window.removeEventListener(AI_EXHAUSTED_EVENT, out); window.removeEventListener(AI_CREDIT_USED_EVENT, used); window.removeEventListener(AI_KEY_ASK_EVENT, ask); };
     }, [quietUntil]);
 
     // The "credits used" note waits for a free moment: looked at twice a second while it waits.
     useEffect(() => {
         if (!nudgeWaiting || info) return undefined;
         const look = () => {
-            if (loopHidden || isBusyPath(pathname) || busyOnScreen() || nudgedThisSignIn()) return;
+            // Career Path's own setup is where its AI was just used (2026-12-18, the user: "give the popup there"),
+            // so it is not held back there; a field being typed in still waits (busyOnScreen).
+            const busyPage = isBusyPath(pathname) && !/^\/career/.test(pathname || '');
+            if (loopHidden || busyPage || busyOnScreen() || nudgedThisSignIn()) return;
             rememberNudge();
             setNudgeWaiting(false);
             setInfo({ code: 'credit-used' });
@@ -80,8 +87,14 @@ export default function GeminiExhaustedDialog() {
         return () => clearInterval(timer);
     }, [nudgeWaiting, info, loopHidden, pathname]);
 
+    const finish = (ok) => {
+        info?.resolve?.(ok);
+        if (info && info.code !== 'credit-used' && !info.resolve) setQuietUntil(Date.now() + QUIET_MS);
+        setInfo(null); setStep(0); setKey(''); setError(''); setSaved(false); setShow(false);
+    };
     const close = () => {
         if (saving) return;
+        if (info?.resolve) { finish(saved); return; }
         if (info && info.code !== 'credit-used') setQuietUntil(Date.now() + QUIET_MS);
         setInfo(null); setStep(0); setKey(''); setError(''); setSaved(false); setShow(false);
     };
@@ -106,6 +119,8 @@ export default function GeminiExhaustedDialog() {
         setSaving(true); setError('');
         try {
             await api.put('/user/ai-key', { key: trimmed });
+            // Asked for by a build: it goes on at once.
+            if (info?.resolve) { setSaving(false); finish(true); return; }
             setSaved(true);
         } catch (err) {
             setError(err.response?.data?.message || 'Could not save that key. Check it and try again.');
@@ -216,7 +231,7 @@ export default function GeminiExhaustedDialog() {
                             </div>
                             <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-5 py-3 sm:px-6">
                                 <p className="min-w-0 text-[11px] text-slate-400">Also in My Profile → Your own AI key.</p>
-                                <button type="button" onClick={close} className="shrink-0 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">{nudge ? 'Maybe later' : 'Close'}</button>
+                                <button type="button" onClick={close} className="shrink-0 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">{info.resolve ? 'Cancel' : nudge ? 'Maybe later' : 'Close'}</button>
                             </div>
                         </>
                     )}

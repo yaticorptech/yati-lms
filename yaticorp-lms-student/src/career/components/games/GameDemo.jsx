@@ -36,7 +36,7 @@ const KIND = {
   'typing-sprint': 'type', 'word-scramble': 'type', 'letter-builder': 'type', 'number-recall': 'type', 'reverse-recall': 'type', 'cipher-challenge': 'type', 'equation-rush': 'type', 'running-total': 'type', 'number-forge': 'type', 'ratio-relay': 'type',
   // catch the right things as they move
   'sum-pop': 'catch',
-  'count-and-catch': 'catch', 'word-balloon-pop': 'catch', 'focus-filter': 'catch', 'interference-recall': 'catch', 'rhyme-detective': 'catch', 'fruit-shop': 'catch', 'shape-count-dash': 'catch', 'dot-count': 'catch', 'word-association-grid': 'catch'
+  'count-and-catch': 'catch', 'word-balloon-pop': 'catch', 'focus-filter': 'catch', 'interference-recall': 'catch', 'rhyme-detective': 'catch', 'fruit-shop': 'catch', 'dot-count': 'catch', 'word-association-grid': 'catch'
 };
 // Everything else picks the right answer from a few.
 
@@ -62,6 +62,7 @@ const CHOOSE = {
   'math-sprint': [['7 + 5 = ?', ['11', '12', '13', '14'], 1], ['9 − 4 = ?', ['3', '4', '5', '6'], 2], ['6 × 3 = ?', ['15', '18', '21', '24'], 1]],
   'percent-snap': [['25% of 80', ['15', '20', '25', '30'], 1], ['10% of 350', ['3.5', '35', '350', '0.35'], 1], ['50% of 46', ['22', '23', '24', '26'], 1]],
   'data-dash': [['Tallest bar?', ['Mon', 'Tue', 'Wed', 'Thu'], 2], ['Total of A and B?', ['12', '15', '18', '21'], 2], ['Mean of 4, 6, 8?', ['5', '6', '7', '8'], 1]],
+  'math-runner': [['Gate: 7 × 8', ['48', '56', '63', '—'], 1], ['Gate: 25% of 80', ['15', '20', '25', '—'], 1], ['Gate: √81', ['8', '9', '18', '—'], 1]],
   'mental-math-circuit': [['5 → ×2 → +3', ['10', '13', '16', '8'], 1], ['8 → −2 → ×3', ['18', '22', '24', '14'], 0], ['20 → ÷4 → +7', ['11', '12', '13', '27'], 1]],
   'logic-detective': [['Who did it?', ['🧑', '👩', '🧔', '👧'], 3], ['Who has the key?', ['🧑', '👩', '🧔', '👧'], 1], ['Which door?', ['🚪1', '🚪2', '🚪3', '🚪4'], 2]]
 };
@@ -80,7 +81,7 @@ const TYPE_CLUE = { 'word-scramble': ['l p a n e', 'o s h u e', 'r i g e t'], 'l
 const CATCH_ITEMS = {
   'word-balloon-pop': [['🎈cat', '🎈cot', '🎈cat'], ['🎈sun', '🎈son', '🎈sun'], ['🎈dog', '🎈dig', '🎈dog']], 'focus-filter': [['b', 'd', 'b'], ['▶', '◀', '▶'], ['q', 'p', 'q']],
   'rhyme-detective': [['🐱', '🎩', '🐶'], ['🐝', '🔑', '🐟'], ['🦊', '📦', '🌙']], 'fruit-shop': [['🍎', '🍌', '🍎'], ['🍊', '🍇', '🍊'], ['🍌', '🍉', '🍌']],
-  'dot-count': [['🔵', '🔴', '🔵'], ['🟢', '🟡', '🟢'], ['🔴', '🔵', '🔴']], 'shape-count-dash': [['▲', '●', '▲'], ['■', '▲', '■'], ['★', '●', '★']],
+  'dot-count': [['🔵', '🔴', '🔵'], ['🟢', '🟡', '🟢'], ['🔴', '🔵', '🔴']],
   'interference-recall': [['sun', 'moon', 'sun'], ['rose', 'lily', 'rose'], ['car', 'bus', 'car']], 'word-association-grid': [['red', 'cat', 'blue'], ['apple', 'chair', 'mango'], ['run', 'blue', 'jump']]
 };
 const DEFAULT_CATCH = [['🍎', '🍌', '🍎'], ['⭐', '🌙', '⭐'], ['🐟', '🦀', '🐟']];

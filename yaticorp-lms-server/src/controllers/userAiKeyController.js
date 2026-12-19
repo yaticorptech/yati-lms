@@ -15,9 +15,11 @@ const KEY_SHAPE = /^[!-~]{30,200}$/;
 const getAiKey = async (req, res) => {
     try {
         const key = await ownKeyFor(req.user._id);
-        const user = await User.findById(req.user._id).select('geminiApiKeyAddedAt').lean();
+        const user = await User.findById(req.user._id).select('geminiApiKeyAddedAt cardNumber').lean();
         res.json({
             hasKey: !!key,
+            // A demo card runs on the platform's key and cannot add one (services/fullAccess.js): never asked for it.
+            fullAccess: Boolean(user) && require('../services/fullAccess').hasFullAccess(user),
             masked: maskKey(key),
             addedAt: key ? user?.geminiApiKeyAddedAt || null : null,
             platformKeyAvailable: !!platformKey()

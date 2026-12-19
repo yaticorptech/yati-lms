@@ -6,6 +6,8 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import './index.css'
+// Every alert() shows the app's own popup, not the browser's grey box (2026-12-19).
+import './utils/popupAlert.js'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { initNative } from './native/platform'
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { primeKeyboard, useMobileKeyboard } from './mobileKeyboard';
 import GameShell from './GameShell';
 import useGameProgress, { starsForFixed, starsOn } from './levels';
 import useRecordStars from './useRecordStars';
@@ -67,6 +68,7 @@ function Round({ progress, onExit }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const over = idx >= list.length;
+  useMobileKeyboard(input, started && !over);
   const L = over ? null : list[idx];
   const stars = over ? starsForFixed(clean, config.pass, list.length) : 0;
   useRecordStars(progress, over, stars, { correct: clean, wrong: list.length - clean, hints: helped ? 1 : 0, score: clean });
@@ -132,7 +134,7 @@ function Round({ progress, onExit }) {
       progress={progress}
       onRestart={progress.retry}
       onExit={onExit}
-      intro={!started ? { gameId: progress.gameId, level: progress.level, objective, stars: starsOn(progress.gameId, progress.level), onStart: () => setStarted(true) } : null}
+      intro={!started ? { gameId: progress.gameId, level: progress.level, objective, stars: starsOn(progress.gameId, progress.level), onStart: () => { primeKeyboard(); setStarted(true); } } : null}
       result={over ? {
         passed: clean >= config.pass, stars,
         headline: clean >= config.pass ? `Level ${progress.level} cleared — top of the ladder!` : 'Nearly at the top — try again',

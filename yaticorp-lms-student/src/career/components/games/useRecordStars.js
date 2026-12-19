@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { recordStars } from './levels';
 import { recordSession } from './adaptive';
 import { useGroupPlay } from './groupPlay.js';
+import { clearSeed } from './stickySeed.js';
 
 /**
  * Bank the stars for a finished level, once — and (2026-11-13) record the session for the adaptive engine and the
@@ -22,6 +23,8 @@ export default function useRecordStars(progress, over, stars, metrics = null) {
     if (!over) { done.current = false; return; }
     if (group) { if (!done.current) { done.current = true; group.report(stars); } return; }
     if (stars > 0) recordStars(progress.gameId, progress.level, stars);
+    // Cleared: this level's kept puzzle is done with — played again, it is a new one (./stickySeed.js).
+    if (stars > 0) clearSeed(progress.gameId, progress.level);
     if (done.current) return;
     done.current = true;
     recordSession(progress.gameId, {

@@ -73,20 +73,5 @@ export const THUMBS = {
       <rect x="45" y="10" width="2" height="16" fill="#334155" />
       <path d="M47 10 h6 v5 h-6z" fill="#111827" />
     </>
-  ),
-  'shape-count-dash': () => (
-    <>
-      {tile('#dcfce7')}
-      <rect x="22" y="8" width="14" height="10" rx="2" fill="#047857" />
-      <text x="29" y="15.8" textAnchor="middle" fontSize="7" fontWeight="900" fill="#ffffff">12</text>
-      <rect x="4" y="44" width="48" height="2" fill="#475569" />
-      <rect x="5" y="28" width="15" height="13" rx="3" fill="#dc2626" />
-      <rect x="7" y="22" width="4" height="7" fill="#334155" />
-      <rect x="22" y="29" width="12" height="12" rx="2" fill="#3b82f6" />
-      <rect x="36" y="29" width="12" height="12" rx="2" fill="#f59e0b" />
-      <text x="28" y="38" textAnchor="middle" fontSize="7" fontWeight="900" fill="#ffffff">5</text>
-      <text x="42" y="38" textAnchor="middle" fontSize="7" fontWeight="900" fill="#ffffff">7</text>
-      {[9, 17, 25, 31, 39, 45].map((x) => <circle key={x} cx={x} cy="42.5" r="2" fill="#1e293b" />)}
-    </>
   )
 };
