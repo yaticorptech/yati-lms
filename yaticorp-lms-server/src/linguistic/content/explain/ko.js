@@ -464,7 +464,7 @@ module.exports = {
         "The merchant said: “I need a chief I can trust!”": "상인이 말했어요: “I need a chief I can trust!”",
         "Kumar gave back the gold, and his honesty brought him far more.": "쿠마르는 금을 돌려주었고, 그의 정직함은 그에게 훨씬 더 많은 것을 가져다주었어요.",
         "The Advanced entry test: how much do you know? 20 questions — 10 on Beginner (Section 3), 10 on Advanced. Get half of each right (50% or more of each) and Advanced opens now. Below that, you learn on from your own section, from its start. You have one try.": "고급(Advanced) 진입 시험: 얼마나 알고 있나요? 20문제 — 초급(Beginner, 섹션 3)에서 10문제, 고급(Advanced)에서 10문제예요. 각 부분에서 절반 이상(각각 50% 이상) 맞히면 지금 바로 고급이 열려요. 그보다 낮으면, 원래 내 섹션의 처음부터 계속 배워요. 기회는 한 번뿐이에요.",
-        "The English letters test: listen to 15 letters, and tap each one on the English keyboard. Get 70% or more to start Section 1. You can take it again as many times as you like.": "영어 알파벳 시험: 15개의 글자를 듣고, 영어 키보드에서 각 글자를 누르세요. 70% 이상 맞히면 섹션 1(Section 1)을 시작할 수 있어요. 원하는 만큼 몇 번이든 다시 볼 수 있어요.",
+        "The English letters test: listen to 15 letters, and tap each one on the English keyboard. Get 50% or more to start Section 1. You can take it again as many times as you like.": "영어 알파벳 시험: 15개의 글자를 듣고, 영어 키보드에서 각 글자를 누르세요. 50% 이상 맞히면 섹션 1(Section 1)을 시작할 수 있어요. 원하는 만큼 몇 번이든 다시 볼 수 있어요.",
         "Read the story in English, then answer the questions.": "영어로 된 이야기를 읽고, 질문에 답하세요.",
         "Listen to the conversation, then answer the questions — and then it is your turn to speak.": "대화를 듣고 질문에 답하세요 — 그다음에는 여러분이 말할 차례예요.",
         "Write an email asking for a meeting, then one sentence. Each is checked here, sentence by sentence.": "만남을 요청하는 이메일을 쓰고, 그다음 문장 하나를 쓰세요. 각각 여기서 한 문장씩 확인해 줘요.",

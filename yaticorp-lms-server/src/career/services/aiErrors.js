@@ -38,7 +38,27 @@ const errorBody = (error, fallback) => {
     return { message: fallback || 'That already exists.' };
   }
 
+  // Google's own error (2026-12-18): its message is raw JSON ("{\"error\":{\"code\":503,…}}"); the student is told
+  // what it means instead.
+  const said = providerMessage(error);
+  if (said) return { message: said, code: 'ai-provider' };
+
   return { message: error.message || fallback };
+};
+
+/*
+ * An error from the AI provider itself (the @google/genai ApiError): its HTTP status is Google's answer to this
+ * server, not this server's answer to the student. Passed through, a 401 from Google (a key it refused) reached the
+ * app as "signed out" and sent the student to the sign-in page in the middle of building Career Path (2026-12-18).
+ */
+const isProviderError = (error) => error?.name === 'ApiError' || /^\s*\{\s*"error"\s*:/.test(String(error?.message || ''));
+const providerMessage = (error) => {
+  if (!isProviderError(error)) return null;
+  const s = Number(error.status) || 0;
+  if (s === 503 || s === 500 || s === 504) return 'The AI is very busy right now. Nothing was changed. Please try again in a minute.';
+  if (s === 429) return 'The AI has had too many requests for now. Please try again in a little while.';
+  if (s === 401 || s === 403 || s === 400) return 'The AI service did not accept the request. Please try again later, or add your own Gemini key in My Profile.';
+  return 'The AI could not answer just now. Please try again.';
 };
 
 /**
@@ -58,6 +78,10 @@ const errorBody = (error, fallback) => {
  * @returns {number}
  */
 const statusFor = (error) => {
+  // Google's status is not ours to send on (see isProviderError): its refusals are a bad gateway here, and a 401
+  // never leaves this server for anything but the student's own sign-in.
+  if (isProviderError(error)) { const s = Number(error.status) || 0; return s === 429 ? 429 : s === 503 ? 503 : 502; }
+  if (error?.status === 401) return 502;
   if (error?.status) return error.status;
   if (error?.name === 'ValidationError' || error?.name === 'CastError') return 400;
   // Writing something that already exists is the caller asking for a state the
