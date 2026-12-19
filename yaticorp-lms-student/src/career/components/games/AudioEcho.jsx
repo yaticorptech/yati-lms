@@ -177,6 +177,8 @@ function Round({ progress, onExit }) {
       title="Audio Echo"
       blurb="Listen closely: count, catch and remember."
       tone="bg-gradient-to-br from-teal-400 to-blue-600"
+      dark // 2026-12-19 (the user): the screen round the game is dark; the game card itself stays white
+      outline={false}
       score={`${right}/${missions.length}`}
       scoreLabel="Missions"
       progress={progress}

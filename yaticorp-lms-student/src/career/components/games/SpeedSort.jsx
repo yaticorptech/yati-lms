@@ -165,7 +165,7 @@ function Round({ progress, onExit }) {
       footer={<p className="text-center text-sm text-ink-500">Board {Math.min(played + 1, config.boards)} of {config.boards} · {board.prompt}</p>}
     >
       {started && !over && (
-        <div className="mx-auto mb-4 max-w-md">
+        <div className="mx-auto mb-4 w-full max-w-md">
           <p className={`mb-2 min-h-5 text-center text-sm font-black ${showNotice ? tone[notice.kind] : ''}`} role="status" aria-live="polite">
             {showNotice ? notice.text : ''}
           </p>
@@ -179,7 +179,7 @@ function Round({ progress, onExit }) {
         </div>
       )}
       {started && !over && (
-        <div className={`mx-auto grid max-w-md gap-2.5 ${young ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'}`}>
+        <div className={`mx-auto grid w-full max-w-md gap-2.5 ${young ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'}`}>
           {board.items.map((item) => {
             const tapped = done.includes(item.key);
             return (

@@ -182,7 +182,8 @@ export default function GameShell({
   totalSeconds,
   best,
   progress,
-  onRestart, // 2026-11-20 (the user): no restart button in the header while playing — only on the result screen, as before
+  // onRestart is still passed by the games but no longer drawn here (2026-12-19, the user: two "try again" buttons on
+  // the result screen — the header's round arrow and the card's button; only the card's stays).
   onExit,
   intro,
   result,
@@ -190,7 +191,11 @@ export default function GameShell({
   footer: _footer, // the long in-game line: left out, the How to play box is kept short (2026-11-14)
   variant: _variant, // kept so callers need not change; every game uses the standard header now
   paused = false,
+  pauseCover = true,   // false: the game draws its own cover (Math Runner, whose frame runs past the board's padding)
   onPause,
+  barSlot = null, // 2026-12-19 (the user, Arrow Escape): on a phone, drawn in the slim row in place of the score chip (its hearts)
+  immersive = false, // 2026-12-19 (the user): on a phone the game takes the whole screen — no Level/score card above it
+  outline = true, // 2026-12-19 (the user): a dark board has a lit outline round the play area; a game with its own frame (chess) turns it off
   dark = false // 2026-11-19 (Pipe Flow): on a phone the board is a full-width, pure-dark game screen, no card around it
 }) {
   // 2026-11-19 (the user): every game, Master Minds' too, uses the same header — the colourful band of Rising Brains.
@@ -298,7 +303,7 @@ export default function GameShell({
         <div className="p-2 sm:p-5">
           {intro ? null : result ? <GroupLevelResult result={result} group={group} /> : (
             <div className={`flex min-h-[16rem] items-center justify-center rounded-[22px] px-3 py-5 sm:min-h-[24rem] sm:px-7 sm:py-8 ${dark ? 'bg-[#05060b]' : 'bg-white text-slate-900 shadow-[0_18px_40px_-24px_rgba(0,0,0,.9)]'}`} data-group-board>
-              <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.1]">{children}</div>{paused && <PauseCover onResume={onPause} />}</div>
+              <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.1]">{children}</div>{paused && pauseCover && <PauseCover onResume={onPause} />}</div>
             </div>
           )}
         </div>
@@ -429,8 +434,8 @@ export default function GameShell({
 
               {/* Centre: the board */}
               <div className="order-2 min-w-0 xl:order-none">
-                <div className={`gs-board gs-rise flex min-h-[17rem] items-center justify-center ${dark ? 'gs-dark ' : ''}rounded-[22px] bg-white px-3 py-5 min-[400px]:px-4 min-[400px]:py-6 sm:rounded-[26px] ring-1 ring-[#e6e3f6] ring-inset shadow-[0_1px_2px_rgba(27,36,86,0.05),0_28px_56px_-30px_rgba(76,58,180,0.4)] sm:min-h-[24rem] sm:px-8 sm:py-9`}>
-                  <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.15] xl:[zoom:1.25]">{children}</div>{paused && <PauseCover onResume={onPause} />}</div>
+                <div className={`gs-board gs-rise flex min-h-[17rem] items-center justify-center ${dark ? `gs-dark ${outline ? 'gs-outline ' : ''}` : ''}rounded-[22px] bg-white px-3 py-5 min-[400px]:px-4 min-[400px]:py-6 sm:rounded-[26px] ring-1 ring-[#e6e3f6] ring-inset shadow-[0_1px_2px_rgba(27,36,86,0.05),0_28px_56px_-30px_rgba(76,58,180,0.4)] sm:min-h-[24rem] sm:px-8 sm:py-9`}>
+                  <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.15] xl:[zoom:1.25]">{children}</div>{paused && pauseCover && <PauseCover onResume={onPause} />}</div>
                 </div>
               </div>
 
@@ -444,12 +449,34 @@ export default function GameShell({
     );
   }
 
+  // Phones, while playing (2026-12-19, the user: "a card on another card — it must feel like one single screen"):
+  // the frame runs edge to edge with no border, corners or shadow (.gs-screen).
   return (
-    <section data-mascot-target="game" className="overflow-hidden rounded-3xl border border-line-200 bg-surface shadow-card">
+    <section data-mascot-target="game" className={`overflow-hidden rounded-3xl border border-line-200 bg-surface shadow-card ${!intro && !result ? 'gs-screen' : ''}`}>
       {/* A sky band in every game, not the game's own colour: the level
           briefing below carries the colour, and the band's job is to hold the
           objective legibly and the target art beside it. */}
-      <div className={`gs-band relative overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-[0_14px_30px_-16px_rgba(124,58,237,0.9)]`}>
+      {/* Phones, while playing (2026-12-19, the user: no top card with the game's name and level — the game takes the
+          screen): one slim row instead — back, the level's figures as small chips, pause. Desktop keeps the band. */}
+      {!intro && !result && (
+        <div className={`relative flex items-center gap-2 px-2 pt-2 sm:hidden ${dark ? 'text-white' : 'text-[#1b2456]'}`} data-game-bar>
+          <button type="button" onClick={onExit} aria-label="Back to all games" hidden={!!group} className={`fp-press inline-flex h-8 w-8 shrink-0 items-center justify-center ${dark ? 'text-white' : 'text-slate-900'}`}>
+            <ArrowLeft className="h-5.5 w-5.5" strokeWidth={2.5} />
+          </button>
+          <div className={`flex flex-wrap items-center justify-center gap-1.5 text-xs font-black tabular-nums ${barSlot ? 'pointer-events-none absolute inset-x-0' : 'min-w-0 flex-1'}`}>
+            {!immersive && progress && <span className={`rounded-full px-2.5 py-1 ${dark ? 'bg-white/10' : 'bg-violet-50 ring-1 ring-violet-100 ring-inset'}`}>Level {progress.level}</span>}
+            {!barSlot && !immersive && score !== undefined && <span className={`rounded-full px-2.5 py-1 ${dark ? 'bg-white/10' : 'bg-violet-50 ring-1 ring-violet-100 ring-inset'}`}>{scoreLabel} {score}</span>}
+            {seconds !== undefined && <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${seconds <= 10 ? 'bg-rose-100 text-rose-600' : dark ? 'bg-white/10' : 'bg-violet-50 ring-1 ring-violet-100 ring-inset'}`}><Timer className="h-3 w-3" />{seconds}s</span>}
+          </div>
+          {barSlot && <div className="ml-auto shrink-0">{barSlot}</div>}
+          {onPause ? (
+            <button type="button" onClick={onPause} aria-label={paused ? 'Resume' : 'Pause'} className={`fp-press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${dark ? 'bg-white/15 text-white' : 'bg-slate-200 text-slate-700'}`}>
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            </button>
+          ) : barSlot ? null : <span className="w-9 shrink-0" />}
+        </div>
+      )}
+      <div className={`gs-band relative ${!intro && !result ? 'max-sm:hidden ' : ''}overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-[0_14px_30px_-16px_rgba(124,58,237,0.9)]`}>
         {/* 2026-11-19 (the user: "attractive, proper edges, colour shining"): a vivid band with rounded lower corners and a slow shine. */}
         <span aria-hidden className="gs-shine pointer-events-none absolute inset-0" />
         <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/60" />
@@ -509,7 +536,7 @@ export default function GameShell({
               sends the console below the restart button in the wrap, and
               `basis-full` gives it the whole width there. */}
           {!intro && !result && (
-            <div className="order-last flex basis-full items-stretch justify-center divide-x divide-violet-100 overflow-hidden rounded-2xl bg-white/95 shadow-[0_10px_24px_-12px_rgba(49,16,120,0.7)] ring-1 ring-white ring-inset backdrop-blur sm:order-none sm:shrink-0 sm:basis-auto sm:justify-start">
+            <div className={`order-last ${immersive ? 'hidden sm:flex' : 'flex'} basis-full items-stretch justify-center divide-x divide-violet-100 overflow-hidden rounded-2xl bg-white/95 shadow-[0_10px_24px_-12px_rgba(49,16,120,0.7)] ring-1 ring-white ring-inset backdrop-blur sm:order-none sm:shrink-0 sm:basis-auto sm:justify-start`}>
               {progress && <Readout label="Level" value={progress.level} icon={Star} />}
               {score !== undefined && <Readout label={scoreLabel} value={score} />}
               {seconds !== undefined && (
@@ -522,16 +549,6 @@ export default function GameShell({
           {onPause && !intro && !result && (
             <button type="button" onClick={onPause} aria-label={paused ? 'Resume' : 'Pause'} data-game-pause className="fp-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.5)] ring-1 ring-white/45 ring-inset backdrop-blur transition-colors hover:bg-white/30">
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-            </button>
-          )}
-          {result && !group && (
-            <button
-              type="button"
-              onClick={onRestart}
-              aria-label="Start over"
-              className="fp-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.5)] ring-1 ring-white/45 ring-inset backdrop-blur transition-colors hover:bg-white/30"
-            >
-              <RotateCcw className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -610,8 +627,8 @@ export default function GameShell({
               {/* Narrower screens: the rails are gone, so How to play comes first, above the board (2026-11-16). */}
               {!youngThinker && !risingBrain && <div className={`mb-3 xl:hidden ${masterMind ? 'max-sm:hidden' : ''}`}><HowToPlay gameId={progress?.gameId} compact /></div>}
               {/* Phones (2026-11-18, the user): the board fills the screen's height, the game centred in it. */}
-              <div className={`gs-board flex min-h-[15rem] items-center justify-center ${dark ? 'gs-dark ' : ''}rounded-3xl bg-surface px-4 py-6 shadow-card ring-1 ring-line-200 ring-inset sm:min-h-[20rem] sm:px-7 sm:py-8 lg:min-h-[28rem]`}>
-                <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.15] xl:[zoom:1.25]">{children}</div>{paused && <PauseCover onResume={onPause} />}</div>
+              <div className={`gs-board flex min-h-[15rem] items-center justify-center ${immersive ? 'gs-immersive ' : ''}${dark ? `gs-dark ${outline ? 'gs-outline ' : ''}` : ''}rounded-3xl bg-surface px-4 py-6 shadow-card ring-1 ring-line-200 ring-inset sm:min-h-[20rem] sm:px-7 sm:py-8 lg:min-h-[28rem]`}>
+                <div className="gs-inner relative w-full"><div className="gs-zoom lg:[zoom:1.15] xl:[zoom:1.25]">{children}</div>{paused && pauseCover && <PauseCover onResume={onPause} />}</div>
               </div>
 
             </div>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import SelectDemo from './SelectDemo';
+import { onPhone } from './mobileKeyboard';
 import GameShell from './GameShell';
 import useGameProgress, { starsForFixed, starsOn } from './levels';
 import useRecordStars from './useRecordStars';
@@ -30,6 +32,9 @@ function Round({ progress, onExit }) {
   const [hover, setHover] = useState(null);
   const [miss, setMiss] = useState(false);
   const dragging = useRef(false);
+  // Level 1 on a phone: a tiny hand drags across the first word until the grid is touched (2026-12-19).
+  const gridBox = useRef(null);
+  const [demo, setDemo] = useState(() => progress.level === 1 && onPhone());
   const timers = useRef([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -96,7 +101,8 @@ function Round({ progress, onExit }) {
     >
       {started && !over && (
         <div className="mx-auto grid w-full max-w-3xl items-start gap-4 select-none md:grid-cols-[1fr_12rem]">
-          <div className={`touch-none vx-card p-2.5 ${miss ? 'gs-wrong' : ''}`}
+          <div ref={gridBox} className={`relative touch-none vx-card p-2.5 ${miss ? 'gs-wrong' : ''}`}
+            onPointerDownCapture={() => setDemo(false)}
             onPointerDown={down} onPointerMove={moveTo} onPointerUp={up}>
             <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${p.size}, 1fr)` }}>
               {p.grid.map((ch, i) => {
@@ -111,6 +117,7 @@ function Round({ progress, onExit }) {
                 );
               })}
             </div>
+            {demo && found.length === 0 && <SelectDemo boxRef={gridBox} from={`[data-cell="${p.words[0].cells[0]}"]`} to={`[data-cell="${p.words[0].cells[p.words[0].cells.length - 1]}"]`} />}
           </div>
           <div className="rounded-[1.5rem] bg-white p-3 shadow-[0_14px_30px_-18px_rgba(109,40,217,0.6)] ring-2 ring-violet-200">
             <p className="mb-2 text-center text-sm font-black text-fuchsia-800">{p.emoji} {p.theme}</p>

@@ -37,8 +37,7 @@ export const SHORT_STEPS = {
   'number-hop': ['Read the question, like 4 + 1.', 'Find the lily pad with the answer (5).', 'Tap it. The frog 🐸 hops there!'],
   'fruit-shop': ['Read the shopping list.', 'Tap the fruits to put them in the basket.', 'Add up the prices and type the total.'],
   'count-and-catch': ['Work out the sum, like 3 + 2.', 'Move the basket to catch that many of the right fruit.', 'Leave the others, then press Done.'],
-  'missing-number-race': ['Look at the train, like 3, 4, __, 6.', 'The numbers go up or down by one.', 'Tap the missing number (5).'],
-  'shape-count-dash': ['Read the station number, like 12.', 'Tap carriages to hook them on, like 5 + 7.', 'Press Go when they add up. Choo choo!'],
+  'missing-number-race': ['Look at the road signs, like 3, 4, __, 6.', 'The numbers go up or down by one.', 'Tap the missing number (5).'],
   // Rising Brains: memory
   'sequence-recall': ['Watch the tiles light up, one by one.', 'Tap them in the same order.', 'Each round adds one more tile.'],
   'number-recall': ['A number shows for a few seconds.', 'It hides. Type the number you saw.', 'Get it right and the next number is longer.'],
@@ -69,6 +68,7 @@ export const SHORT_STEPS = {
   'number-pattern-lab': ['Read the maze rule at the top.', 'Slide from 🚩, one square at a time, keeping the rule.', 'Reach 🏁 to solve the maze.'],
   'ratio-relay': ['Read the ratio question.', 'Type your answer and press Pass.', 'Answer every leg to finish.'],
   'data-dash': ['Look at the chart or table.', 'Read the question.', 'Pick or type the answer.'],
+  'math-runner': ['Read the question on the gate, like 7 × 8.', 'Swipe or tap to run into the lane with 56.', 'Dash early and keep a streak for more points.'],
   'mental-math-circuit': ['A number starts at IN.', 'At each split, pick one operation, like +2 or ×3.', 'Make the number at OUT equal the target.'],
   // Master Minds: memory
   'grid-recall': ['Some tiles light up, then go dark.', 'Tap every tile that lit up.', 'Each round has more tiles.'],

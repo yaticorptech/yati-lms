@@ -18,7 +18,6 @@ const RAW = {
     young: {
         memory: [
             ['memory-match', 'Memory Match'],
-            ['colour-match', 'Colour Match'],
             ['whats-missing', "What's Missing?"],
             ['shadow-detective', 'Shadow Match'],
             ['flash-sequence', 'Flash Sequence']
@@ -26,7 +25,6 @@ const RAW = {
         logic: [
             ['tic-tac-toe', 'Tic-Tac-Toe'],
             ['picture-logic', 'Colouring Book'],
-            ['treasure-path', 'Treasure Path'],
             ['odd-one-out', 'Odd One Out'],
             ['shape-builder', 'Shape Builder']
         ],
@@ -35,26 +33,22 @@ const RAW = {
             ['sound-alike', 'Sound Alike'],
             ['typing-sprint', 'Typing Sprint'],
             ['picture-word-hunt', 'Picture Word Hunt'],
-            ['word-balloon-pop', 'Word Balloon Pop']
         ],
         math: [
             ['math-sprint', 'Math Sprint'],
             ['speed-sort', 'Speed Sort'],
             ['fruit-shop', 'Fruit Shop Challenge'],
-            ['missing-number-race', 'Missing Number Race'],
-            ['shape-count-dash', 'Train Builder']
+            ['missing-number-race', 'Missing Number Race']
         ]
     },
     smart: {
         memory: [
             ['sequence-recall', 'Sequence Recall'],
             ['number-recall', 'Number Recall'],
-            ['sequence-vault', 'Sequence Vault'],
             ['grid-navigator', 'Audio Echo'],
             ['focus-filter', 'Focus Filter']
         ],
         logic: [
-            ['next-in-sequence', 'Next in Sequence'],
             ['sudoku-challenge', 'Sudoku Challenge'],
             ['constraint-grid', 'Pipe Flow'],
             ['clue-chain', 'Crown Garden'],
@@ -63,22 +57,19 @@ const RAW = {
         vocab: [
             ['sentence-gap', 'Sentence Gap'],
             ['tense-pick', 'Tense Pick'],
-            ['context-detective', 'Context Detective'],
             ['word-association-grid', 'Word Association Grid'],
             ['word-ladder', 'Word Ladder']
         ],
         math: [
             ['running-total', 'Running Total'],
             ['equation-rush', 'Equation Rush'],
-            ['number-pattern-lab', 'Number Maze'],
-            ['data-dash', 'Data Dash'],
-            ['mental-math-circuit', 'Mental Math Circuit']
+            ['mental-math-circuit', 'Mental Math Circuit'],
+            ['math-runner', 'Math Runner 3D']
         ]
     },
     master: {
         memory: [
             ['grid-recall', 'Grid Recall'],
-            ['reverse-recall', 'Reverse Recall'],
             ['departure-board', 'Departure Board'],
             ['rule-switch', 'Rule Switch'],
             ['interference-recall', 'Interference Recall']
@@ -93,8 +84,7 @@ const RAW = {
             ['synonym-match', 'Synonyms & Antonyms'],
             ['idiom-sense', 'Idiom Sense'],
             ['word-search', 'Word Search'],
-            ['word-relation-matrix', 'Word Relation Matrix'],
-            ['word-wheel-trek', 'Word Wheel Trek']
+            ['word-wheel-trek', 'Word Wheel']
         ],
         math: [
             ['percent-snap', 'Percent Snap'],
@@ -145,8 +135,14 @@ const CLASSIC_CATEGORY = Object.freeze({
   // Removed from Rising Brains on 2026-11-30 (the user); its records stay.
   'dual-image-recall': 'memory', 'tower-strategy': 'logic', 'analogy-master': 'vocab',
   'ratio-relay': 'math',
+  // Removed from Rising Brains on 2026-12-18 (the user); their records stay.
+  'sequence-vault': 'memory', 'context-detective': 'vocab', 'number-pattern-lab': 'math', 'data-dash': 'math', 'next-in-sequence': 'logic',
   // Removed from Master Minds on 2026-12-04 (the user); its records stay.
-  'network-logic': 'logic'
+  'network-logic': 'logic',
+  // Removed from Master Minds on 2026-12-18 (the user); its records stay.
+  'reverse-recall': 'memory', 'word-relation-matrix': 'vocab',
+  // Removed from Young Thinkers on 2026-12-18 (the user); their records stay.
+  'treasure-path': 'logic', 'word-balloon-pop': 'vocab', 'colour-match': 'memory'
 });
 
 const BY_ID = new Map(CATALOG.map((g) => [g.id, g]));

@@ -1,5 +1,6 @@
 import { gameKey } from './gameStorage.js';
 import { groupSeed } from './groupSeed.js';
+import { keepBuild, nextBuild } from './stickySeed.js';
 
 /**
  * Nothing twice across a game's levels (2026-11-26, the user: "level 2 repeats level 1's puzzles — keep every
@@ -72,18 +73,29 @@ export const metBefore = (item, gameId = current) => !!gameId && seenOf(gameId).
 export default function unseen(make, gameId = current) {
     // In a room every player must get the same build (./groupSeed.js): the first one, not this student's least-met.
     if (!gameId || groupSeed() !== null) return make();
+    // The level's kept seed is in charge (./stickySeed.js): the same builds come out of make() as on the first visit.
+    const build = nextBuild();
+    // Back on a level left unfinished: the build picked then, made again — not the least-met of today's memory.
+    if (build?.kept) {
+        let again = null;
+        for (let i = 0; i < build.kept.tries; i += 1) { const level = make(); if (i === build.kept.pick) again = level; }
+        if (again) return again;
+    }
     const seen = seenOf(gameId);
     // How long ago each round was met: an older one costs less to bring back than a recent one.
     const age = new Map(seen.map((k, i) => [k, i + 1]));
     let best = null;
+    let tries = 0;
     for (let i = 0; i < TRIES; i += 1) {
         const level = make();
+        tries = i + 1;
         const keys = roundsOf(level).map(roundKey);
         const twice = keys.length - new Set(keys).size;
         const cost = twice * (KEEP + 1) + keys.reduce((n, k) => n + (age.get(k) || 0), 0);
-        if (!best || cost < best.cost) best = { level, keys, cost };
+        if (!best || cost < best.cost) best = { level, keys, cost, pick: i };
         if (cost === 0) break;
     }
+    if (build) keepBuild(build.n, tries, best.pick);
     rememberRounds([...new Set(best.keys)], gameId);
     return best.level;
 }

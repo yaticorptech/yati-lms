@@ -32,7 +32,7 @@ const RAW = {
     young: {
         memory: [
             ['memory-match', 'Memory Match', 'ready'],
-            ['colour-match', 'Colour Match', 'ready'],
+            // Colour Match removed from Young Thinkers (2026-12-18, the user); Rule Switch (Master Minds) is built on it.
             // Animal Pair Safari removed from Young Thinkers (2026-11-26, the user).
             ['whats-missing', "What's Missing?", 'new'],
             // Light-Up Garden removed from Young Thinkers (2026-11-30, the user).
@@ -42,7 +42,7 @@ const RAW = {
         logic: [
             ['tic-tac-toe', 'Tic-Tac-Toe', 'ready'],
             ['picture-logic', 'Colouring Book', 'ready'],
-            ['treasure-path', 'Treasure Path', 'ready'],
+            // Treasure Path removed from Young Thinkers (2026-12-18, the user).
             ['odd-one-out', 'Odd One Out', 'ready'],
             ['shape-builder', 'Shape Builder', 'new']
             // Pattern Path and Mini Maze Mission removed from Young Thinkers (2026-11-30, the user).
@@ -53,28 +53,27 @@ const RAW = {
             ['typing-sprint', 'Typing Sprint', 'ready'],
             ['picture-word-hunt', 'Picture Word Hunt', 'new'],
             // Rhyme Detective and Letter Builder removed from Young Thinkers (2026-11-30, the user).
-            ['word-balloon-pop', 'Word Balloon Pop', 'new']
+            // Word Balloon Pop removed from Young Thinkers (2026-12-18, the user).
         ],
         math: [
             ['math-sprint', 'Math Sprint', 'ready'],
             ['speed-sort', 'Speed Sort', 'ready'],
             // Number Hop and Count & Catch removed from Young Thinkers (2026-11-30, the user).
             ['fruit-shop', 'Fruit Shop Challenge', 'new'],
-            ['missing-number-race', 'Missing Number Race', 'new'],
-            ['shape-count-dash', 'Train Builder', 'new']
+            ['missing-number-race', 'Missing Number Race', 'new']
         ]
     },
     smart: {
         memory: [
             ['sequence-recall', 'Sequence Recall', 'ready'],
             ['number-recall', 'Number Recall', 'ready'],
-            ['sequence-vault', 'Sequence Vault', 'new'],
+            // Sequence Vault removed from Rising Brains (2026-12-18, the user).
             ['grid-navigator', 'Audio Echo', 'new'],
             ['focus-filter', 'Focus Filter', 'new']
             // Dual-Image Recall removed from Rising Brains (2026-11-30, the user).
         ],
         logic: [
-            ['next-in-sequence', 'Next in Sequence', 'ready'],
+            // Next in Sequence removed from Rising Brains (2026-12-18, the user).
             ['sudoku-challenge', 'Sudoku Challenge', 'split:mini-sudoku'],
             // Tower Strategy removed from Rising Brains (2026-11-30, the user).
             ['constraint-grid', 'Pipe Flow', 'new'],
@@ -86,23 +85,24 @@ const RAW = {
             ['sentence-gap', 'Sentence Gap', 'ready'],
             ['tense-pick', 'Tense Pick', 'ready'],
             // Analogy Master removed from Rising Brains (2026-11-30, the user).
-            ['context-detective', 'Context Detective', 'new'],
+            // Context Detective removed from Rising Brains (2026-12-18, the user).
             ['word-association-grid', 'Word Association Grid', 'new'],
             ['word-ladder', 'Word Ladder', 'new']
         ],
         math: [
             ['running-total', 'Running Total', 'ready'],
             ['equation-rush', 'Equation Rush', 'extend:missing-operator'],
-            ['number-pattern-lab', 'Number Maze', 'new'], // 2026-11-19: the user's pick (id kept from Number Pattern Lab)
+            // Number Maze (id number-pattern-lab) removed from Rising Brains (2026-12-18, the user).
             // Ratio Relay removed from Rising Brains (2026-11-30, the user).
-            ['data-dash', 'Data Dash', 'new'],
-            ['mental-math-circuit', 'Mental Math Circuit', 'new']
+            // Data Dash removed from Rising Brains (2026-12-18, the user).
+            ['mental-math-circuit', 'Mental Math Circuit', 'new'],
+            ['math-runner', 'Math Runner 3D', 'new'] // 2026-12-18 (the user's pick): a 3D lane runner, answer gates
         ]
     },
     master: {
         memory: [
             ['grid-recall', 'Grid Recall', 'ready'],
-            ['reverse-recall', 'Reverse Recall', 'ready'],
+            // Reverse Recall removed from Master Minds (2026-12-18, the user).
             ['departure-board', 'Departure Board', 'new'],
             ['rule-switch', 'Rule Switch', 'split:colour-match'],
             ['interference-recall', 'Interference Recall', 'extend:seen-before']
@@ -118,8 +118,8 @@ const RAW = {
             ['synonym-match', 'Synonyms & Antonyms', 'ready'],
             ['idiom-sense', 'Idiom Sense', 'ready'],
             ['word-search', 'Word Search', 'new'],
-            ['word-relation-matrix', 'Word Relation Matrix', 'new'], // WORDCRAFT removed (2026-12-10, the user)
-            ['word-wheel-trek', 'Word Wheel Trek', 'new'] // 2026-12-11 (the user): swipe a letter wheel to fill a crossword
+            // Word Relation Matrix removed from Master Minds (2026-12-18, the user).
+            ['word-wheel-trek', 'Word Wheel', 'new'] // 2026-12-11 (the user): swipe a letter wheel to fill a crossword
             // Speak Up removed from Master Minds (2026-11-26, the user).
         ],
         math: [

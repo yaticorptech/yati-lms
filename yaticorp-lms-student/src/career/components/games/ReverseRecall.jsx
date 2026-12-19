@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { primeKeyboard, useMobileKeyboard } from './mobileKeyboard';
 import GameShell from './GameShell';
 import useGameProgress, { starsFor, starsForFixed, starsOn } from './levels';
 import useRecordStars from './useRecordStars';
@@ -54,6 +55,7 @@ function Round({ progress, onExit }) {
   const [mistake, setMistake] = useState(null);   // shown before the round ends (2026-11-06)
   const [reveal, setReveal] = useState(0);
   const inputRef = useRef(null);
+  useMobileKeyboard(inputRef, started);
   const pending = useRef(null);
   useEffect(() => () => clearTimeout(pending.current), []);
   const length = round.shown.length;
@@ -134,7 +136,7 @@ function Round({ progress, onExit }) {
               level: progress.level,
               objective: objectiveFor(config),
               stars: starsOn(progress.gameId, progress.level),
-              onStart: () => setStarted(true)
+              onStart: () => { primeKeyboard('numeric'); setStarted(true); }
             }
           : null
       }

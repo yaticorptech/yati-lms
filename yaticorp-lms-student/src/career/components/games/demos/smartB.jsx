@@ -15,6 +15,7 @@ function Box({ s, className = '', children }) {
 const REST = [92, 92, false];
 /** Centres of a 2 × 2 answer grid placed at top 55 %, height 41 %. */
 const OPT_AT = [[26, 65], [74, 65], [26, 86], [74, 86]];
+const RUNNER_DEMO = [['7 × 8', [48, 56, 63], 1], ['25% of 80', [20, 25, 15], 0], ['√81', [18, 8, 9], 2]];
 const minus = (n) => (n < 0 ? `−${-n}` : `${n}`);
 
 function OptionGrid({ options, right, picked, pressed }) {
@@ -578,6 +579,40 @@ export const DEMOS = {
       hand: f >= 1 && f <= 3 ? [36 + sol[f - 1] * 28, rowTop(f - 1) + 6, true] : f === 4 ? [50, 90, true] : REST,
       step: f < 1 ? 0 : f < 5 ? 1 : 2,
       phase: f < 1 ? 'Reach the target' : f < 4 ? 'Flip the switches' : f < 5 ? 'Run' : 'Circuit live!'
+    };
+  } },
+
+  /* Math Runner 3D (2026-12-19): the run stops for a question, one of three answers is tapped, then the runner
+     runs on and jumps a barrier. */
+  'math-runner': { frames: 7, draw: (f, ex) => {
+    const [q, lanes, right] = RUNNER_DEMO[ex];
+    const asking = f >= 2 && f < 5;
+    const picked = f >= 4 && f < 5;
+    const jumping = f === 6;
+    return {
+      body: (
+        <div className="relative h-full overflow-hidden rounded-xl bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-200">
+          <div className="absolute inset-x-0 bottom-0 bg-slate-600" style={{ top: '30%', clipPath: 'polygon(42% 0,58% 0,100% 100%,0 100%)' }} />
+          <div className="absolute bottom-0 w-[2%] bg-white/80" style={{ left: '49%', top: '30%' }} />
+          {f >= 5 && <Box s={[38, jumping ? 62 : 46, 24, 7]} className="rounded-md bg-[repeating-linear-gradient(90deg,#ef4444_0_12px,#fff_12px_24px)] ring-1 ring-slate-700" />}
+          {f >= 5 && <Box s={[66, 50, 7, 9]} className="flex items-center justify-center rounded-full bg-amber-400 text-[0.6rem] font-black text-amber-900 ring-2 ring-amber-200">★</Box>}
+          <Box s={[44, jumping ? 38 : 56, 12, 18]} className="flex items-center justify-center text-3xl transition-all duration-500">{asking ? '🧍' : '🏃'}</Box>
+          {asking && (
+            <>
+              <Box s={[20, 5, 60, 13]} className="flex items-center justify-center rounded-xl bg-white font-mono text-base font-black text-slate-900 shadow ring-1 ring-slate-300">{q} = ?</Box>
+              <Box s={[3, 80, 94, 16]} className="grid grid-cols-3 gap-1.5">
+                {lanes.map((v, i) => (
+                  <div key={i} className={`flex items-center justify-center rounded-xl font-mono text-sm font-black ring-2 ${picked && i === right ? 'bg-emerald-500 text-white ring-emerald-300' : 'bg-white text-slate-900 ring-sky-400'}`}>{v}{picked && i === right ? ' ✓' : ''}</div>
+                ))}
+              </Box>
+            </>
+          )}
+          {picked && <Box s={[32, 26, 36, 10]} className="flex items-center justify-center rounded-full bg-emerald-500 text-sm font-black text-white">+100 Right!</Box>}
+        </div>
+      ),
+      hand: f === 3 || f === 4 ? [19 + right * 31, 90, f === 3] : REST,
+      step: f < 2 ? 0 : f < 5 ? 1 : 2,
+      phase: f < 2 ? 'Run' : f < 4 ? 'Stop and answer' : f < 5 ? 'Right!' : jumping ? 'Jump!' : 'Run on'
     };
   } }
 };

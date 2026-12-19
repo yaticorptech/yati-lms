@@ -128,7 +128,7 @@ function Round({ progress, onExit }) {
     >
       {started && !finished && (
         <div className="w-full text-left">
-          <FinalVaultTable view={view} onAction={onAction} busy={false} solo />
+          <FinalVaultTable view={view} onAction={onAction} busy={false} solo onBack={onExit} />
         </div>
       )}
     </GameShell>
