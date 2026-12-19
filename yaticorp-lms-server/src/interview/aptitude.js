@@ -18,7 +18,11 @@
  */
 
 const TIER = { primary: 1, middle: 2, high: 3, senior: 4 };
-const tierOf = (level) => TIER[level?.key] || 5;
+// A student the app cannot place ('general', no class anywhere) gets IQ & Reasoning at the high-school tier, not the
+// adult placement test (2026-12-19, the user: "why show aptitude? show IQ if you don't know the class").
+const unplaced = (level) => !level || level.key === 'general';
+const tierOf = (level) => TIER[level?.key] || (unplaced(level) ? 3 : 5);
+const puzzles = (level) => !!level?.school || unplaced(level);
 
 /* ── Randomness that a test can repeat ────────────────────────────────── */
 
@@ -435,7 +439,7 @@ const SECTION_IDS = Object.keys(SECTIONS);
 
 /** The section names a student sees: plainer words for a school student. */
 const sectionsFor = (level) => {
-    const school = !!level?.school;
+    const school = puzzles(level);
     return [
         { id: 'mixed', label: 'Mixed', hint: 'A bit of everything.' },
         { id: 'asked', label: school ? 'Most asked puzzles' : 'Most asked in interviews', hint: school ? 'The famous puzzles quizzes and interviews love to ask.' : 'The classic aptitude questions interviewers ask most.' },
@@ -446,7 +450,7 @@ const sectionsFor = (level) => {
     ];
 };
 /** What the section is called for this student. */
-const titleFor = (level) => (level?.school ? 'IQ & Reasoning' : 'Aptitude Practice');
+const titleFor = (level) => (puzzles(level) ? 'IQ & Reasoning' : 'Aptitude Practice');
 
 const SET_SIZE = 10;
 const MIXED_ASKED = 2;   // a mixed set has exactly this many most-asked questions

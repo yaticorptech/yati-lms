@@ -5,5 +5,5 @@
 import api from '../utils/api';
 
 export const CAMPUS = '/organizations/me/campus';
-export const errorOf = (err, fallback = 'Something went wrong. Please try again.') => err?.response?.data?.message || fallback;
+export const errorOf = (err, fallback = "That didn't work. Please try again.") => err?.response?.data?.message || fallback;
 export default api;

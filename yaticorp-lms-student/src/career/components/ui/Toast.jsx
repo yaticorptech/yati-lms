@@ -1,6 +1,8 @@
-import { createContext, useContext, useCallback, useState, useEffect } from 'react';
+import { createContext, useContext, useCallback, useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import useBackClose from '../../../native/useBackClose';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info, X, Map, Target, WifiOff, Hourglass } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
@@ -62,7 +64,106 @@ function Toast({ toast, onDismiss }) {
   );
 }
 
+/*
+ * Errors are a popup, not a "Something went wrong" toast (2026-12-19, the user: "everywhere, don't give Something went
+ * wrong, give a proper popup"). One popup at a time, the same message twice shows once. A message that means a step is
+ * missing (no goal, no roadmap) gets its own heading and a button to that step; being offline gets its own heading.
+ */
+function explain(message = '', title) {
+  const m = String(message);
+  if (/roadmap and goal must exist|build your roadmap|no roadmap found/i.test(m)) {
+    return { title: 'Build your roadmap first', icon: Map, text: 'This needs your roadmap. Build it first, then come back here.', to: '/career/roadmap', action: 'Build my roadmap' };
+  }
+  if (/no career goal|set up your career path goal|create a goal first|add a career goal before/i.test(m)) {
+    return { title: 'Set your goal first', icon: Target, text: 'Answer a few questions about your goal first, then come back here.', to: '/career/onboarding', action: 'Start onboarding' };
+  }
+  if (/still being built/i.test(m)) {
+    return { title: 'Almost ready', icon: Hourglass, text: m };
+  }
+  if (/offline|network error|failed to fetch/i.test(m)) {
+    return { title: "You're offline", icon: WifiOff, text: 'Check your internet connection and try again.' };
+  }
+  return { title: title || "That didn't work", icon: AlertCircle, text: m || 'Please try again in a moment.' };
+}
+
+function ErrorPopup({ item, onClose }) {
+  const e = explain(item.message, item.title);
+  const Icon = e.icon;
+  const okRef = useRef(null);
+  useBackClose(onClose);
+  useEffect(() => {
+    okRef.current?.focus();
+    const esc = (ev) => { if (ev.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return createPortal(
+    <div data-loop-avoid className="fixed inset-0 z-[140] flex items-end justify-center bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={`err-${item.id}-t`}
+        aria-describedby={`err-${item.id}-d`}
+        className="animate-scale-in w-full max-w-sm overflow-hidden rounded-3xl bg-surface shadow-2xl"
+        onClick={(ev) => ev.stopPropagation()}
+      >
+        <div className="relative bg-gradient-to-br from-brand-700 via-indigo-600 to-fuchsia-600 px-6 pt-6 pb-5 text-white">
+          <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 rounded-full p-1.5 text-white/80 hover:bg-white/15">
+            <X className="h-4 w-4" />
+          </button>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+            <Icon className="h-6 w-6" />
+          </span>
+          <h2 id={`err-${item.id}-t`} className="mt-4 pr-6 text-xl leading-tight font-black">{e.title}</h2>
+        </div>
+        <div className="px-6 py-5">
+          {/* AI/quota messages can be long: they wrap and scroll. */}
+          <p id={`err-${item.id}-d`} className="max-h-48 overflow-y-auto text-sm leading-relaxed break-words text-ink-600">{e.text}</p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            {e.to ? (
+              <>
+                <Link
+                  to={e.to}
+                  onClick={onClose}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-5 py-3 text-sm font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)]"
+                >
+                  <Icon className="h-4 w-4" />
+                  {e.action}
+                </Link>
+                <button ref={okRef} type="button" onClick={onClose} className="w-full rounded-2xl px-5 py-2.5 text-sm font-bold text-ink-500 hover:bg-surface-100">
+                  Not now
+                </button>
+              </>
+            ) : (
+              <button
+                ref={okRef}
+                type="button"
+                onClick={onClose}
+                className="w-full rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-5 py-3 text-sm font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)]"
+              >
+                OK
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export function ToastProvider({ children }) {
+  // Error popups waiting their turn; the first one shows.
+  const [errors, setErrors] = useState([]);
+  const closeError = useCallback(() => setErrors((prev) => prev.slice(1)), []);
+  const pushError = useCallback((message, title) => {
+    setErrors((prev) => {
+      const key = `${title || ''}|${message || ''}`;
+      if (prev.some((x) => x.key === key)) return prev;
+      return [...prev, { key, message, title, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}` }];
+    });
+  }, []);
+
   const [toasts, setToasts] = useState([]);
 
   const dismiss = useCallback((id) => {
@@ -79,13 +180,15 @@ export function ToastProvider({ children }) {
 
   const toast = {
     success: (message, title = 'Success') => push(message, { title, variant: 'success' }),
-    error: (message, title = 'Something went wrong') => push(message, { title, variant: 'error', duration: 9000 }),
+    // A popup, not a toast. The old default heading "Something went wrong" is gone: no title → "That didn't work".
+    error: (message, title) => pushError(message, title === 'Something went wrong' ? undefined : title),
     info: (message, title) => push(message, { title, variant: 'info' })
   };
 
   return (
     <ToastContext.Provider value={toast}>
       {children}
+      {errors[0] && <ErrorPopup key={errors[0].id} item={errors[0]} onClose={closeError} />}
       {/* data-loop-avoid: Yati, the mascot, keeps off the toasts and stops talking over them (loop-walker.js, AVOID).
           On <body>, and just under the app's top bar (the Global Quiz notice's place). This provider sits inside
           the page, whose layer is under the top bar, so the toasts were drawn behind it with their first line

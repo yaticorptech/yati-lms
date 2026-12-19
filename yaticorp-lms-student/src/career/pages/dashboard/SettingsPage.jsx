@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  GraduationCap, Compass, MapPin, Save, RefreshCw, Undo2, AlertTriangle, Pencil, Lock
+  GraduationCap, Compass, MapPin, Save, RefreshCw, Undo2, AlertTriangle, Pencil, Lock,
+  Flag, UserRound, Target, Building2, Clock, ArrowRight
 } from 'lucide-react';
+import '../../components/roadmap/roadmapMotion.css';
 import SuggestField from '../../components/common/SuggestField';
 import {
   BOARDS, STREAMS, SPECIALISATIONS, YEARS, SEMESTERS, JOB_TITLES, EXPERIENCE_YEARS,
@@ -357,17 +359,67 @@ export default function SettingsPage() {
           title="Edit Goal"
           subtitle="These details are what your roadmap, your daily tasks and your mentor are built from."
         />
-        <Card>
-          <p className="font-semibold text-ink-900">You have not set up your career profile yet</p>
-          <p className="mt-1 text-sm text-ink-500">
-            Answer five quick questions about where you are and where you want to go, and your roadmap is built from them.
-          </p>
-          <div className="mt-4">
-            <Link to="/career/onboarding">
-              <Button icon={Compass}>Set up my profile</Button>
-            </Link>
+        {/* Redesigned 2026-12-19 (the user: "professional"), in the style of the other empty Career Path cards: a
+            band, the five things the student will set as a numbered list, then the one button. */}
+        <section className="animate-fade-in-up overflow-hidden rounded-3xl border border-line-200/80 bg-surface shadow-float">
+          <div className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-indigo-600 to-fuchsia-600 px-5 py-6 text-white sm:px-8">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-[0.12]"
+              style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+            />
+            <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+            <p className="relative flex items-center gap-2 text-[0.68rem] font-black tracking-[0.16em] text-white/80 uppercase">
+              <span className="animate-pop-in flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
+                <Flag className="h-4 w-4" />
+              </span>
+              Career profile
+            </p>
+            <h2 className="relative mt-3 text-xl leading-tight font-black sm:text-2xl">Set up your career profile</h2>
+            <p className="relative mt-2 max-w-xl text-sm leading-relaxed text-white/85">
+              Your roadmap, daily tasks and mentor are all built from these answers.
+            </p>
           </div>
-        </Card>
+
+          <div className="px-5 py-6 sm:px-8">
+            <p className="mb-3 text-[0.68rem] font-black tracking-[0.14em] text-ink-400 uppercase">What you'll tell us</p>
+            <ol className="divide-y divide-line-200 overflow-hidden rounded-2xl border border-line-200">
+              {[
+                { icon: UserRound, title: 'Your stage', text: 'School, college or working' },
+                { icon: GraduationCap, title: 'Your class or course', text: 'Where you are right now' },
+                { icon: Target, title: 'Your goal', text: 'The career you want' },
+                { icon: Building2, title: 'Dream company', text: 'Optional' },
+                { icon: MapPin, title: 'Location', text: 'Optional, for colleges and jobs near you' }
+              ].map(({ icon: Icon, title, text }, n) => (
+                <li key={title} className="flex items-center gap-3 bg-surface-50/50 px-4 py-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                    <Icon className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-ink-900">{title}</span>
+                    <span className="block text-xs text-ink-500">{text}</span>
+                  </span>
+                  <span className="text-xs font-black text-ink-300 tabular-nums">0{n + 1}</span>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-100">
+                <Clock className="h-3.5 w-3.5" />
+                About 2 minutes
+              </span>
+              <Link
+                to="/career/onboarding"
+                className="roadmap-cta group relative inline-flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
+              >
+                <Compass className="h-5 w-5" />
+                Set up my profile
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
     );
   }

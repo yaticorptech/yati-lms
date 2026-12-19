@@ -5,6 +5,7 @@ import {
   ChevronDown, ChevronUp
 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
+import ProfileImage from '../../components/ProfileImage';
 import api from '../services/api';
 import { useToast } from '../components/ui/Toast';
 import Button from '../components/ui/Button';
@@ -647,49 +648,71 @@ export default function Profile() {
             />
 
             <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-              <div className="flex min-w-0 items-center gap-5">
-                <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 to-violet-600 text-3xl font-black text-white shadow-[0_14px_30px_-10px_rgba(109,40,217,0.6)] ring-4 ring-white sm:h-24 sm:w-24 sm:text-4xl">
-                  {user.name?.charAt(0)?.toUpperCase() || '?'}
-                </span>
+              <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+                {/* No letter avatar (2026-12-19, the user: "remove that H"); on a desktop the student's own profile
+                    picture instead ("in desktop show their profile picture"), nothing on a phone or without a picture. */}
+                {user.profilePicture && (
+                  <span className="hidden h-24 w-24 shrink-0 overflow-hidden rounded-full bg-violet-100 shadow-[0_14px_30px_-10px_rgba(109,40,217,0.6)] ring-4 ring-white lg:block">
+                    <ProfileImage src={user.profilePicture} alt={user.name || 'Profile picture'} className="h-full w-full object-cover" fallback="" />
+                  </span>
+                )}
                 <div className="min-w-0 lg:max-w-[16rem] xl:max-w-[20rem]">
                   <span className="inline-flex rounded-full bg-violet-200/70 px-3 py-1 text-[0.68rem] font-black tracking-[0.12em] text-violet-700 uppercase">
                     My progress
                   </span>
                   <h1 className="mt-2 text-2xl leading-tight font-black break-words text-ink-900 sm:text-3xl">{user.name}</h1>
                   <p className="mt-0.5 text-xs break-all text-ink-500 sm:text-sm">{user.email}</p>
-                  <p className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white/70 px-3 py-1.5 text-xs font-bold text-ink-700 ring-1 ring-violet-200 ring-inset">
-                    <span aria-hidden>💪</span>
+                  <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-white/70 px-3 py-1.5 text-xs leading-snug font-bold text-ink-700 ring-1 ring-violet-200 ring-inset">
+                    <span aria-hidden className="shrink-0">💪</span>
                     {dailyBoost()}
                   </p>
                 </div>
               </div>
 
               {/* Level, stated once, from the same helper every other surface on the site reads. */}
-              <div className="relative flex items-center gap-5 overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-700 p-5 text-white shadow-[0_20px_40px_-18px_rgba(79,70,229,0.7)]">
+              {/* Laid out again 2026-12-19 (the user: "make it better"): the ring and the numbers side by side on top,
+                  then the bar with its percent and the button across the whole card, so nothing is squeezed on a
+                  phone and the button's words stay on one line. */}
+              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-indigo-600 to-indigo-700 p-5 text-white shadow-[0_20px_40px_-18px_rgba(79,70,229,0.7)]">
                 <span aria-hidden className="pointer-events-none absolute inset-0 opacity-15 [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:14px_14px] [mask-image:linear-gradient(to_left,black,transparent_60%)]" />
-                <LevelRing level={level} percent={levelInfo.percent} size={116} dark />
-                <div className="relative min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-sm font-black text-amber-300">
-                    <Zap className="h-4 w-4 fill-amber-300" />
-                    <span className="tabular-nums">{shownXp}</span> XP
-                  </p>
-                  <p className="mt-1 text-lg leading-tight font-black tabular-nums">
-                    {levelInfo.known ? `${levelInfo.remaining} XP to Level ${levelInfo.nextLevel}` : `Level ${level}`}
-                  </p>
-                  <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20">
-                    <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400 transition-[width] duration-1000 ease-out" style={{ width: `${levelInfo.percent}%` }} />
+                <span aria-hidden className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-fuchsia-400/25 blur-2xl" />
+                <div className="relative flex items-center gap-4">
+                  <LevelRing level={level} percent={levelInfo.percent} size={92} dark />
+                  <div className="min-w-0 flex-1">
+                    <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-black text-amber-300 ring-1 ring-white/20">
+                      <Zap className="h-3.5 w-3.5 fill-amber-300" />
+                      <span className="tabular-nums">{shownXp}</span> XP
+                    </p>
+                    <p className="mt-2 text-lg leading-tight font-black tabular-nums sm:text-xl">
+                      {levelInfo.known ? (
+                        <>
+                          {/* "to Level 2" never splits: the 2 sat alone on a phone (2026-12-19). */}
+                          <span className="whitespace-nowrap text-amber-300">{levelInfo.remaining} XP</span>{' '}
+                          <span className="whitespace-nowrap">to Level {levelInfo.nextLevel}</span>
+                        </>
+                      ) : `Level ${level}`}
+                    </p>
                   </div>
-                  <Link
-                    to="/career/planner"
-                    data-mascot-target="pending-task"
-                    className="group mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-black text-violet-700 shadow-lg shadow-violet-900/30 transition-transform hover:-translate-y-0.5"
-                  >
-                    {/* A figure only while the rule pays one (null while Rewards is locked, 0 when it pays nothing). */}
-                    <Zap className="h-4 w-4 fill-amber-400 text-amber-400" />
-                    {TASK_XP > 0 ? `Earn ${TASK_XP} XP now` : "Go to today's plan"}
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
                 </div>
+                <div className="relative mt-4">
+                  <div className="flex items-center justify-between text-[0.68rem] font-bold text-white/70">
+                    <span>Level {level}</span>
+                    <span className="tabular-nums">{Math.round(levelInfo.percent || 0)}%</span>
+                  </div>
+                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/20">
+                    <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400 transition-[width] duration-1000 ease-out" style={{ width: `${Math.max(levelInfo.percent || 0, 3)}%` }} />
+                  </div>
+                </div>
+                <Link
+                  to="/career/planner"
+                  data-mascot-target="pending-task"
+                  className="group relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-black whitespace-nowrap text-violet-700 shadow-lg shadow-violet-900/30 transition-transform hover:-translate-y-0.5"
+                >
+                  {/* A figure only while the rule pays one (null while Rewards is locked, 0 when it pays nothing). */}
+                  <Zap className="h-4 w-4 fill-amber-400 text-amber-400" />
+                  {TASK_XP > 0 ? `Earn ${TASK_XP} XP now` : "Go to today's plan"}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
               </div>
             </div>
           </div>

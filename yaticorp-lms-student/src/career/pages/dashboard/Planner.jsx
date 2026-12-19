@@ -26,6 +26,7 @@ import { usePointLoopAt } from '../../../components/loopGuide';
 import { useLoopHidden } from '../../../components/loopVisibility';
 import { isWalletCancel } from '../../../utils/walletCharge';
 import GeminiCreditTip from '../../../components/GeminiCreditTip';
+import '../../components/roadmap/roadmapMotion.css';
 import useJobsAccess from '../../../hooks/useJobsAccess';
 
 // What a task WILL pay is the admin's 'career_task' rule (useXpRule in the
@@ -1002,16 +1003,60 @@ export default function Planner() {
                 }
               />
             ) : needsRoadmap ? (
-              <EmptyState
-                icon={Map}
-                title="Set your goal first"
-                description="Your daily plan is built from your roadmap. Tell us where you are now and what you're aiming for, and tasks will start arriving each day automatically."
-                action={
-                  <Link to="/career/roadmap">
-                    <Button icon={Target}>Build my roadmap</Button>
-                  </Link>
-                }
-              />
+              /* Redesigned 2026-12-19 (the user: "attractive and better"), in the style of the empty Roadmap card: a
+                 gradient band, how the daily plan comes about as three stops, then the gradient button. */
+              <div className="overflow-hidden rounded-2xl border border-line-200/80">
+                <div className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-indigo-600 to-fuchsia-600 px-5 py-6 text-white sm:px-8">
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 opacity-[0.12]"
+                    style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+                  />
+                  <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+                  <p className="relative flex items-center gap-2 text-[0.68rem] font-black tracking-[0.16em] text-white/80 uppercase">
+                    <span className="animate-pop-in flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
+                      <Map className="h-4 w-4" />
+                    </span>
+                    Today's plan
+                  </p>
+                  <h3 className="relative mt-3 text-xl leading-tight font-black sm:text-2xl">Set your goal first</h3>
+                  <p className="relative mt-2 max-w-xl text-sm leading-relaxed text-white/85">
+                    Your daily tasks come from your roadmap. Set your goal once and a new task arrives every day.
+                  </p>
+                </div>
+
+                <div className="bg-surface px-5 py-6 sm:px-8">
+                  <ol className="flex items-start justify-between gap-2">
+                    {[
+                      { icon: Target, label: 'Set your goal' },
+                      { icon: Map, label: 'Get your roadmap' },
+                      { icon: ListTodo, label: 'Daily tasks' }
+                    ].map(({ icon: Icon, label }, n, all) => (
+                      <li key={label} className="flex flex-1 items-start">
+                        <span className="flex flex-1 flex-col items-center gap-2 text-center">
+                          <span className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                            n === 0 ? 'bg-gradient-to-br from-brand-600 to-fuchsia-600 text-white shadow-[0_8px_18px_-8px_rgba(99,57,233,0.8)]' : 'bg-brand-50 text-brand-600 ring-2 ring-brand-100'}`}>
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className={`text-xs leading-tight font-bold ${n === 0 ? 'text-ink-900' : 'text-ink-500'}`}>{label}</span>
+                        </span>
+                        {n < all.length - 1 && <span aria-hidden className="mt-5 h-0.5 w-4 shrink-0 rounded-full bg-brand-200 sm:w-10" />}
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="mt-6 flex justify-center">
+                    <Link
+                      to="/career/roadmap"
+                      className="roadmap-cta group relative inline-flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
+                    >
+                      <Target className="h-5 w-5" />
+                      Build my roadmap
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
             ) : stillBuilding ? (
               /* Still being built after the page stopped waiting. Offering
                  "Generate" here is what used to make a second task. */
