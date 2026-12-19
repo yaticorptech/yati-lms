@@ -90,4 +90,20 @@ const spendXp = async ({ userId, amount, source, refId, description = '' }) => {
   return { xp: user.xp, level };
 };
 
-module.exports = { addXp, spendXp };
+/*
+ * Career Path's own XP (2026-12-18, the user: on Career Path "only Career Path's XP should show, not from other
+ * features"). The student's total (user.xp) gathers every section — Multilingo, games, courses; Career Path's pages
+ * show only what was earned in Career Path, by these XP sources, and its level by the same thresholds.
+ */
+const CAREER_XP_SOURCES = ['career', 'career_task', 'career_task_quiz', 'skill_quiz', 'daily_activity', 'scholarship_search',
+  'roadmap_milestone', 'task_video_watched', 'career_onboarding', 'day_plan_complete', 'skill_level_up'];
+const careerXpOf = async (userId) => {
+  const [row] = await XpTransaction.aggregate([
+    { $match: { userId: new (require('mongoose').Types.ObjectId)(String(userId)), source: { $in: CAREER_XP_SOURCES } } },
+    { $group: { _id: null, xp: { $sum: '$amount' } } }
+  ]);
+  const xp = Math.max(0, row?.xp || 0);
+  return { xp, level: levelFor(xp, (await getConfig()).levelThresholds) };
+};
+
+module.exports = { addXp, spendXp, careerXpOf, CAREER_XP_SOURCES };

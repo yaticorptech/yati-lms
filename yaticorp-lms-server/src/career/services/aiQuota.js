@@ -148,15 +148,42 @@ const assertWithinBudget = async () => {
  * key, nor for a demo card (it cannot add one). Synchronous on purpose: it runs
  * as the generation returns, before the controller can send its response.
  */
+// Work done after its answer went out (2026-12-18, the user: "if building career path or something consumes the
+// Gemini key, give the popup there"): Career Path's plan is made in the background, so its answer has no header to
+// carry. The student is remembered here, and their next request (the screen checking on the plan) carries it instead.
+const owedNotice = new Map(); // userId → when
+const OWED_MS = 30 * 60 * 1000;
+
 const markPlatformCredit = () => {
   try {
     const store = currentStore();
     const res = store?.req?.res;
-    if (!res || res.headersSent || !currentUserId()) return;
-    if (store.ownGeminiKey === undefined) return;   // the key was never looked up for this student
-    if (store.ownGeminiKey || store.fullAccess) return;
-    res.setHeader('X-AI-Credits', 'platform');
+    const userId = currentUserId();
+    if (!userId) return;
+    const tell = (own, full) => {
+      if (own || full) return;   // the student's own key, or a demo card: nothing to offer
+      if (res && !res.headersSent) res.setHeader('X-AI-Credits', 'platform');
+      else owedNotice.set(String(userId), Date.now());
+    };
+    // Looked up already for this student (the usual case): told at once, while the answer is still open.
+    if (store && store.ownGeminiKey !== undefined && store.ownGeminiKeyFor === String(userId)) return tell(store.ownGeminiKey, store.fullAccess);
+    // Looked up in another context (the mock interview and IELTS make the client apart from the request): looked up
+    // here; if the answer has gone by then, the next request carries it.
+    require('../../utils/userAiKey').ownKeyFor(userId)
+      .then((own) => tell(own, currentStore()?.fullAccess))
+      .catch(() => {});
   } catch { /* a header must never break generation */ }
+};
+
+/** On a signed-in student's request (authMiddleware protectUser): the notice owed from background work, if any. */
+const sendOwedNotice = (userId, res) => {
+  try {
+    const k = String(userId || '');
+    const at = owedNotice.get(k);
+    if (!at) return;
+    owedNotice.delete(k);
+    if (Date.now() - at < OWED_MS && !res.headersSent) res.setHeader('X-AI-Credits', 'platform');
+  } catch { /* never in the way of the request */ }
 };
 
 /** Record a call that was attempted. Never throws — metering must not break generation. */
@@ -188,6 +215,7 @@ module.exports = {
   assertWithinBudget,
   record,
   markPlatformCredit,
+  sendOwedNotice,
   usageToday,
   remainingForStudent,
   dayKey,

@@ -50,6 +50,9 @@ const seed = async () => {
     for (const st of require('./alphabet').stubs().filter((x) => x.review === 'lettersExam')) {
         await LinguisticLesson.updateOne({ seedKey: st.seedKey, summary: { $in: EXAM_SUMMARIES.filter((x) => x !== st.summary) } }, { $set: { summary: st.summary } });
     }
+    // Its stored pass mark too (2026-12-18: 50% everywhere), where it is still the old 70 this file wrote.
+    const { EXAM_PASS, EXAM_PASS_OLD } = require('./alphabet');
+    await LinguisticLesson.updateMany({ review: 'lettersExam', seedKey: { $exists: true }, passingScore: EXAM_PASS_OLD }, { $set: { passingScore: EXAM_PASS } });
     // And the picture stories' (2026-11-07: story 2 became Meera's Kite; the courses still telling the old one keep its title).
     const { LANGS: COMIC_LANGS } = require('./content/comicLangs');
     for (const st of require('./comics').stubs()) {

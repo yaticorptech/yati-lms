@@ -7,6 +7,8 @@ export const AI_EXHAUSTED_EVENT = 'yati:ai-exhausted';
 // An answer that spent the platform's free AI credits (the server's X-AI-Credits: platform header,
 // career/services/aiQuota.js): the same popup offers the student's own key, once per sign-in.
 export const AI_CREDIT_USED_EVENT = 'yati:ai-credit-used';
+// Asked for before an AI build (utils/ensureAiKey.js): { code, resolve(saved) }.
+export const AI_KEY_ASK_EVENT = 'yati:ai-key-ask';
 const CODES = new Set(['own-key-quota', 'own-key-rejected', 'no-key', 'provider-daily-quota', 'student-daily-cap', 'service-daily-cap']);
 
 /** A failed request, or a plan saved as failed, carrying one of those codes; or an answer that spent free credits. */

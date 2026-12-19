@@ -28,6 +28,15 @@ before(async () => {
         aiQuota.record({ kind: 'test', model: 'test', ok: req.query.fail ? false : true, ms: 1 });
         res.json({ ok: true });
     });
+    // Career Path's way (2026-12-18): answered first, the plan made after; the AI call comes once the answer is gone.
+    router.get('/background', async (req, res) => {
+        res.json({ status: 'generating' });
+        await new Promise((r) => setTimeout(r, 20));
+        await resolveGeminiKey();
+        aiQuota.record({ kind: 'test', model: 'test', ok: true, ms: 1 });
+    });
+    // The screen checking on the plan: any signed-in request.
+    router.get('/poll', (req, res) => { aiQuota.sendOwedNotice(req.user._id, res); res.json({ ok: true }); });
     router.get('/no-ai', (_req, res) => res.json({ ok: true }));
     app = startApp({ mount: '/api/test-ai', router });
 });
@@ -53,4 +62,11 @@ test('not on the student\'s own key, a demo card, a failed call or a call with n
 test('the browser may read the header (CORS)', () => {
     const src = require('node:fs').readFileSync(require.resolve('../../server.js'), 'utf8');
     assert.match(src, /exposedHeaders:\s*\[[^\]]*'X-AI-Credits'/);
+});
+
+test('free credits spent after the answer went out are told on the next request, once', async () => {
+    assert.equal(await hit('/background'), null, 'the first answer left before the AI call');
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await hit('/poll'), 'platform', 'the next request carries it');
+    assert.equal(await hit('/poll'), null, 'only once');
 });

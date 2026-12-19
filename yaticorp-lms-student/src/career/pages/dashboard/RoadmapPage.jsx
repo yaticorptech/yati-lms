@@ -18,6 +18,7 @@ import useMinimumLoading from '../../../hooks/useMinimumLoading';
 import { useMascot } from '../../mascot/useMascot';
 import { isWalletCancel } from '../../../utils/walletCharge';
 import GeminiCreditTip from '../../../components/GeminiCreditTip';
+import { ensureAiKey } from '../../../utils/ensureAiKey';
 
 export default function RoadmapPage() {
   const [roadmap, setRoadmap] = useState(null);
@@ -107,6 +108,7 @@ export default function RoadmapPage() {
   // server — it replaces the roadmap and everything built on it — so there is
   // no "regenerate" offered once a roadmap exists.
   const handleGenerateRoadmap = async () => {
+    if (!(await ensureAiKey())) return;   // no Gemini key of their own: the key popup first
     try {
       setGenerating(true);
       setError(null);

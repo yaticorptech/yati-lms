@@ -47,16 +47,21 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
     try {
-      const { data } = await lmsApi.get('/user/profile');
-      const fresh = data?.user ?? data;
+      const { data } = await lmsApi.get('/user/profile', { params: { career: 1 } });
+      const whole = data?.user ?? data;
+      // Career Path shows only its own XP and level (2026-12-18, the user: "only Career Path's XP should show, not
+      // from other features"); the student's total stays as totalXp / totalLevel.
+      const fresh = whole && whole.careerXp != null
+        ? { ...whole, totalXp: whole.xp, totalLevel: whole.level, xp: whole.careerXp, level: whole.careerLevel }
+        : whole;
       setUser(fresh);
 
       // Measured against the last read — or, on the first, against the
-      // session the rest of the app started from.
+      // session the rest of the app started from (the student's total, which is what the rest of the app shows).
       const before =
-        seen.current?.id === fresh?._id ? seen.current : { xp: lmsUser.xp, level: lmsUser.level };
-      seen.current = { id: fresh?._id, xp: fresh?.xp, level: fresh?.level };
-      const moved = before.xp !== fresh?.xp || before.level !== fresh?.level;
+        seen.current?.id === whole?._id ? seen.current : { xp: lmsUser.xp, level: lmsUser.level };
+      seen.current = { id: whole?._id, xp: whole?.xp, level: whole?.level };
+      const moved = before.xp !== whole?.xp || before.level !== whole?.level;
 
       // Tell the rest of the app. The sidebar card and the header pills live
       // in StudentLayout, outside this provider, and only refetched on

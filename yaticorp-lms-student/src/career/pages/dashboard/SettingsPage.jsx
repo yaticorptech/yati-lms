@@ -18,6 +18,7 @@ import YatiLoader from '../../../components/YatiLoader';
 import useMinimumLoading from '../../../hooks/useMinimumLoading';
 import { isWalletCancel } from '../../../utils/walletCharge';
 import GeminiCreditTip from '../../../components/GeminiCreditTip';
+import { ensureAiKey } from '../../../utils/ensureAiKey';
 
 /**
  * `value` must stay byte-identical to the Goal schema's enum — it is what gets
@@ -328,6 +329,7 @@ export default function SettingsPage() {
       if (!ok) return;
     }
 
+    if (!(await ensureAiKey())) return;   // no Gemini key of their own: the key popup first
     setBusy('rebuild');
     try {
       await persist();
