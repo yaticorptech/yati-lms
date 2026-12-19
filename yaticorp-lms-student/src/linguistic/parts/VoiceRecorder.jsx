@@ -58,7 +58,7 @@ export default function VoiceRecorder({ onRecorded, disabled = false }) {
 
     return (
         <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-4" data-recorder={state}>
-            <button type="button" onClick={recording ? stop : start} disabled={disabled}
+            <button type="button" onClick={recording ? stop : start} disabled={disabled} data-own-enter
                 aria-label={recording ? 'Stop recording' : state === 'done' ? 'Record again' : 'Start recording'}
                 className={`lingo-btn flex h-20 w-20 items-center justify-center !rounded-full !border-b-[6px] ${recording ? 'animate-pulse' : ''}`}
                 style={{ background: c.face, borderColor: c.edge, color: '#fff' }}>

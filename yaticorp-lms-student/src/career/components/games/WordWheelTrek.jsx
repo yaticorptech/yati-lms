@@ -131,7 +131,7 @@ function Round({ progress, onExit }) {
 
   return (
     <GameShell
-      title="Word Wheel Trek"
+      title="Word Wheel"
       blurb="Swipe the letters, fill the crossword."
       tone="bg-gradient-to-br from-emerald-600 to-sky-700"
       score={`${done.length}/${lv.words.length}`}

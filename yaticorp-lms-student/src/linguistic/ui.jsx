@@ -150,7 +150,7 @@ export const Loading = ({ label = 'Loading…' }) => (
 export const Problem = ({ error, onRetry }) => (
     <div className="lingo mx-auto flex max-w-md flex-col items-center gap-3 py-12 text-center" role="alert">
         <Mascot pose="worried" className="h-28 w-28" />
-        <p className="text-xl font-black">Something went wrong</p>
+        <p className="text-xl font-black">We couldn't load this</p>
         <p className="text-[15px] font-semibold text-[#777]">{error?.message || 'Please try again.'}</p>
         {onRetry && <Chunky color="blue" onClick={onRetry} className="mt-1"><RotateCcw size={17} /> Try again</Chunky>}
     </div>

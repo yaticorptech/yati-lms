@@ -4,7 +4,7 @@
  * answers to look back on, and the buttons on. Also the word-by-word diff a
  * translation shows against the model.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, X, ChevronDown } from 'lucide-react';
 import { Celebration } from '../../interview/ui';
 import { COLORS } from '../meta';
@@ -99,6 +99,21 @@ export function XpParts({ by = {}, before = false, lang }) {
 export function Finish({ pose = 'star-celebrate', tone = 'pass', title, text, stats = [], banner = null, results = null, practice = null, primary, secondary, children, lang }) {
     const [review, setReview] = useState(false);
     const T = tr(lang);
+    // Enter is the green button (2026-12-18, the user: "somewhere Enter does not move to the next"): wherever the cursor
+    // is — nowhere, or on "See the answers" after it was tapped — but not on another button, which Enter presses.
+    const primaryRef = useRef(null);
+    useEffect(() => { primaryRef.current = primary?.onClick || null; });
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.defaultPrevented || !primaryRef.current) return;
+            const t = e.target;
+            if (['BUTTON', 'A', 'INPUT', 'TEXTAREA', 'SELECT'].includes(t?.tagName) && !t.closest('[data-review-toggle]')) return;
+            e.preventDefault();
+            primaryRef.current();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
     const color = tone === 'pass' ? COLORS.gold.ink : tone === 'fail' ? COLORS.red.ink : COLORS.blue.ink;
     return (
         <>
@@ -115,7 +130,7 @@ export function Finish({ pose = 'star-celebrate', tone = 'pass', title, text, st
                     {banner}
                     {(results?.length > 0 || practice?.length > 0) && (
                         <div className="w-full">
-                            <button type="button" onClick={() => setReview((r) => !r)} aria-expanded={review} className="mx-auto mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-extrabold uppercase tracking-wide hover:bg-[#F7F7F7]" style={{ color: COLORS.blue.ink }} data-review-answers>
+                            <button type="button" onClick={() => setReview((r) => !r)} aria-expanded={review} data-review-toggle className="mx-auto mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-extrabold uppercase tracking-wide hover:bg-[#F7F7F7]" style={{ color: COLORS.blue.ink }} data-review-answers>
                                 {review ? T('Hide answers') : T('Review answers')} <ChevronDown size={18} className={`transition-transform ${review ? 'rotate-180' : ''}`} />
                             </button>
                             {/* The practice questions asked before the quiz too (2026-11-04), then the quiz's. */}

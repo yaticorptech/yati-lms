@@ -103,15 +103,16 @@ export default function TugLobby({ game, onUpdate, onLeft }) {
 
     return (
         <section className="relative mx-auto max-w-4xl overflow-hidden rounded-[28px] p-3.5 text-white shadow-[0_40px_80px_-30px_rgba(0,0,0,.8)] ring-1 ring-white/10 sm:p-6" style={{ background: NAVY }} data-tug-lobby>
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Phones (2026-12-19, the user): the label and Cancel share the first line, the heading and its note get the full width. */}
+            <div className="relative flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-black tracking-[0.25em] text-amber-300 uppercase">Tug of War · {quick ? 'Quick Match' : 'Lobby'}</p>
-                    <h2 className="text-2xl leading-tight font-black sm:text-3xl">{names[0]} <span className="text-white/40">vs</span> {names[1]}</h2>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs font-bold text-white/60">
-                        {quick ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />Finding players — the match starts by itself when both teams are full</> : <><Lock className="h-3.5 w-3.5" />Friends join with the room code or the invitation link</>} · {perTeam} a team
+                    <p className="text-[11px] font-black tracking-[0.14em] text-amber-300 uppercase max-sm:pr-28 max-sm:leading-8 sm:tracking-[0.25em]">Tug of War · {quick ? 'Quick Match' : 'Lobby'}</p>
+                    <h2 className="text-[1.35rem] leading-tight font-black max-sm:mt-1 sm:text-3xl">{names[0]} <span className="text-white/40">vs</span> {names[1]}</h2>
+                    <p className="mt-1 flex items-start gap-1.5 text-xs leading-snug font-bold text-white/60 [&>svg]:mt-0.5 [&>svg]:shrink-0">
+                        {quick ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /><span>Finding players — the match starts by itself when both teams are full · {perTeam} a team</span></> : <><Lock className="h-3.5 w-3.5" /><span>Friends join with the room code or the invitation link · {perTeam} a team</span></>}
                     </p>
                 </div>
-                <button type="button" onClick={leave} disabled={!!busy} data-tug-leave className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20 disabled:opacity-50">
+                <button type="button" onClick={leave} disabled={!!busy} data-tug-leave className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20 disabled:opacity-50 max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:min-h-8 max-sm:rounded-lg max-sm:px-2.5 max-sm:text-xs">
                     {busy === 'leave' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}{quick ? 'Cancel' : 'Leave room'}
                 </button>
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isTouch, primeKeyboard, useMobileKeyboard } from './mobileKeyboard';
 import GameShell from './GameShell';
 import useGameProgress, { starsCap, starsFor, starsOn } from './levels';
 import useTimedRound from './useTimedRound';
@@ -57,6 +58,8 @@ function Round({ progress, onExit }) {
   const seconds = timed.seconds;
   const over = speed ? timed.over : started && finished;
   const inputRef = useRef(null);
+  const [touch] = useState(isTouch);
+  useMobileKeyboard(inputRef, started && !over);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -110,7 +113,7 @@ function Round({ progress, onExit }) {
   useRecordStars(progress, over, stars, { correct: done, wrong, hints: 0, score, limitMs: config.seconds * 1000 });
 
   useEffect(() => {
-    if (started && !over && config.mode !== 'keys') inputRef.current?.focus();
+    if (started && !over) inputRef.current?.focus();
   }, [started, over, current, config.mode]);
 
   const complete = () => {
@@ -223,7 +226,7 @@ function Round({ progress, onExit }) {
               objective,
               seconds: speed ? config.seconds : undefined,
               stars: starsOn(progress.gameId, progress.level),
-              onStart: () => setStarted(true)
+              onStart: () => { primeKeyboard(); setStarted(true); }
             }
           : null
       }
@@ -342,7 +345,23 @@ function Round({ progress, onExit }) {
               />
             ))}
 
-          {config.keyboard && (
+          {/* Keys mode on a phone or tablet: the device's own keyboard types the letters (2026-12-19, the user). */}
+          {config.mode === 'keys' && touch && (
+            <input
+              ref={inputRef}
+              value=""
+              onChange={(e) => { const v = e.target.value; if (v) press(v[v.length - 1]); }}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-label="Type the letters"
+              placeholder="Tap here and type"
+              className="mt-4 min-h-14 w-full rounded-2xl border-[3px] border-violet-200 bg-white px-4 py-3 text-center text-lg font-semibold text-ink-900 shadow-sm outline-none placeholder:text-ink-300 focus:border-violet-500"
+            />
+          )}
+
+          {config.keyboard && !(config.mode === 'keys' && touch) && (
             <Keyboard
               next={wrongSoFar ? '⌫' : nextChar}
               bad={badKey}

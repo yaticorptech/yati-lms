@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { currentGame, rememberRounds, roundKey } from './unseen.js';
 import { gameKey } from './gameStorage.js';
+import { keepOwnRound, ownRound } from './stickySeed.js';
 
 // A question is the same question whatever order its options are shuffled into.
 // eslint-disable-next-line no-unused-vars
@@ -35,10 +36,12 @@ export default function useFresh(keyOf = sameness) {
       const key = keyOf(q);
       if (asked.current.has(key)) continue;
       const name = roundKey(key);
-      if (met.current.has(name)) { spare = spare || { q, key }; continue; }
+      // Met before — unless it was this very level that asked it, on a visit left unfinished (./stickySeed.js).
+      if (met.current.has(name) && !ownRound(name)) { spare = spare || { q, key }; continue; }
       asked.current.add(key);
       met.current.add(name);
       rememberRounds([name], gameId);
+      keepOwnRound(name);
       return q;
     }
     // Nothing new left: one not asked in this level, at least.

@@ -197,7 +197,8 @@ export default function Scholarships() {
       {/* ---- Search, with the eligibility form on its right ---------------
           The banner that stood above went on 2026-10-27; the one action it
           carried sits here, small, beside the search. */}
-      <div className="flex items-center gap-2.5">
+      {/* The whole row goes when it would be empty (no goal, nothing found yet): the card below has the button. */}
+      {(data.hasGoal || all.length > 0) && <div className="flex items-center gap-2.5">
         {all.length > 0 ? (
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -231,7 +232,8 @@ export default function Scholarships() {
               {finding ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} className="transition-transform group-hover:scale-110" />}
               {finding ? 'Finding…' : <>Eligibility<span className="hidden sm:inline">&nbsp;form</span></>}
             </button>
-          ) : (
+          ) : all.length === 0 ? null : (
+            // Not while the empty card below already offers "Go to Career Path": the same button twice (2026-12-19).
             <Link
               to="/career"
               className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl bg-violet-600 px-4 text-sm font-black whitespace-nowrap text-white shadow-md shadow-violet-500/25 transition-all hover:-translate-y-0.5 hover:bg-violet-700"
@@ -239,7 +241,7 @@ export default function Scholarships() {
               <Compass size={16} /> Set up goal
             </Link>
           )}
-      </div>
+      </div>}
 
       {/* ---- The list ---------------------------------------------------- */}
       {all.length === 0 ? (

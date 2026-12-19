@@ -92,6 +92,7 @@ function Round({ progress, onExit }) {
   return (
     <GameShell
       dark
+      immersive
       title="Pipe Flow"
       blurb="Turn the pipes and water the plant!"
       tone="bg-gradient-to-br from-cyan-400 to-emerald-600"
@@ -112,6 +113,13 @@ function Round({ progress, onExit }) {
       {started && !over && (
         /* A full-screen game on a phone (2026-11-19, the user: "like Candy Crush"): pure dark around, one bright board. */
         <div className="mx-auto flex w-full max-w-lg select-none flex-col justify-center gap-4 max-sm:flex-1 max-sm:justify-center">
+
+          {/* 2026-12-19 (the user: full screen on a phone): the frame's Level card is gone there, so the level and
+              the garden count ride above the board. */}
+          <div className="flex items-center justify-between gap-2 px-1 text-[0.7rem] font-black tracking-[0.12em] text-white uppercase sm:hidden">
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20 ring-inset">Level {progress.level}</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20 ring-inset">{single ? `Turns ${turns}` : `Garden ${Math.min(idx + 1, puzzles.length)} of ${puzzles.length}`}</span>
+          </div>
 
           {/* The one board: bright against the dark */}
           <div className="relative rounded-[1.4rem] bg-gradient-to-b from-slate-400 to-slate-500 px-8 py-2.5 shadow-[0_0_50px_-14px_rgba(148,163,184,0.8)] ring-2 ring-white/25">

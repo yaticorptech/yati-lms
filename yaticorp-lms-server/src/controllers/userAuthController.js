@@ -151,8 +151,10 @@ const getUserProfile = async (req, res) => {
             qrNumber = (await require('../models/Card').findOne({ CardNumber: String(user.cardNumber).trim() }).select('qrCodeNumber').lean())?.qrCodeNumber || '';
         }
 
+        // ?career=1 (Career Path's pages): its own XP and level as well (rewards/services/xpService.js careerXpOf).
+        const career = req.query.career === '1' ? await require('../rewards/services/xpService').careerXpOf(user._id).catch(() => null) : null;
         res.json({
-            user: { ...user.toObject(), qrNumber, ...(require('../services/fullAccess').hasFullAccess(user) ? { demoCard: true } : {}) },
+            user: { ...user.toObject(), qrNumber, ...(require('../services/fullAccess').hasFullAccess(user) ? { demoCard: true } : {}), ...(career ? { careerXp: career.xp, careerLevel: career.level } : {}) },
             enrollments
         });
     } catch (error) {

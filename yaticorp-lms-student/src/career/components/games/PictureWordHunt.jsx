@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import SelectDemo from './SelectDemo';
+import { onPhone } from './mobileKeyboard';
 import GameShell from './GameShell';
 import useGameProgress, { starsForFixed, starsOn } from './levels';
 import useRecordStars from './useRecordStars';
@@ -27,6 +29,9 @@ function Round({ progress, onExit }) {
   const [started, setStarted] = useState(false);
   const [game, setGame] = useState({ p: 0, found: [], foundAll: 0, wrong: 0, feedback: null });
   const [start, setStart] = useState(null);
+  // Level 1 on a phone: a tiny hand drags across the first word until the grid is touched (2026-12-19).
+  const gridBox = useRef(null);
+  const [demo, setDemo] = useState(() => progress.level === 1 && onPhone());
   const [hover, setHover] = useState(null);
   const [flash, setFlash] = useState([]);
   const [dragFrom, setDragFrom] = useState(null);
@@ -162,7 +167,9 @@ function Round({ progress, onExit }) {
           </ul>
 
           <div
-            className="mx-auto grid touch-none gap-1.5 select-none"
+            ref={gridBox}
+            onPointerDownCapture={() => setDemo(false)}
+            className="relative mx-auto grid touch-none gap-1.5 select-none"
             style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))`, maxWidth: `${puzzle.size * 4.25}rem` }}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -197,6 +204,10 @@ function Round({ progress, onExit }) {
                 </button>
               );
             }))}
+            {demo && game.p === 0 && game.foundAll === 0 && (() => {
+              const cells = huntCells(puzzle.words[0]);
+              return <SelectDemo boxRef={gridBox} from={`[data-cell="${key(cells[0])}"]`} to={`[data-cell="${key(cells[cells.length - 1])}"]`} />;
+            })()}
           </div>
 
           <p className={`mt-3 min-h-6 text-center text-base font-black ${happy ? 'text-emerald-600' : fb === 'try' ? 'text-rose-600' : 'text-ink-900'}`} role="status" aria-live="polite">{message}</p>

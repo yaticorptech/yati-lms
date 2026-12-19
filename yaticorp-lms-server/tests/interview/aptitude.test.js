@@ -69,7 +69,8 @@ describe('pitched to the level', () => {
         const k = kindsAt(LEVEL.college);
         for (const kind of ['interest', 'work', 'clock', 'logic', 'two-series', 'profit']) assert.ok(k.has(kind), kind);
         for (const kind of ['add-sub', 'times', 'taller', 'step']) assert.ok(!k.has(kind), kind);
-        assert.equal(tierOf(LEVEL.none), 5, 'a student the app cannot place is asked as a college student');
+        // Since 2026-12-19: a student the app cannot place gets the high-school tier (IQ & Reasoning), not college.
+        assert.equal(tierOf(LEVEL.none), 3, 'a student the app cannot place is asked at the high-school tier');
     });
     test('the word questions follow the level too', () => {
         const words = (level) => new Set(Array.from({ length: 60 }, (_, i) => makeSet({ level, section: 'words', seed: i + 1 })).flat().map((q) => q.question));

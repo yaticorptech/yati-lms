@@ -14,7 +14,7 @@ export const LEVEL_LABEL = Object.fromEntries(LEVELS);
 export const DIRECTIONS = [['kn-en', 'Kannada → English'], ['en-kn', 'English → Kannada']];
 
 /** The server's message, or a plain one. */
-export const errorOf = (e, fallback = 'Something went wrong. Please try again.') => e?.response?.data?.message || (!e?.response ? 'The server could not be reached.' : fallback);
+export const errorOf = (e, fallback = "That didn't work. Please try again.") => e?.response?.data?.message || (!e?.response ? 'The server could not be reached.' : fallback);
 /** The server's list of reasons a lesson cannot be saved. */
 export const errorsOf = (e) => e?.response?.data?.errors || [errorOf(e)];
 

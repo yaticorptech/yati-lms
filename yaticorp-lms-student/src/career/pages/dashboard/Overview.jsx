@@ -55,6 +55,7 @@ export default function Overview() {
   const [skills, setSkills] = useState([]);
   const [goal, setGoal] = useState(null);
   const [roadmap, setRoadmap] = useState(null);
+  const [roadmapBuilding, setRoadmapBuilding] = useState(false);
   const [loading, setLoading] = useState(true);
   // Kept apart from "nothing yet": a failed load must never be read as a
   // brand-new student and offered onboarding over their real history.
@@ -77,13 +78,18 @@ export default function Overview() {
         api.get('/tasks/history'),
         api.get('/skills'),
         noneIfMissing(api.get('/goals')),
-        noneIfMissing(api.get('/roadmap'))
+        // None yet answers 404; one still being built says so (ROADMAP_BUILDING), and is not "new".
+        api.get('/roadmap').catch((e) => {
+          if (e.response?.status === 404) return { data: null, building: e.response?.data?.code === 'ROADMAP_BUILDING' };
+          throw e;
+        })
       ]);
       setTasks(Array.isArray(taskRes.data) ? taskRes.data : taskRes.data.tasks || []);
       setHistory(Array.isArray(historyRes.data) ? historyRes.data : []);
       setSkills(skillRes.data);
       setGoal(goalRes?.data || null);
       setRoadmap(roadmapRes?.data || null);
+      setRoadmapBuilding(Boolean(roadmapRes?.building));
       setFailed(false);
     } catch (err) {
       console.error(err);
@@ -122,7 +128,9 @@ export default function Overview() {
   // Past work still counts as "not new", so a returning student who hasn't had
   // a plan generated yet keeps their momentum tiles instead of the onboarding
   // banner.
-  const isNewUser = tasks.length === 0 && history.length === 0 && skills.length === 0 && !goal;
+  // A goal saved without a roadmap (the build failed, or no Gemini key was added) is not a Career Path yet
+  // (2026-12-18, the user: "I should get onboarding, because the roadmap is not generated yet").
+  const isNewUser = tasks.length === 0 && history.length === 0 && skills.length === 0 && !roadmap?.roadmapData && !roadmapBuilding;
 
   // Momentum signals are multi-day by definition, so they read from history
   // (which already includes today's tasks) rather than today's plan.

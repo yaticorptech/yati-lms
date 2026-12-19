@@ -39,7 +39,7 @@ class ErrorBoundary extends React.Component {
                 <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500">
                     <AlertTriangle size={22} />
                 </span>
-                <h2 className="font-bold text-slate-800">Something went wrong on this page.</h2>
+                <h2 className="font-bold text-slate-800">This page hit a problem.</h2>
                 <p className="mt-1 text-sm text-slate-500">Reload to try again, or pick another page from the menu.</p>
                 {/* In development only: what actually broke, so a screenshot is enough to find it. */}
                 {import.meta.env.DEV && (

@@ -75,12 +75,12 @@ describe('saving progress by section', () => {
 
     test('own, lower and upper sections all save', async () => {
         assert.equal((await save(young, 'whats-missing')).status, 200, 'young own');
-        assert.equal((await save(smart, 'sequence-vault')).status, 200, 'smart own');
+        assert.equal((await save(smart, 'focus-filter')).status, 200, 'smart own');
         assert.equal((await save(smart, 'animal-pair-safari')).status, 200, 'smart lower');
         assert.equal((await save(master, 'animal-pair-safari')).status, 200, 'master lower');
         assert.equal((await save(master, 'matrix-recall')).status, 200, 'master own');
 
-        for (const [s, gameId] of [[young, 'sequence-vault'], [young, 'matrix-recall'], [smart, 'matrix-recall']]) {
+        for (const [s, gameId] of [[young, 'focus-filter'], [young, 'matrix-recall'], [smart, 'matrix-recall']]) {
             const r = await save(s, gameId);
             assert.equal(r.status, 200, `${gameId}: ${r.body.message}`);
             assert.equal(await GameProgress().countDocuments({ userId: s.user._id, gameId, starTotal: { $gt: 0 } }), 1, `${gameId} saved`);

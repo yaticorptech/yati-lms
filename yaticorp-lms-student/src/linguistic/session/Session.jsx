@@ -16,7 +16,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Heart, Volume2, VolumeX, Check, Flame, RotateCcw, Send, ChevronsRight } from 'lucide-react';
+import { X, Heart, Volume2, VolumeX, Check, Flame, RotateCcw, Send, ChevronsRight, ChevronLeft } from 'lucide-react';
 import { useHideLoop } from '../../components/loopVisibility';
 import { COLORS, chime, soundOn, setSoundOn, langFor, prefetch, stepSpeech } from '../meta';
 import { MoodContext } from './mood';
@@ -164,6 +164,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     const tally = useRef({ right: 0, wrong: 0, xp: 0, xpBy: {}, praise: 0 });
     const started = useRef(0);
     const primaryRef = useRef(() => {});
+    const readyRef = useRef(false);
     const floatRef = useRef(null);
     useEffect(() => { started.current = Date.now(); }, []);
 
@@ -217,6 +218,18 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
         // Out of hearts at the end of a story's quiz: the result now, not its writing first (2026-11-19).
         if (hearts === 0 && step.part === 'quiz' && queue[index + 1]?.afterQuiz) return finish(true);
         return goTo(index + 1);
+    };
+
+    // Back (2026-12-18, the user, of "Your turn to speak": "add the back button also, in the bottom right"): the screen
+    // before, within the practice or within the quiz (not out of the quiz into the practice). A question gone back to,
+    // or left once marked, is asked as a repeat: its first answer is the one that counts (the tally, a heart, the review).
+    const canBack = !ending && index > 0 && queue[index - 1].part === step.part;
+    const goBack = () => {
+        if (!canBack || busy || quitting || (mood === 'right' && !sheet)) return;
+        const again = (st) => (isInfo(st) || st.repeat ? st : { ...st, repeat: true });
+        const marked = !!(retry || sheet || result);
+        setQueue((q) => q.map((st, k) => (k === index - 1 || (k === index && marked) ? again(st) : st)));
+        setIndex(index - 1); setValue(startValue(queue[index - 1])); setSheet(null); setResult(null); setError(null); setRetry(null); setPopup(false); setMood(null);
     };
 
     // Right: the chime, the character's thumbs up for a moment, then on by itself (2026-11-06, the user: "right — thumbs
@@ -343,6 +356,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     }, [autoNext, quitting, index]);
 
     // Enter checks and continues (but makes a new line in long writing, and still presses the app's other buttons).
+    // Read aloud on a reading passage (2026-12-18: tapped, it kept the cursor, and Enter read again in place of Continue) is not one.
     // A key of the on-screen keyboard (2026-12-04, the letters test: Enter after tapping 不 pressed 不 again) is not one.
     useEffect(() => {
         const onKey = (e) => {
@@ -350,7 +364,12 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
             if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
             const t = e.target;
             if (t?.closest?.('[data-multiline], [data-quit]')) return;
-            if ((t?.tagName === 'BUTTON' || t?.tagName === 'A') && !t.closest('[data-option], [data-pair], [data-tiles], [data-placed], [data-continue], [data-letter-keys]')) return;
+            if ((t?.tagName === 'BUTTON' || t?.tagName === 'A') && !t.closest('[data-option], [data-pair], [data-tiles], [data-placed], [data-continue], [data-letter-keys], [data-enter-continues]')) {
+                // A button of the screen itself tapped before (a speaker, a card turned, the next word, a sample shown) kept
+                // the cursor, and Enter pressed it again in place of Continue (2026-12-18, the user: "somewhere Enter does not
+                // move to the next"): with CONTINUE or CHECK ready, Enter is that. Not the microphone: Enter stops it.
+                if (!readyRef.current || !t.closest('[data-answer-area]') || t.closest('[data-own-enter], [data-primary]')) return;
+            }
             e.preventDefault();
             primaryRef.current();
         };
@@ -364,6 +383,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
     // A result with grammar corrections (a paragraph, a sentence, a passage, a talk): shown in the popup.
     const grammar = result?.sentences?.length ? result : null;
     const ready = info || !!retry || (step.kind !== 'pairs' && answered(step, value));
+    useEffect(() => { readyRef.current = !busy && !quitting && (!!ending || ready); });
     // The screen's own words in the student's language (say.js): Kannada for a Kannada speaker.
     const T = tr(step.language);
     const label2 = T(info || retry || sheet ? 'Continue' : mode === 'end' ? (index === lastIndex ? 'Finish' : 'Continue')
@@ -453,6 +473,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
                     <div className="border-t-2 border-[#E5E5E5]">
                         <div className="mx-auto flex max-w-[1000px] items-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-10 sm:py-7">
                             <span className="hidden flex-1 sm:block" />
+                            {canBack && <Chunky variant="outline" color="blue" onClick={goBack} disabled={busy} className="sm:min-w-[120px]" data-back><ChevronLeft size={18} strokeWidth={3} className="mr-1 inline" />{T('Back')}</Chunky>}
                             {button('flex-1 sm:min-w-[150px] sm:flex-none')}
                         </div>
                     </div>

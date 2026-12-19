@@ -38,6 +38,21 @@ export const THUMBS = {
       <circle cx="45" cy="9" r="2.5" fill="#e11d48" />
     </>
   ),
+  'math-runner': () => (
+    <>
+      {tile('#1e1b4b')}
+      <path d="M22 20 H34 L50 52 H6Z" fill="#312e81" />
+      <path d="M22 20 L6 52 M34 20 L50 52" stroke="#a855f7" strokeWidth="1.6" />
+      <rect x="13" y="9" width="30" height="8" rx="2.5" fill="#0f172a" stroke="#f472b6" strokeWidth="1" />
+      <text x="28" y="15" textAnchor="middle" fontSize="5.5" fontWeight="900" fill="#ffffff">7×8</text>
+      {[[11, '48'], [24, '56'], [37, '63']].map(([x, v]) => (
+        <g key={v}><rect x={x} y="22" width="10" height="7" rx="2" fill={v === '56' ? '#059669' : '#0f172a'} stroke="#22d3ee" strokeWidth=".8" /><text x={x + 5} y="27.4" textAnchor="middle" fontSize="4.5" fontWeight="900" fill="#fff">{v}</text></g>
+      ))}
+      <circle cx="28" cy="36" r="3" fill="#f5c9a0" />
+      <rect x="25" y="39" width="6" height="8" rx="3" fill="#4f46e5" />
+      <path d="M26 47 L23 52 M30 47 L33 51" stroke="#22d3ee" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
   'mental-math-circuit': () => (
     <>
       {tile('#1e293b')}

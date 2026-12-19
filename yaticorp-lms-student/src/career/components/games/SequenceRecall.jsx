@@ -142,6 +142,7 @@ function Round({ progress, onExit, title }) {
       title={title}
       blurb={config.young ? `Tap them back in order. Reach ${config.target}!` : `Reach a run of ${config.target} to clear this level.`}
       tone="bg-gradient-to-br from-violet-500 to-indigo-700"
+      dark
       score={order.length}
       scoreLabel="Run"
       progress={progress}
@@ -186,6 +187,19 @@ function Round({ progress, onExit, title }) {
           role="status"
         >
           {SEQUENCE_RULES[rule].label}: <span className="font-semibold">{SEQUENCE_RULES[rule].hint}</span>
+        </p>
+      )}
+
+      {/* Whose turn it is (2026-12-19): the frame no longer draws the footer line, so without this nothing said
+          when the pattern had finished and the pads were open — the game looked stuck. */}
+      {started && !finishedRound && (
+        <p
+          className={`mx-auto mb-4 w-fit rounded-full px-5 py-2 text-center text-base font-black ring-2 ring-inset ${showing ? 'bg-amber-100 text-amber-800 ring-amber-300' : 'bg-emerald-100 text-emerald-800 ring-emerald-300'}`}
+          role="status" aria-live="polite" data-turn={showing ? 'watch' : 'play'}
+        >
+          {showing
+            ? config.young ? '👀 Watch…' : '👀 Watch closely…'
+            : '👉 Your turn!'}
         </p>
       )}
 

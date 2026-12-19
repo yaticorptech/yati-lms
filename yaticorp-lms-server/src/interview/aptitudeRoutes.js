@@ -60,7 +60,7 @@ router.get('/', async (req, res, next) => {
         const level = await levelOf(req.user._id);
         const [stats, open] = await Promise.all([summary(req.user._id), AptitudeSet.findOne({ userId: req.user._id, status: 'open' }).sort({ createdAt: -1 }).lean()]);
         res.json({
-            title: titleFor(level), school: level.school, level: shortLevel(level), placed: level.key !== 'general',
+            title: titleFor(level), school: level.school || level.key === 'general', level: shortLevel(level), placed: level.key !== 'general',
             sections: sectionsFor(level), setSize: SET_SIZE, stats,
             open: open ? { id: String(open._id), section: open.section, answered: open.questions.filter((q) => q.chosen !== null).length, total: open.questions.length } : null
         });
