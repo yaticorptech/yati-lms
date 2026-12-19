@@ -14,7 +14,7 @@ import { tr, line, writeWord } from '../say';
 import { isShortHindi, nextHindi } from './hindiShort';
 import Dialogue from '../parts/Dialogue';
 import TalkRecorder from '../parts/TalkRecorder';
-import { ticksOf, needOf, mustOf, saidEnough, canTranscribe, writeTicksOf } from '../parts/speakTicks';
+import { ticksOf, needOf, mustOf, saidEnough, canTranscribe, writeTicksOf, talkWords } from '../parts/speakTicks';
 import LetterKeys, { KeysPopup } from '../parts/LetterKeys';
 import { hasLetters } from '../parts/letters';
 import Comic from '../parts/Comic';
@@ -1424,6 +1424,7 @@ export function SpeakStep({ step, value, onChange, locked }) {
     const T = tr(step.language);
     const [sample, setSample] = useState(false);
     const [listening, setListening] = useState(false);
+    const [spoke, setSpoke] = useState(false);
     const writes = canTranscribe();
     const ticks = ticksOf(s, value.said, value.seconds);
     const heard = ticks.filter(Boolean).length;
@@ -1437,7 +1438,7 @@ export function SpeakStep({ step, value, onChange, locked }) {
             <p className="text-sm font-extrabold uppercase tracking-wider" style={{ color: COLORS.orange.ink }}>{T('Speak')}</p>
             <Title>{T('Your turn to speak')}</Title>
             <Bubble pose="presenting">{s.prompt}</Bubble>
-            <TalkRecorder value={value.said} onChange={(said) => onChange({ ...value, said })} onStop={stopped} disabled={locked} onListening={setListening} T={T} />
+            <TalkRecorder value={value.said} onChange={(said) => onChange({ ...value, said })} onStop={stopped} disabled={locked} onListening={(on) => { setListening(on); if (on) setSpoke(true); }} T={T} />
             {writes && value.said && (
                 <div className="rounded-2xl bg-[#F7F7F7] px-4 py-3" data-speak-said>
                     <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-[#AFAFAF]">{T('What we heard')}</p>
@@ -1451,8 +1452,11 @@ export function SpeakStep({ step, value, onChange, locked }) {
                         className="w-full rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-3 text-[17px] font-semibold text-[#4b4b4b] focus:border-[#84D8FF] focus:bg-white focus:outline-none" />
                 </label>
             )}
-            {s.sample && (
-                <div>
+            {/* The sample is to read before speaking, not to read out (2026-12-18, the user: "the student gives the sample as
+                their answer — once they start to speak, hide it, and don't show it after that"): gone from the first tap of
+                the microphone, with its button. */}
+            {s.sample && !(spoke || value.recorded || value.said) && (
+                <div data-speak-sample>
                     <button type="button" onClick={() => setSample((v) => !v)} aria-expanded={sample} className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-extrabold" style={{ color: COLORS.blue.ink }}>
                         <ChevronDown size={17} className={`transition-transform ${sample ? 'rotate-180' : ''}`} /> {T(sample ? 'Hide the sample answer' : 'Show a sample answer')}
                     </button>
@@ -1541,7 +1545,23 @@ export function TalkStep({ step, value, onChange, locked, result }) {
     const t = step.talk;
     const T = tr(step.language);
     const [listening, setListening] = useState(false);
-    const n = wordsIn(value);
+    // The words that count: a sentence said again adds nothing (2026-12-19).
+    const n = talkWords(value);
+    // The talk is spoken, not pasted or typed in (2026-12-19, the user: "without telling the sentences I copy-pasted and
+    // that is working — the user must tell the sentences"): the box takes no paste or drop, and holds no more words than
+    // the microphone has heard, so a misheard word can be fixed but a talk cannot be written there. With no
+    // speech-to-text in the browser (Firefox) it opens for typing once a stretch of two seconds or more is recorded.
+    const writes = canTranscribe();
+    const [spoken, setSpoken] = useState(() => wordsIn(value));
+    const [recorded, setRecorded] = useState(() => !!value);
+    const heardText = (text) => { setSpoken((c) => Math.max(c, wordsIn(text))); onChange(text); };
+    const shut = writes ? !spoken : !recorded;
+    // Typed or pasted where it cannot be: told why, so the box is not taken as broken (2026-12-19, the user: "they
+    // think this is not working — show a message").
+    const [told, setTold] = useState(false);
+    const fix = (text) => { if (writes ? wordsIn(text) <= spoken : recorded) { setTold(false); onChange(text); } else setTold(true); };
+    const no = (e) => { e.preventDefault(); setTold(true); };
+    const tell = () => { if (shut && !listening && !locked) setTold(true); };
     return (
         <div className="lingo-in space-y-4" data-talk>
             <p className="text-sm font-extrabold uppercase tracking-wider" style={{ color: COLORS.orange.ink }}>{T('Speak on a topic')}</p>
@@ -1564,7 +1584,7 @@ export function TalkStep({ step, value, onChange, locked, result }) {
                             </div>
                         )}
                     </details>
-                    <TalkRecorder value={value} onChange={onChange} disabled={locked} onListening={setListening} T={T} />
+                    <TalkRecorder value={value} onChange={heardText} onStop={(secs) => { if (secs >= 2) setRecorded(true); }} disabled={locked} onListening={(on) => { setListening(on); if (on) setTold(false); }} T={T} />
                 </>
             )}
             <label className="block">
@@ -1572,9 +1592,12 @@ export function TalkStep({ step, value, onChange, locked, result }) {
                     {T('Your talk')}
                     <span className="tabular-nums" style={{ color: n >= t.minWords ? COLORS.green.ink : '#AFAFAF' }} data-talk-words={n}>{n} / {t.minWords} {T('words')}</span>
                 </span>
-                <textarea value={value} onChange={(e) => onChange(e.target.value)} readOnly={listening} disabled={locked} rows={6} data-multiline lang="en" autoCapitalize="sentences" spellCheck={false}
-                    placeholder={T('Fix any words the microphone heard wrong, or type here.')} aria-label={T('Your talk')}
+                <textarea value={value} onChange={(e) => fix(e.target.value)} onPaste={no} onDrop={no} onDragOver={(e) => e.preventDefault()} onClick={tell} onKeyDown={(e) => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) tell(); }} readOnly={listening || shut} disabled={locked} rows={6} data-multiline lang="en" autoCapitalize="sentences" autoComplete="off" spellCheck={false}
+                    placeholder={T('Tap the microphone and speak')} aria-label={T('Your talk')} data-talk-shut={shut ? 'yes' : undefined}
                     className="w-full resize-y rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-3 text-[17px] font-semibold leading-relaxed text-[#4b4b4b] placeholder:text-[#AFAFAF] focus:border-[#84D8FF] focus:bg-white focus:outline-none disabled:opacity-80" data-talk-text />
+                {/* Why CHECK is off (2026-12-19, the user, at 54 of 70 words: "why is the button not working?"). */}
+                {!result && !locked && !listening && n > 0 && n < t.minWords && <span className="mt-2 block rounded-xl px-3 py-2 text-sm font-bold" style={{ background: COLORS.blue.light, color: COLORS.blue.ink }} data-talk-short>{line(step.language, 'talkShort', n, t.minWords)} {T('Tap to add more')}.</span>}
+                {told && !locked && <span className="mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-bold" style={{ background: COLORS.red.light, color: COLORS.red.ink }} role="alert" data-talk-told><Mic size={16} className="mt-0.5 shrink-0" /> {T('You cannot type or paste here. Tap the microphone and speak your answer.')}</span>}
             </label>
         </div>
     );

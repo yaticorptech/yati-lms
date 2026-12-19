@@ -16,7 +16,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Heart, Volume2, VolumeX, Check, Flame, RotateCcw, Send, ChevronsRight } from 'lucide-react';
+import { X, Heart, Volume2, VolumeX, Check, Flame, RotateCcw, Send, ChevronsRight, ChevronLeft } from 'lucide-react';
 import { useHideLoop } from '../../components/loopVisibility';
 import { COLORS, chime, soundOn, setSoundOn, langFor, prefetch, stepSpeech } from '../meta';
 import { MoodContext } from './mood';
@@ -218,6 +218,18 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
         // Out of hearts at the end of a story's quiz: the result now, not its writing first (2026-11-19).
         if (hearts === 0 && step.part === 'quiz' && queue[index + 1]?.afterQuiz) return finish(true);
         return goTo(index + 1);
+    };
+
+    // Back (2026-12-18, the user, of "Your turn to speak": "add the back button also, in the bottom right"): the screen
+    // before, within the practice or within the quiz (not out of the quiz into the practice). A question gone back to,
+    // or left once marked, is asked as a repeat: its first answer is the one that counts (the tally, a heart, the review).
+    const canBack = !ending && index > 0 && queue[index - 1].part === step.part;
+    const goBack = () => {
+        if (!canBack || busy || quitting || (mood === 'right' && !sheet)) return;
+        const again = (st) => (isInfo(st) || st.repeat ? st : { ...st, repeat: true });
+        const marked = !!(retry || sheet || result);
+        setQueue((q) => q.map((st, k) => (k === index - 1 || (k === index && marked) ? again(st) : st)));
+        setIndex(index - 1); setValue(startValue(queue[index - 1])); setSheet(null); setResult(null); setError(null); setRetry(null); setPopup(false); setMood(null);
     };
 
     // Right: the chime, the character's thumbs up for a moment, then on by itself (2026-11-06, the user: "right — thumbs
@@ -461,6 +473,7 @@ export default function Session({ steps, mode = 'each', hearts: startHearts = nu
                     <div className="border-t-2 border-[#E5E5E5]">
                         <div className="mx-auto flex max-w-[1000px] items-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-10 sm:py-7">
                             <span className="hidden flex-1 sm:block" />
+                            {canBack && <Chunky variant="outline" color="blue" onClick={goBack} disabled={busy} className="sm:min-w-[120px]" data-back><ChevronLeft size={18} strokeWidth={3} className="mr-1 inline" />{T('Back')}</Chunky>}
                             {button('flex-1 sm:min-w-[150px] sm:flex-none')}
                         </div>
                     </div>
