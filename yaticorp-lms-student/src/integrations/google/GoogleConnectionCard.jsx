@@ -22,7 +22,7 @@ const RETURNED = {
   connected: 'Connected. Your documents and your exam dates can now go to your own account.',
   denied: 'No changes made. You can connect whenever you like.',
   expired: 'That took a little too long. Please try connecting again.',
-  failed: 'Something went wrong at Google. Please try again.'
+  failed: "Google couldn't finish connecting. Please try again."
 };
 
 /**

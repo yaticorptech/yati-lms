@@ -131,7 +131,7 @@ const ForgotPasswordModal = ({ onClose }) => {
             setMessage(res.data.message);
             setStep('sent');
         } catch (err) {
-            setError(err.response?.data?.message || 'Something went wrong. Please try again.');
+            setError(err.response?.data?.message || "We couldn't do that. Please try again.");
         } finally {
             setLoading(false);
         }

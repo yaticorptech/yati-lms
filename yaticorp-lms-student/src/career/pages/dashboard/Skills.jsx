@@ -8,6 +8,7 @@ import Card from '../../components/ui/Card';
 import EmptyState from '../../components/ui/EmptyState';
 import LoadError from '../../components/ui/LoadError';
 import Button from '../../components/ui/Button';
+import '../../components/roadmap/roadmapMotion.css';
 import {
   LEVELS, initialsOf, nextLevel, progressOf, statusOf, tasksToNextLevel, tileFor, tilesFor
 } from '../../utils/skills';
@@ -380,19 +381,76 @@ export default function Skills() {
     <div className="fp-enter">
       <div className="min-w-0 space-y-4">
         {skills.length === 0 ? (
-          <>
-          <EmptyState
-            icon={Target}
-            title="No skills tracked yet"
-            description="Your AI mentor creates a skill set when it generates your task plan. Head to the planner to get started."
-            accent="violet"
-            action={
-              <Link to="/career/planner">
-                <Button icon={Target}>Go to Planner</Button>
-              </Link>
-            }
-          />
-          </>
+          /* Redesigned 2026-12-19 (the user: "make it a better design"), in the style of the empty Roadmap and Plan
+             cards: a gradient band, a faded preview of what the skill list will look like, how skills grow as three
+             stops, then the gradient button. */
+          <section className="animate-fade-in-up overflow-hidden rounded-3xl border border-line-200/80 bg-surface shadow-float">
+            <div className="relative overflow-hidden bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-600 px-5 py-6 text-white sm:px-8">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 opacity-[0.12]"
+                style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+              />
+              <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+              <p className="relative flex items-center gap-2 text-[0.68rem] font-black tracking-[0.16em] text-white/80 uppercase">
+                <span className="animate-pop-in flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
+                  <Target className="h-4 w-4" />
+                </span>
+                My skills
+              </p>
+              <h2 className="relative mt-3 text-xl leading-tight font-black sm:text-2xl">No skills tracked yet</h2>
+              <p className="relative mt-2 max-w-xl text-sm leading-relaxed text-white/85">
+                Your skills appear here as you do your daily tasks, and grow with every one you finish.
+              </p>
+
+              {/* A faded preview of the list to come. */}
+              <div aria-hidden className="relative mt-5 space-y-2.5 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15">
+                {[['Problem solving', 62], ['Communication', 40], ['Your career skill', 24]].map(([name, pct]) => (
+                  <div key={name}>
+                    <div className="flex items-center justify-between text-xs font-bold text-white/80">
+                      <span>{name}</span>
+                      <Lock className="h-3 w-3 text-white/60" />
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15">
+                      <div className="h-full rounded-full bg-gradient-to-r from-amber-300/70 to-orange-400/70" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="px-5 py-6 sm:px-8">
+              <ol className="flex items-start justify-between gap-2">
+                {[
+                  { icon: CheckCircle2, label: 'Do daily tasks' },
+                  { icon: Zap, label: 'Skills appear' },
+                  { icon: Trophy, label: 'Level them up' }
+                ].map(({ icon: Icon, label }, n, all) => (
+                  <li key={label} className="flex flex-1 items-start">
+                    <span className="flex flex-1 flex-col items-center gap-2 text-center">
+                      <span className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                        n === 0 ? 'bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,0.8)]' : 'bg-violet-50 text-violet-600 ring-2 ring-violet-100'}`}>
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className={`text-xs leading-tight font-bold ${n === 0 ? 'text-ink-900' : 'text-ink-500'}`}>{label}</span>
+                    </span>
+                    {n < all.length - 1 && <span aria-hidden className="mt-5 h-0.5 w-4 shrink-0 rounded-full bg-violet-200 sm:w-10" />}
+                  </li>
+                ))}
+              </ol>
+
+              <div className="mt-6 flex justify-center">
+                <Link
+                  to="/career/planner"
+                  className="roadmap-cta group relative inline-flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-fuchsia-600 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(124,58,237,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
+                >
+                  <Target className="h-5 w-5" />
+                  Go to today's plan
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
+            </div>
+          </section>
         ) : (
           /* On a phone the banner and the skill list are one card (asked
              2026-10-15, "merge these two sections in mobile view only"): the

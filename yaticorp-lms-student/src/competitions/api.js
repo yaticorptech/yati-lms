@@ -5,7 +5,7 @@ import { cardArt } from '../career/components/games/gameArt';
 
 const unwrap = (err) => {
     const body = err.response?.data;
-    const e = new Error(body?.message || body?.error || (!err.response ? 'You appear to be offline.' : 'Something went wrong.'));
+    const e = new Error(body?.message || body?.error || (!err.response ? 'You appear to be offline.' : "That didn't work. Please try again."));
     e.status = err.response?.status;
     // A Group Brain room I am already in, when that is why it was refused.
     if (body?.roomId) e.roomId = body.roomId;
