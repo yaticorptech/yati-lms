@@ -32,6 +32,14 @@ export const COACH = {
     ],
     tip: 'For the mean, add every value and divide by how many there are; for a pie, percent × total ÷ 100.'
   },
+  'math-runner': {
+    steps: [
+      'Your runner runs down the highway by itself. When a question pops up, the run stops.',
+      'Tap the right answer out of three (or press 1, 2, 3). A wrong answer, or no answer in time, costs one of your three hearts.',
+      'Then run on: swipe or press ← → to change lane, ↑ to jump, ↓ to slide. Collect coins — each obstacle you hit costs one heart, and the run goes on until the hearts are gone.'
+    ],
+    tip: 'Rule out the silly answers first: check the last digit and the size. On the road, look two obstacles ahead.'
+  },
   'mental-math-circuit': {
     steps: [
       'A number enters at IN and passes one operation at every junction on its way to OUT.',
@@ -57,5 +65,6 @@ export const BLURB = {
   'ratio-relay': 'Ratio problems in a relay — each answer runs the next leg.',
   'data-dash': 'Read charts and tables, then total, compare and average.',
   'mental-math-circuit': 'Switch the circuit so the number arrives on target.',
+  'math-runner': 'Run, stop for the question, pick the right answer — and do not hit anything!',
   'departure-board': 'Memorise the flights — then keep up with the changes.'
 };

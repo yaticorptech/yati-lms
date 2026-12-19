@@ -5,6 +5,7 @@ import useGameProgress, { between, ramp, starsForFixed, starsOn } from './levels
 import useTimedRound from './useTimedRound';
 import useRecordStars from './useRecordStars';
 import { pickQuestions, remember, recordFor, keyOf } from './questionMemory';
+import { keepDeck, keptDeck } from './stickySeed.js';
 import { useMascot } from '../../mascot/useMascot';
 import useAnswerReveal from './useAnswerReveal';
 
@@ -120,6 +121,14 @@ function Round({ progress, title, tone, questions, renderPrompt, onExit, alterna
    * asked, and never while it has just been answered correctly.
    */
   const deck = useMemo(() => {
+    // Back on a level left unfinished (2026-12-18, the user; ./stickySeed.js): the very deck dealt then, in its order.
+    const kept = keptDeck();
+    if (kept?.length) {
+      const byKey = new Map(questions.map((q) => [keyOf(q), q]));
+      const again = kept.map(([k, tierShift, fromBand]) => (byKey.has(k) ? { ...byKey.get(k), ...(tierShift ? { tierShift, fromBand } : {}) } : null));
+      if (again.every(Boolean)) return again;
+    }
+    const keep = (dealt) => { keepDeck(dealt.map((q) => [keyOf(q), q.tierShift || 0, q.fromBand || 0])); return dealt; };
     /** `count` questions from `questions` for this level: see above. */
     function deal(questions, count) {
       const config = { count };   // the share this kind gets, in place of the level's whole count
@@ -174,9 +183,9 @@ function Round({ progress, title, tone, questions, renderPrompt, onExit, alterna
       const hands = kinds.map((k, i) => shuffle(deal(questions.filter((q) => q.kind === k), Math.floor(config.count / kinds.length) + (i < config.count % kinds.length ? 1 : 0))));
       const out = [];
       for (let i = 0; out.length < hands.flat().length; i += 1) hands.forEach((h) => h[i] && out.push(h[i]));
-      return out;
+      return keep(out);
     }
-    return shuffle(deal(questions, config.count));
+    return keep(shuffle(deal(questions, config.count)));
   }, [questions, alternate, progress.difficulty, progress.levelNo, progress.gameId, config.count]);
 
 

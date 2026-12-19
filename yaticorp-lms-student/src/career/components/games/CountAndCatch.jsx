@@ -171,35 +171,43 @@ function Round({ progress, onExit }) {
       footer={<p className="text-center text-sm text-ink-500">Round {Math.min(idx + 1, rounds.length)} of {rounds.length} · move the basket with your finger, the mouse or ← →</p>}
     >
       {started && round && (
-        <div className="mx-auto w-full max-w-xl select-none">
-          {/* The sum */}
-          {/* A scoreboard (2026-11-18 redesign): the sum to catch, and how many are in the basket. */}
-          <div className="mb-3 grid grid-cols-[1fr_auto] items-stretch gap-2">
-            <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-4 py-2.5 text-white shadow-[0_10px_22px_-10px_rgba(109,40,217,0.9)]">
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15 text-3xl ring-1 ring-white/25" aria-hidden>{round.kind.emoji}</span>
-              <span className="min-w-0">
-                <span className="block text-[0.62rem] font-black tracking-[0.16em] text-indigo-100 uppercase">Catch this many</span>
-                <span className="block text-3xl font-black tabular-nums sm:text-4xl">{round.sum}</span>
-              </span>
-            </div>
-            <div className="grid min-w-20 place-items-center rounded-2xl bg-white px-3 py-2 text-center shadow-[0_6px_16px_-10px_rgba(30,41,59,0.5)] ring-1 ring-slate-200">
-              <span className="text-[0.62rem] font-black tracking-[0.16em] text-slate-400 uppercase">In basket</span>
-              <span className="text-3xl font-black text-indigo-700 tabular-nums">{caught.length}</span>
-            </div>
-          </div>
-
-          {/* The sky */}
+        /* 2026-12-19 (the user: redesign): one tall orchard scene that fills a phone's screen. The sum to catch and
+           the basket count are glass cards inside the scene, under a leafy canopy the fruit falls from. */
+        <div className="mx-auto flex w-full max-w-xl select-none flex-col max-sm:flex-1" data-count-catch>
           <div
             ref={fieldRef}
             onPointerMove={onPointer}
             onPointerDown={onPointer}
-            className="cc-sky relative h-96 touch-none overflow-hidden rounded-[1.75rem] shadow-[0_14px_30px_-16px_rgba(14,116,144,0.6)] ring-4 ring-white sm:h-[26rem]"
+            className="relative h-[min(68svh,34rem)] touch-none overflow-hidden rounded-[2rem] shadow-[0_18px_36px_-18px_rgba(14,116,144,0.75)] ring-4 ring-white max-sm:h-auto max-sm:min-h-[24rem] max-sm:flex-1"
+            style={{ background: 'linear-gradient(180deg,#0ea5e9 0%,#7dd3fc 38%,#e0f2fe 68%,#fef9c3 100%)' }}
             aria-label={`Falling things. Catch ${round.kind.many}.`}
           >
+            {/* The canopy the fruit drops from. */}
+            <svg aria-hidden className="absolute inset-x-0 top-0 h-20 w-full" viewBox="0 0 400 80" preserveAspectRatio="none">
+              <path d="M0 0 H400 V34 C 372 62, 340 30, 312 50 C 286 70, 258 36, 228 54 C 200 72, 172 38, 142 56 C 114 72, 86 36, 58 52 C 34 66, 14 44, 0 52 Z" fill="#15803d" />
+              <path d="M0 0 H400 V22 C 368 46, 338 18, 306 36 C 278 52, 250 22, 220 40 C 194 54, 166 24, 136 40 C 108 54, 80 22, 52 38 C 30 50, 12 30, 0 36 Z" fill="#22c55e" />
+            </svg>
+
+            {/* The scoreboard, inside the scene. */}
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-stretch justify-between gap-2">
+              <div className="flex items-center gap-2.5 rounded-2xl bg-white/90 py-1.5 pr-4 pl-1.5 shadow-lg ring-1 ring-white backdrop-blur">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-2xl" aria-hidden>{round.kind.emoji}</span>
+                <span className="min-w-0 text-left">
+                  <span className="block text-[0.6rem] font-black tracking-[0.14em] text-indigo-500 uppercase">Catch this many</span>
+                  <span className="block text-2xl leading-tight font-black text-indigo-950 tabular-nums sm:text-3xl">{round.sum}</span>
+                </span>
+              </div>
+              <div className="grid min-w-[4.5rem] place-items-center rounded-2xl bg-indigo-950/80 px-3 py-1.5 text-center text-white shadow-lg ring-1 ring-white/30 backdrop-blur">
+                <span className="text-[0.6rem] font-black tracking-[0.14em] text-indigo-200 uppercase">Basket</span>
+                <span className="text-2xl leading-tight font-black tabular-nums">{caught.length}</span>
+              </div>
+            </div>
+            <span className="pointer-events-none absolute top-[4.6rem] left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/70 px-3 py-0.5 text-[0.65rem] font-black tracking-wider text-sky-900 uppercase backdrop-blur">Round {Math.min(idx + 1, rounds.length)} of {rounds.length}</span>
+
             {/* Sun, drifting clouds, far hills, the meadow. */}
-            <span aria-hidden className="absolute top-5 right-6 size-14 rounded-full bg-gradient-to-br from-yellow-200 to-amber-400 shadow-[0_0_40px_12px_rgba(253,224,71,0.55)]" />
-            <span aria-hidden className="cc-cloud absolute top-6 left-4 h-7 w-20 rounded-full bg-white/95 shadow-[14px_-8px_0_-2px_rgba(255,255,255,0.95),30px_0_0_-4px_rgba(255,255,255,0.9)]" />
-            <span aria-hidden className="cc-cloud absolute top-20 right-16 h-5 w-14 rounded-full bg-white/80 shadow-[10px_-6px_0_-2px_rgba(255,255,255,0.8)]" style={{ animationDelay: '-6s' }} />
+            <span aria-hidden className="absolute top-24 right-5 size-12 rounded-full bg-gradient-to-br from-yellow-200 to-amber-400 shadow-[0_0_40px_12px_rgba(253,224,71,0.55)]" />
+            <span aria-hidden className="cc-cloud absolute top-28 left-4 h-7 w-20 rounded-full bg-white/95 shadow-[14px_-8px_0_-2px_rgba(255,255,255,0.95),30px_0_0_-4px_rgba(255,255,255,0.9)]" />
+            <span aria-hidden className="cc-cloud absolute top-40 right-16 h-5 w-14 rounded-full bg-white/80 shadow-[10px_-6px_0_-2px_rgba(255,255,255,0.8)]" style={{ animationDelay: '-6s' }} />
             <svg aria-hidden className="absolute inset-x-0 bottom-0 h-28 w-full" viewBox="0 0 400 112" preserveAspectRatio="none">
               <path d="M0 60 C 70 30, 130 40, 200 58 S 330 30, 400 52 L400 112 L0 112 Z" fill="#a7e08a" />
               <path d="M0 82 C 90 62, 170 70, 240 84 S 360 66, 400 78 L400 112 L0 112 Z" fill="#6cc04a" />
@@ -247,12 +255,12 @@ function Round({ progress, onExit }) {
 
           {/* Controls */}
           <div className="mt-3 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => moveTo(basketRef.current - STEP)} aria-label="Move basket left" className="fp-press grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-2xl font-black text-white shadow-[0_5px_0_#1e40af] active:translate-y-1 active:shadow-[0_1px_0_#1e40af]">◀</button>
+            <button type="button" onClick={() => moveTo(basketRef.current - STEP)} aria-label="Move basket left" className="fp-press grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-orange-500 text-2xl font-black text-white shadow-[0_5px_0_#9a3412] ring-2 ring-white active:translate-y-1 active:shadow-[0_1px_0_#9a3412]">◀</button>
             <button type="button" onClick={done} disabled={!!verdict}
-              className="fp-press min-h-14 flex-1 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-lg font-black text-white shadow-[0_5px_0_#047857] active:translate-y-1 active:shadow-[0_1px_0_#047857] disabled:opacity-50">
+              className="fp-press min-h-14 flex-1 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 text-lg font-black text-white shadow-[0_5px_0_#047857] active:translate-y-1 active:shadow-[0_1px_0_#047857] disabled:opacity-50">
               Done ✓ <span className="text-sm opacity-80">({caught.length} {round.kind.emoji})</span>
             </button>
-            <button type="button" onClick={() => moveTo(basketRef.current + STEP)} aria-label="Move basket right" className="fp-press grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-2xl font-black text-white shadow-[0_5px_0_#1e40af] active:translate-y-1 active:shadow-[0_1px_0_#1e40af]">▶</button>
+            <button type="button" onClick={() => moveTo(basketRef.current + STEP)} aria-label="Move basket right" className="fp-press grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-orange-500 text-2xl font-black text-white shadow-[0_5px_0_#9a3412] ring-2 ring-white active:translate-y-1 active:shadow-[0_1px_0_#9a3412]">▶</button>
           </div>
         </div>
       )}

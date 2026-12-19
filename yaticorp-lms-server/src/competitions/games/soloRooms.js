@@ -7,7 +7,6 @@
  */
 const SOLO_ROOMS = {
     // Young Thinkers
-    'solo-colour-match': { solo: 'colour-match', label: 'Colour Match', section: 'young', category: 'memory' },
     'solo-whats-missing': { solo: 'whats-missing', label: 'What\'s Missing?', section: 'young', category: 'memory' },
     'solo-shadow-detective': { solo: 'shadow-detective', label: 'Shadow Match', section: 'young', category: 'memory' },
     'solo-flash-sequence': { solo: 'flash-sequence', label: 'Flash Sequence', section: 'young', category: 'memory' },
@@ -17,13 +16,10 @@ const SOLO_ROOMS = {
     'solo-spelling-fix': { solo: 'spelling-fix', label: 'Spelling Fix', section: 'young', category: 'vocab' },
     'solo-sound-alike': { solo: 'sound-alike', label: 'Sound Alike', section: 'young', category: 'vocab' },
     'solo-picture-word-hunt': { solo: 'picture-word-hunt', label: 'Picture Word Hunt', section: 'young', category: 'vocab' },
-    'solo-word-balloon-pop': { solo: 'word-balloon-pop', label: 'Word Balloon Pop', section: 'young', category: 'vocab' },
     'solo-speed-sort': { solo: 'speed-sort', label: 'Speed Sort', section: 'young', category: 'math' },
     'solo-fruit-shop': { solo: 'fruit-shop', label: 'Fruit Shop Challenge', section: 'young', category: 'math' },
     'solo-missing-number-race': { solo: 'missing-number-race', label: 'Missing Number Race', section: 'young', category: 'math' },
-    'solo-shape-count-dash': { solo: 'shape-count-dash', label: 'Train Builder', section: 'young', category: 'math' },
     // Rising Brains
-    'solo-sequence-vault': { solo: 'sequence-vault', label: 'Sequence Vault', section: 'smart', category: 'memory' },
     'solo-grid-navigator': { solo: 'grid-navigator', label: 'Audio Echo', section: 'smart', category: 'memory' },
     'solo-focus-filter': { solo: 'focus-filter', label: 'Focus Filter', section: 'smart', category: 'memory' },
     'solo-sudoku-challenge': { solo: 'sudoku-challenge', label: 'Sudoku Challenge', section: 'smart', category: 'logic' },
@@ -31,13 +27,11 @@ const SOLO_ROOMS = {
     'solo-clue-chain': { solo: 'clue-chain', label: 'Crown Garden', section: 'smart', category: 'logic' },
     'solo-sentence-gap': { solo: 'sentence-gap', label: 'Sentence Gap', section: 'smart', category: 'vocab' },
     'solo-tense-pick': { solo: 'tense-pick', label: 'Tense Pick', section: 'smart', category: 'vocab' },
-    'solo-context-detective': { solo: 'context-detective', label: 'Context Detective', section: 'smart', category: 'vocab' },
     'solo-word-association-grid': { solo: 'word-association-grid', label: 'Word Association Grid', section: 'smart', category: 'vocab' },
     'solo-word-ladder': { solo: 'word-ladder', label: 'Word Ladder', section: 'smart', category: 'vocab' },
     'solo-equation-rush': { solo: 'equation-rush', label: 'Equation Rush', section: 'smart', category: 'math' },
-    'solo-number-pattern-lab': { solo: 'number-pattern-lab', label: 'Number Maze', section: 'smart', category: 'math' },
-    'solo-data-dash': { solo: 'data-dash', label: 'Data Dash', section: 'smart', category: 'math' },
     'solo-mental-math-circuit': { solo: 'mental-math-circuit', label: 'Mental Math Circuit', section: 'smart', category: 'math' },
+    'solo-math-runner': { solo: 'math-runner', label: 'Math Runner 3D', section: 'smart', category: 'math' },
     // Master Minds
     'solo-departure-board': { solo: 'departure-board', label: 'Departure Board', section: 'master', category: 'memory' },
     'solo-rule-switch': { solo: 'rule-switch', label: 'Rule Switch', section: 'master', category: 'memory' },
@@ -47,8 +41,7 @@ const SOLO_ROOMS = {
     'solo-synonym-match': { solo: 'synonym-match', label: 'Synonyms & Antonyms', section: 'master', category: 'vocab' },
     'solo-idiom-sense': { solo: 'idiom-sense', label: 'Idiom Sense', section: 'master', category: 'vocab' },
     'solo-word-search': { solo: 'word-search', label: 'Word Search', section: 'master', category: 'vocab' },
-    'solo-word-relation-matrix': { solo: 'word-relation-matrix', label: 'Word Relation Matrix', section: 'master', category: 'vocab' },
-    'solo-word-wheel-trek': { solo: 'word-wheel-trek', label: 'Word Wheel Trek', section: 'master', category: 'vocab' },
+    'solo-word-wheel-trek': { solo: 'word-wheel-trek', label: 'Word Wheel', section: 'master', category: 'vocab' },
     'solo-percent-snap': { solo: 'percent-snap', label: 'Percent Snap', section: 'master', category: 'math' },
     'solo-running-total-pro': { solo: 'running-total-pro', label: 'Running Total Pro', section: 'master', category: 'math' },
     'solo-data-chart-quiz': { solo: 'data-chart-quiz', label: 'Data Chart Quiz', section: 'master', category: 'math' }

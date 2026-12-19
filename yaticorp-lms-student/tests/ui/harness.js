@@ -214,8 +214,10 @@ const viaDevTools = async (url, { width, height, dpr = 3, mobile = true }, timeo
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const port = 9300 + Math.floor(Math.random() * 600);
     const profile = await mkdtemp(path.join(tmpdir(), 'ui-device-'));
+    // UI_WEBGL=1 (set by a 3D game's test): software WebGL (SwiftShader) instead of no GPU at all.
+    const gpu = process.env.UI_WEBGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu'];
     const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check',
-        '--disable-gpu', '--no-sandbox', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+        ...gpu, '--no-sandbox', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
     let ws;
     try {
         let target;

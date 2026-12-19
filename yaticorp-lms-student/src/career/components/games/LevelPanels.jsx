@@ -354,7 +354,7 @@ export function LevelIntro({ gameId, level, stars, onStart }) {
   );
 }
 
-export function LevelResult({ passed, stars, headline, detail, atEnd, onNext, onRetry, tone, finishLine = null }) {
+export function LevelResult({ passed, stars, headline, atEnd, onNext, onRetry, tone }) {
   return (
     <div className="mx-auto max-w-3xl">
       <div
@@ -408,19 +408,7 @@ export function LevelResult({ passed, stars, headline, detail, atEnd, onNext, on
             </div>
 
             <p className="mt-3 text-3xl leading-tight font-black text-ink-900 sm:text-4xl">{headline}</p>
-            {finishLine && (
-              <div className="gs-pop-in mt-2 inline-block rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 py-2 text-white shadow-md" data-finish-line>
-                <p className="text-base font-black">⏱ Your time: {finishLine.mine}</p>
-                {finishLine.other && (finishLine.otherName
-                  ? <p className="text-sm font-semibold text-white/90">🏅 <span className="font-black text-amber-200">{finishLine.otherName}</span> completed this in <span className="font-black text-amber-200">{finishLine.otherTime}</span></p>
-                  : <p className="text-xs font-semibold text-white/85">🏅 {finishLine.other}</p>)}
-              </div>
-            )}
-            {detail && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1 text-sm font-bold text-ink-600 ring-1 ring-line-200 ring-inset tabular-nums">
-                {detail}
-              </p>
-            )}
+            {/* 2026-12-19 (the user): no time banner ("Your time… X completed this in…") and no details line here, in any game. */}
             <p className={`mt-3 text-sm font-bold ${passed ? 'text-emerald-700' : 'text-journey-700'}`}>
               {passed ? 'Brilliant! On to the next one?' : "Almost there — don't give up. Try again!"}
             </p>

@@ -19,7 +19,7 @@ export default function WordRelationMatrix({ onExit }) {
 }
 
 function Round({ progress, onExit }) {
-  const config = matrixConfig(progress.ageBand, progress.difficulty, progress.levelNo);
+  const config = matrixConfig(progress.ageBand, progress.difficulty, progress.levelNo, progress.level);
   const [grids] = useState(() => unseen(() => makeMatrixLevel(seeded(freshSeed()), config)));
   const max = grids.reduce((n, g) => n + g.blanks.length * 2, 0);
   const pass = Math.ceil(max * 0.65);

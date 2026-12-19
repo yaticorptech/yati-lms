@@ -353,20 +353,20 @@ export default function TugOfWarTable({ view, onAction, busy, result = null, onA
 
             {/* Edge to edge, the whole screen under the Back row (2026-12-04, the user: "a small card — make it cover left, right
                 and the entire part"): the field grows to fill whatever height is left. */}
-            <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col overflow-hidden border-t border-white/10 bg-[#070b1f] sidebar:min-h-[calc(100dvh-5rem)]" data-tug-stage>
+            <div className="flex min-h-[calc(100dvh-13.5rem)] flex-col overflow-hidden sm:min-h-[calc(100dvh-7.5rem)] border-t border-white/10 bg-[#070b1f] sidebar:min-h-[calc(100dvh-5rem)]" data-tug-stage>
                 {/* The bar: leave, which sum this is, sound, the rules, the players. */}
                 <div className="flex items-center gap-2 border-b border-white/[.06] px-3 py-2.5 sm:px-4">
                     {playing ? (
                         <button type="button" onClick={() => setSheet('quit')} aria-label="Quit match" data-tug-quit className="flex h-10 items-center gap-1.5 rounded-xl bg-white/[.06] px-3 text-sm font-bold text-white/80 ring-1 ring-white/10 hover:bg-rose-500/15 hover:text-rose-200 hover:ring-rose-400/40"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Quit</span></button>
-                    ) : <span className="h-10 px-1 text-xs leading-10 font-bold tracking-wider text-white/45 uppercase">{over ? 'Full time' : 'Watching'}</span>}
+                    ) : <span className="hidden h-10 px-1 text-xs leading-10 font-bold tracking-wider text-white/45 uppercase sm:inline">{over ? 'Full time' : 'Watching'}</span>}
                     <button type="button" disabled={!over} onClick={() => setResultClosed(false)} data-tug-results
                         className={`mx-auto rounded-lg px-4 py-2 text-xs font-bold tracking-[0.22em] uppercase ring-1 sm:text-sm ${over ? 'bg-amber-300 text-amber-950 ring-amber-200' : view.sudden ? 'bg-rose-500/15 text-rose-200 ring-rose-400/40' : 'bg-white/[.04] text-white/80 ring-white/10'} disabled:cursor-default`}>
                         {over ? 'See results' : view.sudden ? 'Sudden death' : `Round ${Math.max(1, Math.min(view.number, view.total))} / ${view.total}`}
                     </button>
-                    <button type="button" onClick={() => setMusic(music > 0 ? 0 : 0.6)} aria-label={`Music: ${music > 0 ? 'on' : 'off'}`} aria-pressed={music > 0} className={`${iconBtn} ${music > 0 ? '' : 'opacity-45'}`}><Music className="h-4 w-4" /></button>
-                    <button type="button" onClick={() => setSfx(sfx > 0 ? 0 : 0.8)} aria-label={`Sound effects: ${sfx > 0 ? 'on' : 'off'}`} aria-pressed={sfx > 0} className={`${iconBtn} ${sfx > 0 ? '' : 'opacity-45'}`}>{sfx > 0 ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
-                    <button type="button" onClick={() => setSheet('info')} aria-label="Match info" data-tug-info className={iconBtn}><Info className="h-4 w-4" /></button>
-                    <button type="button" onClick={() => setSheet('players')} aria-label="Players" data-tug-players className={iconBtn}><Users className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setMusic(music > 0 ? 0 : 0.6)} aria-label={`Music: ${music > 0 ? 'on' : 'off'}`} aria-pressed={music > 0} className={`${iconBtn} max-sm:hidden ${music > 0 ? '' : 'opacity-45'}`}><Music className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setSfx(sfx > 0 ? 0 : 0.8)} aria-label={`Sound effects: ${sfx > 0 ? 'on' : 'off'}`} aria-pressed={sfx > 0} className={`${iconBtn} max-sm:hidden ${sfx > 0 ? '' : 'opacity-45'}`}>{sfx > 0 ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
+                    <button type="button" onClick={() => setSheet('info')} aria-label="Match info" data-tug-info className={`${iconBtn} max-sm:hidden`}><Info className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setSheet('players')} aria-label="Players" data-tug-players className={`${iconBtn} max-sm:hidden`}><Users className="h-4 w-4" /></button>
                 </div>
 
                 {/* The scoreboard: the two teams, and the clock where they meet. */}
@@ -485,8 +485,8 @@ export default function TugOfWarTable({ view, onAction, busy, result = null, onA
 
             {/* The result. */}
             {over && !resultClosed && (
-                <div className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto bg-[#030716]/85 p-3 backdrop-blur-sm sm:items-center sm:p-6" data-tug-result>
-                    <Panel team={view.winner} className="relative w-full max-w-2xl p-4 text-center sm:p-6">
+                <div className="fixed inset-0 z-[150] flex items-stretch justify-center overflow-y-auto bg-[#030716]/85 backdrop-blur-sm sm:items-center sm:p-6" data-tug-result>
+                    <Panel team={view.winner} className="relative flex w-full max-w-2xl flex-col justify-center p-4 text-center max-sm:min-h-full max-sm:rounded-none max-sm:border-0 sm:block sm:p-6">
                         <button type="button" onClick={() => setResultClosed(true)} aria-label="Close" data-tug-result-close className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20"><X className="h-5 w-5" /></button>
                         {view.winner != null ? <Crest team={view.winner} className="mx-auto h-20 w-20 sm:h-24 sm:w-24" /> : <p className="text-5xl" aria-hidden>🤝</p>}
                         <p className="mt-1 text-[11px] font-black tracking-[0.3em] text-amber-300 uppercase">{view.winner == null ? 'Full time' : mine == null ? 'Winners' : mine === view.winner ? 'Victory' : 'Defeat'}</p>

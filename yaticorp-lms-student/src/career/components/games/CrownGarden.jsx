@@ -24,7 +24,7 @@ export default function CrownGarden({ onExit }) {
 
 function Round({ progress, onExit }) {
   const config = gardenConfig(progress.ageBand, progress.difficulty, progress.levelNo);
-  const [boards] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return Array.from({ length: config.puzzles }, () => makeGarden(rng, config)); }));
+  const [boards] = useState(() => unseen(() => { const rng = seeded(freshSeed()); return [makeGarden(rng, config)]; }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
   const [marks, setMarks] = useState(() => Array(config.size * config.size).fill(0));
@@ -38,7 +38,8 @@ function Round({ progress, onExit }) {
   const b = boards[Math.min(idx, boards.length - 1)];
   const n = b.size;
   const max = boards.length * 3;
-  const pass = Math.ceil(max * 0.5);
+  // One garden a level (2026-12-19, the user): solving it clears the level; how fast decides the stars.
+  const pass = boards.length === 1 ? 1 : Math.ceil(max * 0.5);
   const score = earned.reduce((x, y) => x + y, 0);
   const over = earned.length >= boards.length;
   const stars = over ? starsForFixed(score, pass, max) : 0;
@@ -78,7 +79,7 @@ function Round({ progress, onExit }) {
     check(next, hints);
   };
 
-  const objective = `Place ${n} crowns 👑: exactly ONE in every row, every column and every coloured garden — and no two crowns may touch, not even corner to corner. Tap once for ✕ (a note), twice for a crown. ${boards.length} gardens; faster earns more stars.`;
+  const objective = `Place ${n} crowns 👑: exactly ONE in every row, every column and every coloured garden — and no two crowns may touch, not even corner to corner. Tap once for ✕ (a note), twice for a crown. Solve the garden to clear the level; faster earns more stars.`;
 
   return (
     <GameShell
@@ -111,7 +112,10 @@ function Round({ progress, onExit }) {
           </div>
 
           <div className={`rounded-[1.5rem] bg-white p-2 shadow-[0_16px_32px_-18px_rgba(219,39,119,0.45)] ring-4 transition ${won ? 'ring-emerald-300' : 'ring-white'}`}>
-            <div className="grid overflow-hidden rounded-xl" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+            {/* 2026-12-19 (the user: the grid broke on a phone): columns that cannot be pushed wider by a crown
+                (minmax(0, 1fr)), and lines drawn as inset shadows, not borders — a 3px border on one cell and a 1px
+                one below it made the lines step and the squares differ in size. */}
+            <div className="grid overflow-hidden rounded-xl" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
               {b.regions.map((g, i) => {
                 const r = Math.floor(i / n);
                 const c = i % n;
@@ -119,19 +123,20 @@ function Round({ progress, onExit }) {
                 const edge = (rr, cc) => rr < 0 || cc < 0 || rr >= n || cc >= n || b.regions[rr * n + cc] !== g;
                 const m = marks[i];
                 const bad = clashes.has(i);
+                const THICK = '#334155'; const THIN = 'rgba(51,65,85,0.18)';
+                const lines = [
+                  edge(r - 1, c) ? `inset 0 3px 0 0 ${THICK}` : `inset 0 1px 0 0 ${THIN}`,
+                  edge(r, c - 1) ? `inset 3px 0 0 0 ${THICK}` : `inset 1px 0 0 0 ${THIN}`
+                ];
+                if (c === n - 1) lines.push(`inset -3px 0 0 0 ${THICK}`);
+                if (r === n - 1) lines.push(`inset 0 -3px 0 0 ${THICK}`);
                 return (
                   <button key={i} type="button" onClick={() => tap(i)}
                     aria-label={`Row ${r + 1}, column ${c + 1}${m === 2 ? ', crown' : m === 1 ? ', crossed' : ''}${bad ? ', clashes' : ''}`}
-                    className="relative grid aspect-square place-items-center transition active:scale-95"
-                    style={{
-                      backgroundColor: GARDENS[g % GARDENS.length],
-                      borderTop: `${edge(r - 1, c) ? 3 : 1}px solid ${edge(r - 1, c) ? '#334155' : 'rgba(51,65,85,0.15)'}`,
-                      borderLeft: `${edge(r, c - 1) ? 3 : 1}px solid ${edge(r, c - 1) ? '#334155' : 'rgba(51,65,85,0.15)'}`,
-                      borderRight: c === n - 1 ? '3px solid #334155' : undefined,
-                      borderBottom: r === n - 1 ? '3px solid #334155' : undefined
-                    }}>
-                    {m === 1 && <span className="text-lg font-black text-slate-500/70" aria-hidden>✕</span>}
-                    {m === 2 && <span className={`text-[min(7vw,2rem)] ${bad ? 'gs-wrong' : won ? 'gs-right' : ''}`} aria-hidden>👑</span>}
+                    className="relative grid aspect-square min-h-0 min-w-0 place-items-center overflow-hidden p-0 leading-none transition active:brightness-95"
+                    style={{ backgroundColor: GARDENS[g % GARDENS.length], boxShadow: lines.join(', ') }}>
+                    {m === 1 && <span className="font-black text-slate-500/70" style={{ fontSize: `min(${48 / n}vw, 1.25rem)` }} aria-hidden>✕</span>}
+                    {m === 2 && <span className={bad ? 'gs-wrong' : won ? 'gs-right' : ''} style={{ fontSize: `min(${52 / n}vw, 2rem)` }} aria-hidden>👑</span>}
                     {m === 2 && bad && <span aria-hidden className="absolute inset-1 rounded-lg ring-4 ring-rose-500/70" />}
                   </button>
                 );
