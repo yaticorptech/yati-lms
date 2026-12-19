@@ -1370,7 +1370,7 @@ const submitQuiz = async (user, lesson, answers = {}) => {
         score, total, percent, passed, passingScore: passMarkOf(lesson, config), firstPass: passed && !wasDone, bestScore: e.bestScore,
         ...(jumping ? { jump: { from: cameFrom || lesson.entry?.from, to: lesson.level, passed, halves } } : {}),
         ...(unitJumping ? { unitJump: { to: unitJumping.unit, passed } } : {}),
-        results, next: next ? { id: idOf(next._id), title: next.title, level: next.level } : null,
+        results, next: next ? { id: idOf(next._id), title: next.title, level: next.level, module: next.module } : null,
         certificate: level.certificate ? { level: level.certificate.level, number: level.certificate.number } : null,
         events, xpBefore
     };
@@ -1393,7 +1393,7 @@ const finishWriting = async (user, lesson, config) => {
     const { events, level, next, xpBefore } = await settle(user, progress, lesson, percent, passed, config);
     return {
         score: done, total: tasks.length, percent, passed, passingScore: 100, firstPass: passed && !wasDone, bestScore: e.bestScore, results: [],
-        next: next ? { id: idOf(next._id), title: next.title, level: next.level } : null,
+        next: next ? { id: idOf(next._id), title: next.title, level: next.level, module: next.module } : null,
         certificate: level.certificate ? { level: level.certificate.level, number: level.certificate.number } : null,
         events, xpBefore
     };
@@ -1428,7 +1428,9 @@ const submitTalk = async (user, lesson, text) => {
     const config = await getConfig();
     const passing = config.passingScore[lesson.level];
     const checked = checkTalk(text, lesson.talk || {}, passing);
-    const r = movesOnAnyScore(user) ? { ...checked, passed: true } : checked;
+    // The card that moves on whatever the score still has to say enough (2026-12-19, the user, of four words said out of
+    // seventy: "don't allow the next lesson — the answer must follow the condition given").
+    const r = movesOnAnyScore(user) && !checked.short && checked.total > 0 ? { ...checked, passed: true } : checked;
     const progress = await progressOf(user._id);
     const wasDone = isDone(progress, lesson._id);
     const e = touchLesson(progress, lesson, { step: r.passed ? 'done' : 'quiz' });
@@ -1440,7 +1442,7 @@ const submitTalk = async (user, lesson, text) => {
     await saveAttempt(user._id, lesson, 'speaking', { score: r.clean, total: r.total, passed: r.passed, detail: { talk: true, words: r.words, mistakes: r.sentences.flatMap((x) => x.mistakes.map((m) => ({ wrong: m.wrong, right: m.right }))).slice(0, 50) } });
     return {
         ...localizeFeedback(languageOf(progress), r), passingScore: passing, firstPass: r.passed && !wasDone, bestScore: e.bestScore, sample: lesson.talk?.sample || '',
-        next: next ? { id: idOf(next._id), title: next.title, level: next.level } : null,
+        next: next ? { id: idOf(next._id), title: next.title, level: next.level, module: next.module } : null,
         certificate: level.certificate ? { level: level.certificate.level, number: level.certificate.number } : null,
         events, xpBefore
     };
