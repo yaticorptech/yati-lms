@@ -129,7 +129,7 @@ export default function TalkRecorder({ value, onChange, disabled = false, onList
     const mmss = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     return (
         <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-4" data-talk-recorder={state}>
-            <button type="button" onClick={listening ? stopAll : start} disabled={disabled}
+            <button type="button" onClick={listening ? stopAll : start} disabled={disabled} data-own-enter
                 aria-label={listening ? 'Stop' : state === 'done' ? 'Speak more' : 'Start speaking'}
                 className={`lingo-btn flex h-20 w-20 items-center justify-center !rounded-full !border-b-[6px] ${listening ? 'animate-pulse' : ''}`}
                 style={{ background: c.face, borderColor: c.edge, color: '#fff' }} data-talk-mic>

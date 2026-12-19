@@ -6,7 +6,7 @@
  * practice, quiz) is saved (2026-10-28: no skipping to the quiz — every question is answered).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { Zap, Target, Timer, Award, Download, MessageSquareText } from 'lucide-react';
 import { ensureDriveLinked, downloadWithDrive } from '../integrations/google/driveGate';
 const CERT_DRIVE_REASON = 'So the certificates you earn here are kept in your own Google Drive.';
@@ -55,7 +55,17 @@ function LessonPage() {
     useEffect(() => (done ? undefined : holdCelebrations()), [done]);
     const [packed, setPacked] = useState(() => !needsPack(lessonId)); // the unit's audio is on the device
 
-    const load = useCallback(() => linguisticApi.lesson(lessonId).then((l) => { setLesson(l); setError(null); }).catch((e) => { setError(e); setLesson(null); }), [lessonId]);
+    // A lesson already completed is not shown again when its page is come back to — a reload, the browser's Back
+    // (2026-12-19, the user: "once I complete this lesson, don't show this same completed lesson again"): the path, the
+    // next lesson's START card open. Tapped on the path (a retake, by choice), it opens as before.
+    const cameBack = useNavigationType() === 'POP';
+    const first = useRef(true);
+    const load = useCallback(() => linguisticApi.lesson(lessonId).then((l) => {
+        const again = first.current && cameBack && l?.progress?.status === 'completed';
+        first.current = false;
+        if (again) navigate(`/linguistic?from=${encodeURIComponent(lessonId)}`, { replace: true });
+        else { setLesson(l); setError(null); }
+    }).catch((e) => { setError(e); setLesson(null); }), [lessonId, cameBack, navigate]);
     useEffect(() => { load(); }, [load]);
     // The lesson changed while it was open (2026-11-27, the user's screen: an old story's question marked against the
     // new story): opened again, fresh, from its start — once; a second time the message stays.
@@ -143,6 +153,8 @@ function LessonPage() {
         const time = { label: T('Time'), value: clock(summary.ms), color: 'blue', icon: Timer };
         // Continue: the next lesson (the result's `next`), its START showing (2026-11-07). No "Next up: …" line on the result
         // (2026-11-07, the user: "better you don't put the Next up").
+        // Tried straight into the next lesson on 2026-12-19, and put back the same day (the user, with the path's picture:
+        // "after completing one lesson it comes up like this, don't continue inside").
         const onward = backToPath(navigate, lessonId, r.next?.id);
         if (r.talk) {
             const words = { label: T('Words'), value: r.words, color: 'blue', icon: MessageSquareText };

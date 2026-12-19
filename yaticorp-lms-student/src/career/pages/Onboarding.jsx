@@ -26,6 +26,7 @@ import {
 } from '../utils/profileOptions';
 import { isWalletCancel } from '../../utils/walletCharge';
 import GeminiCreditTip from '../../components/GeminiCreditTip';
+import { ensureAiKey } from '../../utils/ensureAiKey';
 
 const EDUCATION_LEVELS = [
   'Primary School (Class 1–5)',
@@ -105,6 +106,44 @@ const PROMPTS = {
   }
 };
 
+
+/**
+ * No Gemini key added at the end of the questions (2026-12-18, the user: "if they answer the questions and did not
+ * add the Gemini key, give a popup: you can't create the Career Path; in Overview, Start onboarding will be shown").
+ * Nothing was saved, so the Overview shows Start onboarding again.
+ */
+function NoKeyPopup({ onAddKey, onOverview }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onOverview(); };
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = before; };
+  }, [onOverview]);
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-900/50 p-4 backdrop-blur-sm" data-no-key-popup>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="no-key-title" aria-describedby="no-key-text"
+        className="animate-scale-in w-full max-w-md rounded-3xl bg-surface p-6 text-center shadow-2xl sm:p-7">
+        <span aria-hidden className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 ring-inset">
+          <AlertCircle className="h-7 w-7" />
+        </span>
+        <h2 id="no-key-title" className="mt-4 text-xl font-black text-ink-900">You can&apos;t create your Career Path yet</h2>
+        <p id="no-key-text" className="mt-2 text-sm leading-relaxed text-ink-500">
+          Career Path is built with AI, so it needs your own free Gemini key. Add one, then press Start onboarding on the Overview.
+        </p>
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
+          <button type="button" onClick={onAddKey} className="fp-press flex-1 rounded-2xl bg-journey-600 px-5 py-3 text-sm font-black text-white shadow-lg shadow-journey-600/25 hover:bg-journey-700">
+            Add Gemini key
+          </button>
+          <button type="button" onClick={onOverview} className="flex-1 rounded-2xl border border-line-200 bg-white px-5 py-3 text-sm font-bold text-ink-600 hover:bg-line-50">
+            Go to Overview
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 /** The careers of one field, in a popup over the page: pick one, or close it with ×, Esc or a click outside. */
 function CareersPopup({ field, onClose, onPick }) {
@@ -193,6 +232,7 @@ export default function Onboarding() {
     state: ''
   });
   const [error, setError] = useState(null);
+  const [noKey, setNoKey] = useState(false);
   // Set when the student picks "Other" and types their own. Kept apart from
   // formData.careerGoal so switching back to a listed career discards it
   // rather than leaving a stale answer behind.
@@ -214,13 +254,17 @@ export default function Onboarding() {
     // Check if user already has a goal
     const checkExistingGoal = async () => {
       try {
-        await api.get('/goals');
-        // Replace, so Back does not return to a form they cannot submit. And
-        // to the roadmap rather than the dashboard: a student whose goal
-        // saved but whose roadmap did not lands where they can build it — or,
-        // after a refresh mid-build, where the build in progress is shown and
-        // waited for (the server marks it; see RoadmapPage).
-        navigate('/career/roadmap', { replace: true });
+        const { data: saved } = await api.get('/goals');
+        // A roadmap made, or one being built: replace, so Back does not return to a form they cannot submit, and
+        // to the roadmap, where the build in progress is shown and waited for (the server marks it; see RoadmapPage).
+        const built = await api.get('/roadmap').then(() => true, (e) => e.response?.data?.code === 'ROADMAP_BUILDING' || e.response?.status !== 404);
+        if (built) { navigate('/career/roadmap', { replace: true }); return; }
+        // A goal with no roadmap (2026-12-18: the build failed, or no Gemini key was added): the questions again,
+        // with the answers already given, and saved over that goal when they build.
+        if (saved && typeof saved === 'object') {
+          setFormData((f) => Object.fromEntries(Object.keys(f).map((k) => [k, saved[k] ?? f[k]])));
+          setGoalSaved(true);
+        }
       } catch {
         // 404 means no goal, which is expected
       }
@@ -345,6 +389,9 @@ export default function Onboarding() {
   };
 
   const handleSubmit = async () => {
+    // No Gemini key of their own: the key popup first; closed, nothing is saved or built, and they are told (2026-12-18).
+    if (!(await ensureAiKey())) { setNoKey(true); return; }
+    setNoKey(false);
     try {
       setError(null);
       setIsGenerating(true);
@@ -366,7 +413,7 @@ export default function Onboarding() {
       setIsGenerating(false);
       setDone(true);
     } catch (err) {
-      if (!isWalletCancel(err)) setError(err.response?.data?.message || 'Something went wrong');
+      if (!isWalletCancel(err)) setError(err.response?.data?.message || "We couldn't save your answers. Please try again.");
       setIsGenerating(false);
     }
   };
@@ -427,10 +474,17 @@ export default function Onboarding() {
   }
 
   const prompt = PROMPTS[step];
+  // Steps that show one field only: the school class step, the Company Name step, and the goal step once a goal is
+  // chosen (the field tiles are hidden then).
+  // Location (two short fields) too, side by side from sm up.
+  const oneField = step === 4 || step === 5
+    || (step === 3 && (Boolean(formData.careerGoal) || careerIsOther))
+    || (step === 2 && (formData.educationLevel.includes('School') || formData.educationLevel.includes('Secondary')));
 
   return (
     // The whole width of the page (2026-11-12): every step, with its choices spread over more columns.
     <div className="flex flex-1 flex-col px-4 py-6 sm:px-8 sm:py-8">
+      {noKey && <NoKeyPopup onAddKey={() => { setNoKey(false); handleSubmit(); }} onOverview={() => navigate('/career', { replace: true })} />}
       <div className="w-full">
         <div className="fp-journey-gradient relative mb-5 overflow-hidden rounded-3xl p-6 text-center text-white shadow-float sm:p-8">
           <div aria-hidden className="fp-stars pointer-events-none absolute inset-0" />
@@ -457,7 +511,8 @@ export default function Onboarding() {
             Compressed to the current step's name on a phone, where five labels
             in a row do not fit and would wrap into a paragraph. ---- */}
         <ol
-          className="mb-6 flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2"
+          // Centred, lined up with the smaller middle card (2026-12-19).
+          className="mb-6 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 sm:gap-x-2"
           aria-label={`Step ${step} of 5: ${STEPS[step - 1].label}`}
         >
           {STEPS.map((entry, index) => {
@@ -508,7 +563,11 @@ export default function Onboarding() {
           })}
         </ol>
 
-      <div className="animate-fade-in-up w-full rounded-2xl border border-line-200/80 bg-surface p-5 shadow-float sm:p-8">
+      {/* One-field steps (school "Current Class", Company Name, a chosen goal, Location) get a smaller card in the middle of the page, so
+          there's no big empty space on the right (2026-12-19). */}
+      <div className={`animate-fade-in-up w-full rounded-2xl border border-line-200/80 bg-surface p-5 shadow-float sm:p-8 ${
+        oneField ? 'mx-auto max-w-2xl' : ''
+      }`}>
         <div className="mb-7">
           <h2 className="text-xl leading-snug font-black text-ink-900 sm:text-2xl">
             {prompt.title}
@@ -570,7 +629,7 @@ export default function Onboarding() {
 
         {/* Step 2 */}
         {step === 2 && (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className={`grid gap-4 ${oneField ? '' : 'lg:grid-cols-2'}`}>
             {(formData.educationLevel.includes('School') || formData.educationLevel.includes('Secondary')) && (
               /* Picked from a list rather than typed, for the same reason as the
                  career goal below: "10th", "Class X" and "class 10" all reached
@@ -763,6 +822,8 @@ export default function Onboarding() {
 
         {/* Step 4 */}
         {step === 4 && (
+          // In the smaller middle card, like the Current Class field (2026-12-19, the user: "this long dropdown is
+          // not needed, make it small").
           <div className="space-y-4">
             <SuggestField
               label="Company Name"
@@ -776,7 +837,7 @@ export default function Onboarding() {
 
         {/* Step 5 */}
         {step === 5 && (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <SuggestField
               label="Country"
               value={formData.country}
@@ -797,7 +858,8 @@ export default function Onboarding() {
           </div>
         )}
 
-        {/* A phone: the main action full width on top, Back under it. From sm: one row. */}
+        {/* A phone: the main action full width on top, Back under it. From sm: one row, Back at the left, Next at the
+            right-hand corner (2026-12-19, the user: "place the Next button at the right side corner"). */}
         <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* On the first step it leaves the wizard instead: a student who
               came to change their goal had no way out but the menu. */}
@@ -827,8 +889,9 @@ export default function Onboarding() {
               >
                 Build my roadmap
               </Button>
-              {/* After the button, opening back over it: never off the edge of a phone. */}
-              <GeminiCreditTip side="left" />
+              {/* After the button, opening to the right, away from it (2026-12-19, the user: it hid the button). Where
+                  there's no room on the right (a phone), the tip opens below the icon instead, never over the button. */}
+              <GeminiCreditTip side="right" />
             </span>
           )}
         </div>

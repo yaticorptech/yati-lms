@@ -14,7 +14,7 @@ import client from '../utils/api';
 
 const unwrap = (err) => {
     const body = err.response?.data;
-    const message = body?.error || body?.message || err.message || 'Something went wrong.';
+    const message = body?.error || body?.message || err.message || "That didn't work. Please try again.";
     const wrapped = new Error(message);
     wrapped.problems = body?.problems || null;
     wrapped.status = err.response?.status;

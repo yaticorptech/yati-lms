@@ -205,4 +205,11 @@ const ticksFor = (lesson, said, seconds = 0) => checksFor(lesson).map((c) => pas
 /** How many points must be heard to go on: half of them, rounded up. */
 const needed = (total) => Math.ceil(total / 2);
 
-module.exports = { CHECKS, checksFor, ticksFor, passes, needed, wordCount };
+/**
+ * The points that must be heard, whatever the count (2026-12-18, the user: "if the name is not heard don't move to
+ * the next, the name is mandatory"): the point about saying one's name. Their places in the checklist.
+ */
+const mustOf = (lesson) => (lesson?.speaking?.checklistEn || lesson?.speaking?.checklist || [])
+    .map((p, i) => (/\bmy name\b/i.test(String(p)) ? i : -1)).filter((i) => i >= 0);
+
+module.exports = { CHECKS, checksFor, ticksFor, passes, needed, mustOf, wordCount };

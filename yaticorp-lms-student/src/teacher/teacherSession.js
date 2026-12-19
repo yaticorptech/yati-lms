@@ -104,5 +104,5 @@ teacherApi.interceptors.response.use(undefined, (error) => {
 export default teacherApi;
 
 /** The server's words for a failed request, or `fallback`. */
-export const messageOf = (error, fallback = 'Something went wrong. Please try again.') =>
+export const messageOf = (error, fallback = "That didn't work. Please try again.") =>
     error?.response?.data?.message || (!error?.response ? 'Check your connection and try again.' : fallback);

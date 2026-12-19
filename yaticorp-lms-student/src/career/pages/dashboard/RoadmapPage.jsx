@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, Sparkles, ArrowRight, RotateCw } from 'lucide-react';
+import { Compass, Sparkles, RotateCw, ArrowRight, Clock, ListChecks, Flag, Layers, CircleCheck, GitBranch } from 'lucide-react';
 import api from '../../services/api';
 import RoadmapDisplay from '../../components/RoadmapDisplay';
 import PageHeader from '../../components/ui/PageHeader';
@@ -18,6 +18,7 @@ import useMinimumLoading from '../../../hooks/useMinimumLoading';
 import { useMascot } from '../../mascot/useMascot';
 import { isWalletCancel } from '../../../utils/walletCharge';
 import GeminiCreditTip from '../../../components/GeminiCreditTip';
+import { ensureAiKey } from '../../../utils/ensureAiKey';
 
 export default function RoadmapPage() {
   const [roadmap, setRoadmap] = useState(null);
@@ -107,6 +108,7 @@ export default function RoadmapPage() {
   // server — it replaces the roadmap and everything built on it — so there is
   // no "regenerate" offered once a roadmap exists.
   const handleGenerateRoadmap = async () => {
+    if (!(await ensureAiKey())) return;   // no Gemini key of their own: the key popup first
     try {
       setGenerating(true);
       setError(null);
@@ -271,69 +273,96 @@ export default function RoadmapPage() {
           saving={saving}
         />
       ) : (
-        /* No roadmap. Not a failure to report — for most students who see this
-           it is simply the first screen of the feature — so it opens with what
-           they are about to get rather than with what is missing. */
-        <section className="animate-fade-in-up relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-slate-900 p-6 text-white shadow-float sm:p-12">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-[0.14]"
-            style={{
-              backgroundImage: 'radial-gradient(rgba(255,255,255,0.6) 1px, transparent 1px)',
-              backgroundSize: '22px 22px'
-            }}
-          />
-          <div
-            aria-hidden
-            className="futurepath-orb pointer-events-none absolute -right-20 -bottom-24 h-64 w-64 rounded-full bg-brand-400/20 blur-3xl"
-          />
+        /* No roadmap yet: the first screen of the feature for most students, so it shows what they're about to get.
+           Redesigned 2026-12-19 (the user: "redesign it"): a light card with a gradient top, then the four things the
+           roadmap holds as stops on one path (down on a phone, across from sm), then the one action. */
+        <section className="animate-fade-in-up overflow-hidden rounded-3xl border border-line-200/80 bg-surface shadow-float">
+          <div className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-indigo-600 to-fuchsia-600 px-5 py-6 text-white sm:px-10 sm:py-9">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-[0.12]"
+              style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+            />
+            <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+            <div className="relative">
+              <div className="min-w-0">
+                {/* A small compass beside the eyebrow, not a big icon on a line of its own (2026-12-19). */}
+                <p className="flex items-center gap-2 text-[0.68rem] font-black tracking-[0.16em] text-white/80 uppercase">
+                  <span className="animate-pop-in flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
+                    <Compass className="h-4 w-4" />
+                  </span>
+                  {goal?.careerGoal ? 'Ready to map' : 'Step one'}
+                </p>
+                <h2 className="mt-3 text-xl leading-tight font-black sm:text-3xl">
+                  {goal?.careerGoal ? `Your road to ${goal.careerGoal}` : 'Your career journey starts here'}
+                </h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+                  {goal?.careerGoal
+                    ? 'Your mentor lays out every stage from today to your goal.'
+                    : 'Answer a few questions and your mentor maps every stage from today to your goal.'}
+                </p>
+              </div>
+            </div>
+          </div>
 
-          <div className="relative max-w-xl">
-            <span className="animate-pop-in mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
-              <Compass className="h-6 w-6 text-white" />
-            </span>
-
-            <h2 className="text-2xl leading-tight font-black sm:text-3xl">
-              Your career journey starts here
-            </h2>
-            <p className="mt-3 leading-relaxed text-brand-200">
-              {goal?.careerGoal
-                ? `Tell us to map it and your mentor will lay out every stage between where you are now and ${goal.careerGoal} — the classes, exams, degrees, internships and the first role itself.`
-                : 'Tell us where you want to go, and your mentor will map every stage between here and there — the classes, exams, degrees, internships and the first role itself.'}
-            </p>
-
-            {/* What the roadmap actually contains, so the button below is a
-                known quantity rather than a leap. Each of these is a field the
-                generator genuinely fills. */}
-            <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+          <div className="px-5 py-6 sm:px-10 sm:py-8">
+            <p className="mb-4 text-[0.68rem] font-black tracking-[0.14em] text-ink-400 uppercase">What your roadmap shows</p>
+            {/* Each stop is something the generator really fills. */}
+            <ol className="relative grid gap-4 sm:grid-cols-4 sm:gap-3">
+              <span aria-hidden className="absolute top-5 bottom-5 left-5 w-0.5 bg-gradient-to-b from-brand-200 to-fuchsia-200 sm:top-5 sm:right-[12.5%] sm:bottom-auto sm:left-[12.5%] sm:h-0.5 sm:w-auto sm:bg-gradient-to-r" />
               {[
-                'Year-by-year phases from today',
-                'The steps inside each one',
-                'How you will know a phase is done',
-                'Where each route can branch'
-              ].map((line) => (
-                <li key={line} className="flex items-center gap-2.5 text-sm font-medium text-brand-100">
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-brand-300" />
-                  {line}
+                { icon: Flag, title: 'From today', text: 'Starts where you are now' },
+                { icon: Layers, title: 'Year by year', text: 'Classes, exams, degrees' },
+                { icon: CircleCheck, title: 'Clear milestones', text: 'Know when a phase is done' },
+                { icon: GitBranch, title: 'Other routes', text: 'Where each path can branch' }
+              ].map(({ icon: Icon, title, text }, n) => (
+                <li key={title} className="relative flex items-center gap-3 sm:flex-col sm:text-center">
+                  <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-brand-600 ring-2 ring-brand-200">
+                    <Icon className="h-[18px] w-[18px]" />
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[0.6rem] font-black text-white">{n + 1}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-ink-900">{title}</span>
+                    <span className="block text-xs text-ink-500">{text}</span>
+                  </span>
                 </li>
               ))}
-            </ul>
+            </ol>
 
-            {/* Without a goal there is nothing to generate FROM — the server
-                answers /roadmap/generate with a 404 telling the student to
-                finish onboarding. So onboarding is the only action offered
-                here; generating is what the button becomes once there is
-                something to build on. */}
-            <div className="mt-8 flex flex-wrap gap-3">
+            {/* Without a goal there is nothing to generate FROM (the server answers /roadmap/generate with a 404), so
+                onboarding is the only action then. */}
+            {/* Made more inviting 2026-12-19 (the user: "make it attractive"): the time and size as small chips, and
+                the button in the header's gradient with a soft glow, a light sweep across it and an arrow. */}
+            <div className="mt-7 flex flex-col gap-4 border-t border-line-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
+                {(goal ? [[Clock, 'A minute or two'], [Sparkles, 'Built by your AI mentor']] : [[Clock, 'About 2 minutes'], [ListChecks, '5 short questions']]).map(([Icon, text]) => (
+                  <span key={text} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-100">
+                    <Icon className="h-3.5 w-3.5" />
+                    {text}
+                  </span>
+                ))}
+              </div>
               {goal ? (
-                <span className="inline-flex items-center gap-2"><Button icon={Sparkles} onClick={handleGenerateRoadmap} size="lg">
-                  Map my journey
-                </Button><GeminiCreditTip /></span>
+                <span className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleGenerateRoadmap}
+                    className="roadmap-cta group relative inline-flex flex-1 items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:flex-none"
+                  >
+                    <Sparkles className="h-5 w-5" />
+                    Map my journey
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </button>
+                  <GeminiCreditTip side="right" />
+                </span>
               ) : (
-                <Link to="/career/onboarding">
-                  <Button icon={Sparkles} size="lg">
-                    Start onboarding
-                  </Button>
+                <Link
+                  to="/career/onboarding"
+                  className="roadmap-cta group relative inline-flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-fuchsia-600 px-6 py-3.5 text-base font-black text-white shadow-[0_12px_28px_-10px_rgba(99,57,233,0.75)] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
+                >
+                  <Sparkles className="h-5 w-5" />
+                  Start onboarding
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               )}
             </div>

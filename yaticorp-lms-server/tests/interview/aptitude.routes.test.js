@@ -26,9 +26,10 @@ describe('the section', () => {
         assert.deepEqual(r.body.stats, { sets: 0, best: null, last: null, recent: [] });
         assert.equal(r.body.open, null);
     });
-    test('a student the app cannot place sees "Aptitude Practice", and is told so', async () => {
+    // Since 2026-12-19 a student with no class anywhere gets IQ & Reasoning, not the adult placement test.
+    test('a student the app cannot place sees "IQ & Reasoning", and is told so', async () => {
         const r = await raviApi('GET', '/aptitude');
-        assert.equal(r.body.title, 'Aptitude Practice'); assert.equal(r.body.placed, false); assert.equal(r.body.level, '');
+        assert.equal(r.body.title, 'IQ & Reasoning'); assert.equal(r.body.school, true); assert.equal(r.body.placed, false); assert.equal(r.body.level, '');
     });
 });
 

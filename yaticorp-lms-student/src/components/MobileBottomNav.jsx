@@ -222,6 +222,7 @@ export default function MobileBottomNav({ isJobsEnabled, isCareerPathEnabled, is
     <nav
       aria-label="Main sections"
       data-loop-skip
+      data-bottom-nav
       data-keyboard-open={keyboardOpen || undefined}
       className={`mbn-in fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 sidebar:hidden ${keyboardOpen ? 'hidden' : ''}`}
     >

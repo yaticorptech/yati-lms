@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CalendarDays, MapPin, Users, ArrowRight, Plus, Trash2, Loader2 } from 'lucide-react';
 import api from '../utils/api';
+import useConfirmDialog from '../components/useConfirmDialog';
 
 const BASE = '/organizations/student/nccnss';
 const KIND_LABEL = { parade: 'Parade', meeting: 'Meeting', camp: 'Camp', drive: 'Drive', competition: 'Competition', practice: 'Practice', performance: 'Performance' };
@@ -98,6 +99,8 @@ const AddEvent = ({ memberId, day, onDone, onCancel }) => {
 };
 
 export const ActivityCalendar = ({ memberId, canAdd = false, title = 'Calendar' }) => {
+    // The app's own popup, not the browser's confirm box (2026-12-19).
+    const [confirm, confirmDialog] = useConfirmDialog();
     const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
     const [picked, setPicked] = useState(null);     // a Date
     const [adding, setAdding] = useState(false);
@@ -123,7 +126,7 @@ export const ActivityCalendar = ({ memberId, canAdd = false, title = 'Calendar' 
         setAdding(!same && canAdd && !(byDay[dayKey(d)] || []).length);
     };
     const remove = async (e) => {
-        if (!window.confirm(`Delete "${e.title}"?`)) return;
+        if (!(await confirm({ title: `Delete "${e.title}"?`, message: 'This event comes off the calendar.', confirmLabel: 'Delete', destructive: true }))) return;
         try { setNotice((await api.delete(`${BASE}/calendar/${e._id}`)).data.message); reload(); }
         catch (err) { setNotice(err.response?.data?.message || 'Could not delete it.'); }
     };
@@ -132,6 +135,7 @@ export const ActivityCalendar = ({ memberId, canAdd = false, title = 'Calendar' 
         // A compact month (fixed-height days, a narrow column) beside the list:
         // square days on a full-width page made each one a tile the size of a card.
         <div className="grid gap-4 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+            {confirmDialog}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="mb-2 flex items-center justify-between">
                     <button type="button" onClick={() => go(-1)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Previous month"><ChevronLeft size={18} /></button>

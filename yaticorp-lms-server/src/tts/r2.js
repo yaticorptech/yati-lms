@@ -12,11 +12,13 @@
  */
 const crypto = require('crypto');
 
+// Spaces and line breaks pasted into a host's settings are dropped (2026-12-18): none of these values has any.
+const val = (name) => String(process.env[name] || '').replace(/\s+/g, '');
 const cfg = () => ({
-    account: process.env.R2_ACCOUNT_ID || '',
-    key: process.env.R2_ACCESS_KEY_ID || '',
-    secret: process.env.R2_SECRET_ACCESS_KEY || '',
-    bucket: process.env.R2_BUCKET || ''
+    account: val('R2_ACCOUNT_ID'),
+    key: val('R2_ACCESS_KEY_ID'),
+    secret: val('R2_SECRET_ACCESS_KEY'),
+    bucket: val('R2_BUCKET')
 });
 /** Whether R2 is set up. */
 const on = () => { const c = cfg(); return Boolean(c.account && c.key && c.secret && c.bucket); };

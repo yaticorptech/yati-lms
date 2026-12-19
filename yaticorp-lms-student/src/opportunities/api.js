@@ -8,7 +8,7 @@ const BASE = '/jobs/opportunities';
 
 const unwrap = (err) => {
     const body = err.response?.data;
-    const message = body?.error || body?.message || err.message || 'Something went wrong.';
+    const message = body?.error || body?.message || err.message || "That didn't work. Please try again.";
     const wrapped = new Error(message);
     wrapped.status = err.response?.status;
     wrapped.code = body?.code;
