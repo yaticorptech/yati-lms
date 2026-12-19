@@ -145,23 +145,23 @@ function Round({ progress, onExit, title }) {
   const tileClass = (i) => {
     const isPicked = picked.includes(i);
     if (stage === 'show1') {
-      if (!current.first.includes(i)) return 'bg-surface-100';
+      if (!current.first.includes(i)) return 'bg-white/[.14]';
       return config.pictures ? 'bg-amber-50 ring-2 ring-amber-300' : 'bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-md shadow-violet-500/40';
     }
     if (stage === 'show2') {
-      return current.second.includes(i) ? 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-md shadow-amber-500/40' : 'bg-surface-100';
+      return current.second.includes(i) ? 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-md shadow-amber-500/40' : 'bg-white/[.14]';
     }
-    if (stage === 'gap') return 'bg-surface-100';
+    if (stage === 'gap') return 'bg-white/[.14]';
     if (config.place) {
       if (wrongCell === i) return 'bg-rose-100 ring-2 ring-rose-400';
       if (placed[i]) return 'bg-emerald-50 ring-2 ring-emerald-400';
       if (verdict === 'wrong' && current.first.includes(i)) return 'bg-amber-50 ring-2 ring-amber-300';
-      return holding ? 'bg-surface-100 hover:bg-violet-100 ring-2 ring-violet-200' : 'bg-surface-100';
+      return holding ? 'bg-white/[.14] hover:bg-violet-100 ring-2 ring-violet-200' : 'bg-white/[.14]';
     }
     if (verdict === 'wrong' && isPicked && !target.includes(i)) return 'bg-rose-400';
     if (isPicked) return 'bg-emerald-400';
     if (verdict === 'wrong' && target.includes(i)) return config.twoStage && part === 0 ? 'bg-amber-200' : 'bg-violet-200';
-    return 'bg-surface-100 hover:bg-violet-50';
+    return 'bg-white/[.14] hover:bg-violet-50';
   };
 
   // A picture shows on its cell while on show, and again where it was rightly tapped (or missed, after a slip).
@@ -177,6 +177,7 @@ function Round({ progress, onExit, title }) {
       title={title}
       blurb={config.twoStage ? `Two patterns on a ${config.size}×${config.size} grid — second first.` : `Remember ${config.lit} ${config.young ? 'pictures' : 'tiles'} on a ${config.size}×${config.size} grid.`}
       tone="bg-gradient-to-br from-violet-500 to-purple-700"
+      dark
       score={hits}
       scoreLabel="Rounds"
       progress={progress}
@@ -207,7 +208,7 @@ function Round({ progress, onExit, title }) {
           : null
       }
       footer={
-        <p className="text-center text-sm text-ink-500" aria-live="polite">
+        <p className="text-center text-sm text-white/70" aria-live="polite">
           Round {Math.min(round + 1, config.rounds)} of {config.rounds} · <span className="font-bold">{prompt}</span>
         </p>
       }
@@ -225,7 +226,7 @@ function Round({ progress, onExit, title }) {
                 type="button"
                 onClick={() => tap(i)}
                 aria-label={`Tile ${i + 1}${pic && showing ? `: ${pic}` : ''}`}
-                className={`flex aspect-square min-h-11 items-center justify-center rounded-xl ring-1 ring-line-200 transition-all ring-inset ${tileClass(i)}`}
+                className={`flex aspect-square min-h-11 items-center justify-center rounded-xl ring-1 ring-white/35 transition-all ring-inset ${tileClass(i)}`}
               >
                 {pic && <span aria-hidden className="gs-pop text-4xl select-none sm:text-5xl">{pic}</span>}
               </button>
@@ -236,7 +237,7 @@ function Round({ progress, onExit, title }) {
       {/* Place mode: the 4 choices under the grid — pick one, then tap its square. */}
       {started && !over && config.place && stage === 'recall' && (
         <div className="mx-auto mt-4 max-w-sm">
-          <p className="mb-2 text-center text-sm font-black text-ink-900">{holding ? `Where was ${holding}? Tap its square.` : 'Pick a picture, then tap where it was'}</p>
+          <p className="mb-2 text-center text-sm font-black text-white">{holding ? `Where was ${holding}? Tap its square.` : 'Pick a picture, then tap where it was'}</p>
           <div className="grid grid-cols-4 gap-2" role="group" aria-label="Pictures to place">
             {current.choices.map((pic) => {
               const used = Object.values(placed).includes(pic);
@@ -250,7 +251,7 @@ function Round({ progress, onExit, title }) {
                   aria-pressed={inHand}
                   aria-label={`Picture ${pic}${used ? ', placed' : ''}`}
                   className={`flex aspect-square min-h-14 items-center justify-center rounded-2xl text-4xl transition-all select-none ${
-                    used ? 'bg-surface-100 opacity-30' : inHand ? 'scale-105 bg-violet-100 shadow-md ring-3 ring-violet-500' : 'bg-white shadow-sm ring-2 ring-line-200 hover:ring-violet-300'
+                    used ? 'bg-white/[.14] opacity-30' : inHand ? 'scale-105 bg-violet-100 shadow-md ring-3 ring-violet-500' : 'bg-white shadow-sm ring-2 ring-white/15 hover:ring-violet-300'
                   }`}
                 >
                   {pic}
@@ -261,12 +262,12 @@ function Round({ progress, onExit, title }) {
         </div>
       )}
       {started && !over && verdict === 'wrong' && (
-        <p className="mt-4 text-center text-sm font-bold text-rose-600" role="alert">
+        <p className="mt-4 text-center text-sm font-bold text-rose-300" role="alert">
           {config.place ? 'Oops! That picture was not there. Here is where they were.' : config.young ? 'Oops! Here is where they were.' : 'Oops, wrong tile — the tiles you needed are shown faintly.'}
         </p>
       )}
       {started && !over && verdict === 'right' && config.young && (
-        <p className="mt-4 text-center text-sm font-bold text-emerald-600" role="status">Well done!</p>
+        <p className="mt-4 text-center text-sm font-bold text-emerald-300" role="status">Well done!</p>
       )}
     </GameShell>
   );

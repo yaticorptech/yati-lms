@@ -345,13 +345,36 @@ const checkWritten = (text) => checkEnglish(text);
 const checkSpoken = (text) => checkEnglish(text, { spoken: true });
 
 /**
+ * A talk's words that count (2026-12-19, the user: "it takes repeated words — if the user repeats a sentence, don't
+ * consider it"): a word said twice running counts once, and a sentence said again — the same words, or two in three
+ * of them in a sentence before it — counts for nothing. The same on the student's screen (speakTicks.js).
+ */
+const talkTokens = (s) => String(s).toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) || [];
+const talkWords = (text) => {
+    const seen = [];
+    let n = 0;
+    for (const part of String(text || '').match(/[^.!?\n]+/g) || []) {
+        const w = talkTokens(part).filter((x, i, a) => x !== a[i - 1]);
+        if (!w.length) continue;
+        const set = new Set(w);
+        const again = seen.some((old) => {
+            const hit = [...set].filter((x) => old.has(x)).length;
+            return set.size >= 4 ? hit / set.size >= 0.66 : hit === set.size && old.size === set.size;
+        });
+        if (!again) n += w.length;
+        seen.push(set);
+    }
+    return n;
+};
+
+/**
  * A talk, sentence by sentence, against the task: { minWords, words (the
  * unit's words to try) }. The score is the share of sentences with no
  * mistake found; it passes with enough words and that share at `passing`.
  */
 const checkTalk = (raw, task = {}, passing = 75) => {
     const text = String(raw || '').replace(/[‘’]/g, '\'').replace(/\s+/g, ' ').trim().slice(0, 4000);
-    const words = wordCount(text);
+    const words = talkWords(text);
     // Spelling, English words and the marks too (2026-10-27, "in every place"); not capitals or full stops.
     const sentences = sentencesOf(text).map(checkSpoken);
     const clean = sentences.filter((x) => !x.mistakes.length).length;
@@ -373,4 +396,4 @@ const checkTalk = (raw, task = {}, passing = 75) => {
     return { words, minWords, sentences, clean, total: sentences.length, percent, short, passed: !short && sentences.length > 0 && percent >= passing, good, tips };
 };
 
-module.exports = { checkTalk, checkSentence, checkWritten, checkSpoken };
+module.exports = { talkWords, checkTalk, checkSentence, checkWritten, checkSpoken };

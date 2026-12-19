@@ -11,7 +11,7 @@
  *          question | translate | write | speak          answer, then CHECK
  */
 import { tr, line, praiseIn } from '../say';
-import { ticksOf, needOf, wordCount, canTranscribe } from '../parts/speakTicks';
+import { ticksOf, saidEnough, wordCount, talkWords, canTranscribe } from '../parts/speakTicks';
 
 const PAIR_ROUND = 4;
 
@@ -195,9 +195,12 @@ export const sentenceCount = (text) => (String(text || '').match(/[^.!?\n]+[.!?]
 /** Can CHECK be pressed yet? */
 export const answered = (step, value) => {
     // A speaking task is answered by voice (2026-10-28: "don't give a tick option manually"): recorded, five words
-    // or more said, and half the checklist or more ticked by itself from what was said (speakTicks.js).
-    if (step.kind === 'speak') return !!value?.recorded && wordCount(value.said) >= 5 && ticksOf(step.speaking, value.said, value.seconds).filter(Boolean).length >= needOf(step.speaking);
+    // or more said, and half the checklist or more ticked by itself from what was said (speakTicks.js) — the name
+    // among them where there is one (2026-12-18, "the name is mandatory").
+    if (step.kind === 'speak') return !!value?.recorded && wordCount(value.said) >= 5 && saidEnough(step.speaking, ticksOf(step.speaking, value.said, value.seconds));
     if (step.kind === 'pairs' || step.kind === 'sayit') return false;
+    // A talk: the words asked for, or more (2026-12-19, the user: four words of seventy went on to be checked).
+    if (step.kind === 'talk') return talkWords(value) >= (step.talk?.minWords || 1);
     // Every box filled.
     if (step.kind === 'question' && step.q.type === 'blanks') return Array.isArray(value) && value.filter((i) => Number.isInteger(i)).length === step.q.parts.filter((p) => p === null).length;
     // "Write at least three sentences, otherwise don't go to the next question" (2026-10-28).

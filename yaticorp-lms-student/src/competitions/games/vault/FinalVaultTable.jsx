@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, VolumeX, Music, Settings, Hourglass, Lock, Landmark, CheckCircle2, RotateCw } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX, Music, Settings, Hourglass, Lock, Landmark, CheckCircle2, RotateCw } from 'lucide-react';
 import usePhaseClock from '../usePhaseClock';
 import createAudio from '../adventure/audio';
 import { Glyph, BoldGlyph } from './glyphs';
@@ -159,7 +159,8 @@ function SoundBar({ audio, prefs, style }) {
 
 // `solo` (2026-11-19): played alone from Master Minds · Logic (career/components/games/FinalVault.jsx) — no standings,
 // no "everyone" in the briefing.
-export default function FinalVaultTable({ view, onAction, busy, solo = false }) {
+// `onBack` (2026-12-18, the user): the way out on a phone's wide layout, which covers the page's own Back.
+export default function FinalVaultTable({ view, onAction, busy, solo = false, onBack = null }) {
     const me = view.me;
     const over = view.status !== 'active';
     const { left, share } = usePhaseClock(view);
@@ -317,6 +318,12 @@ export default function FinalVaultTable({ view, onAction, busy, solo = false }) 
             <div className={`relative isolate ${wide ? 'aspect-[2000/1120]' : ''}`} style={{ containerType: 'inline-size' }}>
                 {/* ── The chamber ── */}
                 <div className={`w-full overflow-hidden rounded-2xl bg-black shadow-2xl ${wide ? 'absolute inset-0' : phone ? 'relative' : 'relative aspect-[4/3]'}`} style={phone ? { height: `${PHONE_SCENE_DVH}dvh` } : undefined} data-scene>
+                    {/* A phone's wide layout fills the screen, over the game header's Back: a small one of its own, in the picture's free corner. */}
+                    {onPhone && wide && onBack && (
+                        <button type="button" onClick={onBack} aria-label="Back to all games" className="absolute bottom-[2%] left-[1%] z-[70] inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/70 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-lg" data-vault-back>
+                            <ArrowLeft size={13} aria-hidden="true" /> Back
+                        </button>
+                    )}
                     {/* On a phone: the whole picture's height, cut at the sides around the chamber's key spot. */}
                     <div className="absolute inset-0" style={phone ? { left: '50%', right: 'auto', width: 'auto', aspectRatio: '2000 / 1120', transform: `translateX(-${phoneFocus(ch)}%)` } : undefined}>
                     <div className="absolute inset-0" style={{ transform: ch.zoom ? `translateX(${ch.zoom.dx}%) scale(${ch.zoom.s})` : 'none', transformOrigin: ch.zoom ? `${ch.zoom.x}% ${ch.zoom.y}%` : '50% 50%' }}>

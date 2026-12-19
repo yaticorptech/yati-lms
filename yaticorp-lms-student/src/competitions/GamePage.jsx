@@ -448,6 +448,12 @@ export default function GamePage() {
     const dark = searching || chessDark || groupDark;
     // Chess shows just its name and the last-move line (no Online/time-left badges); once finished, only the name.
     const chessDone = chessDark && game.status !== 'active' && game.status !== 'waiting';
+    // A group game left, lost or over (2026-11-02): Back always goes to Group games — the page before
+    // could be this game's own table, or the guard's extra history step, and Back did nothing.
+    const onBack = (e) => {
+        if (room && !guarded) { e.preventDefault(); navigate(GROUP_HOME, { replace: true }); return; }
+        goBack(e);
+    };
     return (
         <div className={`relative space-y-4 pb-10 -mt-4 sidebar:-mt-8 ${searching || groupDark ? '-mx-4 min-h-[calc(100vh-4rem)] bg-[radial-gradient(ellipse_at_50%_35%,#1b1f5c_0%,#0d0f2e_55%,#080a1f_100%)] px-4 pt-4 sidebar:-mx-8 sidebar:px-8 sidebar:pt-8 shadow-[0_0_0_100vmax_#0a0c24] [clip-path:inset(0_-100vmax_-100vmax)]' : chessDark ? '-mx-4 min-h-[calc(100vh-4rem)] overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,#2a1a17_0%,#150e12_55%,#0b080b_100%)] px-4 pt-4 sidebar:-mx-8 sidebar:px-8 sidebar:pt-8 shadow-[0_0_0_100vmax_#0b080b] [clip-path:inset(0_-100vmax_-100vmax)]' : ''}`} data-game-page={game.game} data-searching={searching || undefined}>
             {chessDark && (
@@ -473,13 +479,12 @@ export default function GamePage() {
             <CompetitionGuard active={game.kind === 'match' && game.you != null && (game.status === 'active' || (game.status === 'waiting' && !!game.joined))} />
             {/* One Back at the top for every game (2026-11-06): a group room goes to Games › Group games (where it was
                 started), asking first while the game is on; a competition match goes back as before. */}
+            {/* Phones, every group game (2026-12-19, the user): a small Back arrow with no circle, nothing else in the row — black on a white screen, white on a dark one. */}
+            {room && (
+                <Link data-game-back-small to={back} onClick={onBack} aria-label="Back to Group games" className={`relative -my-1 -ml-1 inline-flex h-8 w-8 items-center justify-center sm:hidden ${dark ? 'text-white' : 'text-slate-900'}`}><ArrowLeft size={22} strokeWidth={2.5} aria-hidden="true" /></Link>
+            )}
             <div className={`flex-wrap items-center justify-between gap-3 ${room ? 'hidden sm:flex' : 'flex'}`}>
-                <Link data-game-back to={back} onClick={(e) => {
-                    // A group game left, lost or over (2026-11-02): Back always goes to Group games — the page before
-                    // could be this game's own table, or the guard's extra history step, and Back did nothing.
-                    if (room && !guarded) { e.preventDefault(); navigate(GROUP_HOME, { replace: true }); return; }
-                    goBack(e);
-                }} className={`-my-2.5 inline-flex min-h-10 items-center gap-1.5 py-2.5 text-sm font-semibold ${chessDark ? 'relative rounded-full bg-white/5 px-3.5 text-white/90 ring-1 ring-white/15 hover:bg-white/10' : searching || groupDark ? 'text-[#a5a9da] hover:text-white' : 'text-slate-500 hover:text-indigo-700'}`}><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
+                <Link data-game-back to={back} onClick={onBack} className={`-my-2.5 inline-flex min-h-10 items-center gap-1.5 py-2.5 text-sm font-semibold ${chessDark ? 'relative rounded-full bg-white/5 px-3.5 text-white/90 ring-1 ring-white/15 hover:bg-white/10' : searching || groupDark ? 'text-[#a5a9da] hover:text-white' : 'text-slate-500 hover:text-indigo-700'}`}><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
                 {game.you == null && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600"><Eye size={13} aria-hidden="true" /> Watching</span>}
             </div>
 

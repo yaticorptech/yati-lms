@@ -1023,7 +1023,7 @@ const publicLesson = (lesson, entry, config) => {
         if (kinds.length) out.writeGuides = Object.fromEntries(kinds.map((k) => [k, writeGuide.guideOf(k, lesson.language || 'en', (lesson.writing || []).find((t) => t.type === k))]));
     }
     // The checklist ticks itself from what is said (2026-10-28): the checks, for the page to run as the student speaks.
-    if (lesson.module === 'speaking') out.speaking = { ...(lesson.speaking || {}), checks: speakChecks.checksFor(lesson), need: speakChecks.needed((lesson.speaking?.checklist || []).length) };
+    if (lesson.module === 'speaking') out.speaking = { ...(lesson.speaking || {}), checks: speakChecks.checksFor(lesson), need: speakChecks.needed((lesson.speaking?.checklist || []).length), must: speakChecks.mustOf(lesson) };
     // Speak on a topic (talks.js): the task; its sample answer comes with the corrections.
     if (lesson.talk) out.talk = { ...lesson.talk, sample: undefined };
     // A picture story (comics.js, 2026-10-31): its panels, drawn by the app.
@@ -1284,7 +1284,8 @@ const checkPractice = async (user, lesson, section, id, given) => {
     } else if (section !== 'writeguide') {
         // (Not a question on how to write a task, 2026-11-16: it is asked again before the task, not in the mistakes.)
         noteMistake(progress, { lesson, section, qid: q.id, kind: ['blanks', 'hear', 'chat', 'picture', 'letters', 'see'].includes(section) ? 'question' : lesson.module === 'translation' ? 'translation' : section === 'spell' ? 'word' : 'question', prompt: q.source || q.prompt, given, correct: out.correct });
-        if (out.correct && lesson.module === 'translation') events = (await pay(user._id, 'linguistic_translation', `${idOf(lesson._id)}:${q.id}`)).events;
+        // No XP for a practice translation any more (2026-12-18, the user, of +44 and +54: "give round figures, 40 or 50,
+        // the user is confused by that"): a lesson's XP is for finishing it, and more for a perfect score — no odd 2s.
     }
     await progress.save();
     await saveAttempt(user._id, lesson, 'check', { score: out.correct ? 1 : 0, total: 1, passed: !!out.correct, detail: { section, id: q.id, given: String(given).slice(0, 1500), correct: out.correct, verdict: out.verdict } });
@@ -1369,7 +1370,7 @@ const submitQuiz = async (user, lesson, answers = {}) => {
         score, total, percent, passed, passingScore: passMarkOf(lesson, config), firstPass: passed && !wasDone, bestScore: e.bestScore,
         ...(jumping ? { jump: { from: cameFrom || lesson.entry?.from, to: lesson.level, passed, halves } } : {}),
         ...(unitJumping ? { unitJump: { to: unitJumping.unit, passed } } : {}),
-        results, next: next ? { id: idOf(next._id), title: next.title, level: next.level } : null,
+        results, next: next ? { id: idOf(next._id), title: next.title, level: next.level, module: next.module } : null,
         certificate: level.certificate ? { level: level.certificate.level, number: level.certificate.number } : null,
         events, xpBefore
     };
@@ -1392,7 +1393,7 @@ const finishWriting = async (user, lesson, config) => {
     const { events, level, next, xpBefore } = await settle(user, progress, lesson, percent, passed, config);
     return {
         score: done, total: tasks.length, percent, passed, passingScore: 100, firstPass: passed && !wasDone, bestScore: e.bestScore, results: [],
-        next: next ? { id: idOf(next._id), title: next.title, level: next.level } : null,
+        next: next ? { id: idOf(next._id), title: next.title, level: next.level, module: next.module } : null,
         certificate: level.certificate ? { level: level.certificate.level, number: level.certificate.number } : null,
         events, xpBefore
     };
@@ -1427,7 +1428,9 @@ const submitTalk = async (user, lesson, text) => {
     const config = await getConfig();
     const passing = config.passingScore[lesson.level];
     const checked = checkTalk(text, lesson.talk || {}, passing);
-    const r = movesOnAnyScore(user) ? { ...checked, passed: true } : checked;
+    // The card that moves on whatever the score still has to say enough (2026-12-19, the user, of four words said out of
+    // seventy: "don't allow the next lesson — the answer must follow the condition given").
+    const r = movesOnAnyScore(user) && !checked.short && checked.total > 0 ? { ...checked, passed: true } : checked;
     const progress = await progressOf(user._id);
     const wasDone = isDone(progress, lesson._id);
     const e = touchLesson(progress, lesson, { step: r.passed ? 'done' : 'quiz' });
@@ -1439,7 +1442,7 @@ const submitTalk = async (user, lesson, text) => {
     await saveAttempt(user._id, lesson, 'speaking', { score: r.clean, total: r.total, passed: r.passed, detail: { talk: true, words: r.words, mistakes: r.sentences.flatMap((x) => x.mistakes.map((m) => ({ wrong: m.wrong, right: m.right }))).slice(0, 50) } });
     return {
         ...localizeFeedback(languageOf(progress), r), passingScore: passing, firstPass: r.passed && !wasDone, bestScore: e.bestScore, sample: lesson.talk?.sample || '',
-        next: next ? { id: idOf(next._id), title: next.title, level: next.level } : null,
+        next: next ? { id: idOf(next._id), title: next.title, level: next.level, module: next.module } : null,
         certificate: level.certificate ? { level: level.certificate.level, number: level.certificate.number } : null,
         events, xpBefore
     };

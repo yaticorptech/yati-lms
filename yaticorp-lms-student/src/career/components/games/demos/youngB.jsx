@@ -90,9 +90,6 @@ const TRAINS = [
 ];
 const CAR_TONES = ['bg-rose-400', 'bg-sky-400', 'bg-amber-400', 'bg-emerald-400', 'bg-violet-400'];
 
-/* ---- Train Builder: hook carriages that add up to the station number, then Go. ---- */
-const TRAIN_DEMO = [{ target: 12, yard: [5, 3, 7, 2], use: [0, 2] }, { target: 9, yard: [4, 6, 2, 3], use: [1, 3] }, { target: 15, yard: [8, 4, 7, 9], use: [0, 2] }];
-const TRAIN_TONES = ['bg-rose-500', 'bg-sky-500', 'bg-amber-400', 'bg-emerald-500'];
 
 export const DEMOS = {
   'spelling-fix': {
@@ -470,38 +467,6 @@ export const DEMOS = {
         hand: f === 1 || f === 2 ? [tx[right], 80, f === 2] : [93, 60, false],
         step: f === 0 ? 0 : f === 1 ? 1 : 2,
         phase: f === 0 ? 'Which car is empty?' : f === 1 ? `Jump: ${seq[1] - seq[0] > 0 ? '+' : '−'}${Math.abs(seq[1] - seq[0])}` : 'Vroom! Right!'
-      };
-    }
-  },
-
-  'shape-count-dash': {
-    frames: 7,
-    draw: (f, ex) => {
-      const { target, yard, use } = TRAIN_DEMO[ex];
-      const hooked = use.slice(0, Math.max(0, Math.min(use.length, f - 1)));
-      const gone = f >= 5;
-      const sum = hooked.map((i) => yard[i]);
-      return {
-        body: (
-          <div className="relative h-full bg-gradient-to-b from-sky-300 to-lime-100">
-            <Box l={36} t={3} w={28} h={16} className="flex flex-col items-center justify-center rounded-lg bg-emerald-700 text-white shadow ring-2 ring-white">
-              <span className="text-[0.5rem] font-black uppercase">Station</span><span className="text-lg leading-none font-black">{target}</span>
-            </Box>
-            <Box l={0} t={48} w={100} h={2} className="bg-slate-600" />
-            <Box l={gone ? 70 : 4} t={30} w={60} h={18} className="flex items-end gap-1 transition-all duration-700">
-              <span className="text-3xl leading-none">🚂</span>
-              {hooked.map((i) => <span key={i} className={`grid h-8 w-8 place-items-center rounded-md text-sm font-black text-white ${TRAIN_TONES[i]}`}>{yard[i]}</span>)}
-            </Box>
-            <Box l={25} t={53} w={50} h={10} className="grid place-items-center rounded-full bg-white text-xs font-black text-slate-700">{sum.length ? `${sum.join(' + ')} = ${sum.reduce((a, b) => a + b, 0)}` : 'Tap carriages'}</Box>
-            {yard.map((v, i) => (
-              <Box key={i} l={8 + i * 22} t={68} w={16} h={14} className={`grid place-items-center rounded-md text-base font-black text-white shadow ${TRAIN_TONES[i]} ${hooked.includes(i) ? 'opacity-30' : ''}`}>{v}</Box>
-            ))}
-            <Box l={38} t={86} w={24} h={11} className={`grid place-items-center rounded-full text-xs font-black text-white ${gone ? 'bg-emerald-500' : 'bg-emerald-600/80'}`}>{gone ? 'Choo choo!' : 'Go! 🚦'}</Box>
-          </div>
-        ),
-        hand: f >= 1 && f <= use.length ? [16 + use[f - 1] * 22, 76, true] : f === use.length + 1 ? [50, 92, true] : [92, 94, false],
-        step: f === 0 ? 0 : f <= use.length ? 1 : 2,
-        phase: f === 0 ? `Make ${target}` : f <= use.length ? `Hook on ${yard[use[f - 1]]}` : gone ? 'Off it goes!' : 'Press Go'
       };
     }
   }

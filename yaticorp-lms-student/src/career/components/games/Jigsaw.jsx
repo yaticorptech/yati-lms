@@ -22,6 +22,9 @@ export default function Jigsaw({ onExit }) {
 const SEEN = 'yati:jigsaw-seen';
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch { return []; } };
 const B = 600; // the board, in SVG units
+const PRAISE = ['You are amazing! 🌟', 'Brilliant work! ✨', 'Superb! You did it! 🎉', 'Wonderful! 🌈', 'Picture perfect! 💫'];
+// Sparkles on the finished picture: [x, y, size, delay in seconds].
+const SPARKS = [[90, 110, 26, 0], [470, 80, 34, 0.25], [300, 220, 22, 0.5], [140, 400, 30, 0.7], [500, 330, 24, 0.4], [380, 500, 32, 0.9], [230, 60, 18, 1.1], [60, 250, 20, 1.3], [540, 520, 20, 0.15], [320, 380, 26, 1.0]];
 const BASE = (import.meta.env?.BASE_URL || '/').replace(/\/?$/, '/');
 
 /** A piece drawn with its square at (0, 0): the picture clipped to its outline. */
@@ -75,7 +78,7 @@ function Round({ progress, onExit }) {
   const done = placed.size === total;
   const failed = mistakes >= cfg.lives;
   const [finish, setFinish] = useState(false);
-  useEffect(() => { if (!done) return undefined; sfx.right?.(); const t = setTimeout(() => setFinish(true), 1600); return () => clearTimeout(t); }, [done]);
+  useEffect(() => { if (!done) return undefined; sfx.right?.(); const t = setTimeout(() => setFinish(true), 3000); return () => clearTimeout(t); }, [done]);
   useEffect(() => { if (done) clearSeed('jigsaw', progress.level); }, [done, progress.level]);
   useEffect(() => { if (!done) return; try { localStorage.setItem(SEEN, JSON.stringify([...readSeen(), level.picture].slice(-8))); } catch { /* storage off */ } }, [done, level.picture]);
   const over = (done && finish) || failed;
@@ -92,7 +95,9 @@ function Round({ progress, onExit }) {
   const H = trayTop + Math.max(1, trayRows) * slotW + 10;
   const trayPos = (k) => [(k % per) * slotW + slotW / 2, trayTop + Math.floor(k / per) * slotW + slotW / 2];
 
-  const toSvg = (e) => { const p = svg.current.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.current.getScreenCTM().inverse()); return [q.x, q.y]; };
+  // Pointer → board units from the drawing's own box (2026-12-19): the frame is zoomed on large screens, and the
+  // SVG matrix does not always count that zoom, which put a dragged piece in the wrong place.
+  const toSvg = (e) => { const b = svg.current.getBoundingClientRect(); return [((e.clientX - b.left) / (b.width || 1)) * (B + 12) - 6, ((e.clientY - b.top) / (b.height || 1)) * (H + 12) - 6]; };
   const place = (id, r, c) => {
     if (r < 0 || c < 0 || r >= n || c >= n) return;
     const slot = r * n + c;
@@ -107,7 +112,7 @@ function Round({ progress, onExit }) {
       setFlash({ id, ok: false, at: slot }); setTimeout(() => setFlash(null), 600);
     }
   };
-  const down = (e, id) => { if (done || failed) return; e.stopPropagation(); try { svg.current.setPointerCapture?.(e.pointerId); } catch { /* not a live pointer */ } const [x, y] = toSvg(e); setDrag({ id, x, y, sx: x, sy: y, moved: false }); };
+  const down = (e, id) => { if (done || failed) return; e.stopPropagation(); e.preventDefault(); try { svg.current.setPointerCapture?.(e.pointerId); } catch { /* not a live pointer */ } const [x, y] = toSvg(e); setDrag({ id, x, y, sx: x, sy: y, moved: false }); };
   const move = (e) => { if (!drag) return; const [x, y] = toSvg(e); setDrag((d) => ({ ...d, x, y, moved: d.moved || Math.hypot(x - d.sx, y - d.sy) > 8 })); };
   const up = () => {
     if (!drag) return;
@@ -149,7 +154,7 @@ function Round({ progress, onExit }) {
             <button type="button" onClick={peek} disabled={peeks <= 0 || showing} className="rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-black text-white shadow-[0_3px_0_#4c1d95] disabled:opacity-40">👁 See picture ({peeks})</button>
           </div>
           <div className="rounded-[1.5rem] bg-gradient-to-b from-violet-100 to-fuchsia-50 p-2 shadow-[0_14px_30px_-18px_rgba(109,40,217,0.6)] ring-1 ring-violet-200">
-            <svg ref={svg} viewBox={`-6 -6 ${B + 12} ${H + 12}`} className="block w-full touch-none" onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="group" aria-label={`Jigsaw, ${placed.size} of ${total} pieces placed`}>
+            <svg ref={svg} viewBox={`-6 -6 ${B + 12} ${H + 12}`} className="block w-full touch-none" onDragStart={(e) => e.preventDefault()} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="group" aria-label={`Jigsaw, ${placed.size} of ${total} pieces placed`}>
               {/* The board */}
               <rect x="0" y="0" width={B} height={B} rx="10" fill="#ffffff" stroke="#ddd6fe" strokeWidth="3" onClick={boardTap} />
               {Array.from({ length: total }, (_, id) => (
@@ -160,6 +165,24 @@ function Round({ progress, onExit }) {
               ))}
               {/* The whole picture, while it shows */}
               {(showing || done) && <image href={src} x="0" y="0" width={B} height={B} preserveAspectRatio="xMidYMid slice" className="jg-show" pointerEvents="none" />}
+              {/* Finished (2026-12-19): a shine sweeps over the picture, sparkles twinkle on it, and a line of praise. */}
+              {done && (
+                <g pointerEvents="none" data-jigsaw-done>
+                  <defs>
+                    <clipPath id="jg-board"><rect x="0" y="0" width={B} height={B} rx="10" /></clipPath>
+                    <linearGradient id="jg-shine-g" x1="0" x2="1" y1="0" y2="0">
+                      <stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.75" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="0" y="0" width={B} height={B} rx="10" fill="none" stroke="#fbbf24" strokeWidth="5" className="jg-glow" />
+                  <g clipPath="url(#jg-board)"><g className="jg-shine"><rect x="-200" y="-150" width="170" height={B + 300} fill="url(#jg-shine-g)" transform="skewX(-20)" /></g></g>
+                  {SPARKS.map(([x, y, r, d], i) => (
+                    <path key={i} className="jg-spark" style={{ animationDelay: `${d}s` }} fill={i % 2 ? '#fde68a' : '#ffffff'} stroke="#f59e0b" strokeWidth="1"
+                      d={`M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z`} />
+                  ))}
+                  <text x={B / 2} y={B + 62} textAnchor="middle" fontSize="38" fontWeight="900" fill="#6d28d9" className="jg-praise">{PRAISE[progress.level % PRAISE.length]}</text>
+                </g>
+              )}
               {/* The tray */}
               {!done && <text x={B / 2} y={B + 24} textAnchor="middle" fontSize="16" fontWeight="900" fill="#6d28d9">{selected !== null ? 'Now tap its place on the board' : 'Drag a piece to its place'}</text>}
               {tray.map((id, k) => {
@@ -173,7 +196,7 @@ function Round({ progress, onExit }) {
                 );
               })}
               {drag?.moved && (
-                <g transform={`translate(${drag.x - s / 2} ${drag.y - s / 2})`} pointerEvents="none" style={{ filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.35))' }}><Piece id={drag.id} cut={cut} n={n} s={s} src={src} /></g>
+                <g transform={`translate(${drag.x - s / 2} ${drag.y - s / 2})`} pointerEvents="none"><Piece id={drag.id} cut={cut} n={n} s={s} src={src} /></g>
               )}
             </svg>
           </div>

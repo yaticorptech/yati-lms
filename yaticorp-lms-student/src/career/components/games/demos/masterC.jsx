@@ -386,7 +386,50 @@ function dataChartQuiz(f, ex) {
   };
 }
 
+// ---- Word Wheel (2026-12-19, the user: an accurate demo): a small crossword above, the letter wheel below; the
+// hand swipes letter to letter, a line follows it, the word shows above the wheel and drops into its squares ----
+const WHEELS = [
+  { letters: ['C', 'A', 'T'], first: [0, 1, 2], second: [1, 2] },   // CAT across, AT down from the A
+  { letters: ['S', 'U', 'N'], first: [0, 1, 2], second: [1, 0] },   // SUN across, US down from the U
+  { letters: ['P', 'I', 'N'], first: [0, 1, 2], second: [1, 2] }    // PIN across, IN down from the I
+];
+const WHEEL_AT = [[50, 60], [64, 84], [36, 84]];   // the three letters round the wheel, in % of the box
+const wordWheel = (f, ex) => {
+  const { letters, first, second } = WHEELS[ex];
+  // 0 look · 1–3 swipe the first word · 4 it fills · 5–6 swipe the second · 7 it fills, solved
+  const path = f >= 1 && f <= 3 ? first.slice(0, f) : f >= 5 && f <= 6 ? second.slice(0, f - 4) : [];
+  const doneA = f >= 4; const doneB = f >= 7;
+  const word = path.map((i) => letters[i]).join('');
+  const cell = (ch, on, key, style) => (
+    <span key={key} className={`absolute grid place-items-center rounded-md text-sm font-black transition-all duration-300 ${on ? 'bg-emerald-500 text-white' : 'bg-white text-transparent ring-1 ring-indigo-200'}`} style={style}>{ch}</span>
+  );
+  const sq = 9; const x0 = 50 - sq * 1.5 - 1; const y0 = 12;
+  const at = path.length ? WHEEL_AT[path[path.length - 1]] : null;
+  return {
+    body: (
+      <div className="absolute inset-0">
+        {first.map((li, k) => cell(letters[li], doneA, `a${k}`, box(x0 + k * (sq + 1), y0, sq, sq * 4 / 3)))}
+        {cell(letters[second[1]], doneB, 'b1', box(x0 + (sq + 1), y0 + sq * 4 / 3 + 1.4, sq, sq * 4 / 3))}
+        <span className="absolute grid place-items-center text-sm font-black tracking-widest text-indigo-700" style={box(30, 44, 40, 9)}>{word}</span>
+        <span className="absolute rounded-full bg-white/90 ring-2 ring-indigo-200" style={box(33, 53.5, 34, 34 * 4 / 3)} />
+        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          {path.length > 1 && <polyline points={path.map((i) => WHEEL_AT[i].join(',')).join(' ')} fill="none" stroke="#6366f1" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
+        </svg>
+        {letters.map((ch, i) => (
+          <span key={i} className={`absolute grid place-items-center rounded-full text-base font-black transition-colors duration-300 ${path.includes(i) ? 'bg-indigo-600 text-white' : 'bg-indigo-100 text-indigo-900'}`}
+            style={{ left: `${WHEEL_AT[i][0] - 5.5}%`, top: `${WHEEL_AT[i][1] - 7.3}%`, width: '11%', height: '14.6%' }}>{ch}</span>
+        ))}
+      </div>
+    ),
+    hand: at ? [at[0], at[1], true] : REST,
+    step: f < 4 ? 0 : f < 7 ? 1 : 2,
+    phase: f === 0 ? 'Look at the wheel' : f <= 3 ? 'Swipe across the letters' : f === 4 ? 'Let go — the word fills in' : f <= 6 ? 'Now the next word' : 'Board filled!'
+  };
+};
+
+
 export const DEMOS = {
+  'word-wheel-trek': { frames: 8, draw: wordWheel },
   jigsaw: { frames: 9, draw: jigsaw },
   'arrow-escape': { frames: 7, draw: arrowEscape },
   'final-vault': { frames: 7, draw: finalVault },

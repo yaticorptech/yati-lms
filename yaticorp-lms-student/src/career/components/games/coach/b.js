@@ -34,19 +34,11 @@ export const COACH = {
   },
   'missing-number-race': {
     steps: [
-      'Look at the number train — one car (or two) is empty.',
-      'Find the jump between the cars: +1, −1, 2s, 5s, 10s …',
-      'Tap the missing number. Every finished train moves your race car on!'
+      'Look at the row of road signs — one sign (or two) is empty.',
+      'Find the jump between the numbers: +1, −1, 2s, 5s, 10s …',
+      'Tap the missing number. Every finished row moves your race car on!'
     ],
-    tip: 'Check your number with the cars on both sides — it must fit the same jump.'
-  },
-  'shape-count-dash': {
-    steps: [
-      'Read the station number on the sign.',
-      'Tap carriages to hook them on — the total shows under the train.',
-      'Press Go when they add up exactly. Pattern stations: fill the gap.'
-    ],
-    tip: 'Start with the biggest carriage that fits, then find what is still needed.'
+    tip: 'Check your number with the signs on both sides — it must fit the same jump.'
   }
 };
 
@@ -55,6 +47,5 @@ export const BLURB = {
   'rhyme-detective': 'Tap every word that rhymes — or spot the one that does not.',
   'word-balloon-pop': 'Pop the balloon with the right word before it floats away.',
   'fruit-shop': 'Fill the basket, add up the bill and give the change.',
-  'missing-number-race': 'Fill the missing numbers in the train to win the race.',
-  'shape-count-dash': 'Build trains that add up to the station number!'
+  'missing-number-race': 'Fill the missing numbers on the road signs to win the race.'
 };

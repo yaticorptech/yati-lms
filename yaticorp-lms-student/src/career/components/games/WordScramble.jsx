@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { primeKeyboard, useMobileKeyboard } from './mobileKeyboard';
 import { Lightbulb, SkipForward, Delete } from 'lucide-react';
 import GameShell from './GameShell';
 import useGameProgress, { starsCap, starsFor, starsOn } from './levels';
@@ -56,6 +57,7 @@ function Round({ progress, onExit, title }) {
   const word = entry.word;
   const built = placed.map((i) => letters[i]).join('');
   const locked = over || busy || flash !== null;
+  useMobileKeyboard(inputRef, started && !over && !config.tiles);
 
   const nextWord = (current) => {
     const chosen = fresh(() => pickWord(current));
@@ -168,7 +170,7 @@ function Round({ progress, onExit, title }) {
                 : `Unscramble ${config.target} words before the clock runs out.`,
               seconds: config.seconds,
               stars: starsOn(progress.gameId, progress.level),
-              onStart: () => setStarted(true)
+              onStart: () => { if (!config.tiles) primeKeyboard(); setStarted(true); }
             }
           : null
       }

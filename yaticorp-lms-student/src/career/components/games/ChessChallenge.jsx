@@ -150,6 +150,8 @@ function Round({ progress, onExit }) {
       title="Chess"
       blurb="Out-think the computer — checkmate its king!"
       tone="bg-gradient-to-br from-amber-600 to-stone-800"
+      dark
+      outline={false}
       score={over ? (outcome === 'win' ? 'Won' : outcome === 'draw' ? 'Draw' : 'Lost') : `Move ${g.moveNumber()}`}
       scoreLabel="Game"
       progress={progress}
@@ -184,11 +186,11 @@ function Round({ progress, onExit }) {
       )}
 
       {started && me && (
-        <div className="mx-auto w-full select-none" style={{ maxWidth: 'min(540px, max(320px, calc(100vh - 17rem)))' }}>
+        <div className="mx-auto flex w-full select-none flex-col justify-center max-sm:flex-1" style={{ maxWidth: 'min(540px, max(320px, calc(100dvh - 17rem)))' }}>
           <div className="w-full">
             <SideBar name="Computer" icon="🤖" colour={cpu} ms={clocks[cpu]} active={!over && g.turn() === cpu} captured={captured(me)} capturedColor={me} note={!over && g.turn() === cpu ? 'thinking…' : ''} />
 
-            <div className="my-2 rounded-2xl border-2 p-2 pb-1 pl-1 sm:p-3 sm:pb-1.5 sm:pl-1.5" style={{ borderColor: GOLD, background: 'linear-gradient(180deg,#24160f,#120b09)', boxShadow: '0 0 26px rgba(217,164,65,.4), inset 0 0 18px rgba(0,0,0,.6)' }}>
+            <div className="my-2 rounded-2xl border-2 p-1.5 pb-0.5 pl-0.5 max-sm:my-3 sm:p-3 sm:pb-1.5 sm:pl-1.5" style={{ borderColor: GOLD, background: 'linear-gradient(180deg,#24160f,#120b09)', boxShadow: '0 0 26px rgba(217,164,65,.4), inset 0 0 18px rgba(0,0,0,.6)' }}>
               <div className="grid grid-cols-[1.25rem_1fr] gap-1 sm:grid-cols-[1.75rem_1fr]">
                 <div className="grid grid-rows-8 text-center text-xs font-bold text-[#e8d6b0] sm:text-sm">
                   {rows.map((r) => <span key={r} className="flex items-center justify-center">{8 - r}</span>)}

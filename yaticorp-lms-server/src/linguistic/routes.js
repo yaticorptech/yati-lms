@@ -361,8 +361,11 @@ router.post('/lessons/:id/speaking', chargeWallet('multilingo_speaking_check'), 
         if (req.body?.recorded !== true) return bad(res, 'Tap the microphone and say your answer first.');
         if (speakChecks.wordCount(said) < 5) return bad(res, 'Say a little more: five words or more.');
         const total = (lesson.speaking?.checklist || []).length;
-        const heard = speakChecks.ticksFor(lesson, said, seconds).filter(Boolean).length;
+        const ticks = speakChecks.ticksFor(lesson, said, seconds);
+        const heard = ticks.filter(Boolean).length;
         if (total && heard < speakChecks.needed(total)) return bad(res, `Say more of the points: ${heard} of ${total} heard, ${speakChecks.needed(total)} needed.`);
+        // The name is a must (2026-12-18), however many of the other points were heard.
+        if (speakChecks.mustOf(lesson).some((i) => !ticks[i])) return bad(res, 'Say your name too — it is a must.');
         res.json(await svc.saveSpeaking(req.user, lesson, said, seconds));
     } catch (err) { next(err); }
 });

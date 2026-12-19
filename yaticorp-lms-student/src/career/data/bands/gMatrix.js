@@ -11,6 +11,61 @@
 import { intBetween, sample, shuffle } from '../seeded.js';
 
 export const THEMES = [
+  // Tier 0 (2026-12-18, the user: "in starting levels give easy relation"): everyday relations, for the first levels.
+  {
+    id: 'homes', title: 'Animal · Home · Sound', cols: ['Animal', 'Home', 'Sound'], tier: 0,
+    rows: [
+      ['dog', 'kennel', 'bark'], ['bird', 'nest', 'chirp'], ['horse', 'stable', 'neigh'], ['lion', 'den', 'roar'],
+      ['bee', 'hive', 'buzz'], ['cow', 'shed', 'moo'], ['pig', 'sty', 'grunt'], ['hen', 'coop', 'cluck']
+    ]
+  },
+  {
+    id: 'workplaces', title: 'Person · Workplace · Works with', cols: ['Person', 'Workplace', 'Works with'], tier: 0,
+    rows: [
+      ['doctor', 'hospital', 'patients'], ['teacher', 'school', 'students'], ['chef', 'kitchen', 'food'], ['farmer', 'farm', 'crops'],
+      ['pilot', 'cockpit', 'aircraft'], ['librarian', 'library', 'books'], ['judge', 'court', 'cases'], ['mechanic', 'garage', 'engines']
+    ]
+  },
+  {
+    id: 'verbs', title: 'Verb · Past · Past participle', cols: ['Verb', 'Past', 'Past participle'], tier: 0,
+    rows: [
+      ['go', 'went', 'gone'], ['eat', 'ate', 'eaten'], ['see', 'saw', 'seen'], ['write', 'wrote', 'written'],
+      ['take', 'took', 'taken'], ['speak', 'spoke', 'spoken'], ['give', 'gave', 'given'], ['break', 'broke', 'broken']
+    ]
+  },
+  {
+    id: 'sports', title: 'Sport · Played at · Played with', cols: ['Sport', 'Played at', 'Played with'], tier: 0,
+    rows: [
+      ['cricket', 'pitch', 'bat'], ['tennis', 'court', 'racket'], ['golf', 'course', 'club'], ['boxing', 'ring', 'gloves'],
+      ['swimming', 'pool', 'goggles'], ['archery', 'range', 'bow'], ['ice hockey', 'rink', 'puck'], ['chess', 'board', 'pieces']
+    ]
+  },
+  // India (2026-12-18, the user: "ask India related also"): states from the first levels, monuments and festivals after.
+  {
+    id: 'indiaStates', title: 'Indian state · Capital · Language', cols: ['State', 'Capital', 'Language'], tier: 0,
+    rows: [
+      ['Karnataka', 'Bengaluru', 'Kannada'], ['Tamil Nadu', 'Chennai', 'Tamil'], ['Kerala', 'Thiruvananthapuram', 'Malayalam'],
+      ['Maharashtra', 'Mumbai', 'Marathi'], ['West Bengal', 'Kolkata', 'Bengali'], ['Gujarat', 'Gandhinagar', 'Gujarati'],
+      ['Punjab', 'Chandigarh', 'Punjabi'], ['Odisha', 'Bhubaneswar', 'Odia'], ['Andhra Pradesh', 'Amaravati', 'Telugu'],
+      ['Assam', 'Dispur', 'Assamese']
+    ]
+  },
+  {
+    id: 'indiaMonuments', title: 'Monument · City · State', cols: ['Monument', 'City', 'State'], tier: 1,
+    rows: [
+      ['Taj Mahal', 'Agra', 'Uttar Pradesh'], ['Charminar', 'Hyderabad', 'Telangana'], ['Hawa Mahal', 'Jaipur', 'Rajasthan'],
+      ['Golden Temple', 'Amritsar', 'Punjab'], ['Gateway of India', 'Mumbai', 'Maharashtra'], ['Victoria Memorial', 'Kolkata', 'West Bengal'],
+      ['Mysore Palace', 'Mysuru', 'Karnataka'], ['Sun Temple', 'Konark', 'Odisha'], ['Meenakshi Temple', 'Madurai', 'Tamil Nadu']
+    ]
+  },
+  {
+    id: 'indiaFestivals', title: 'Festival · State · Known for', cols: ['Festival', 'State', 'Known for'], tier: 1,
+    rows: [
+      ['Onam', 'Kerala', 'boat races'], ['Pongal', 'Tamil Nadu', 'sweet rice'], ['Durga Puja', 'West Bengal', 'pandals'],
+      ['Bihu', 'Assam', 'Bihu dance'], ['Baisakhi', 'Punjab', 'bhangra'], ['Navratri', 'Gujarat', 'garba'],
+      ['Ganesh Chaturthi', 'Maharashtra', 'modak'], ['Pushkar Fair', 'Rajasthan', 'camels']
+    ]
+  },
   {
     id: 'craft', title: 'Maker · Tool · Work', cols: ['Maker', 'Tool', 'Work'], tier: 1,
     rows: [
@@ -22,15 +77,15 @@ export const THEMES = [
     id: 'nations', title: 'Country · Capital · Currency', cols: ['Country', 'Capital', 'Currency'], tier: 1,
     rows: [
       ['Japan', 'Tokyo', 'yen'], ['India', 'New Delhi', 'rupee'], ['Russia', 'Moscow', 'rouble'], ['China', 'Beijing', 'yuan'],
-      ['Thailand', 'Bangkok', 'baht'], ['South Korea', 'Seoul', 'won'], ['Brazil', 'Brasília', 'real'], ['Bangladesh', 'Dhaka', 'taka'],
+      ['Thailand', 'Bangkok', 'baht'], ['United States', 'Washington, D.C.', 'dollar'], ['France', 'Paris', 'euro'], ['Bangladesh', 'Dhaka', 'taka'],
       ['United Kingdom', 'London', 'pound']
     ]
   },
   {
     id: 'animals', title: 'Animal · Young · Group', cols: ['Animal', 'Young', 'Group'], tier: 1,
     rows: [
-      ['lion', 'cub', 'pride'], ['goose', 'gosling', 'gaggle'], ['owl', 'owlet', 'parliament'], ['kangaroo', 'joey', 'mob'],
-      ['fish', 'fry', 'school'], ['wolf', 'pup', 'pack'], ['horse', 'foal', 'herd'], ['swan', 'cygnet', 'bevy']
+      ['lion', 'cub', 'pride'], ['goose', 'gosling', 'gaggle'], ['sheep', 'lamb', 'flock'], ['kangaroo', 'joey', 'troop'],
+      ['fish', 'fry', 'school'], ['wolf', 'pup', 'pack'], ['horse', 'foal', 'herd'], ['bee', 'larva', 'swarm']
     ]
   },
   {
@@ -77,12 +132,21 @@ const clampN = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const ramp = (from, to, levelNo) => Math.round(from + (to - from) * clampN((levelNo - 1) / 29, 0, 1));
 
 /** difficulty: rows 3 / 4 / 5, more blanks, decoys from difficulty 2; themes from the tiers allowed. */
-export const matrixConfig = (ageBand, difficulty = 1, levelNo = 1) => {
+/**
+ * `level`: the game's own level, 1 upward (2026-12-18, the user: the first levels were too difficult — Master Minds
+ * begin at difficulty 2). When given, the first ten levels are a gentle start whatever the difficulty: three rows,
+ * no decoys, everyday relations (tier 0) for 1–5, tiers 0–1 for 6–10; 11–20 stay off the specialist tiers.
+ */
+export const matrixConfig = (ageBand, difficulty = 1, levelNo = 1, level = null) => {
   const d = clampN(difficulty || 1, 1, 3);
+  const band = ageBand === 'advanced' || !ageBand ? 'advanced' : 'gentle';
+  if (level && level <= 5) return { band, difficulty: d, grids: 2, rows: 3, blanks: 3, decoys: 0, tiers: [0] };
+  if (level && level <= 10) return { band, difficulty: d, grids: 2, rows: 3, blanks: 4, decoys: 0, tiers: [0, 1] };
+  if (level && level <= 20) return { band, difficulty: d, grids: 2, rows: 4, blanks: 5, decoys: d === 1 ? 0 : 1, tiers: [0, 1] };
   const rows = 2 + d;
   const blanks = d === 1 ? ramp(3, 4, levelNo) : d === 2 ? ramp(5, 6, levelNo) : ramp(7, 9, levelNo);
   return {
-    band: ageBand === 'advanced' || !ageBand ? 'advanced' : 'gentle',
+    band,
     difficulty: d,
     grids: levelNo >= 20 ? 3 : 2,
     rows,
