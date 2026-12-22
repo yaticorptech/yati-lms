@@ -18,7 +18,12 @@ import Marks360Chip from '../components/Marks360Chip';
 import useCampusOpen from '../campus/useCampusOpen';
 import useExtraOpen from '../nccnss/useExtraOpen';
 import InstallAppButton from '../components/InstallAppButton';
-import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Lightbulb, Trash2 } from 'lucide-react';
+import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Lightbulb, Trash2, Store, GraduationCap, Plus } from 'lucide-react';
+import { useInstalledApps } from '../x3store/useStoreDemo';
+
+// The X3 Store demo (dev builds only): which menu section each store app is.
+const X3_DEMO = import.meta.env.DEV;
+const X3_APP_OF = { '/linguistic/dashboard': 'multilingo', '/linguistic/ielts': 'ielts', '/interview': 'jobprep', '/competitions': 'competitions', '/games': 'games' };
 import api from '../utils/api';
 import SupportDialog from '../components/SupportDialog';
 import { useRewards } from '../context/useRewards';
@@ -649,6 +654,10 @@ const StudentLayout = () => {
         location.pathname === path || location.pathname.startsWith(`${path}/`);
 
     // Get initials from name
+    // The X3 Store demo: what is installed, and whether its list in the menu is open (null: open while on one of them).
+    const x3Installed = useInstalledApps();
+    const [x3Open, setX3Open] = useState(null);
+
     const getInitials = (name = '') =>
         name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 
@@ -667,7 +676,9 @@ const StudentLayout = () => {
             { to: '/enrolled-courses', label: 'My Courses', icon: BookOpen, exact: true },
             // English learning; withdrawn like the others when an admin locks it.
             // Opens on its dashboard (2026-10-26), and stays lit on every page of the section.
-            isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', icon: Globe },
+            isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', not: '/linguistic/ielts', label: 'Multilingo', icon: Globe },
+            // IELTS (2026-12-21): a section of its own, out of Multilingo's dashboard and Practice page. Same lock as Multilingo, whose pages these are.
+            isLinguisticEnabled && { to: '/linguistic/ielts', label: 'IELTS', icon: GraduationCap },
             // Tips & Tricks (2026-12-07): AI tools, keyboard shortcuts and quick tips, for every student.
             { to: '/tips', label: 'Tips & Tricks', icon: Lightbulb }
         ].filter(Boolean) },
@@ -687,23 +698,53 @@ const StudentLayout = () => {
             { to: '/games', label: 'Games', icon: Gamepad2 }
         ].filter(Boolean) }
     ];
-    const isLit = (item) => (item.exact ? isActive(item.to) : isSectionActive(item.section || item.to) || (item.also && isSectionActive(item.also)));
+    const isLit = (item) => (item.exact ? isActive(item.to) : (isSectionActive(item.section || item.to) && !(item.not && isSectionActive(item.not))) || (item.also && isSectionActive(item.also)));
+
+    // The X3 Store demo (2026-12-21, dev builds only, like its route in App.jsx): the sections the store
+    // installs leave their groups and sit under "X3 Apps", and only once installed. Outside dev the menu is as above.
+    const x3Sections = X3_DEMO ? groups.flatMap((g) => g.items).filter((item) => X3_APP_OF[item.to]) : [];
+    const x3Items = x3Sections.filter((item) => x3Installed.some(({ app }) => app.id === X3_APP_OF[item.to]));
+    const navGroups = X3_DEMO ? groups.map((g) => ({ ...g, items: g.items.filter((item) => !X3_APP_OF[item.to]) })) : groups;
+    const onX3 = isSectionActive('/x3-store') || x3Items.some(isLit);
+    const x3Shown = x3Open ?? onX3;
 
     // Render helpers, not components: inlining them keeps the subtree from
     // remounting on every parent render.
-    const renderNavLinks = (onClick) => groups.filter((g) => g.items.length).map((g, i) => (
-        <div key={g.title || 'top'} className={i ? 'pt-1' : ''}>
-            {g.title && <p className="mb-0.5 px-2.5 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{g.title}</p>}
-            <div className="space-y-1">
-                {g.items.map((item) => (
-                    <Link key={item.to} to={item.to} onClick={onClick} aria-current={isLit(item) ? 'page' : undefined}
-                        className={`flex items-center space-x-3 rounded-lg px-2.5 py-2 font-medium transition-colors duration-200 ${isLit(item) ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
-                        <item.icon size={20} aria-hidden="true" /> <span>{item.label}</span>
-                    </Link>
-                ))}
-            </div>
-        </div>
-    ));
+    const renderNavLink = (item, onClick) => (
+        <Link key={item.to} to={item.to} onClick={onClick} aria-current={isLit(item) ? 'page' : undefined}
+            className={`flex items-center space-x-3 rounded-lg px-2.5 py-2 font-medium transition-colors duration-200 ${isLit(item) ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+            <item.icon size={20} aria-hidden="true" /> <span>{item.label}</span>
+        </Link>
+    );
+    const renderNavLinks = (onClick) => (
+        <>
+            {navGroups.filter((g) => g.items.length).map((g, i) => (
+                <div key={g.title || 'top'} className={i ? 'pt-1' : ''}>
+                    {g.title && <p className="mb-0.5 px-2.5 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{g.title}</p>}
+                    <div className="space-y-1">{g.items.map((item) => renderNavLink(item, onClick))}</div>
+                </div>
+            ))}
+            {X3_DEMO && (
+                <div className="pt-1">
+                    <p className="mb-0.5 px-2.5 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">X3</p>
+                    <button type="button" onClick={() => setX3Open(!x3Shown)} aria-expanded={x3Shown}
+                        className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 font-medium text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                        <Store size={20} aria-hidden="true" />
+                        <span className="flex-1 text-left">X3 Apps</span>
+                        {x3Items.length > 0 && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">{x3Items.length}</span>}
+                        <ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-200 ${x3Shown ? 'rotate-180' : ''}`} />
+                    </button>
+                    {x3Shown && (
+                        <div className="ml-5 mt-1 space-y-1 border-l-2 border-slate-100 pl-2">
+                            {x3Items.map((item) => renderNavLink(item, onClick))}
+                            {!x3Items.length && <p className="px-2.5 py-1.5 text-xs text-slate-500">No apps installed yet.</p>}
+                            {renderNavLink({ to: '/x3-store', label: x3Items.length ? 'Get more apps' : 'Get apps', icon: Plus }, onClick)}
+                        </div>
+                    )}
+                </div>
+            )}
+        </>
+    );
 
     // `where` is 'mobile' or 'desktop': which of the two bells this is, for
     // its own box (see notifMobileRef) and its own element ids.

@@ -368,7 +368,7 @@ const certificatesOf = async (userId) => {
 const childActivity = async (user) => {
     const userId = user._id;
     const org = await part('organization', () => orgOf(user));
-    const [summary, courses, rewards, timeline, multilingo, career, interviews, quizzes, competitions, jobs, ranking360, extra, campus, certificates] = await Promise.all([
+    const [summary, courses, rewards, timeline, multilingo, career, interviews, quizzes, competitions, jobs, ranking360, extra, campus, certificates, wellbeing] = await Promise.all([
         childSummary(user),
         part('courses', () => coursesOf(user)),
         part('rewards', () => rewardsOf(userId)),
@@ -382,12 +382,14 @@ const childActivity = async (user) => {
         part('360', () => ranking360Of(user, org)),
         part('extra-curricular', () => extraCurricularOf(userId, org)),
         part('campus', () => campusOf(user)),
-        part('certificates', () => certificatesOf(userId))
+        part('certificates', () => certificatesOf(userId)),
+        // Digital Wellbeing (2026-12-18): phone use from the Android app, under-18 only. null when not eligible.
+        part('wellbeing', () => require('../wellbeing/read').wellbeingOf(userId))
     ]);
     // Competition certificates in the list of all certificates too (2026-11-19).
     const allCertificates = [...(certificates || []), ...(competitions || []).filter((r) => r.certificate).map((r) => ({ kind: r.kind, title: `${r.certificate.title} · ${r.title}`, number: r.certificate.number, at: r.at }))]
         .sort((x, y) => new Date(y.at || 0) - new Date(x.at || 0));
-    return { child: { ...summary, organization: org?.name || summary.organization }, courses, rewards, timeline: timeline || [], multilingo, career, interviews, quizzes: quizzes || [], competitions: competitions || [], jobs: jobs || [], ranking360, extraCurricular: extra || [], campus, certificates: allCertificates };
+    return { child: { ...summary, organization: org?.name || summary.organization }, courses, rewards, timeline: timeline || [], multilingo, career, interviews, quizzes: quizzes || [], competitions: competitions || [], jobs: jobs || [], ranking360, extraCurricular: extra || [], campus, certificates: allCertificates, wellbeing: wellbeing || null };
 };
 
 module.exports = { childSummary, childActivity };

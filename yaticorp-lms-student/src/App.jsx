@@ -47,6 +47,7 @@ const HUB = {
 // Extra Curricular: NCC, NSS, Scouts & Guides and the organization's clubs.
 const ExtraCurricular = React.lazy(() => import('./nccnss/ExtraCurricular'));
 const Student360 = React.lazy(() => import('./pages/Student360'));
+const StudentWellbeing = React.lazy(() => import('./wellbeing/StudentWellbeing'));
 // Tips & Tricks (2026-12-07): AI tools with links, keyboard shortcuts and short tips.
 const TipsTricks = React.lazy(() => import('./tips/TipsTricks'));
 const CompetitionDetail = React.lazy(() => import('./competitions/CompetitionDetail'));
@@ -143,7 +144,7 @@ const PARENT_PAGES = [
   ['attendance', ParentPage('AttendancePage')], ['timetable', ParentPage('TimetablePage')], ['results', ParentPage('ResultsPage')], ['fees', ParentPage('FeesPage')],
   ['ranking', ParentPage('RankingPage')], ['extra-curricular', ParentPage('ExtraPage')], ['activity', ParentPage('ActivityPage')], ['courses', ParentPage('CoursesPage')],
   ['multilingo', ParentPage('MultilingoPage')], ['career', ParentPage('CareerPage')], ['interviews', ParentPage('InterviewsPage')], ['certificates', ParentPage('CertificatesPage')],
-  ['announcements', ParentPage('AnnouncementsPage')], ['quizzes', ParentPage('QuizzesPage')], ['competitions', ParentPage('CompetitionsPage')], ['jobs', ParentPage('JobsPage')], ['badges', ParentPage('BadgesPage')]
+  ['announcements', ParentPage('AnnouncementsPage')], ['quizzes', ParentPage('QuizzesPage')], ['competitions', ParentPage('CompetitionsPage')], ['jobs', ParentPage('JobsPage')], ['badges', ParentPage('BadgesPage')], ['wellbeing', ParentPage('WellbeingPage')]
 ];
 const ParentOverview = ParentPage('Overview');
 const parentLoading = <div className="flex items-center justify-center py-24 text-slate-500">Loading…</div>;
@@ -217,6 +218,8 @@ const CareerShell = React.lazy(() => import('./career/CareerShell'));
 const CareerProviders = React.lazy(() => import('./career/CareerProviders'));
 // The mascot workbench: dev builds only, reached by typing /dev/mascot.
 const MascotDemo = import.meta.env.DEV ? React.lazy(() => import('./pages/dev/MascotDemo')) : null;
+// The X3 Store demo: dev builds only, reached by typing /x3-store.
+const X3StoreDemo = import.meta.env.DEV ? React.lazy(() => import('./x3store/X3StoreDemo')) : null;
 const CareerOverview = React.lazy(() => import('./career/pages/dashboard/Overview'));
 const CareerPlanner = React.lazy(() => import('./career/pages/dashboard/Planner'));
 const CareerCalendar = React.lazy(() => import('./career/pages/dashboard/Calendar'));
@@ -521,6 +524,8 @@ function App() {
         <Route path="competitions/leaderboard" element={<EnglishOnly><React.Suspense fallback={<CareerFallback />}><HUB.leaderboard /></React.Suspense></EnglishOnly>} />
         <Route path="competitions/results" element={<EnglishOnly><React.Suspense fallback={<CareerFallback />}><HUB.results /></React.Suspense></EnglishOnly>} />
         <Route path="360" element={<React.Suspense fallback={<CareerFallback />}><Student360 /></React.Suspense>} />
+        {/* Digital Wellbeing (2026-12-18): the student turns on sharing their phone use with a parent (Android app, under-18). */}
+        <Route path="digital-wellbeing" element={<React.Suspense fallback={<CareerFallback />}><StudentWellbeing /></React.Suspense>} />
         <Route path="tips" element={<React.Suspense fallback={<CareerFallback />}><TipsTricks /></React.Suspense>} />
         <Route path="institution" element={<React.Suspense fallback={<CareerFallback />}><Institution /></React.Suspense>} />
         <Route path="extracurricular" element={<React.Suspense fallback={<CareerFallback />}><ExtraCurricular /></React.Suspense>} />
@@ -574,6 +579,7 @@ function App() {
           <Route path="linguistic/:module/:lessonId" element={<React.Suspense fallback={<CareerFallback />}><LinguisticLesson /></React.Suspense>} />
         </Route>
         <Route path="profile" element={<React.Suspense fallback={<CareerFallback />}><Profile key="profile" view="profile" /></React.Suspense>} />
+        {X3StoreDemo && <Route path="x3-store" element={<React.Suspense fallback={<CareerFallback />}><X3StoreDemo /></React.Suspense>} />}
         <Route path="learn/:courseId" element={<React.Suspense fallback={<CareerFallback />}><CoursePlayer /></React.Suspense>} />
 
         {/* Career Path. The onboarding wizard sits outside the shell because it
