@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { House, BookOpen, Route, BriefcaseBusiness, Gamepad2, Wallet, ChevronRight, UserRound, Globe, Shield, Trophy, Orbit, Building2, Lightbulb } from 'lucide-react';
+import { House, BookOpen, Route, BriefcaseBusiness, Gamepad2, Wallet, ChevronRight, UserRound, Globe, Shield, Trophy, Orbit, Building2, Lightbulb, GraduationCap, Store } from 'lucide-react';
+import { useInstalledApps } from '../x3store/useStoreDemo';
 import ProfileImage from './ProfileImage';
 import { money, balance } from './rewards/format';
 import useKeyboardOpen from '../native/useKeyboardOpen';
@@ -45,19 +46,24 @@ import './mobileBottomNav.css';
 // Multilingo and Games first, a › to say there is more, then Job Prep,
 // Courses and the activities, and Me (the profile) last.
 const HOME = { to: '/', label: 'Dashboard', short: 'Home', icon: House, exact: true };
+// `app`: the X3 Store app this section is. In the store demo (dev builds only) it shows once installed.
+const X3_DEMO = import.meta.env.DEV;
 const ITEMS = [
+  X3_DEMO && { to: '/x3-store', label: 'X3 Store', short: 'X3 Store', icon: Store },
   { to: '/career', label: 'Career Path', short: 'Career Path', icon: Route, flag: 'career' },
-  { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', short: 'Multilingo', icon: Globe, flag: 'linguistic' },
-  { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2 },
-  { to: '/interview', label: 'Job Preparation', short: 'Job Preparation', icon: BriefcaseBusiness, also: '/jobs' },
+  { to: '/linguistic/dashboard', section: '/linguistic', not: '/linguistic/ielts', label: 'Multilingo', short: 'Multilingo', icon: Globe, flag: 'linguistic', app: 'multilingo' },
+  // IELTS (2026-12-21): its own section, as in the sidebar.
+  { to: '/linguistic/ielts', label: 'IELTS', short: 'IELTS', icon: GraduationCap, flag: 'linguistic', app: 'ielts' },
+  { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2, app: 'games' },
+  { to: '/interview', label: 'Job Preparation', short: 'Job Preparation', icon: BriefcaseBusiness, also: '/jobs', app: 'jobprep' },
   { to: '/enrolled-courses', label: 'My Courses', short: 'My Courses', icon: BookOpen },
   // 360 (2026-11-02): only while the sidebar has it too (organization opened it, a 360 teacher added them).
   { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
   { to: '/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
   { to: '/extracurricular', label: 'Extra Curricular', short: 'Extra Curricular', icon: Shield, flag: 'extra' },
-  { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy },
+  { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy, app: 'competitions' },
   { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb }
-];
+].filter(Boolean);
 
 /** The visible word first, then the sidebar's name when it says something else. */
 const nameOf = (item) =>
@@ -187,7 +193,9 @@ export default function MobileBottomNav({ isJobsEnabled, isCareerPathEnabled, is
   // sat on top of the field being typed in.
   const keyboardOpen = useKeyboardOpen();
 
+  const x3Installed = useInstalledApps();
   const visible = ITEMS.filter((item) => {
+    if (X3_DEMO && item.app && !x3Installed.some(({ app }) => app.id === item.app)) return false;
     if (item.flag === 'jobs') return isJobsEnabled;
     if (item.flag === 'career') return isCareerPathEnabled;
     if (item.flag === 'linguistic') return isLinguisticEnabled;
@@ -198,7 +206,8 @@ export default function MobileBottomNav({ isJobsEnabled, isCareerPathEnabled, is
   });
 
   const isActive = (item) =>
-    item.exact ? pathname === item.to : [item.section || item.to, item.also].filter(Boolean).some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    item.exact ? pathname === item.to : [item.section || item.to, item.also].filter(Boolean).some((p) => pathname === p || pathname.startsWith(`${p}/`))
+      && !(item.not && (pathname === item.not || pathname.startsWith(`${item.not}/`)));
 
   // Whether there is more to the right: the › shows until the end is reached.
   const check = () => {

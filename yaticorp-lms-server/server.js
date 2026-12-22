@@ -160,6 +160,9 @@ app.use('/api/live', require('./src/live'));
 app.use('/api/teacher', require('./src/teacher'));
 // The parent dashboard (2026-11-19): a parent signs in with their own card and follows their children (src/parent).
 app.use('/api/parent', require('./src/parent'));
+// Digital Wellbeing (2026-12-18): the Android app posts a student's phone-use summary here (under-18, opt-in); the
+// parent reads it inside their dashboard. src/wellbeing.
+app.use('/api/wellbeing', require('./src/wellbeing'));
 // Public share links for Career Path milestone badges: /b/<code> renders the
 // page a student's followers open, /b/<code>/image.png is what LinkedIn, X and
 // WhatsApp embed. Deliberately outside /api and deliberately unauthenticated —

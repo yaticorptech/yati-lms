@@ -338,9 +338,6 @@ function QuizList({ quizzes, settings, onOpen, onNew, onAction, onSetting, savin
                     </span>
                     <div className="min-w-0">
                         <h1 className="text-2xl font-black tracking-tight text-slate-900 lg:text-3xl">Global Quiz</h1>
-                        <p className="mt-0.5 max-w-2xl text-sm text-slate-500">
-                            Quizzes for every student — any size, optional time limit, one live at a time. A win pays XP and starting can cost wallet balance: set both in Rewards → Reward rules.
-                        </p>
                     </div>
                 </div>
                 <button onClick={onNew} className={`${BTN} shrink-0 px-5 shadow-md shadow-indigo-500/20`}><Plus size={18} /> New quiz</button>

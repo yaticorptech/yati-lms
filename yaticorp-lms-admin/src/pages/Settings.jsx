@@ -210,7 +210,6 @@ const Settings = () => {
                     </button>
                     <div>
                         <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Platform Settings</h1>
-                        <p className="text-sm lg:text-base text-slate-500 mt-1">Configure security and manage administrator access.</p>
                     </div>
                 </div>
             </div>

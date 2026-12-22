@@ -755,7 +755,7 @@ const exchangeAdminAccess = async (req, res) => {
 
         const AdminAccessCode = require('../models/AdminAccessCode');
         const grant = await AdminAccessCode.findOneAndUpdate(
-            { codeHash: hashAccessCode(code), usedAt: null, expiresAt: { $gt: new Date() }, kind: { $ne: 'teacher' } },
+            { codeHash: hashAccessCode(code), usedAt: null, expiresAt: { $gt: new Date() }, kind: { $nin: ['teacher', 'influencer'] } },
             { $set: { usedAt: new Date() } },
             { returnDocument: 'after' }
         ).lean();

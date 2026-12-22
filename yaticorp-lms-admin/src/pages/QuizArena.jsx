@@ -14,7 +14,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Brain } from 'lucide-react';
 import api from '../utils/api';
 import { PageHeader } from '../components/orgUi';
-import { arenaApi, arenaHome } from '../arena/shared';
+import { arenaApi, arenaHome, inOrg } from '../arena/shared';
 import Bank from '../arena/Bank';
 import useGoBack from '../hooks/useGoBack';
 
@@ -40,7 +40,7 @@ export default function QuizArena() {
             <Link to={arenaHome()} onClick={goBack} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-indigo-700"><ArrowLeft size={16} /> Back</Link>
             <Bank {...(counts ? { counts } : {})}
                 header={(generate) => (
-                    <PageHeader icon={Brain} title="Quiz Arena question bank" subtitle="Questions for the three rounds — Live Quiz Battle, Picture Challenge and Current Affairs Clash. Drafts until reviewed; only approved questions go into a Quiz Arena.">
+                    <PageHeader icon={Brain} title="Quiz Arena question bank" subtitle={inOrg() ? 'Questions for the three rounds — Live Quiz Battle, Picture Challenge and Current Affairs Clash. Drafts until reviewed; only approved questions go into a Quiz Arena.' : undefined}>
                         {generate}
                     </PageHeader>
                 )} />

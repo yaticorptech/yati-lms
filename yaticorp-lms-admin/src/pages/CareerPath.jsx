@@ -219,9 +219,6 @@ const CareerPath = () => {
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm"><Compass size={20} /></span>
                         Career Path
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1.5">
-                        Student adoption, career goals and AI usage.
-                    </p>
                 </div>
                 <div className="flex items-center gap-2">
                     {/* Sits here as well as in Platform Settings: this is the

@@ -10,6 +10,8 @@ const { protectAdmin, superAdminOnly } = require('../middleware/authMiddleware')
 
 const router = express.Router();
 router.use(protectAdmin);
+// Dashboard, Creators and Activity log (2026-12-16).
+router.use(require('./insights'));
 
 const STATUSES = ['incomplete', 'pending', 'approved', 'rejected'];
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

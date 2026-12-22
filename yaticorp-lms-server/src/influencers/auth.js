@@ -10,6 +10,7 @@ const axios = require('axios');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const Influencer = require('./model');
+const Activity = require('./activity');
 const generateToken = require('../utils/generateToken');
 const { validatePasswordStrength } = require('../middleware/validatePassword');
 
@@ -75,9 +76,11 @@ const view = (inf) => ({
     createdAt: inf.createdAt
 });
 
-const welcome = async (res, inf) => {
+// `how`: google | google_app (the mobile app's hand-off, handoff.js) | password — kept in the activity log.
+const welcome = async (req, res, inf, how) => {
     if (inf.active === false) return res.status(403).json({ code: 'ACCOUNT_INACTIVE', message: 'This influencer account is not active. Contact support.' });
     await Influencer.updateOne({ _id: inf._id }, { $set: { lastLoginAt: new Date() } });
+    Activity.record({ influencer: inf, req, action: 'signin', details: { with: how } });
     return res.json({ ...view(inf), token: generateToken(inf._id, 'influencer') });
 };
 
@@ -93,6 +96,13 @@ const protectInfluencer = async (req, res, next) => {
         const changed = inf.passwordChangedAt;
         if (changed && typeof decoded.iat === 'number' && decoded.iat * 1000 < changed.getTime() - 1000) {
             return res.status(401).json({ code: 'PASSWORD_CHANGED', message: 'Your password was changed. Please sign in again.' });
+        }
+        // A super admin looking at this creator's dashboard (adminAccess, below): they read everything and change
+        // nothing. A quote is a signed document and the payout details say where money goes, so neither can be
+        // sent or changed in the creator's name.
+        if (decoded.impersonatedBy) {
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return res.status(403).json({ code: 'ADMIN_VIEW', message: 'You are viewing this creator’s dashboard as an administrator. Changes are turned off.' });
+            req.adminView = String(decoded.impersonatedBy);
         }
         req.influencer = inf;
         next();
@@ -115,7 +125,7 @@ const google = async (req, res) => {
         const existing = await Influencer.findOne({ $or: [{ googleId: g.sub }, { email: g.email }] });
         if (existing) {
             if (existing.googleId !== g.sub) return res.status(409).json({ code: 'EMAIL_TAKEN', message: 'This email already has an influencer account with another Google login.' });
-            return welcome(res, existing);
+            return welcome(req, res, existing, /\/handoff\//.test(req.originalUrl || '') ? 'google_app' : 'google');
         }
         const ticket = jwt.sign({ kind: TICKET_KIND, ...g }, process.env.JWT_SECRET, { expiresIn: '30m' });
         return res.json({ needsRegistration: true, ticket, email: g.email, name: g.name, picture: g.picture });
@@ -154,6 +164,7 @@ const register = async (req, res) => {
         const inf = await Influencer.create({
             googleId: g.sub, email: g.email, name, phone, password: hash, googlePicture: g.picture || '', lastLoginAt: new Date()
         });
+        Activity.record({ influencer: inf, req, action: 'registered' });
         return res.status(201).json({ ...view(inf), token: generateToken(inf._id, 'influencer') });
     } catch (error) {
         if (error?.code === 11000) return res.status(409).json({ code: 'ACCOUNT_EXISTS', message: 'This Google account is already registered. Sign in instead.' });
@@ -178,14 +189,46 @@ const login = async (req, res) => {
         if (!(await bcrypt.compare(password, inf.password))) {
             const n = (inf.failedLogins || 0) + 1;
             await Influencer.updateOne({ _id: inf._id }, { $set: n >= 5 ? { failedLogins: 0, lockedUntil: new Date(Date.now() + 15 * 60 * 1000) } : { failedLogins: n } });
+            if (n >= 5) Activity.record({ influencer: inf, req, action: 'locked' });
             return res.status(401).json(WRONG);
         }
         if (inf.failedLogins || inf.lockedUntil) await Influencer.updateOne({ _id: inf._id }, { $set: { failedLogins: 0, lockedUntil: null } });
-        return welcome(res, inf);
+        return welcome(req, res, inf, 'password');
     } catch (error) {
         console.error('[influencer] sign-in failed:', error.message);
         return res.status(500).json({ message: 'Sign-in failed just now. Please try again.' });
     }
 };
 
-module.exports = { config, google, register, login, protectInfluencer, view };
+/**
+ * POST /auth/admin-access/exchange { code } — the super admin's one-time code (insights.js, "Open dashboard" on
+ * Admin → Influencers → Creators) for a two-hour look at the creator's own portal, as students' and teachers'
+ * dashboards open. Not a sign-in by the creator: lastLoginAt and the activity log are left alone, and the
+ * session can only read (protectInfluencer). Claimed and spent in one update.
+ */
+const adminAccess = async (req, res) => {
+    try {
+        const { hashAccessCode, ADMIN_VIEW_SESSION } = require('../controllers/adminUserController');
+        const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+        const gone = () => res.status(410).json({ code: 'ACCESS_CODE_INVALID', message: 'This link has expired or was already used. Go back to the admin panel and press Open dashboard again.' });
+        if (!code || code.length > 100) return gone();
+        const grant = await require('../models/AdminAccessCode').findOneAndUpdate(
+            { codeHash: hashAccessCode(code), usedAt: null, expiresAt: { $gt: new Date() }, kind: 'influencer' },
+            { $set: { usedAt: new Date() } },
+            { returnDocument: 'after' }
+        ).lean();
+        if (!grant) return gone();
+        const [inf, admin] = await Promise.all([Influencer.findById(grant.userId), require('../models/Admin').findById(grant.adminId).select('name email role')]);
+        if (!admin || admin.role !== 'superadmin') return gone();
+        if (!inf) return res.status(404).json({ message: 'That creator’s account no longer exists.' });
+        if (inf.active === false) return res.status(400).json({ message: 'This account is suspended. Reactivate it to open the dashboard.' });
+        const token = jwt.sign({ id: inf._id, role: 'influencer', impersonatedBy: String(admin._id) }, process.env.JWT_SECRET, { expiresIn: ADMIN_VIEW_SESSION });
+        console.log(`[admin] ${admin.name || admin.email} (${admin._id}) opened the dashboard of influencer ${inf._id}`);
+        return res.json({ ...view(inf), token, viewedBy: grant.adminName || admin.name || 'Super Admin' });
+    } catch (error) {
+        console.error('[influencer] admin access failed:', error.message);
+        return res.status(500).json({ message: 'Could not open the dashboard just now.' });
+    }
+};
+
+module.exports = { config, google, register, login, adminAccess, protectInfluencer, view };

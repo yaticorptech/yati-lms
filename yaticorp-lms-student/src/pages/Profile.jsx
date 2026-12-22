@@ -18,6 +18,7 @@ import { currentStreak, recentActivity, weeklyMomentum } from '../career/utils/p
 import useLevelProgress from '../career/context/useLevelProgress';
 import { StatTile, ProgressRing } from '../components/ProfileWidgets';
 import WelcomeBanner from '../components/WelcomeBanner';
+import HomeApps from '../x3store/HomeApps';
 import PersonalInfoCard from '../components/PersonalInfoCard';
 import DashboardCourses from './Dashboard';
 import { useDashboard } from '../shared/hooks/useDashboard';
@@ -434,6 +435,8 @@ const Profile = ({ view = 'dashboard' }) => {
                 />
                 {/* The one course to go back to, straight under the greeting. */}
                 <ContinueStrip courses={courses} />
+                {/* The apps installed from the X3 Store, each a tap away (demo, 2026-12-21): dev builds only, like the store. */}
+                {import.meta.env.DEV && <HomeApps />}
                 </>
             )}
 

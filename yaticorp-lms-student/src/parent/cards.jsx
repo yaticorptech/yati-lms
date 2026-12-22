@@ -2,8 +2,8 @@
  * The parent dashboard's cards (2026-11-19): one per part of what the child does, used on the overview and on each
  * page of the sidebar. A part the child has not used yet says so in its card.
  */
-import { Activity, Award, BookOpen, Briefcase, CalendarCheck, Compass, Eye, Globe2, Medal, Mic, Trophy, Users, Zap } from 'lucide-react';
-import { ago, dateOf } from './when';
+import { Activity, Award, BookOpen, Briefcase, CalendarCheck, Compass, Eye, Globe2, Medal, Mic, Moon, Smartphone, Trophy, Unlock, Users, Zap } from 'lucide-react';
+import { ago, dateOf, dur, since } from './when';
 
 const TONES = {
     teal: 'bg-teal-50 text-teal-700', amber: 'bg-amber-50 text-amber-700', indigo: 'bg-indigo-50 text-indigo-700', orange: 'bg-orange-50 text-orange-600',
@@ -234,6 +234,124 @@ export function Jobs({ jobs }) {
     return (
         <Card title="Part-time jobs" icon={Briefcase} tone="sky" id="jobs">
             {!jobs?.length ? <Empty>No job applications.</Empty> : <ul>{jobs.map((j, i) => <Row key={i}><span className="text-slate-700">{j.title}{j.company ? ` · ${j.company}` : ''}</span><Muted>{JOB[j.status] || j.status}</Muted></Row>)}</ul>}
+        </Card>
+    );
+}
+
+/* ── Digital Wellbeing (2026-12-18) ──────────────────────────────────────────
+ * Phone use from the child's Android app, under-18 only — data, no controls. The server sends null when the student
+ * is not eligible or has never shared; the page then shows the short "about" state so the parent knows the feature
+ * exists and how to turn it on. */
+const CAT = { social: ['Social', '📱'], games: ['Games', '🎮'], learning: ['Learning', '📚'], video: ['Video', '▶️'], communication: ['Chat', '💬'], other: ['Other', '🧩'] };
+const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const dayShort = (key) => DOW[new Date(`${key}T12:00:00`).getDay()];
+
+/** A small view-only badge for the sharing state. */
+function ShareState({ w }) {
+    const map = {
+        active: ['bg-teal-50 text-teal-700', 'Sharing on'],
+        paused: ['bg-amber-50 text-amber-700', 'Paused by your child'],
+        off: ['bg-slate-100 text-slate-500', 'Not sharing']
+    };
+    const [cls, label] = map[w?.sharing] || map.off;
+    return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${cls}`}><span className={`h-1.5 w-1.5 rounded-full ${w?.sharing === 'active' ? 'bg-teal-500' : w?.sharing === 'paused' ? 'bg-amber-500' : 'bg-slate-400'}`} />{label}</span>;
+}
+
+function WellbeingStat({ icon: Icon, label, value, sub, tone = 'teal' }) {
+    return (
+        <div className="min-w-0 rounded-2xl border border-slate-100 bg-white p-3">
+            <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${TONES[tone]}`}><Icon size={16} /></span>
+            <p className="mt-2 truncate text-xl font-extrabold text-slate-900">{value}</p>
+            <p className="truncate text-[11px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
+            {sub && <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">{sub}</p>}
+        </div>
+    );
+}
+
+export function Wellbeing({ wellbeing: w, name }) {
+    const who = name ? name.split(' ')[0] : 'your child';
+    // Not eligible / never shared: the short "about" state, so the feature is discoverable.
+    if (!w) {
+        return (
+            <Card title="Digital Wellbeing" icon={Smartphone} tone="teal" id="wellbeing">
+                <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-sm text-slate-600">See {who}’s phone screen time, time per app and unlocks here — from the <strong className="text-slate-900">YATICORPX3 Android app</strong>, for students under 18.</p>
+                    <p className="mt-2 text-sm text-slate-600">Ask {who} to open the app → <strong className="text-slate-900">Digital Wellbeing</strong> and turn on sharing. They stay in control and can pause it any time.</p>
+                </div>
+            </Card>
+        );
+    }
+    const t = w.today;
+    const maxApp = Math.max(1, ...(w.apps || []).map((a) => a.min));
+    const maxDay = Math.max(1, ...(w.week || []).map((d) => d.screenTimeMin));
+    const avgDay = (w.week || []).reduce((s, d) => s + d.screenTimeMin, 0) / Math.max(1, (w.week || []).length);
+    return (
+        <Card title="Digital Wellbeing" icon={Smartphone} tone="teal" id="wellbeing">
+            {/* live status */}
+            <div className={`mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border p-3 ${w.sharing === 'active' ? 'border-teal-100 bg-teal-50/60' : w.sharing === 'paused' ? 'border-amber-100 bg-amber-50/60' : 'border-slate-100 bg-slate-50'}`}>
+                <ShareState w={w} />
+                {w.sharing === 'active' && w.lastActiveAt && (
+                    <span className="text-xs font-semibold text-slate-600">Last used {since(w.lastActiveAt)}{w.lastApp ? ` · ${w.lastApp}` : ''}</span>
+                )}
+                {w.sharing === 'paused' && w.pausedAt && <span className="text-xs font-semibold text-amber-700">Paused {since(w.pausedAt)} · showing last known data</span>}
+                {w.sharing === 'off' && <span className="text-xs font-semibold text-slate-500">{who} has not turned sharing on in the app.</span>}
+                <span className="ml-auto text-[11px] font-semibold text-slate-400">{w.lastSyncAt ? `Updated ${since(w.lastSyncAt)}` : 'No data yet'}{w.device ? ` · ${w.device}` : ''}</span>
+            </div>
+
+            {!w.hasData ? (
+                <p className="text-sm text-slate-500">No usage received yet. It appears here after {who}’s phone syncs — usually within a few hours of turning sharing on.</p>
+            ) : (
+                <>
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <WellbeingStat icon={Smartphone} tone="teal" label="Screen time" value={t ? dur(t.screenTimeMin) : '–'}
+                            sub={t && w.yesterdayScreenMin != null ? `${t.screenTimeMin >= w.yesterdayScreenMin ? '▲' : '▼'} ${dur(Math.abs(t.screenTimeMin - w.yesterdayScreenMin))} vs yesterday` : 'today'} />
+                        <WellbeingStat icon={Unlock} tone="violet" label="Unlocks" value={t ? t.unlocks : '–'} sub="today" />
+                        <WellbeingStat icon={CalendarCheck} tone="sky" label="7-day avg" value={dur(w.avg7Min)} sub="per day" />
+                        <WellbeingStat icon={Moon} tone="amber" label="After 11pm" value={t ? dur(t.nightMin) : '–'} sub={t && t.lastUse ? `last use ${t.lastUse}` : 'today'} />
+                    </div>
+
+                    {/* time per app, today */}
+                    {w.apps.length > 0 && (
+                        <div className="mt-4">
+                            <p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-400">Time per app · today</p>
+                            <ul className="space-y-2.5">
+                                {w.apps.map((a) => (
+                                    <li key={a.name} className="flex items-center gap-3">
+                                        <span className="w-24 shrink-0 truncate text-sm font-semibold text-slate-700" title={a.name}>{(CAT[a.category]?.[1] || '🧩')} {a.name}</span>
+                                        <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-gradient-to-r from-teal-400 to-teal-600" style={{ width: `${(a.min / maxApp) * 100}%` }} /></span>
+                                        <span className="w-14 shrink-0 text-right text-xs font-extrabold text-slate-900">{dur(a.min)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {/* last 7 days */}
+                    <div className="mt-4">
+                        <p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-400">Last 7 days</p>
+                        <div className="flex items-end gap-2" style={{ height: '96px' }}>
+                            {w.week.map((d) => {
+                                const hi = d.screenTimeMin > avgDay * 1.25 && d.screenTimeMin > 0;
+                                return (
+                                    <div key={d.day} className="flex flex-1 flex-col items-center justify-end gap-1.5" style={{ height: '100%' }} title={`${dateOf(`${d.day}T12:00:00`)} · ${dur(d.screenTimeMin)}`}>
+                                        <span className="w-full max-w-[26px] rounded-md" style={{ height: `${Math.max(4, (d.screenTimeMin / maxDay) * 100)}%`, background: hi ? 'linear-gradient(180deg,#fb7185,#e11d48)' : 'linear-gradient(180deg,#2dd4bf,#0d9488)' }} />
+                                        <span className="text-[10px] font-bold text-slate-400">{dayShort(d.day)}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        {w.categories.length > 0 && (
+                            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                                {w.categories.slice(0, 4).map((c) => <li key={c.key} className="text-xs font-semibold text-slate-600">{CAT[c.key]?.[1] || '🧩'} {CAT[c.key]?.[0] || c.key} · <span className="text-slate-900">{dur(c.min)}</span></li>)}
+                            </ul>
+                        )}
+                    </div>
+                </>
+            )}
+
+            <p className="mt-4 rounded-2xl bg-slate-50 px-3.5 py-3 text-[11px] leading-relaxed text-slate-500">
+                Data only — you can view this, not lock apps or set limits from here. {who} can pause or stop sharing on their phone any time. Available while the student is under 18.
+            </p>
         </Card>
     );
 }

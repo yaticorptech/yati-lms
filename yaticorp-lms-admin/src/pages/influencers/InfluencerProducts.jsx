@@ -177,7 +177,6 @@ export default function InfluencerProducts() {
                 <div>
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600"><Megaphone size={14} /> Influencers</p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Products & resources</h1>
-                    <p className="mt-1 text-sm text-slate-500">What approved influencers can promote, the brief they follow and the links they can use.</p>
                 </div>
                 <button type="button" onClick={() => setEditing('new')} className="inline-flex items-center gap-2 self-start rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-700 sm:self-auto"><Plus size={16} /> New product</button>
             </div>

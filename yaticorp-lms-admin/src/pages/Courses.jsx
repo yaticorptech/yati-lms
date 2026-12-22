@@ -201,9 +201,7 @@ const Courses = () => {
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 leading-tight">Courses</h1>
-                    <p className="text-sm lg:text-base text-slate-500 mt-1">
-                        {S.organization ? "Your organization's own courses — only your students can see and take them." : 'Manage and organize your YATICORPX3 curriculum'}
-                    </p>
+                    {S.organization && <p className="text-sm lg:text-base text-slate-500 mt-1">Your organization's own courses — only your students can see and take them.</p>}
                 </div>
                 <button
                     onClick={() => { setEditId(null); setFormData({ title: '', description: '', thumbnail: '', isPublished: false, price: 0, pricePoints: 0, duration: 31 }); setShowModal(true); }}

@@ -4,6 +4,7 @@
  * dashboard opens) or rejects it with a reason they are shown (they can fix it and send it again).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import CreatorPass from './influencers/CreatorPass';
 import { BadgeCheck, CheckCircle2, Clock, ExternalLink, Loader2, Mail, MapPin, Megaphone, Phone, RefreshCw, Search, User, Users, X, XCircle, FileEdit, Languages, CalendarDays, ScanSearch, AlertTriangle, ShieldCheck, Lock, HelpCircle } from 'lucide-react';
 import api from '../utils/api';
@@ -368,13 +369,15 @@ function Detail({ i, onClose, onChanged }) {
 }
 
 export default function InfluencerApplications() {
-    const [tab, setTab] = useState('pending');
-    const [q, setQ] = useState('');
-    const [query, setQuery] = useState('');
+    // A link from the dashboard or a creator's page picks the tab, the search and who to open (2026-12-16).
+    const [params] = useSearchParams();
+    const [tab, setTab] = useState(TABS.some(([id]) => id === params.get('tab')) ? params.get('tab') : 'pending');
+    const [q, setQ] = useState(params.get('q') || '');
+    const [query, setQuery] = useState(params.get('q') || '');
     const [data, setData] = useState({ influencers: [], counts: {} });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [openId, setOpenId] = useState(null);
+    const [openId, setOpenId] = useState(params.get('open') || null);   // opens once that influencer is in the list
     const [page, setPage] = useState(1);
 
     // Search as they type, after a short pause.
@@ -402,7 +405,6 @@ export default function InfluencerApplications() {
                 <div>
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600"><Megaphone size={14} /> Influencers</p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Applications</h1>
-                    <p className="mt-1 text-sm text-slate-500">Influencers who signed up with Google. A super admin approves one to open their dashboard.</p>
                 </div>
                 <button type="button" onClick={() => (page === 1 ? load() : setPage(1))} className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 sm:self-auto">
                     <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh

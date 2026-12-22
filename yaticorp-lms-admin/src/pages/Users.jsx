@@ -697,7 +697,6 @@ const Users = () => {
                 })()}
                 <div className="min-w-0">
                     <h1 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">User Management</h1>
-                    <p className="text-sm text-slate-500 mt-1">Manage platform students, roles, and course enrollments.</p>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                     <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[16rem]">
