@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, Menu, X, BadgeCheck, CalendarDays, Camera, CheckCircle2, Clock, FileSignature, Package, UserCog, Wallet, ImagePlus, Languages, Loader2, Lock, LogOut, MapPin, Plus, Save, Send, Sparkles, User, Users } from 'lucide-react';
 import InfluencerStudio from './InfluencerStudio';
 import ApplyWizard, { usePincode } from './ApplyWizard';
-import influencerApi, { readInfluencer, saveInfluencer, signOutInfluencer } from './influencerSession';
+import influencerApi, { readInfluencer, readInfluencerAdminView, saveInfluencer, signOutInfluencer } from './influencerSession';
 import useBackClose from '../native/useBackClose';
 import { loadSalesIQ } from './salesiq';
 
@@ -636,7 +636,33 @@ export default function InfluencerPortal() {
             .finally(() => setLoading(false));
     };
     useEffect(load, []);
-    useEffect(() => { loadSalesIQ(); }, []);
+    /**
+     * Live (2026-12-16, the user: after approval the dashboard "needs a refresh"). An approval, a rejection or a
+     * change our team made to the account now shows by itself: the account is asked for again every 12 seconds
+     * while the tab is in front, and at once when they come back to it. Nothing is redrawn unless it changed.
+     */
+    const known = useRef('');
+    useEffect(() => {
+        let on = true;
+        const check = () => {
+            if (document.hidden) return;
+            influencerApi.get('/me', { params: { quiet: 1 } }).then((r) => {
+                if (!on) return;
+                const rest = { ...r.data }; delete rest.options;
+                const now = JSON.stringify(rest);
+                if (now === known.current) return;
+                known.current = now;
+                setMe(rest); saveInfluencer(rest);
+            }).catch(() => { /* the next one tries again */ });
+        };
+        const timer = setInterval(check, 12000);
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('focus', check);
+        return () => { on = false; clearInterval(timer); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); };
+    }, []);
+    // A super admin looking at this creator's portal (InfluencerAdminAccess.jsx): a banner, and no support chat in the creator's name.
+    const [adminView] = useState(readInfluencerAdminView);
+    useEffect(() => { if (!adminView) loadSalesIQ(); }, [adminView]);
 
     const onSaved = (data) => { setMe(data); saveInfluencer(data); if (data.status === 'pending') window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
@@ -693,6 +719,15 @@ export default function InfluencerPortal() {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800">
+            {adminView && (
+                <div role="status" className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+                    <p className="min-w-0 flex-1">
+                        <span className="font-semibold">Viewing {me?.name || adminView.name}’s dashboard</span>
+                        <span className="hidden sm:inline"> as the platform administrator ({adminView.by})</span> · read-only, nothing can be changed
+                    </p>
+                    <button type="button" onClick={() => { window.close(); signOutInfluencer(); }} className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">Exit</button>
+                </div>
+            )}
             <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
                 <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5">
                     {approved && <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={20} /></button>}

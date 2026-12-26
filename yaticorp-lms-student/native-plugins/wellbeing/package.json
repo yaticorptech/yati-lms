@@ -1,0 +1,24 @@
+{
+  "name": "@yaticorp/wellbeing",
+  "version": "1.0.0",
+  "description": "YATICORPX3 Digital Wellbeing — reads Android usage stats (screen time, per-app time, unlocks) for the opt-in, under-18 parent view. Android only; the web and iOS implementations are no-ops.",
+  "main": "dist/plugin.cjs.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "files": [
+    "android/src/main/",
+    "android/build.gradle",
+    "dist/"
+  ],
+  "author": "YATICORP",
+  "license": "UNLICENSED",
+  "private": true,
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  },
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}

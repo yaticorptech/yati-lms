@@ -1,7 +1,10 @@
 import { Gift, ArrowUpCircle, Trophy, BookOpen, Award, ArrowDownToLine, RotateCcw, Briefcase, Sparkles, Wallet } from 'lucide-react';
 
-export const money = (n, currency = 'INR') =>
-    `${currency === 'INR' ? '₹' : `${currency} `}${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+// The wallet is points, not money (2026-12-23, the user: "just remove rupees sign"): a ₹ here made store reviewers
+// read it as real money and ask for In-App Purchase. The name stays `money` so every caller keeps working; the
+// currency argument is kept for them too and no longer shown.
+// eslint-disable-next-line no-unused-vars
+export const money = (n, currency = 'INR') => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export const num = (n) => Number(n || 0).toLocaleString('en-IN');
 

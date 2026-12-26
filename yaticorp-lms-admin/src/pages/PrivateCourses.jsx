@@ -177,7 +177,7 @@ export default function PrivateCourses() {
 
     return (
         <div className="space-y-5 animate-fade-in">
-            <PageHeader icon={Lock} title="Private courses" subtitle="Courses only the students you choose can see. They show in those students' Available courses.">
+            <PageHeader icon={Lock} title="Private courses">
                 <button type="button" onClick={() => setEditing('existing')} disabled={!data} className={BTN2} data-make-private><FolderLock size={18} /> Make an existing course private</button>
                 <button type="button" onClick={() => setEditing('create')} disabled={!data} className={BTN} data-create-private><Plus size={18} /> Create private course</button>
             </PageHeader>

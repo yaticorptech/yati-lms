@@ -71,7 +71,7 @@ describe('wallet rules', () => {
         assert.equal(r.status, 402);
         assert.equal(r.body.code, 'INSUFFICIENT_FUNDS');
         assert.equal(r.body.needed, 7);
-        assert.match(r.body.message, /costs ₹7/);
+        assert.match(r.body.message, /costs 7 from your wallet/);
         assert.equal(await balance(), 3);
     });
 

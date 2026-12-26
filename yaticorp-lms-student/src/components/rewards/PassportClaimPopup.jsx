@@ -8,7 +8,7 @@
  * Not while the profile-picture gate is up, nor while an admin views as the student, nor for a
  * demo (presentation) card (2026-11-19: nothing pops up over a presentation).
  */
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { X } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../utils/api';
@@ -17,7 +17,8 @@ import PassportClaim from './PassportClaim';
 import useLive from '../../live/useLive';
 import { isDemoCard } from '../../utils/demoSwitch';
 import { isAvatarPicture } from '../../utils/avatarPicture';
-import { getPendingPassport, clearPendingPassport, dismissPassportPopup, popupDismissedRecently } from './passportPending';
+import { getPendingPassport, clearPendingPassport, dismissPassportPopup, popupDismissedRecently, setPassportPopupOpen } from './passportPending';
+import { consentRequest, subscribe as subscribeGoogle } from '../../integrations/google/googleStore';
 
 const adminIsViewing = () => { try { return !!localStorage.getItem(ADMIN_VIEW_KEY); } catch { return false; } };
 
@@ -68,7 +69,12 @@ export default function PassportClaimPopup() {
         return () => window.removeEventListener('keydown', onKey);
     });
 
-    if (!show || !status) return null;
+    // Never stacked on the Google Drive prompt (2026-12-22): while that is up this one waits, and shows once it closes.
+    const driveAsking = Boolean(useSyncExternalStore(subscribeGoogle, consentRequest, consentRequest));
+    const visible = show && Boolean(status) && !driveAsking;
+    useEffect(() => { setPassportPopupOpen(visible); }, [visible]);
+    useEffect(() => () => setPassportPopupOpen(false), []);
+    if (!visible) return null;
 
     return (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) later(); }}>

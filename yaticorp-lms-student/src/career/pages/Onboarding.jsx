@@ -342,7 +342,8 @@ export default function Onboarding() {
       // The goal record requires a year for a diploma too; without this the
       // student answered every step and was refused on the last one.
       if (ed === 'Diploma' && !formData.currentYear) return setError('Please select your current year.');
-      if (ed === 'Working Professional' && (!formData.currentJob || !formData.experience)) {
+      // Experience can be 0, saved as the number 0: only an empty answer is missing (2026-12-22, reopening was stuck).
+      if (ed === 'Working Professional' && (!formData.currentJob || String(formData.experience ?? '').trim() === '')) {
         return setError('Please enter your job details.');
       }
     }

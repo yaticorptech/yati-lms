@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "file:native-plugins/speech-recognition",
+    "@yaticorp/wellbeing": "file:native-plugins/wellbeing",
     "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/app": "^8.1.1",
     "@capacitor/browser": "^8.0.4",

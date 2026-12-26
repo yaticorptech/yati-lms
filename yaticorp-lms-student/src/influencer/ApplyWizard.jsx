@@ -112,7 +112,14 @@ function Heading({ n, title, text }) {
 
 export default function ApplyWizard({ me, onSaved }) {
     const p = me.profile || {};
-    const [step, setStep] = useState(1);
+    // Where they stopped (2026-12-16): the step is remembered on this device, so coming back opens it and not step 1.
+    // A rejected application starts at the top, since something in it has to change.
+    const stepKey = `influencerApplyStep:${me._id || me.email}`;
+    const [step, setStep] = useState(() => {
+        if (me.status !== 'incomplete') return 1;
+        try { const n = Number(localStorage.getItem(stepKey)); return n >= 1 && n <= 3 ? n : 1; } catch { return 1; }
+    });
+    useEffect(() => { try { localStorage.setItem(stepKey, String(step)); } catch { /* private mode: it opens at step 1 */ } }, [step, stepKey]);
     const [pin, setPin] = useState(p.pincode || '');
     const [place, setPlace] = useState({ state: p.state || '', district: p.district || '', taluk: p.taluk || '' });
     const stored = p.socials || {};
@@ -191,19 +198,71 @@ export default function ApplyWizard({ me, onSaved }) {
         submit
     });
 
-    // Each Next keeps a draft, so they can leave and pick up where they stopped. A failed draft never blocks them.
+    /**
+     * The draft (2026-12-16, the user: "after filling each save it to draft"). It is kept as each detail is filled, a
+     * moment after they stop typing, and on every Next, so leaving at any point loses nothing. One save runs at a
+     * time; a change made while one is running is saved straight after it. A failed draft never blocks them.
+     * The key is what they filled and what the lookups found, so saving (which refreshes `me`) does not save again.
+     * The channel logo is sent once per picture: the server fetches and stores it each time it is sent.
+     */
+    const settling = ordered.some((x) => checks[x.key]?.status === 'loading');
+    const draftKey = JSON.stringify([pin, place, picked, names, others, main?.[1].name, main?.[1].pictureHigh || main?.[1].picture, yt.category, reach]);
+    const [draft, setDraft] = useState('');
+    const savedKey = useRef(draftKey);
+    const sentLogo = useRef('');
+    const latest = useRef(null);
+    const saving = useRef(false);
+    const again = useRef(false);
+    const saveDraft = async () => {
+        if (saving.current) { again.current = true; return; }
+        saving.current = true; setDraft('saving');
+        try {
+            do {
+                again.current = false;
+                const { key, body } = latest.current;
+                const { logo, ...rest } = body;
+                const fresh = !!logo && logo !== sentLogo.current;
+                let r;
+                try { r = await influencerApi.put('/me/profile', fresh ? body : rest); }
+                // A picture that can't be fetched must not cost them the rest of the draft.
+                catch (err) { if (fresh && err.response?.data?.field === 'logo') r = await influencerApi.put('/me/profile', rest); else throw err; }
+                if (logo) sentLogo.current = logo;
+                savedKey.current = key;
+                onSaved(r.data);
+            } while (again.current);
+            setDraft('saved');
+        } catch { setDraft('failed'); } finally { saving.current = false; }
+    };
+    const flush = useRef(() => { });
+    useEffect(() => {
+        latest.current = { key: draftKey, body: payload(false) };
+        flush.current = () => { if (draftKey !== savedKey.current) saveDraft(); };
+    });
+    useEffect(() => {
+        if (draftKey === savedKey.current || settling) return undefined;
+        const t = setTimeout(() => flush.current(), 900);
+        return () => clearTimeout(t);
+    }, [draftKey, settling]);
+    // Leaving the form inside the wait: what is not saved yet is saved on the way out.
+    useEffect(() => () => flush.current(), []);
+
     const next = () => {
         setMessage('');
         if (step === 2 && !placeOk) { setMessage(pinRes.status === 'found' && pinRes.taluks.length && !place.taluk ? 'Choose your taluk.' : 'Enter your pincode and check your location.'); return; }
         if (step === 1 && !socialOk) { setMessage(socialProblem); return; }
-        influencerApi.put('/me/profile', payload(false)).catch(() => { });
+        saveDraft();
         setStep((s) => s + 1);
     };
 
     const send = async () => {
-        setMessage(''); setBusy(true);
+        setMessage('');
+        // Opened straight at the review from a draft: the earlier steps are still checked before it is sent.
+        if (!socialOk) { setMessage(socialProblem); if (!settling) setStep(1); return; }
+        if (!placeOk) { setMessage('Enter your pincode and check your location.'); setStep(2); return; }
+        setBusy(true);
         try {
             const r = await influencerApi.put('/me/profile', payload(true));
+            try { localStorage.removeItem(stepKey); } catch { /* nothing kept */ }
             onSaved(r.data);
         } catch (err) {
             const d = err.response?.data || {};
@@ -216,6 +275,11 @@ export default function ApplyWizard({ me, onSaved }) {
     return (
         <div ref={topRef} className="mx-auto w-full max-w-xl scroll-mt-24">
             <Progress step={step} />
+            <p aria-live="polite" className="mt-3 flex min-h-5 items-center gap-1.5 text-xs font-medium text-slate-500">
+                {draft === 'saving' && <><Loader2 size={12} className="animate-spin" /> Saving your draft…</>}
+                {draft === 'saved' && <><CheckCircle2 size={13} className="shrink-0 text-emerald-600" /> Draft saved. You can leave and finish it later.</>}
+                {draft === 'failed' && <><AlertTriangle size={13} className="shrink-0 text-amber-600" /> Draft not saved yet. Check your connection.</>}
+            </p>
 
             {me.status === 'rejected' && step === 1 && (
                 <div role="status" className="mt-8 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">

@@ -3,6 +3,8 @@ import { isExternalLink } from './links';
 import { showHttpImages } from './httpImages';
 
 export const isNative = () => Capacitor.isNativePlatform();
+/** The iPhone/iPad app: Apple rejects text there that points to Android or Google Play (guideline 2.3.10). */
+export const isIosApp = () => isNative() && Capacitor.getPlatform() === 'ios';
 
 /**
  * The hardware back press, offered to whatever overlay is open before it

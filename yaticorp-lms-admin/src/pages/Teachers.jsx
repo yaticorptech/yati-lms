@@ -163,7 +163,6 @@ export default function Teachers() {
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div className="min-w-0">
                     <h1 className="flex items-center gap-2 text-2xl font-black text-slate-900"><BookOpenCheck className="text-emerald-600" aria-hidden /> Teachers</h1>
-                    <p className="mt-1 text-sm text-slate-500">Teacher accounts for the research dashboard: added here, by their organization, or registered with a card at sign-in.</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button type="button" onClick={() => setOpen({ kind: 'bulk' })} className={BTN2}><Upload size={16} />Bulk upload</button>

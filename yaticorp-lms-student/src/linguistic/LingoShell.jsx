@@ -33,6 +33,8 @@ export default function LingoShell() {
     const wide = pathname === '/linguistic/dashboard';
     // The learning path's Back goes to the dashboard (2026-10-31): the page before it is often a lesson just ended.
     const onPath = pathname.replace(/\/$/, '') === '/linguistic';
+    // IELTS opens from the main menu (2026-12-21), so it has no Back to this dashboard.
+    const ownSection = pathname.replace(/\/$/, '') === '/linguistic/ielts';
     // Back: the page before (the browser's history); opened straight here, the dashboard.
     const goBack = useGoBack();
     const load = useCallback(() => linguisticApi.dashboard().then((d) => {
@@ -64,7 +66,7 @@ export default function LingoShell() {
                 {/* On the dashboard: the language, level, streak and XP, on the right (its ✕ went 2026-10-29: the
                     sidebar's menu leaves the section). A page inside: its ✕, back to the dashboard. */}
                 <div className={`flex items-center gap-2 ${wide ? 'mb-5 justify-center sm:justify-end' : '-mt-4 mb-0.5 sidebar:-mt-8'}`}>
-                    {!wide && (
+                    {!wide && !ownSection && (
                         <Link to="/linguistic/dashboard" onClick={onPath ? undefined : goBack} data-lingo-close="dashboard" aria-label="Back" title="Back"
                             className="-ml-1 inline-flex min-h-9 items-center gap-1.5 px-1 text-[15px] font-extrabold text-[#1F2A44] transition-opacity hover:opacity-70">
                             <ArrowLeft size={20} strokeWidth={2.8} aria-hidden="true" /> Back

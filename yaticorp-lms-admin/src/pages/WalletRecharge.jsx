@@ -6,7 +6,8 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../utils/api';
-import { HandCoins, Search, Plus, Loader2, CheckCircle2, XCircle, RefreshCw, X } from 'lucide-react';
+import { HandCoins, Search, Plus, Loader2, CheckCircle2, XCircle, RefreshCw, X, Wallet } from 'lucide-react';
+import WalletRules from '../components/rewards/WalletRules';
 
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40';
 const LABEL = 'mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500';
@@ -17,7 +18,7 @@ const money = (n, c = 'INR') => `${c === 'INR' ? '₹' : `${c} `}${Number(n || 0
 const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const newKey = () => (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-export default function WalletRecharge() {
+function Recharge() {
     const [q, setQ] = useState('');
     const [found, setFound] = useState(null);
     const [student, setStudent] = useState(null);
@@ -57,11 +58,7 @@ export default function WalletRecharge() {
     };
 
     return (
-        <div className="mx-auto max-w-6xl space-y-6">
-            <div>
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><HandCoins className="text-indigo-600" /> Wallet recharge</h1>
-                <p className="mt-1 text-sm text-slate-500">Add wallet points to a student's wallet. They can spend it on courses and features inside YATICORPX3, and it shows on their statement with your note.</p>
-            </div>
+        <div className="space-y-6">
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <form onSubmit={review} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -161,6 +158,29 @@ export default function WalletRecharge() {
                     </div>
                 </div>
             )}
+        </div>
+    );
+}
+
+const TABS = [
+    { id: 'recharge', label: 'Recharge', icon: HandCoins },
+    { id: 'rules', label: 'Wallet rules', icon: Wallet }
+];
+
+// Wallet recharge and, since 2026-12-22, the wallet rules (moved here from Rewards → Reward rules).
+export default function WalletRecharge() {
+    const [tab, setTab] = useState('recharge');
+    return (
+        <div className="mx-auto max-w-6xl space-y-6">
+            <div>
+                <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><HandCoins className="text-indigo-600" /> Wallet recharge</h1>
+            </div>
+            <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+                {TABS.map((t) => (
+                    <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-4 py-2.5 text-[13px] font-bold transition-colors sm:px-5 ${tab === t.id ? 'border-indigo-600 bg-indigo-50/50 text-indigo-700' : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}><t.icon size={14} /> {t.label}</button>
+                ))}
+            </div>
+            {tab === 'recharge' ? <Recharge /> : <WalletRules />}
         </div>
     );
 }

@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
     Activity, Award, BookOpen, Briefcase, CalendarCheck, CalendarDays, Check, ChevronDown, Compass, CreditCard, Globe2,
-    GraduationCap, HeartHandshake, LayoutDashboard, Loader2, LogOut, Medal, Megaphone, Menu, Mic, Plus, School, Trash2, Trophy, Users, Wallet, X, Zap
+    GraduationCap, HeartHandshake, LayoutDashboard, Loader2, LogOut, Medal, Megaphone, Menu, Mic, Plus, School, Smartphone, Trash2, Trophy, Users, Wallet, X, Zap
 } from 'lucide-react';
 import useParent from './useParent';
 import { SECTIONS } from './parentStore';
@@ -167,6 +167,12 @@ function Sidebar({ onNavigate, onSignOut }) {
                     );
                 })}
                 <div className="pt-1">
+                {/* Digital Wellbeing (2026-12-18): phone use from the child's Android app, under-18 only — data, no controls. */}
+                <NavLink to="/parent/wellbeing" onClick={onNavigate} className={link} data-nav-wellbeing>
+                    <Smartphone size={18} /> <span className="flex-1">Digital Wellbeing</span>
+                </NavLink>
+                </div>
+                <div className="pt-1">
                 {/* From the children's institutions (2026-11-19): the new ones counted. Last in the list (the user's ask). */}
                 <NavLink to="/parent/announcements" onClick={onNavigate} className={link} data-nav-announcements>
                     <Megaphone size={18} /> <span className="flex-1">Announcements</span>
@@ -201,9 +207,10 @@ export default function ParentLayout() {
             <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/95 backdrop-blur">
                 <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5">
                     <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={20} /></button>
-                    <Link to="/parent" className="hidden shrink-0 items-center gap-2.5 sm:flex lg:w-56">
-                        <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[160px] object-contain" />
-                        <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700"><HeartHandshake size={13} /> Parent</span>
+                    {/* The logo and the Parent badge fit the sidebar's width (2026-12-22): at 160px the logo pushed the badge under the child switcher. */}
+                    <Link to="/parent" className="hidden shrink-0 items-center gap-2 sm:flex lg:min-w-56">
+                        <img src="/assets/YATICORP-dark.png" alt="YATICORPX3" className="h-8 w-auto max-w-[132px] shrink-0 object-contain" />
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700"><HeartHandshake size={13} /> Parent</span>
                     </Link>
                     <div className="min-w-0 flex-1">{me && <ChildSwitcher onAdd={() => setAdding(true)} />}</div>
                     <button type="button" onClick={() => setAsking(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100"><LogOut size={17} /><span className="hidden sm:inline">Sign out</span></button>

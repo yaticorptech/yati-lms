@@ -1,6 +1,8 @@
 /**
  * What the creators' landing page shows (2026-12-12). Partner logos are the ones on x3.yaticorp.com, served from there.
  */
+import { isIosApp } from '../../native/platform';
+
 export const X3_SITE = 'https://x3.yaticorp.com';
 const logo = (name, path, sector) => ({ name, src: X3_SITE + path, sector });
 
@@ -14,7 +16,8 @@ export const TECH_PARTNERS = [
     logo('Zoho', '/partners/zoho.svg'), logo('Razorpay', '/partners/razorpay.svg'), logo('Hikvision', '/partners/hikvision.svg'),
     logo('Epson', '/partners/epson.svg'), logo('Belkin', '/partners/belkin.svg'), logo('D-Link', '/partners/dlink.svg'),
     logo('AXA', '/partners/axa.svg'), logo('ISO 9001 certified', '/iso-9001.svg')
-];
+// The iPhone app never shows Google Play or Android marks (App Store guideline 2.3.10).
+].filter((l) => !(isIosApp() && /Google Play|EDLA/.test(l.name)));
 
 export const PRESS = [
     { name: 'The Times of India', src: '/assets/press/toi.svg' } /* its round TOI mark: the wide wordmark was unreadable at tile size */, logo('The Hindu', '/featured/hindu.svg'), logo('Zee News', '/featured/zee.svg'),

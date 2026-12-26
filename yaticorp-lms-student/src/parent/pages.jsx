@@ -6,12 +6,13 @@
  */
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Award, Megaphone, Pin, BookOpen, CalendarCheck, ChevronRight, Clock, Compass, Flame, Globe2, GraduationCap, Loader2, Medal, School, Sparkles, Star, Wallet, XCircle } from 'lucide-react';
+import { ArrowLeft, Award, Megaphone, Pin, BookOpen, CalendarCheck, ChevronRight, Clock, Compass, Flame, Globe2, GraduationCap, Loader2, Medal, School, Smartphone, Sparkles, Star, Wallet, XCircle } from 'lucide-react';
 import useParent from './useParent';
 import { Avatar } from './ui';
-import { ago } from './when';
+import { ago, dur } from './when';
+import { isIosApp } from '../native/platform';
 import { AbsentAlert, Attendance as AttendanceCard, Timetable as TimetableCard, Results as ResultsCard, Fees as FeesCard, Certificates as CertificatesCard } from './Institution';
-import { Bar, Stat, LearningDays, Timeline, Ranking, Extra, Courses as CoursesCard, Multilingo as MultilingoCard, Career as CareerCard, Interviews as InterviewsCard, Quizzes as QuizzesCard, Competitions as CompetitionsCard, Jobs as JobsCard, Badges as BadgesCard } from './cards';
+import { Bar, Stat, LearningDays, Timeline, Ranking, Extra, Courses as CoursesCard, Multilingo as MultilingoCard, Career as CareerCard, Interviews as InterviewsCard, Quizzes as QuizzesCard, Competitions as CompetitionsCard, Jobs as JobsCard, Badges as BadgesCard, Wellbeing as WellbeingCard } from './cards';
 
 /**
  * Back, on every page but the Overview (2026-11-19, the user: "back buttons for every page"): the page before, or the
@@ -84,7 +85,7 @@ export function Overview() {
     return (
         <WithChild>
             {(d) => {
-                const { child: c, campus, ranking360: r360, courses, multilingo: m, career, certificates = [], rewards, timeline } = d;
+                const { child: c, campus, ranking360: r360, courses, multilingo: m, career, certificates = [], rewards, timeline, wellbeing: wb } = d;
                 const ov = courses?.overview || {};
                 const lastResult = campus?.results?.[0];
                 return (
@@ -106,6 +107,7 @@ export function Overview() {
                             <Tile to="/parent/ranking" icon={Medal} label={r360?.name || 'X3 Ranking'} value={r360 ? `${r360.total} / ${r360.possible}` : 'Not open'} sub={r360 ? `${r360.proofs.length} proofs sent` : 'At their institution'} tone="bg-indigo-50 text-indigo-700" />
                             <Tile to="/parent/certificates" icon={Award} label="Certificates" value={certificates.length} sub={certificates[0] ? `Latest: ${certificates[0].title}` : 'None yet'} tone="bg-emerald-50 text-emerald-700" />
                             <Tile to="/parent/career" icon={Compass} label="Career Path" value={career?.goal || 'Not started'} sub={career ? `${career.roadmapPercent ?? 0}% of the roadmap · ${career.tasks.completed} tasks done` : ''} tone="bg-emerald-50 text-emerald-700" />
+                            {wb && <Tile to="/parent/wellbeing" icon={Smartphone} label="Digital Wellbeing" value={wb.today ? dur(wb.today.screenTimeMin) : wb.sharing === 'off' ? 'Not sharing' : isIosApp() ? 'On their phone' : 'On Android'} sub={wb.today ? 'screen time today' : wb.sharing === 'active' ? 'waiting for first sync' : 'phone use · under 18'} tone="bg-teal-50 text-teal-700" alert={wb.sharing === 'paused'} />}
                         </div>
                         <div className="mt-4 grid gap-4 lg:grid-cols-3">
                             <div className="min-w-0 lg:col-span-2"><Timeline days={timeline} limit={3} /></div>
@@ -150,6 +152,7 @@ export function QuizzesPage() { return <WithChild title="Global Quiz">{(d) => <Q
 export function CompetitionsPage() { return <WithChild title="Competitions">{(d) => <CompetitionsCard competitions={d.competitions} />}</WithChild>; }
 export function JobsPage() { return <WithChild title="Part-time jobs">{(d) => <JobsCard jobs={d.jobs} />}</WithChild>; }
 export function BadgesPage() { return <WithChild title="Badges">{(d) => <BadgesCard rewards={d.rewards} />}</WithChild>; }
+export function WellbeingPage() { return <WithChild title="Digital Wellbeing">{(d) => <WellbeingCard wellbeing={d.wellbeing} name={d.child?.name} />}</WithChild>; }
 
 /**
  * Announcements from the institutions of the parent's children (2026-11-19): pinned first, then the newest; each says

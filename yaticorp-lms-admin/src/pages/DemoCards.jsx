@@ -104,7 +104,6 @@ export default function DemoCards() {
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30"><Presentation size={24} /></span>
                     <div className="min-w-0 flex-1">
                         <h1 className="text-2xl font-black text-slate-900">Demo cards</h1>
-                        <p className="mt-1 max-w-2xl text-sm text-slate-600">Cards for presentations. Scanning one at the student sign-in offers <span className="font-bold">every dashboard, with no password</span>, and the bar at the top of each dashboard switches to the others. Typing its number still asks for the password. Reset gives a card a brand-new, empty account.</p>
                     </div>
                 </div>
                 {/* What a scan opens */}

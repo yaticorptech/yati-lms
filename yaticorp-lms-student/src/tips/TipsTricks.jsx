@@ -337,12 +337,13 @@ function FactCard({ f, saved, toggle }) {
 /** AI tools that turn in the hero, one at a time: what each is for, and a link to open it. */
 const SPOTLIGHT = ['ChatGPT', 'Gemini', 'Claude', 'NotebookLM', 'Perplexity', 'Canva', 'Gamma', 'Grammarly', 'QuillBot', 'GitHub Copilot', 'Otter.ai', 'CapCut', 'Wolfram Alpha', 'Ideogram', 'Interview Warmup']
     .map((n) => TOOLS.find((t) => t.name === n)).filter(Boolean);
-/** A tool's logo: its site icon, or its first letter if that will not load. */
+/** A tool's logo: its site icon, saved in the app under public/tips/ai-logos (2026-12-23: no call to Google's icon
+ * service, so nothing about the student leaves the app), or its first letter if that will not load. */
 function ToolLogo({ t }) {
     const [broken, setBroken] = useState(false);
     const host = (() => { try { return new URL(t.url).hostname; } catch { return ''; } })();
     if (broken || !host) return <span className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-400 to-indigo-500 text-xl font-black text-white">{t.name[0]}</span>;
-    return <img src={`https://www.google.com/s2/favicons?domain=${host}&sz=128`} alt="" loading="lazy" draggable="false" className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-contain" onError={() => setBroken(true)} />;
+    return <img src={`/tips/ai-logos/${host}.png`} alt="" loading="lazy" draggable="false" className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-contain" onError={() => setBroken(true)} />;
 }
 
 /** AI tool logos gliding past in a loop, each bobbing gently; pointing at one stops the row and shows its name. */

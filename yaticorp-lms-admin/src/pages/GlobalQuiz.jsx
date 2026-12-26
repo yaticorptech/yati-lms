@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
     Globe, Plus, Trash2, Edit3, CheckCircle2, Loader2, X, Search, FolderX, ArrowLeft,
-    Send, EyeOff, Copy, Eye, Radio, AlertTriangle, ListChecks, Timer, CalendarClock
+    Send, EyeOff, Copy, Eye, Radio, AlertTriangle, ListChecks, Timer, CalendarClock, Settings2
 } from 'lucide-react';
 import api from '../utils/api';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
@@ -88,6 +88,70 @@ const Dialog = ({ label, onClose, children, footer, wide }) => (
         </div>
     </div>
 );
+
+/* ── Quiz rules (2026-12-22, moved here from Rewards → Reward rules) ───────
+   The win score, the XP a win and a finish pay, and the price to start. Kept in the rewards rulebook; set only here. */
+function QuizRules({ onClose, onSaved }) {
+    const [form, setForm] = useState(null);
+    const [currency, setCurrency] = useState('INR');
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        api.get('/rewards/admin/config').then((r) => {
+            const c = r.data;
+            setCurrency(c.conversion?.currency || 'INR');
+            setForm({
+                winScore: String(c.globalQuiz?.winScore ?? 60),
+                win: String(c.xpRules?.global_quiz_win ?? 0),
+                finish: String(c.xpRules?.global_quiz_complete ?? 0),
+                start: String(c.walletRules?.start_global_quiz ?? 0)
+            });
+        }).catch((err) => setError(errorOf(err, 'Could not load the quiz rules.')));
+    }, []);
+    const whole = (v) => String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    const set = (k) => (e) => setForm((f) => ({ ...f, [k]: whole(e.target.value) }));
+    const save = async () => {
+        const winScore = Number(form.winScore || 0);
+        if (winScore > 100) { setError('The win score is a percentage: 0 to 100.'); return; }
+        setBusy(true); setError('');
+        try {
+            await api.put('/rewards/admin/config', {
+                globalQuiz: { winScore },
+                xpRules: { global_quiz_win: Number(form.win || 0), global_quiz_complete: Number(form.finish || 0) },
+                walletRules: { start_global_quiz: Number(form.start || 0) }
+            });
+            onSaved();
+        } catch (err) { setError(errorOf(err, "That didn't save. Please try again.")); }
+        finally { setBusy(false); }
+    };
+    const field = (k, label, hint, unit) => (
+        <label className="block">
+            <span className={LABEL}>{label}</span>
+            <div className="relative">
+                <input type="text" inputMode="numeric" pattern="[0-9]*" value={form[k]} onChange={set(k)} className={`${INPUT} pr-14`} placeholder="0" />
+                <span className="pointer-events-none absolute right-4 top-1/2 mt-0.5 -translate-y-1/2 text-sm font-semibold text-slate-400">{unit}</span>
+            </div>
+            <span className="mt-1 block text-[11px] text-slate-500">{hint}</span>
+        </label>
+    );
+    return (
+        <Dialog label="Quiz rules" onClose={onClose}
+            footer={<>
+                <button type="button" onClick={onClose} className={BTN2}>Cancel</button>
+                <button type="button" onClick={save} disabled={!form || busy} className={BTN}>{busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Save rules</button>
+            </>}>
+            {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+            {!form ? (!error && <div className="flex justify-center py-10"><Loader2 size={28} className="animate-spin text-indigo-500" /></div>) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {field('winScore', 'Win score', 'A student who finishes with at least this score has won.', '%')}
+                    {field('win', 'XP for a win', 'Once per quiz, for a score at or above the win score.', 'XP')}
+                    {field('finish', 'XP for finishing', 'Once a day, whatever the score.', 'XP')}
+                    {field('start', 'Price to start', 'From the wallet, once per quiz, when the attempt opens. 0 = free.', currency === 'INR' ? '₹' : currency)}
+                </div>
+            )}
+        </Dialog>
+    );
+}
 
 /* ── Name and size of a quiz ──────────────────────────────────────────── */
 function QuizForm({ quiz, limits, onClose, onSaved }) {
@@ -309,7 +373,7 @@ const Confirm = ({ title, message, action, onCancel, onConfirm }) => (
 );
 
 /* ── Every quiz ───────────────────────────────────────────────────────── */
-function QuizList({ quizzes, settings, onOpen, onNew, onAction, onSetting, savingSetting }) {
+function QuizList({ quizzes, settings, onOpen, onNew, onRules, onAction, onSetting, savingSetting }) {
     const enabled = settings?.globalQuiz?.enabled !== false;
     const live = quizzes.find((q) => q.status === 'published');
     const drafts = quizzes.filter((q) => q.status !== 'published').length;
@@ -338,12 +402,12 @@ function QuizList({ quizzes, settings, onOpen, onNew, onAction, onSetting, savin
                     </span>
                     <div className="min-w-0">
                         <h1 className="text-2xl font-black tracking-tight text-slate-900 lg:text-3xl">Global Quiz</h1>
-                        <p className="mt-0.5 max-w-2xl text-sm text-slate-500">
-                            Quizzes for every student — any size, optional time limit, one live at a time. A win pays XP and starting can cost wallet balance: set both in Rewards → Reward rules.
-                        </p>
                     </div>
                 </div>
-                <button onClick={onNew} className={`${BTN} shrink-0 px-5 shadow-md shadow-indigo-500/20`}><Plus size={18} /> New quiz</button>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                    <button type="button" onClick={onRules} className={BTN2}><Settings2 size={17} /> Quiz rules</button>
+                    <button onClick={onNew} className={`${BTN} px-5 shadow-md shadow-indigo-500/20`}><Plus size={18} /> New quiz</button>
+                </div>
             </div>
 
             {/* ── Numbers at a glance ── */}
@@ -676,6 +740,7 @@ const GlobalQuiz = () => {
     const [quizForm, setQuizForm] = useState(null);     // {} = new, a quiz = editing
     const [ask, setAsk] = useState(null);               // { kind: 'publish' | 'delete', quiz, after }
     const [reloadKey, setReloadKey] = useState(0);
+    const [rulesOpen, setRulesOpen] = useState(false);
 
     const loadQuizzes = useCallback(() => Promise.all([api.get('/admin/global-quiz/quizzes'), api.get('/admin/settings')])
         .then(([q, s]) => { setQuizzes(q.data.quizzes); setLimits(q.data.limits || limits); setSettings(s.data); setError(''); })
@@ -728,8 +793,9 @@ const GlobalQuiz = () => {
 
             {openId
                 ? <QuizDetail quizId={openId} reloadKey={reloadKey} onBack={() => open(null)} onAction={onAction} onEditQuiz={(q) => setQuizForm(q)} />
-                : <QuizList quizzes={quizzes || []} settings={settings} onOpen={open} onNew={() => setQuizForm({})} onAction={onAction} onSetting={saveSetting} savingSetting={savingSetting} />}
+                : <QuizList quizzes={quizzes || []} settings={settings} onOpen={open} onNew={() => setQuizForm({})} onRules={() => setRulesOpen(true)} onAction={onAction} onSetting={saveSetting} savingSetting={savingSetting} />}
 
+            {rulesOpen && <QuizRules onClose={() => setRulesOpen(false)} onSaved={() => { setRulesOpen(false); flash('Quiz rules saved. They apply from the next quiz attempt.'); }} />}
             {quizForm && <QuizForm quiz={quizForm} limits={limits} onClose={() => setQuizForm(null)} onSaved={onQuizSaved} />}
             {ask?.kind === 'publish' && (
                 <Confirm title={`Publish “${ask.quiz.title}”?`} action="Publish"

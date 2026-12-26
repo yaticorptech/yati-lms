@@ -547,9 +547,6 @@ const Organizations = () => {
                         <span className="p-2.5 rounded-xl bg-indigo-100 text-indigo-600"><Building2 size={20} /></span>
                         Organizations
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Schools, colleges and companies that bring their own students. Approve a registration to give it access.
-                    </p>
                 </div>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <SearchInput value={search} onChange={setSearch} placeholder="Search by name, ID, email or contact..." label="Search organizations" className="sm:w-72" />

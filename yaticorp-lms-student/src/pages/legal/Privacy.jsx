@@ -44,13 +44,13 @@ export default function Privacy() {
 
         <p><strong className="text-slate-800">Jobs.</strong> Any resume you upload and the skills read out of
         it, roles and searches you run, jobs you save, and — if you go through job access verification — your
-        phone number for a one-time code and the LinkedIn profile URL you provide. If you allow it, an
-        approximate location is derived from your device or IP address to sort jobs by distance. We do not
-        store precise GPS coordinates as a location history.</p>
+        phone number for a one-time code and the LinkedIn profile URL you provide. On the website only, an
+        approximate location is derived from your browser (if you allow it) or IP address to sort jobs by
+        distance. The phone app never reads your location — you type a city instead. We do not store precise
+        GPS coordinates as a location history.</p>
 
-        <p><strong className="text-slate-800">Rewards and payouts.</strong> XP and reward transactions, wallet
-        balance, and — only if you request a withdrawal — the UPI ID or bank account details you give us to
-        pay you.</p>
+        <p><strong className="text-slate-800">Rewards.</strong> XP, badges, streaks, wallet points and what
+        you used them for.</p>
 
         <p><strong className="text-slate-800">Support and community.</strong> Support tickets you raise and
         posts or comments you make in the community.</p>
@@ -107,7 +107,7 @@ export default function Privacy() {
             'To deliver courses, track progress and issue certificates.',
             'To generate your roadmap, daily plan, lessons and mentor replies.',
             'To match you to jobs and scholarships, and to verify job access where required.',
-            'To award XP and rewards and to pay out withdrawals you request.',
+            'To award XP, badges and wallet points.',
             'To email you about your account, and to answer your support tickets.',
             'To keep the platform safe — spotting abuse, fraud and cheating.'
           ]}
@@ -116,11 +116,18 @@ export default function Privacy() {
 
       <Section id="ai" title="AI features">
         <p>
-          Roadmaps, lessons, mentor replies, resume reading and job matching are produced using Google's Gemini
-          models. The content needed for the task — for example your goal and progress, or the text of a resume
-          you uploaded — is sent to that service to generate a response. Do not put anything into the mentor
-          chat that you would not want processed this way. AI output can be wrong; it is a study aid, not
-          professional, legal, medical or financial advice.
+          Roadmaps, lessons, mentor replies, resume reading, job matching, mock interview feedback and the marking
+          of IELTS Practice Writing and Speaking are produced using Google's Gemini models. The content needed for
+          the task — for example your goal and progress, the text of a resume you uploaded, or the words of your
+          written or spoken answer — is sent to that service to generate a response. Recordings of your voice are
+          turned into text on your device or by the speech service, and only the text is marked. Do not put anything
+          into the mentor chat that you would not want processed this way. AI output can be wrong; it is a study
+          aid, not professional, legal, medical or financial advice.
+        </p>
+        <p>
+          If an AI answer looks wrong, harmful or off-topic, tap <strong>Report this AI answer</strong> under it.
+          The report, with the AI's words and your note, reaches our support team, who check it and correct what
+          they can. You can follow it under Contact Support.
         </p>
       </Section>
 
@@ -133,7 +140,7 @@ export default function Privacy() {
             'Brevo — for transactional email such as sign-in and account notices.',
             'Twilio or MSG91 — to send the one-time code during job access verification.',
             'Adzuna, Greenhouse, Lever, Ashby and SmartRecruiters — job listing sources we query on your behalf.',
-            'ipapi and BigDataCloud — to turn an IP address or coordinates into an approximate area for job distance.',
+            'ipapi and BigDataCloud — to turn an IP address or coordinates into an approximate area for job distance (website only).',
             'Our hosting and database providers.',
             'Authorities, where the law requires it.'
           ]}
@@ -144,20 +151,35 @@ export default function Privacy() {
         </p>
       </Section>
 
-      <Section id="children" title="Students under 18">
+      <Section id="children" title="Children and students under 18">
         <p>
-          This platform is used by school students, including children. Where the law requires it — in India,
-          the Digital Personal Data Protection Act, 2023 — a child's account must be opened with the consent of
-          a parent or guardian, and we rely on the school or institution that issues the activation card to
-          have obtained it. We do not knowingly show behavioural advertising to children or track them for
-          advertising. A parent or guardian may write to us to see, correct or delete their child's data.
+          YATICORPX3 is used by school students, including children under 13. Under India’s Digital Personal
+          Data Protection Act, 2023, a student under 18 may only use the platform with the consent of a parent or
+          legal guardian. At sign-up the student (or, for a child under 13, the parent with the child) confirms
+          that the parent or guardian has agreed; where the card is issued by a school or college, the institution
+          also confirms it holds that consent. A parent may withdraw consent at any time by writing to{' '}
+          <a className="font-semibold text-indigo-600 hover:underline" href={`mailto:${COMPANY.privacyEmail}`}>{COMPANY.privacyEmail}</a>,
+          and we then close the account and delete the child’s data.
         </p>
+        <p>
+          For children we collect only what the learning features need — name, card, class and institution,
+          progress, and the answers and recordings they choose to make. If we learn that a child’s account was
+          opened without a parent’s consent, we close it and delete the data.
+        </p>
+        <Bullets
+          items={[
+            'We show no advertising to students under 18 and do not track them for advertising.',
+            'We do not sell their data or share it for marketing.',
+            'Screen-time sharing (Digital Wellbeing) is off until the student turns it on, and goes only to their own parent.',
+            'A parent or guardian can see their child’s progress from a parent account, and can ask us to see, correct or delete the child’s data.'
+          ]}
+        />
       </Section>
 
       <Section id="keep" title="How long we keep it">
         <p>
           Account and learning records are kept while your account is open, so your progress and certificates
-          remain available to you. Payout records are kept as long as tax and accounting rules require.
+          remain available to you. Payment records are kept as long as tax and accounting rules require.
           Server logs are kept for a short period for security. When an account is deleted we remove or
           anonymise the personal data we hold, except where we must keep it by law.
           You can delete your account yourself at any time: in the app open the menu and tap <strong>Delete my

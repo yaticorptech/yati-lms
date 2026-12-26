@@ -395,7 +395,6 @@ export default function AIPassports() {
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30"><BookMarked size={24} /></span>
                     <div className="min-w-0 flex-1">
                         <h1 className="text-2xl font-black text-slate-900">AI Passports</h1>
-                        <p className="mt-1 max-w-2xl text-sm text-slate-600">The QR IDs on the last page of each AI Passport book. A student's first scan links the book to their card for good, <span className="font-bold">verifies the card automatically</span> and adds the welcome reward to their wallet once. A book linked to one card can't be used with another.</p>
                     </div>
                 </div>
                 <dl className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

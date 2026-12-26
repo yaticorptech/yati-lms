@@ -26,7 +26,7 @@ const LABELS = {
   rebuild_roadmap: 'Rebuilding your roadmap',
   start_mock_interview: 'Starting a mock interview',
   find_scholarship: 'Finding scholarships',
-  generate_ideas: 'Rebuilding your Ideas list',
+  generate_ideas: 'Getting your recommendations',
   download_certificate: 'Downloading a certificate',
   ask_mentor: 'Asking the AI mentor',
   build_task_lesson: 'Building a task lesson',
@@ -48,7 +48,9 @@ const LABELS = {
 };
 
 const money = (n) => Math.round(Number(n) * 100) / 100;
-const fmt = (n, currency) => (currency === 'INR' ? `₹${money(n).toLocaleString('en-IN')}` : `${money(n)} ${currency}`);
+// Wallet points, no ₹ (2026-12-23): `currency` is kept for the callers.
+// eslint-disable-next-line no-unused-vars
+const fmt = (n, currency) => money(n).toLocaleString('en-IN');
 
 const priceOf = async (action) => {
   const config = await getConfig();
