@@ -1,6 +1,6 @@
 """
 Math Runner 3D — the runner (2026-12-19), modelled, rigged and animated in Blender from the user's character sheet:
-spiky brown hair, a red jacket with a yellow-lined hood and white lower sleeves, a white tee with a lightning bolt,
+spiky brown hair, a plain red jersey with gold trim, white undersleeves,
 blue cargo jeans, red-and-white trainers, black wristbands.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b -P scripts/runner-assets/hero.py [-- preview.png]
@@ -16,9 +16,9 @@ from lib import *  # noqa: E402,F403
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'games', 'runner', 'hero.glb')
 
 SKIN = hexc(0xf6c29a); SKIN_D = hexc(0xe2a57c); BLUSH = hexc(0xf59a8a)
-HAIR = hexc(0x55210f); HAIR_L = hexc(0x9a5226)
-RED = hexc(0xd92323); RED_D = hexc(0xa81616); YEL = hexc(0xf9c21b); WHITE = hexc(0xf7f5f0)
-JEAN = hexc(0x23499c); JEAN_D = hexc(0x183572); BLACK = hexc(0x1c1c22); SOLE = hexc(0x3a2a22)
+HAIR = hexc(0x55210f); HAIR_L = hexc(0x87411d)
+RED = hexc(0xf32225); RED_D = hexc(0xa81616); YEL = hexc(0xf9c21b); WHITE = hexc(0xf7f5f0)
+JEAN = hexc(0x195fce); JEAN_D = hexc(0x183572); BLACK = hexc(0x1c1c22); SOLE = hexc(0x976448)
 
 # ── the skeleton (rest pose: standing, arms a little out) ──
 HEAD_C = Vector((0, -0.005, 1.462)); HEAD_R = (0.206, 0.198, 0.213)
@@ -150,73 +150,36 @@ def build_mesh():
         lock(s * 74, 6, 0.1, 0.045, (0, -0.25, -0.75), 0.1, 0.1)     # the sideburn
     for yaw in range(140, 221, 20):         # the back: down the neck, flicking out
         ya = math.radians(yaw)
-        for pitch in (24, -6):
-            lock(yaw + j(6), pitch + j(5), 0.2 + j(0.02), 0.085, (math.sin(ya) * 0.5, -math.cos(ya) * 0.5, -0.4), 0.55)
+        for pitch in (32, 10, -12):
+            lock(yaw + j(6), pitch + j(5), 0.17 + j(0.02), 0.072, (math.sin(ya) * 0.5, -math.cos(ya) * 0.5, -0.65), 0.28)
 
-    # ── body: the tee, the open jacket, the hood ──
-    tee = [(0.79, 0.145, 0.112), (0.86, 0.146, 0.113), (0.95, 0.143, 0.11), (1.04, 0.152, 0.115), (1.12, 0.168, 0.122),
-           (1.19, 0.172, 0.118), (1.235, 0.13, 0.095), (1.262, 0.07, 0.06)]
-    B.add(*lathe(tee, 24), WHITE, w_torso)
-
-    def tee_y(x, z):
-        row = min(tee, key=lambda r: abs(r[0] - z))
-        return -row[2] * math.sqrt(max(0.05, 1 - (x / row[1]) ** 2))
-    bolt = [(-0.012, 1.165), (0.04, 1.165), (0.012, 1.1), (0.045, 1.1), (-0.032, 0.985), (-0.008, 1.07), (-0.04, 1.07)]
-    for tri in ((0, 1, 2), (0, 2, 6), (2, 5, 6), (2, 3, 5), (3, 4, 5)):
-        pts = [bolt[i] for i in tri]
-        B.add([(x, tee_y(x, z) - 0.006, z) for x, z in pts], [(0, 1, 2)], YEL, w_torso)
-
+    # Athletic shirt with gold trim, skinned to the original torso.
     def jacket_col(p, _i):
         if p.z < 0.868:
-            return YEL if 0.85 < p.z < 0.86 else WHITE if p.z < 0.85 else RED_D
+            return YEL if 0.842 < p.z < 0.867 else RED_D
         return RED
     jac = [(0.84, 0.165, 0.133), (0.87, 0.172, 0.138), (0.95, 0.17, 0.135), (1.04, 0.178, 0.14), (1.12, 0.193, 0.148),
            (1.19, 0.197, 0.143), (1.24, 0.15, 0.115), (1.265, 0.1, 0.085)]
-    gap = lambda z: math.radians(46 - 24 * smooth(z, 0.86, 1.22))  # noqa: E731
     fine = []
     for i in range(len(jac) - 1):
         for k in range(8):
             t = k / 8
             fine.append(tuple(jac[i][j] + (jac[i + 1][j] - jac[i][j]) * t for j in range(3)))
     fine.append(jac[-1])
-    B.add(*lathe(fine, 28, gap=gap), jacket_col, w_torso)
-    for s in (1, -1):                       # the zip edge down each side of the opening
-        edge = []
-        for z, rx, ry in jac[:-1]:
-            a = gap(z)
-            edge.append((s * math.sin(a) * rx, -math.cos(a) * ry, z))
-        B.add(*tube(edge, [0.012] * len(edge), 8), WHITE, w_torso)
-        # hood strings with yellow tips
-        B.add(*tube([(s * 0.06, -0.125, 1.2), (s * 0.068, -0.14, 1.13), (s * 0.07, -0.142, 1.06)], [0.007, 0.007, 0.007], 6), WHITE, w_torso)
-        B.add(*ellipsoid((s * 0.07, -0.142, 1.045), (0.011, 0.011, 0.02), 8, 6), YEL, w_torso)
-        # chest pocket flap
-        B.add(*box((s * 0.125, -0.118, 0.955), (0.07, 0.016, 0.012), 0.5), RED_D, w_torso)
-    # the hood: a yellow-lined collar round the neck and the hood lying on the back
-    ring = [(math.sin(a) * 0.132, -math.cos(a) * 0.108 + 0.024, 1.258 + 0.05 * (1 - math.cos(a)) / 2) for a in [TAU * i / 24 for i in range(25)]]
-
-    def hood_col(p, _i):
-        e = math.hypot(p.x / 0.132, (p.y - 0.024) / 0.108)
-        return YEL if e < 1.2 else RED
-    v, f = tube(ring, [0.044] * len(ring), 12, caps=False)
-    B.add(v, f, hood_col, w_torso)
-    B.add(*ellipsoid((0, 0.15, 1.2), (0.15, 0.085, 0.125), 18, 12), RED, w_torso)
-    B.add(*ellipsoid((0, 0.125, 1.275), (0.105, 0.055, 0.05), 14, 8), YEL, w_torso)
-    for tri in ((0, 1, 2), (0, 2, 6), (2, 5, 6), (2, 3, 5), (3, 4, 5)):   # the bolt again, on the back
-        pts = [bolt[i] for i in tri]
-        B.add([(-x * 1.25, 0.147 - 0.25 * x * x, 0.98 + (z - 0.985) * 0.95) for x, z in pts], [(0, 1, 2)], YEL, w_torso)
-
+    B.add(*lathe(fine, 32), jacket_col, w_torso)
+    ring = [(math.sin(a)*.116, -math.cos(a)*.10, 1.245) for a in [TAU*i/24 for i in range(25)]]
+    B.add(*tube(ring, [.022]*len(ring), 10, caps=False), RED_D, w_torso)
     # ── arms ──
     for s, n in ((1, 'L'), (-1, 'R')):
         S, E, W = Vector(J[f'upperarm.{n}'][0]), Vector(J[f'upperarm.{n}'][1]), Vector(J[f'forearm.{n}'][1])
         wa = w_arm(n)
         cuff = E + (W - E) * 0.62
 
-        def sleeve_col(p, _i, S=S, E=E, cuff=cuff):
+        def sleeve_col(p, _i, S=S, E=E):
             t = (p - S).dot((E - S).normalized()) / (E - S).length
             if t < 0.78:
                 return YEL if (0.42 < t < 0.5 or 0.58 < t < 0.66) else RED
-            u = (p - E).dot((cuff - E).normalized()) / (cuff - E).length
-            return YEL if u > 0.8 else WHITE
+            return WHITE
         B.add(*ellipsoid(S + Vector((-s * 0.012, 0, -0.012)), (0.07, 0.07, 0.068), 14, 10), RED, wa)
         mid = E + (cuff - E) * 0.5
         B.add(*limb(*dense([S, S + (E - S) * 0.5, E, mid, cuff], [0.066, 0.064, 0.06, 0.058, 0.057], 44), 14), sleeve_col, wa)
@@ -240,9 +203,9 @@ def build_mesh():
         B.add(*limb(pts, [0.104, 0.1, 0.094, 0.093, 0.098, 0.096, 0.064], 16, round1=False),
               lambda p, _i: JEAN_D if p.z < 0.165 and int(p.z / 0.012) % 2 else JEAN, wl)
         B.add(*limb([A + Vector((0, 0, 0.06)), A + Vector((0, 0, -0.02))], [0.05, 0.048], 12), WHITE, wl)
-        # the cargo pocket with its yellow flap, and a yellow tab at the hip
+        # the cargo pocket with its denim flap, and a yellow tab at the hip
         B.add(*box((s * 0.176, 0.0, 0.575), (0.05, 0.13, 0.13), 0.45), JEAN, wl)
-        B.add(*box((s * 0.186, 0.0, 0.634), (0.045, 0.135, 0.03), 0.45), YEL, wl)
+        B.add(*box((s * 0.186, 0.0, 0.634), (0.045, 0.135, 0.03), 0.45), JEAN_D, wl)
         B.add(*box((s * 0.156, -0.085, 0.75), (0.02, 0.03, 0.085), 0.5), YEL, wl)
         B.add(*box((s * 0.092, -0.088, 0.44), (0.1, 0.02, 0.08), 0.5), JEAN_D, wl)   # the knee patch
 
@@ -255,8 +218,8 @@ def build_mesh():
         B.add(*ellipsoid((x, -0.165, 0.078), (0.066, 0.07, 0.05), 14, 8), WHITE, wf)
         B.add(*limb([(x, 0.03, 0.1), (x, 0.028, 0.185)], [0.07, 0.066], 12), RED, wf)
         B.add(*tube([(x, 0.028, 0.19), (x, 0.028, 0.212)], [0.07, 0.068], 12), WHITE, wf)
-        B.add(*ellipsoid((x, 0.1, 0.09), (0.052, 0.034, 0.06), 10, 8), YEL, wf)
-        B.add(*box((x + s * 0.066, -0.04, 0.095), (0.014, 0.14, 0.034), 0.5), YEL, wf)
+        B.add(*ellipsoid((x, 0.1, 0.09), (0.052, 0.034, 0.06), 10, 8), RED_D, wf)
+        B.add(*box((x + s * 0.066, -0.04, 0.095), (0.014, 0.14, 0.034), 0.5), RED_D, wf)
         B.add(*box((x - s * 0.066, -0.04, 0.095), (0.014, 0.14, 0.034), 0.5), WHITE, wf)
         B.add(*ellipsoid((x, -0.04, 0.15), (0.04, 0.075, 0.03), 10, 6), WHITE, wf)      # the tongue
         for k in range(4):

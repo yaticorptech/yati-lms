@@ -178,6 +178,10 @@ const organizationSchema = new mongoose.Schema({
     // (Games & Competitions). Only a superadmin changes it. Off until they
     // switch it on; any organization can still enter its team in others'.
     canHostCompetitions: { type: Boolean, default: false },
+    // Inter-college hosting (2026-12-23): with it, a competition this organization hosts may be
+    // opened to other colleges, whose coordinators register teams as for the platform's own.
+    // Only a superadmin changes it; it needs canHostCompetitions too.
+    canHostInterCollege: { type: Boolean, default: false },
     // Games hours (2026-11-14, src/games/orgHours.js): when its students may play the brain and
     // group games — the days that are open, each with an optional window and an optional number of
     // minutes. Off: games follow the platform's own rules only.
@@ -327,7 +331,10 @@ const organizationSchema = new mongoose.Schema({
                 sectionTeachers: { type: [{ _id: false, section: String, teacherId: mongoose.Schema.Types.ObjectId, teacher: String }], default: [] },
                 head: { type: String, trim: true, maxlength: 100, default: '' },
                 // The head's teacher account: they set the timetable and post announcements from the teacher dashboard.
-                headId: { type: mongoose.Schema.Types.ObjectId, default: null }
+                headId: { type: mongoose.Schema.Types.ObjectId, default: null },
+                // Weekly teaching hours a teacher should carry (2026-12-23, Academic management → Workload): under
+                // min is under-allocated, over max is high. The head sets them.
+                workload: { type: { _id: false, min: Number, max: Number }, default: undefined }
             }, { timestamps: true })],
             subjects: [new mongoose.Schema({
                 departmentId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -335,9 +342,17 @@ const organizationSchema = new mongoose.Schema({
                 code: { type: String, trim: true, maxlength: 20, default: '' },
                 name: { type: String, required: true, trim: true, maxlength: 120 },
                 credits: { type: Number, min: 0, max: 20, default: 4 },
-                kind: { type: String, enum: ['theory', 'practical'], default: 'theory' },
+                kind: { type: String, enum: ['theory', 'practical', 'both'], default: 'theory' },
                 // The staff sign-ins (Teachers → Organisation dashboard) who teach it.
-                teacherIds: { type: [mongoose.Schema.Types.ObjectId], default: [] }
+                teacherIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
+                // Academic management (2026-12-23, campus/academic.js): its type, description, year, planned hours,
+                // status, and which teacher takes which sections in which role. The syllabus is in SubjectPlan.
+                category: { type: String, enum: ['theory', 'practical', 'elective', 'lab', 'project', 'other'], default: undefined },
+                description: { type: String, trim: true, maxlength: 2000, default: '' },
+                academicYear: { type: String, trim: true, maxlength: 20, default: '' },
+                hours: { type: Number, min: 0, max: 1000, default: null },
+                active: { type: Boolean, default: true },
+                allocations: { type: [{ _id: false, teacherId: mongoose.Schema.Types.ObjectId, sections: [String], role: String }], default: [] }
             })],
             fees: [new mongoose.Schema({
                 departmentId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -362,7 +377,22 @@ const organizationSchema = new mongoose.Schema({
                 publishedAt: { type: Date, default: null },
                 venue: { type: String, trim: true, maxlength: 200, default: '' },
                 instructions: { type: String, trim: true, maxlength: 2000, default: '' },
-                schedule: [{ _id: false, subjectId: mongoose.Schema.Types.ObjectId, date: String, start: String, end: String }]
+                // Exam management in the HOD dashboard (2026-12-23, campus/examManagement.js): the examination's type,
+                // year, section, period and status, each subject's own marks and duration, and each paper's room,
+                // invigilator and notes. Exams set up before keep working without them.
+                type: { type: String, trim: true, maxlength: 40, default: '' },
+                academicYear: { type: String, trim: true, maxlength: 9, default: '' },
+                section: { type: String, default: '' },
+                description: { type: String, trim: true, maxlength: 2000, default: '' },
+                startDate: { type: String, default: '' },
+                endDate: { type: String, default: '' },
+                duration: { type: Number, min: 10, max: 600, default: 180 },
+                maxAttempts: { type: Number, min: 0, max: 10, default: 0 },
+                status: { type: String, enum: ['draft', 'scheduled', 'cancelled', 'archived'], default: 'scheduled' },
+                subjects: [{ _id: false, subjectId: mongoose.Schema.Types.ObjectId, maxMarks: Number, passMarks: Number, duration: Number, mode: { type: String, enum: ['theory', 'practical'], default: 'theory' } }],
+                timetablePublished: { type: Boolean, default: false },
+                timetablePublishedAt: { type: Date, default: null },
+                schedule: [{ _id: false, subjectId: mongoose.Schema.Types.ObjectId, date: String, start: String, end: String, room: { type: String, default: '' }, invigilatorId: { type: mongoose.Schema.Types.ObjectId, default: null }, instructions: { type: String, default: '' } }]
             }, { timestamps: true })],
             feedback: [new mongoose.Schema({
                 departmentId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -378,8 +408,9 @@ const organizationSchema = new mongoose.Schema({
                 departmentId: { type: mongoose.Schema.Types.ObjectId, required: true },
                 semester: { type: Number, min: 1, max: 12, required: true },
                 section: { type: String, default: '' },
+                date: { type: String, default: '' },   // YYYY-MM-DD the head puts on it (2026-12-21)
                 periods: [{ _id: false, n: Number, start: String, end: String }],
-                slots: [{ _id: false, day: Number, p: Number, subjectId: mongoose.Schema.Types.ObjectId, room: String }]
+                slots: [{ _id: false, day: Number, p: Number, subjectId: mongoose.Schema.Types.ObjectId, brk: String, room: String }]
             }, { timestamps: true })],
             // Notices from a department (its HOD or office) to its students; semester 0 / section '' mean all.
             announcements: [new mongoose.Schema({
@@ -392,6 +423,18 @@ const organizationSchema = new mongoose.Schema({
                 // Who it is for: the department's students, its teachers (those teaching its subjects), or both.
                 toStudents: { type: Boolean, default: true },
                 toTeachers: { type: Boolean, default: false },
+                // Its kind (test, assignment, holiday…), how pressing it is, and the day it is about (YYYY-MM-DD) for
+                // the countdown on it (2026-12-22).
+                kind: { type: String, default: '' },
+                priority: { type: String, enum: ['normal', 'important', 'urgent'], default: 'normal' },
+                eventDate: { type: String, default: '' },
+                // A file sent with it (an internal test's timetable: a picture or a PDF), on the CDN.
+                fileUrl: { type: String, default: '' },
+                fileName: { type: String, default: '' },
+                // An internal test's timetable, shown in columns inside the notice.
+                // Who posted it, by account: a subject teacher sees and removes only their own (2026-12-22).
+                byId: { type: mongoose.Schema.Types.ObjectId, default: null },
+                rows: { type: [new mongoose.Schema({ date: String, time: { type: String, default: '' }, subject: String }, { _id: false })], default: [] },
                 by: { type: String, default: '' }
             }, { timestamps: true })],
             // Online admission applications (2026-11-16): sent from the college's public admission link

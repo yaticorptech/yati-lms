@@ -29,7 +29,7 @@ const SubjectDialog = ({ dept, subject, semester, teachers, onClose, onDone }) =
                 <Field label="Code"><Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="CS201" /></Field>
                 <Field label="Semester"><Select value={f.semester} onChange={(e) => setF({ ...f, semester: Number(e.target.value) })}>{semestersOf(dept).map((n) => <option key={n} value={n}>Semester {n}</option>)}</Select></Field>
                 <Field label="Credits"><Input type="number" min={0} max={20} step="0.5" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></Field>
-                <Field label="Type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="theory">Theory</option><option value="practical">Practical / lab</option></Select></Field>
+                <Field label="Type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="theory">Theory</option><option value="practical">Practical / lab</option><option value="both">Theory + Practical / lab</option></Select></Field>
                 <div className="sm:col-span-2">
                     <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[.12em] text-ink-3">Taught by</span>
                     {teachers.length ? (
@@ -88,7 +88,7 @@ export default function Subjects() {
                                                         <p className="flex items-center gap-1 text-xs text-ink-3"><Users size={12} /> {s.teachers.length ? s.teachers.map((t) => t.name).join(', ') : 'No teacher yet'}</p></div>
                                                 </div>
                                                 <div className="flex items-center gap-2 pl-[76px] sm:pl-0">
-                                                    <Chip>{s.credits} cr</Chip><Chip tone={s.kind === 'practical' ? 'brass' : 'grey'}>{s.kind === 'practical' ? 'Practical' : 'Theory'}</Chip>
+                                                    <Chip>{s.credits} cr</Chip><Chip tone={s.kind === 'practical' || s.kind === 'both' ? 'brass' : 'grey'}>{s.kind === 'both' ? 'Theory + Practical' : s.kind === 'practical' ? 'Practical' : 'Theory'}</Chip>
                                                     <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditing({ subject: s })} aria-label={`Edit ${s.name}`} />
                                                     <Button size="sm" variant="ghost" icon={Trash2} onClick={() => remove(s)} aria-label={`Remove ${s.name}`} />
                                                 </div>

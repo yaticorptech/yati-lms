@@ -74,7 +74,13 @@ out.options = panel ? panel.querySelectorAll('button[data-option]').length : 0;
 out.timer = panel?.querySelector('[data-timer]')?.getAttribute('data-timer');
 const q1 = attr('dist'); await wait(900); out.stopped = attr('dist') === q1 && !!document.querySelector('[data-answer-panel]');
 const laneAsk = attr('lane'); key('ArrowLeft'); key('ArrowRight'); await wait(200); out.frozenLane = attr('lane') === laneAsk;
-panel?.querySelector('button[data-option="0"]').click();
+const options = [...(panel?.querySelectorAll('button[data-option]') || [])];
+out.fit = options.every((button, i) => {
+  const box = button.getBoundingClientRect();
+  return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight &&
+    (!i || box.left >= options[i - 1].getBoundingClientRect().right);
+});
+options[optionIndex]?.click();
 out.gateResolved = !!(await until(() => Number(attr('correct')) + Number(attr('wrong')) >= 1, 3000));
 out.resumed = !!(await until(() => Number(attr('dist')) > Number(q1) + 1 && !document.querySelector('[data-answer-panel]'), 4000));
 
@@ -92,6 +98,7 @@ clearInterval(auto);
 out.report = document.body.innerText.replace(/\\s+/g, ' ').slice(0, 600);
 const kept = Object.keys(localStorage).map((k) => k.startsWith('yati:mathRunner') && JSON.parse(localStorage.getItem(k))).find((v) => v && v.runs >= 1);
 out.saved = !!kept && kept.lastReport?.attempted >= 1;
+out.counts = kept?.lastReport && [kept.lastReport.correct, kept.lastReport.wrong, kept.lastReport.attempted];
 out.plainResult = !btn(/run report|Exit to Games/i);
 const skip = btn(/^\\s*Skip/i); if (skip) { skip.click(); await wait(300); }
 const retryBtn = btn(/Try again|Play again/i);
@@ -108,12 +115,13 @@ const SCREENS = Object.entries({ galaxyA55: DEVICES.galaxyA55, iPadMini: DEVICES
 describe('Math Runner 3D: the runner played start to finish', { skip: skipWithoutStyles }, () => {
   for (const [name, device] of SCREENS) {
     it(name, async () => {
-      const { result, errors } = await screen({ entry, api, modules: { 'career/services/api': api }, files: { '/games/runner/hero.glb': GLB, '/games/runner/kit.glb': KIT }, script, device, styles: true, budget: 300000 });
+      const { result, errors } = await screen({ entry, api, modules: { 'career/services/api': api }, files: { '/games/runner/hero.glb': GLB, '/games/runner/kit.glb': KIT }, script: `const optionIndex = ${{ galaxyA55: 0, iPadMini: 1, desktop: 2 }[name]};` + script, device, styles: true, budget: 300000 });
       assert.ok(result && !result.__error, JSON.stringify(result));
       const r = result;
       assert.ok(r.intro && r.frame && r.noMenu, `the level briefing in the standard frame ${JSON.stringify(r)}`);
       assert.ok(r.canvas, 'a WebGL canvas');
       assert.ok(r.question && r.options === 3 && /normal|warning|critical/.test(r.timer || ''), `question ${JSON.stringify([r.question, r.options, r.timer])}`);
+      assert.ok(r.fit, 'all three answer targets fit without overlap');
       assert.ok(r.stopped && r.frozenLane, 'the run stops for the question');
       assert.ok(r.gateResolved && r.resumed, 'an answer resumes the run');
       assert.ok(r.glb, 'the GLB runner loads');
@@ -127,7 +135,9 @@ describe('Math Runner 3D: the runner played start to finish', { skip: skipWithou
       assert.ok(r.jumped, 'jump');
       assert.ok(r.paused && r.pauseHeld && r.continued, 'pause stops the run, Resume carries on');
       assert.ok(r.over, 'the level ends on the standard result');
-      assert.match(r.report, /correct/i);
+      assert.match(r.report, /not quite|level complete|cleared/i);
+      // The shared result omits the details line. Check the actual saved counts.
+      assert.ok(r.counts?.every(Number.isInteger) && r.counts[0] + r.counts[1] === r.counts[2], 'saved answer counts agree');
       assert.ok(r.plainResult, 'the result has no report or exit buttons');
       assert.ok(r.saved, 'the run report is kept');
       assert.ok(r.again, `Try again goes back to the briefing: ${r.report}`);

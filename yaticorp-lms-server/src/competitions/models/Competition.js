@@ -52,6 +52,10 @@ const competitionSchema = new mongoose.Schema({
     // created it from their panel). Null: the platform runs it. The platform
     // admin can manage every competition either way.
     hostOrganizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', default: null, index: true },
+    // A hosting college's competition opened to other colleges (2026-12-23): only when the platform
+    // admin has let it (Organization.canHostInterCollege). Other colleges then see it and register
+    // teams for the host to approve, as for the platform's own; the host still makes its own teams.
+    interCollege: { type: Boolean, default: false },
     bannerUrl: { type: String, default: '', trim: true, maxlength: 600 },
     description: { type: String, default: '', trim: true, maxlength: 2000 },
     game: { type: String, enum: GAMES, required: true },

@@ -45,15 +45,16 @@ import './mobileBottomNav.css';
 // Multilingo and Games first, a › to say there is more, then Job Prep,
 // Courses and the activities, and Me (the profile) last.
 const HOME = { to: '/', label: 'Dashboard', short: 'Home', icon: House, exact: true };
+// Order asked 2026-12-21: Home, Multilingo, Job Preparation, My Courses, Ranking, then the rest.
 const ITEMS = [
-  { to: '/career', label: 'Career Path', short: 'Career Path', icon: Route, flag: 'career' },
   { to: '/linguistic/dashboard', section: '/linguistic', label: 'Multilingo', short: 'Multilingo', icon: Globe, flag: 'linguistic' },
-  { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2 },
   { to: '/interview', label: 'Job Preparation', short: 'Job Preparation', icon: BriefcaseBusiness, also: '/jobs' },
   { to: '/enrolled-courses', label: 'My Courses', short: 'My Courses', icon: BookOpen },
   // 360 (2026-11-02): only while the sidebar has it too (organization opened it, a 360 teacher added them).
-  { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
   { to: '/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
+  { to: '/career', label: 'Career Path', short: 'Career Path', icon: Route, flag: 'career' },
+  { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2 },
+  { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
   { to: '/extracurricular', label: 'Extra Curricular', short: 'Extra Curricular', icon: Shield, flag: 'extra' },
   { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy },
   { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb }

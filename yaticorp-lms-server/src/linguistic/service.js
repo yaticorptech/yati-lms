@@ -2371,6 +2371,23 @@ const presetDemo = async (user) => {
         await carryPlan(progress);
         changed = true;
     }
+    // Half of the section it is in counts as done (the owner, 2026-12-21: every demo card opens at 50%,
+    // services/demoProgress.js): the first half of its path, `carried` — done, with no score of its own.
+    if (placedLevel(progress)) {
+        const lessons = await lessonsFor(progress);
+        const level = currentLevel(lessons, progress);
+        const walk = pathOrder(lessons.filter((l) => l.level === level));
+        const target = require('../services/demoProgress').halfOf(walk.length);
+        let done = walk.filter((l) => isDone(progress, l._id)).length;
+        for (const l of walk) {
+            if (done >= target) break;
+            if (isDone(progress, l._id)) continue;
+            const e = lessonEntry(progress, l._id);
+            if (e) Object.assign(e, { status: 'completed', step: 'done', completedAt: new Date(), carried: true });
+            else progress.lessons.push({ lessonId: l._id, module: l.module, level: l.level, status: 'completed', step: 'done', completedAt: new Date(), carried: true });
+            done++; changed = true;
+        }
+    }
     if (changed) await progress.save();
 };
 
