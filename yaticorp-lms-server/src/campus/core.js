@@ -22,7 +22,7 @@ const DETAILS = [
     ['dob', 'Date of birth'], ['gender', 'Gender'], ['bloodGroup', 'Blood group'], ['category', 'Category'],
     ['nationality', 'Nationality'], ['religion', 'Religion'], ['motherTongue', 'Mother tongue'],
     ['fatherName', 'Father’s name'], ['fatherPhone', 'Father’s phone'], ['fatherOccupation', 'Father’s occupation'],
-    ['motherName', 'Mother’s name'], ['motherPhone', 'Mother’s phone'], ['guardianName', 'Guardian'], ['guardianPhone', 'Guardian’s phone'],
+    ['motherName', 'Mother’s name'], ['motherPhone', 'Mother’s phone'], ['guardianName', 'Guardian'], ['guardianPhone', 'Guardian’s phone'], ['emergencyContact', 'Emergency contact'],
     ['address', 'Address'], ['city', 'City'], ['state', 'State'], ['pincode', 'PIN code'],
     ['previousInstitution', 'Previous institution'], ['previousBoard', 'Board / university'], ['previousPercentage', 'Previous marks (%)'],
     ['quota', 'Admission quota'], ['hostel', 'Hostel'], ['transport', 'Transport']
@@ -68,15 +68,18 @@ const loadCampus = async (organizationId) => {
 
 /** A class's timetable for a reader: periods and slots with each subject's name and code. */
 const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const BREAKS = { lunch: 'Lunch break', interval: 'Short break' };
 const timetableOf = (campus, departmentId, semester, section) => {
     const t = campus.timetables.find((x) => same(x.departmentId, departmentId) && x.semester === semester && (x.section || '') === (section || ''))
         || campus.timetables.find((x) => same(x.departmentId, departmentId) && x.semester === semester && !x.section);
     if (!t) return null;
     const subjects = campus.subjects;
     return {
-        _id: t._id, semester: t.semester, section: t.section || '', updatedAt: t.updatedAt,
+        _id: t._id, semester: t.semester, section: t.section || '', date: t.date || '', updatedAt: t.updatedAt,
         periods: (t.periods || []).slice().sort((a, b) => a.n - b.n),
         slots: (t.slots || []).map((x) => {
+            // A fixed break (2026-12-21): lunch or the interval, in place of a subject.
+            if (BREAKS[x.brk]) return { day: x.day, p: x.p, brk: x.brk, room: '', code: '', name: BREAKS[x.brk], kind: 'break' };
             const sub = subjects.find((o) => same(o._id, x.subjectId));
             return sub ? { day: x.day, p: x.p, subjectId: x.subjectId, room: x.room || '', code: sub.code || '', name: sub.name, kind: sub.kind } : null;
         }).filter(Boolean)
@@ -88,7 +91,7 @@ const announcementsOf = (campus, departmentId, semester, section) => campus.anno
     .filter((a) => a.toStudents !== false && same(a.departmentId, departmentId) && (!a.semester || a.semester === semester) && (!a.section || a.section === (section || '')))
     .sort((a, b) => (b.pinned - a.pinned) || new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 30)
-    .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, semester: a.semester, section: a.section, at: a.createdAt }));
+    .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, semester: a.semester, section: a.section, fileUrl: a.fileUrl || '', fileName: a.fileName || '', rows: a.rows || [], at: a.createdAt }));
 
 /**
  * Admit a member of the organization to a department's class (no admission yet), with the next

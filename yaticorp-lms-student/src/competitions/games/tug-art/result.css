@@ -1,0 +1,66 @@
+.tug-cast {
+    position: absolute;
+    inset-inline: 0;
+    margin: auto;
+    bottom: max(5%, 32% - 28cqw);
+    width: min(100%, 92cqh);
+    aspect-ratio: 4 / 3;
+}
+
+.tug-cast img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+/* The transparent gap between the two rows is at pixel 670 of 1086.
+   Follow the gap between pom-poms so each group can move independently. */
+.tug-cast[data-winner="0"] {
+    --top-split: 53%;
+    --split: 50%;
+    --pull: -8%;
+}
+
+.tug-cast[data-winner="1"] {
+    --top-split: 49%;
+    --split: 49%;
+    --pull: 8%;
+}
+
+.tug-cast[data-winner="0"] .tug-celebration,
+.tug-cast[data-winner="1"] .tug-supporters {
+    clip-path: polygon(0 0, var(--top-split) 0, var(--split) 32%, var(--split) 61.7%, 0 61.7%);
+}
+
+.tug-cast[data-winner="1"] .tug-celebration,
+.tug-cast[data-winner="0"] .tug-supporters {
+    clip-path: polygon(var(--top-split) 0, 100% 0, 100% 61.7%, var(--split) 61.7%, var(--split) 32%);
+}
+
+.tug-athletes {
+    clip-path: inset(61.7% 0 0);
+    /* Leave 8% on either side for the winning pull without clipping a player. */
+    transform-origin: 50% 61.7%;
+    transform: translateX(var(--pull)) scale(.84);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tug-celebration {
+        animation: tug-victory-hop 2.6s infinite;
+    }
+
+    .tug-athletes {
+        animation: tug-last-pull 1.1s ease-out both;
+    }
+}
+
+@keyframes tug-victory-hop {
+    0%, 32%, 55%, 100% { transform: translateY(0); animation-timing-function: ease-out; }
+    16% { transform: translateY(-4%); animation-timing-function: ease-in; }
+    43% { transform: translateY(-2%); animation-timing-function: ease-in; }
+}
+
+@keyframes tug-last-pull {
+    from { transform: translateX(0) scale(.84); }
+    to { transform: translateX(var(--pull)) scale(.84); }
+}

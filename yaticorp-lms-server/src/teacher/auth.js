@@ -69,10 +69,21 @@ const protectTeacher = async (req, res, next) => {
         req.teacher = teacher;
         // A super admin's visit (2026-11-11): named in the token, never the teacher.
         req.impersonatedBy = decoded.impersonatedBy || null;
+        // Signed in, checked: from here a 401 can only be another service's status passed on (the AI provider
+        // refusing a key, say), and the teacher app signs out on any 401. Sent as 502 instead, as for students.
+        if (!res.__signedIn) {
+            res.__signedIn = true;
+            const send = res.status.bind(res);
+            res.status = (code) => send(code === 401 ? 502 : code);
+        }
         next();
     } catch (error) {
         if (error.name === 'TokenExpiredError') return res.status(401).json({ message: 'Session expired' });
-        return res.status(401).json({ message: 'Not authorized, token invalid' });
+        if (error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') return res.status(401).json({ message: 'Not authorized, token invalid' });
+        // Anything else (the database unreachable, a timeout) is not a bad sign-in: a 401 here signed every teacher
+        // out whenever the database had a hiccup. A 500 keeps them signed in; the page can just try again.
+        console.error('[teacher auth]', error.message);
+        return res.status(500).json({ message: 'Something went wrong. Please try again.' });
     }
 };
 

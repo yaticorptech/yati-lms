@@ -297,7 +297,12 @@ const userSchema = new mongoose.Schema({
             // One row per class taken: subject, day (YYYY-MM-DD), period, present.
             // A class taken: subject, day, period, present (ok); x: excused (leave granted, counts as attended);
             // r: a remedial (extra) class — not counted as conducted, attending it makes up for one missed.
-            attendance: { type: [{ _id: false, s: mongoose.Schema.Types.ObjectId, d: String, p: Number, ok: Boolean, x: Boolean, r: Boolean }], default: [] },
+            // lv: written by a leave the head noted (campus.leaves, its _id) for a timetabled class no teacher had marked.
+            attendance: { type: [{ _id: false, s: mongoose.Schema.Types.ObjectId, d: String, p: Number, ok: Boolean, x: Boolean, r: Boolean, lv: mongoose.Schema.Types.ObjectId }], default: [] },
+            // Leave the head of department noted (2026-12-22): the days and the reason, shown beside those days in
+            // the student's attendance report. Its status says how a class missed in those days counts: absent (as
+            // marked), excused (counts under Excused) or present; the class's own mark above is set to match.
+            leaves: { type: [{ from: String, to: String, rec: Boolean, status: { type: String, enum: ['absent', 'excused', 'present'], default: 'absent' }, reason: { type: String, trim: true, maxlength: 300 }, by: String }], default: [] },
             // Marks in an exam (internal assessment or semester exam) for a subject; m null: absent.
             marks: { type: [{ _id: false, e: mongoose.Schema.Types.ObjectId, s: mongoose.Schema.Types.ObjectId, m: Number }], default: [] },
             // Fees received at the office, each with its receipt number.

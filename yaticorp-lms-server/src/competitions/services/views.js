@@ -50,6 +50,7 @@ const competitionView = (c, { teams = [], myTeam = null } = {}) => {
         name: c.name,
         organizedBy: c.organizedBy,
         hostOrganizationId: c.hostOrganizationId ? String(c.hostOrganizationId) : null,
+        interCollege: Boolean(c.hostOrganizationId && c.interCollege),
         bannerUrl: c.bannerUrl || '',
         description: c.description,
         game: c.game,

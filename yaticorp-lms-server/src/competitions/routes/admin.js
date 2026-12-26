@@ -228,7 +228,7 @@ const manage = (scope = 'platform') => {
         // An organization hosts its own: it is named as the organizer unless it
         // says otherwise, and it alone (with the platform admin) can run it.
         const host = scope === 'organization'
-            ? { hostOrganizationId: req.organization._id, organizedBy: String(req.body?.organizedBy || '').trim() ? fields.organizedBy : req.organization.name }
+            ? { hostOrganizationId: req.organization._id, interCollege: Boolean(req.body?.interCollege) && Boolean(req.organization.canHostInterCollege), organizedBy: String(req.body?.organizedBy || '').trim() ? fields.organizedBy : req.organization.name }
             : {};
         const c = await Competition.create({ ...fields, ...host, status: req.body?.open ? 'registration' : 'draft', createdBy: req.admin?._id || null });
         res.status(201).json(await views.detail(c._id, { admin: true }));
@@ -272,6 +272,17 @@ const manage = (scope = 'platform') => {
             for (const k of ['game', 'teamsPerMatch', 'playersPerSide', 'playersPerTeam']) {
                 if (String(fields[k]) !== String(c[k])) throw fail(409, 'The game and the team format cannot change once the matches are drawn.');
             }
+        }
+        // Open to other colleges (a hosting college's own only): on only with the platform admin's leave;
+        // off again only while no other college has a team in it.
+        if (c.hostOrganizationId && req.body?.interCollege !== undefined && Boolean(req.body.interCollege) !== Boolean(c.interCollege)) {
+            if (req.body.interCollege) {
+                const host = scope === 'organization' ? req.organization : await require('../../organizations/models/Organization').findById(c.hostOrganizationId).select('canHostInterCollege').lean();
+                if (!host?.canHostInterCollege) throw fail(403, 'Your organization cannot host inter-college competitions. The platform administrator can switch it on.');
+            } else if (await Team.exists({ competitionId: c._id, organizationId: { $ne: c.hostOrganizationId }, status: { $ne: 'withdrawn' } })) {
+                throw fail(409, 'Other colleges have registered teams, so it stays open to other colleges.');
+            }
+            fields.interCollege = Boolean(req.body.interCollege);
         }
         Object.assign(c, fields);
         await c.save();

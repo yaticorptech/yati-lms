@@ -88,6 +88,25 @@ const teacherSchema = new Schema({
     researchArea: { type: String, trim: true, default: '' },
     // A photo (uploaded, cropped round) or one of the app's avatars; optional.
     profilePicture: { type: String, default: '' },
+    // The faculty record the head of department keeps (2026-12-23, Academic management → Teachers): employment,
+    // qualifications and experience. employeeId is unique within the organization (campus/academic.js checks it).
+    faculty: {
+        type: new Schema({
+            employeeId: { type: String, trim: true, maxlength: 40, default: '' },
+            dob: { type: String, default: '' },
+            address: { type: String, trim: true, maxlength: 400, default: '' },
+            joinedOn: { type: String, default: '' },
+            employmentType: { type: String, trim: true, maxlength: 40, default: '' },
+            active: { type: Boolean, default: true },
+            qualifications: { type: [{ _id: false, qualification: String, specialization: String, institution: String, year: Number }], default: [] },
+            experienceYears: { type: Number, min: 0, max: 60, default: null },
+            previousInstitution: { type: String, trim: true, maxlength: 200, default: '' },
+            specializations: { type: String, trim: true, maxlength: 400, default: '' },
+            certifications: { type: [String], default: [] },
+            achievements: { type: [{ title: String, kind: String, year: Number, note: String, fileUrl: String }], default: [] }
+        }, { _id: false }),
+        default: undefined
+    },
     // Independent Writing's daily target, in words.
     dailyWordGoal: { type: Number, default: 500, min: 50, max: 20000 },
     loginCount: { type: Number, default: 0 },

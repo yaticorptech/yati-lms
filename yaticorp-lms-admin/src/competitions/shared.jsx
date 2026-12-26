@@ -203,7 +203,16 @@ const fromCompetition = (c) => ({
  * saves through `onSaveArena(body, publish)`.
  */
 export const CompetitionForm = ({ competition = null, locked = false, hosted = false, hostName = null, organizer = 'YATICORPX3', uploadBanner, onCancel, onSave, arena = false, onSaveArena = null }) => {
-    const [f, setF] = useState(() => (competition ? fromCompetition(competition) : blank(organizer)));
+    const [f, setF] = useState(() => ({ ...(competition ? fromCompetition(competition) : blank(organizer)), interCollege: Boolean(competition?.interCollege) }));
+    // A hosting college the platform admin lets open its competitions to other colleges (2026-12-23).
+    const [canInter, setCanInter] = useState(false);
+    useEffect(() => {
+        if (!hosted || hostName) return undefined;
+        let alive = true;
+        api.get('/competitions/org/hosting').then((r) => { if (alive) setCanInter(Boolean(r.data.canHostInterCollege)); }).catch(() => {});
+        return () => { alive = false; };
+    }, [hosted, hostName]);
+    const inter = hosted && f.interCollege;
     const [busy, setBusy] = useState('');
     const [error, setError] = useState('');
     const pickBanner = (file) => {
@@ -244,7 +253,8 @@ export const CompetitionForm = ({ competition = null, locked = false, hosted = f
                 secondsPerQuestion: A.secondsPerQuestion, pointsPerQuestion: A.pointsPerQuestion,
                 prizes: f.prizes, participationXp: f.participationXp,
                 certificates: { winners: f.certificates, participants: f.participationCertificates, designId: f.certificateDesignId || null },
-                entryFee: f.entryFee
+                entryFee: f.entryFee,
+                ...(hosted ? { interCollege: Boolean(f.interCollege) } : {})
             }, open).catch((err) => setError(errorOf(err))).finally(() => setBusy(''));
             return;
         }
@@ -281,7 +291,7 @@ export const CompetitionForm = ({ competition = null, locked = false, hosted = f
             <form onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); submit(false); }}
                 className="flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[90dvh]" aria-labelledby="comp-form-title">
                 <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-4">
-                    <h2 id="comp-form-title" className="font-bold text-slate-800">{competition ? 'Edit competition' : hosted ? 'New competition for your students' : 'New inter-college competition'}</h2>
+                    <h2 id="comp-form-title" className="font-bold text-slate-800">{competition ? 'Edit competition' : hosted && !f.interCollege ? 'New competition for your students' : 'New inter-college competition'}</h2>
                     <button type="button" onClick={onCancel} aria-label="Close" className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-slate-700"><X size={18} /></button>
                 </div>
                 <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5">
@@ -291,8 +301,17 @@ export const CompetitionForm = ({ competition = null, locked = false, hosted = f
                         <label><span className={LABEL}>Organized by</span>
                             <input maxLength={140} value={f.organizedBy} onChange={(e) => set({ organizedBy: e.target.value })} className={INPUT} /></label>
                         <div><span className={LABEL}>Competition type</span>
-                            <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700">{!hosted ? 'Inter-College' : hostName ? `${hostName} only` : 'Your college only'}</p>
-                            {hosted && <span className="mt-1 block text-xs text-slate-500">{hostName ? `Only ${hostName}'s students see it. The college makes the teams from them.` : 'Only your students see it. You make the teams from them.'}</span>}</div>
+                            {hosted && !hostName && (canInter || f.interCollege) ? (
+                                <select value={f.interCollege ? 'inter' : 'own'} onChange={(e) => set({ interCollege: e.target.value === 'inter' })} className={INPUT}>
+                                    <option value="own">Your college only</option>
+                                    <option value="inter">Inter-College</option>
+                                </select>
+                            ) : (
+                                <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700">{!hosted || inter ? 'Inter-College' : hostName ? `${hostName} only` : 'Your college only'}</p>
+                            )}
+                            {hosted && <span className="mt-1 block text-xs text-slate-500">{inter
+                                ? (hostName ? `Other colleges register teams; ${hostName} approves them and makes its own teams.` : 'Other colleges register their teams and you approve them. You make your own teams from your students.')
+                                : hostName ? `Only ${hostName}'s students see it. The college makes the teams from them.` : 'Only your students see it. You make the teams from them.'}</span>}</div>
                         {/* The games as small cards in a row; the chosen one opens a few
                             lines about it right under the cards. */}
                         <div className="sm:col-span-2"><span className={LABEL}>Game</span>

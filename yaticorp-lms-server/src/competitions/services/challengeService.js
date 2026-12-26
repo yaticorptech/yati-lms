@@ -305,7 +305,7 @@ const signUp = async (c, user) => {
     if (c.entry !== 'individual') throw fail(400, 'Colleges enter teams for this competition. Ask your college\'s coordinator to put you in.');
     const { registration } = require('./views');
     if (!registration(c).open) throw fail(409, 'Registration for this competition is closed.');
-    if (c.hostOrganizationId && id(c.hostOrganizationId) !== id(user.organizationId || '')) throw fail(403, `${c.organizedBy}'s competition is for its own students.`);
+    if (c.hostOrganizationId && !c.interCollege && id(c.hostOrganizationId) !== id(user.organizationId || '')) throw fail(403, `${c.organizedBy}'s competition is for its own students.`);
     const already = await Team.findOne({ competitionId: c._id, 'players.userId': user._id, status: { $ne: 'withdrawn' } }).lean();
     if (already) throw fail(409, 'You have already signed up.');
     if (await Team.countDocuments({ competitionId: c._id, status: { $in: ['pending', 'approved'] } }) >= c.maxTeams) throw fail(409, `This competition is full (${c.maxTeams} students).`);
