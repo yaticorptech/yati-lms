@@ -157,12 +157,20 @@ export const AssessmentSheet = ({ id, onClose, onChanged, load = (x) => teacherA
     const [ok, setOk] = useState(''); const [err, setErr] = useState('');
     useEffect(() => {
         let live = true;
-        load(id).then((d) => { if (!live) return; setData(d); setRows(Object.fromEntries(d.students.map((s) => [s._id, { marks: s.marks ?? '', absent: s.absent, submitted: s.submitted, remark: s.remark }]))); })
+        load(id).then((d) => { if (!live) return; setData(d); setRows(Object.fromEntries(d.students.map((s) => [s._id, { marks: s.absent ? '' : s.marks ?? '', absent: s.absent, submitted: !s.absent && (s.submitted || s.marks != null), remark: s.remark }]))); })
             .catch((e) => { if (live) setError(messageOf(e, 'Could not load the assessment.')); });
         return () => { live = false; };
     }, [id]);
     const a = data?.assessment;
-    const set = (sid, k, v) => setRows((x) => ({ ...x, [sid]: { ...x[sid], [k]: v } }));
+    // Submitted and Absent exclude each other (2026-12-26, the user): marks only for a student who submitted;
+    // ticking Absent clears and locks the marks.
+    const set = (sid, k, v) => setRows((x) => {
+        const r = { ...x[sid], [k]: v };
+        if (k === 'absent' && v) { r.submitted = false; r.marks = ''; }
+        if (k === 'submitted' && v) r.absent = false;
+        if (k === 'submitted' && !v) r.marks = '';
+        return { ...x, [sid]: r };
+    });
     const save = async () => {
         const wrong = Object.values(rows).filter((r) => r.marks !== '' && !(Number(r.marks) >= 0 && Number(r.marks) <= a.maxMarks)).length;
         if (wrong) { setErr(`Marks must be between 0 and ${a.maxMarks}.`); return; }
@@ -181,7 +189,7 @@ export const AssessmentSheet = ({ id, onClose, onChanged, load = (x) => teacherA
                         { key: 'n', label: 'Student', render: (s) => <span><span className="font-medium text-slate-900">{s.name}</span> <span className="text-xs text-slate-500">· {s.rollNo || '—'}</span></span> },
                         { key: 's', label: 'Submitted', align: 'center', render: (s) => <input type="checkbox" aria-label={`${s.name} submitted`} className="h-4 w-4 accent-emerald-700" checked={Boolean(rows[s._id]?.submitted)} onChange={(e) => set(s._id, 'submitted', e.target.checked)} /> },
                         { key: 'a', label: 'Absent', align: 'center', render: (s) => <input type="checkbox" aria-label={`${s.name} absent`} className="h-4 w-4 accent-emerald-700" checked={Boolean(rows[s._id]?.absent)} onChange={(e) => set(s._id, 'absent', e.target.checked)} /> },
-                        { key: 'm', label: `Marks /${a.maxMarks}`, align: 'right', render: (s) => <input aria-label={`Marks for ${s.name}`} type="number" min={0} max={a.maxMarks} disabled={rows[s._id]?.absent} className={`${inputClass} w-24 text-right`} value={rows[s._id]?.marks ?? ''} onChange={(e) => set(s._id, 'marks', e.target.value)} /> },
+                        { key: 'm', label: `Marks /${a.maxMarks}`, align: 'right', render: (s) => <input aria-label={`Marks for ${s.name}`} type="number" min={0} max={a.maxMarks} disabled={!rows[s._id]?.submitted} placeholder={rows[s._id]?.absent ? 'AB' : '—'} title={rows[s._id]?.submitted ? '' : 'Tick Submitted to enter marks'} className={`${inputClass} w-24 text-right disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400`} value={rows[s._id]?.marks ?? ''} onChange={(e) => set(s._id, 'marks', e.target.value)} /> },
                         { key: 'r', label: 'Remark', render: (s) => <input aria-label={`Remark for ${s.name}`} className={inputClass} value={rows[s._id]?.remark || ''} maxLength={300} onChange={(e) => set(s._id, 'remark', e.target.value)} /> }
                     ]} />
                 </div>
