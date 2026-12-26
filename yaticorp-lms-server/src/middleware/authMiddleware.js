@@ -140,6 +140,8 @@ const protectUser = async (req, res, next) => {
                 const send = res.status.bind(res);
                 res.status = (code) => send(code === 401 ? 502 : code);
             }
+            // A demo (presentation) card is kept at least half done everywhere (services/demoProgress.js).
+            try { await require('../services/demoProgress').keepHalf(req, res); } catch (e) { console.error('[demo-progress]', e.message); }
             next();
         } catch (error) {
             return authFailure(error, res);

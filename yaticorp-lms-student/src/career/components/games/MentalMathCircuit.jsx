@@ -92,7 +92,8 @@ function Round({ progress, onExit }) {
   const objective = `${circuits.length} circuits. A number enters at IN and passes through one operation at every junction. ${cfg.trace > 0 ? 'Some circuits have a fixed path: work out what reaches OUT. ' : ''}On the others, tap a switch at each junction so OUT equals the target — you get ${cfg.runs} test runs, 2 points on the first, 1 after. A node that would leave a remainder or go below zero shorts the circuit. ${cfg.seconds} seconds. Score ${pass} of ${max} to clear.`;
 
   const out = shown ? shown[shown.length - 1] : null;
-  const message = status === 'solved'
+  // No circuit once all are done (the result shows): reading c.target then crashed "See result" to a blank page.
+  const message = !c ? '' : status === 'solved'
     ? (trace ? `Correct — OUT is ${c.target}. +2` : runs.length === 1 ? `Circuit live! OUT = ${c.target} on the first run. +2` : `Circuit live! OUT = ${c.target}. +1`)
     : status === 'failed'
       ? (trace ? `OUT was ${c.target}. Follow the values down the circuit.` : 'Out of runs — this is the route that works.')

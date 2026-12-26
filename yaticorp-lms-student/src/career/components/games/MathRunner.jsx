@@ -12,6 +12,7 @@ import { ENVS, envForLevel } from './runner/environments';
 import { recordRun, reducedOf, useRunnerSettings } from './runner/settings';
 import { useRunner } from './runner/store';
 import { AnswerPanel, Countdown, Feedback, Hud } from './runner/ui';
+import { PLAY_CSS } from './runner/playStyles';
 import { RUNNER_CSS } from './runner/css';
 
 /**
@@ -159,11 +160,11 @@ function Round({ progress, onExit }) {
         clearTimeout(fbTimer.current);
         if (d.ok) {
           sfx('correct');
-          set({ fb: { id: d.q.id + d.stats.gatesDone, ok: true, points: 100 + 10 * Math.min(d.streak - 1, 10), streak: d.streak } });
+          set({ fb: { choice: d.picked, id: d.q.id + d.stats.gatesDone, ok: true, points: 100 + 10 * Math.min(d.streak - 1, 10), streak: d.streak } });
           fbTimer.current = setTimeout(() => set({ fb: null }), 1100);
         } else {
           sfx('wrong');
-          set((st) => ({ hurt: st.hurt + 1, fb: { id: d.q.id + d.stats.gatesDone, ok: false, picked: d.q.options[d.picked], right: d.q.answer, explain: d.q.explain } }));
+          set((st) => ({ hurt: st.hurt + 1, fb: { choice: d.picked, id: d.q.id + d.stats.gatesDone, ok: false, picked: d.q.options[d.picked], right: d.q.answer, explain: d.q.explain } }));
           fbTimer.current = setTimeout(() => set({ fb: null }), 3600);
         }
       } else if (type === 'over' || type === 'clear') {
@@ -267,6 +268,15 @@ function Round({ progress, onExit }) {
   const out = !result ? '' : result.cleared ? 'cleared' : result.hearts > 0 ? 'crash' : 'hearts';
   const playing = started && !over;
 
+  // The dock is already scrolled when a level starts. Align the preceding
+  // tab on its new boundary after the runner-specific spacing takes effect.
+  useLayoutEffect(() => {
+    if (!playing) return;
+    const tab = document.querySelector('[data-bottom-nav] [data-active-tab]');
+    if (!tab?.clientWidth) return;
+    (tab.previousElementSibling || tab).scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'instant' });
+  }, [playing]);
+
   return (
     <GameShell
       title="Math Runner 3D"
@@ -310,7 +320,7 @@ function Round({ progress, onExit }) {
       )}
       {playing && (
         // Fills the frame's board edge to edge; the frame's own zoom is undone so the 3D canvas stays sharp.
-        <div className="-mx-4 -my-6 sm:-mx-7 sm:-my-8 lg:[zoom:0.8696] xl:[zoom:0.8]">
+        <div className="mr-frame -mx-4 -my-6 sm:-mx-7 sm:-my-8 lg:[zoom:0.8696] xl:[zoom:0.8]">
           <div
             className="relative h-[min(72svh,42rem)] min-h-[26rem] overflow-hidden rounded-3xl bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-300 text-slate-900 select-none"
             style={{ touchAction: 'none' }}
@@ -320,7 +330,7 @@ function Round({ progress, onExit }) {
             data-env={env} data-render={mode3d} data-model={gltf ? 'glb' : 'procedural'} data-kit={kit ? 'true' : 'false'} data-character={settings.character}
             onPointerDownCapture={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
           >
-            <style>{RUNNER_CSS}</style>
+            <style>{RUNNER_CSS}{PLAY_CSS}</style>
             <div ref={host} className="absolute inset-0" aria-hidden="true">
               {mode3d === '3d' && <RunnerCanvas options={engineOptions} onReady={onReady} onFail={onFail} onModel={onModel} onKit={onKit} />}
             </div>
@@ -335,7 +345,7 @@ function Round({ progress, onExit }) {
             {screen !== 'menu' && (
               <>
                 <Hud stats={stats} hurt={hurt > 0 && !reduced ? hurt : 0} />
-                {screen === 'play' && !modal && <AnswerPanel question={stats.question} gatesDone={stats.gatesDone} gatesTotal={stats.gatesTotal} contrast={settings.contrast} large={settings.largeText} onAnswer={(i) => game.current?.answer?.(i)} />}
+                {screen === 'play' && !modal && <AnswerPanel feedback={fb} question={stats.question} gatesDone={stats.gatesDone} gatesTotal={stats.gatesTotal} contrast={settings.contrast} large={settings.largeText} onAnswer={(i) => game.current?.answer?.(i)} />}
                 {screen === 'play' && <Feedback fb={fb} contrast={settings.contrast} />}
                 {hurt > 0 && !reduced && <div key={hurt} className="mr-hurt pointer-events-none absolute inset-0 z-[5]" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(244,63,94,.55))' }} />}
                 {screen === 'play' && <Countdown n={count} light={veil} />}

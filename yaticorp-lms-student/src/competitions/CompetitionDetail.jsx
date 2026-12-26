@@ -74,7 +74,7 @@ export default function CompetitionDetail() {
     const solo = c.entry === 'individual';
     const myTeamId = c.myTeam?.status === 'approved' ? c.myTeam.id : null;
     // A college's own competition: for its students only, in teams it makes.
-    const own = !!c.hostOrganizationId;
+    const own = !!c.hostOrganizationId && !c.interCollege;   // a college's competition opened to other colleges is inter-college
     // Over: this is its results page (see the top).
     const finished = c.status === 'completed';
 

@@ -168,6 +168,9 @@ const TeacherMentor360 = React.lazy(() => import('./teacher/pages/Mentor360'));
 const TeacherAttendance = React.lazy(() => import('./teacher/pages/Attendance'));
 // Campus: the head of department's timetable and announcements.
 const TeacherDepartment = React.lazy(() => import('./teacher/pages/Department'));
+const TeacherNotices = React.lazy(() => import('./teacher/pages/Notices'));
+const TeacherExamManagement = React.lazy(() => import('./teacher/exams'));
+const TeacherAcademic = React.lazy(() => import('./teacher/academic'));
 // Institution (Campus): the student's admission, attendance — marks, exams, fees and feedback coming soon.
 const Institution = React.lazy(() => import('./campus/Institution'));
 const teacherPage = (Page) => <React.Suspense fallback={<YatiLoader label="Loading this page" />}><Page /></React.Suspense>;
@@ -646,7 +649,13 @@ function App() {
         <Route path="plagiarism" element={researchPage(TeacherPlagiarism)} />
         <Route path="clubs" element={teacherPage(TeacherClubs)} />
         <Route path="attendance" element={teacherPage(TeacherAttendance)} />
+        <Route path="notices" element={teacherPage(TeacherNotices)} />
+        <Route path="exams" element={teacherPage(TeacherExamManagement)} />
+        <Route path="exams/:part" element={teacherPage(TeacherExamManagement)} />
+        <Route path="exams/:part/:id" element={teacherPage(TeacherExamManagement)} />
+        <Route path="exams/:part/:id/:mode" element={teacherPage(TeacherExamManagement)} />
         <Route path="department" element={teacherPage(TeacherDepartment)} />
+        <Route path="academic/:part" element={teacherPage(TeacherAcademic)} />
         <Route path="department/:part" element={teacherPage(TeacherDepartment)} />
         <Route path="scout-units" element={<FeatureOnly on={(t) => t?.scouts === true}>{teacherPage(TeacherScoutUnits)}</FeatureOnly>} />
         <Route path="360" element={<FeatureOnly on={(t) => Boolean(t?.mentor360)}>{teacherPage(TeacherMentor360)}</FeatureOnly>} />

@@ -113,7 +113,7 @@ router.get('/:id', wrap(async (req, res) => {
     const c = await load(req.params.id);
     const entry = await ArenaEntry.findOne({ competitionId: c._id, userId: req.user._id }).lean();
     // A college's own contest: only for its own students.
-    if (c.hostOrganizationId && !entry && String(req.user.organizationId || '') !== String(c.hostOrganizationId)
+    if (c.hostOrganizationId && !c.interCollege && !entry && String(req.user.organizationId || '') !== String(c.hostOrganizationId)
         && !(await fees.EntryPayment.exists({ userId: req.user._id, kind: 'arena', competitionId: c._id, status: 'paid' }))) throw fail(404, 'Competition not found.');
     // Paid, but not playing (entry turned down or removed, or the contest cancelled): whom to contact about the fee.
     const held = await fees.onHold(req.user, 'arena', c._id);

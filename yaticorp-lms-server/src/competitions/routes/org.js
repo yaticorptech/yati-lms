@@ -6,11 +6,13 @@
  *
  * A college's own competition (hostOrganizationId) is for its students only:
  * other colleges do not see it here or enter it, and the college itself runs
- * it — teams and all — from Host competitions (routes/admin.js).
+ * it — teams and all — from Host competitions (routes/admin.js). The exception
+ * (2026-12-23): one the host opened to other colleges (interCollege), which
+ * other colleges register for here like the platform's own.
  *
  *   GET    /                         competitions open for registration, and the ones we entered
  *   GET    /students                 our students, to pick players from
- *   GET    /hosting                  whether the platform admin lets us host { canHost }
+ *   GET    /hosting                  whether the platform admin lets us host { canHost, canHostInterCollege }
  *   GET    /:id                      one competition, with our team and its matches
  *   PUT    /:id/team                 register or update our team { teamName, coordinatorName, coordinatorPhone, players: [userId] }
  *   DELETE /:id/team                 withdraw our team (before the deadline)
@@ -42,7 +44,7 @@ router.get('/', wrap(async (req, res) => {
     const comps = await Competition.find({
         game: { $nin: ['quiz', 'hackathon'] },  // Quiz and Hackathon removed 2026-10-28
         hostOrganizationId: { $ne: orgId },
-        $or: [{ status: 'registration', hostOrganizationId: null }, { _id: { $in: ours.map((t) => t.competitionId) }, status: { $ne: 'draft' } }]
+        $or: [{ status: 'registration', hostOrganizationId: null }, { status: 'registration', interCollege: true }, { _id: { $in: ours.map((t) => t.competitionId) }, status: { $ne: 'draft' } }]
     }).sort({ startsAt: 1 }).lean();
     const allTeams = await Team.find({ competitionId: { $in: comps.map((c) => c._id) } }).lean();
     res.json({
@@ -60,7 +62,7 @@ router.get('/students', wrap(async (req, res) => {
     res.json({ students: rows.map((u) => ({ id: String(u._id), name: u.name, email: u.email, cardNumber: u.cardNumber || '' })) });
 }));
 
-router.get('/hosting', (req, res) => res.json({ canHost: Boolean(req.organization.canHostCompetitions) }));
+router.get('/hosting', (req, res) => res.json({ canHost: Boolean(req.organization.canHostCompetitions), canHostInterCollege: Boolean(req.organization.canHostCompetitions && req.organization.canHostInterCollege) }));
 
 const findCompetition = async (id, req) => {
     if (!mongoose.isValidObjectId(id)) throw fail(404, 'Competition not found.');
@@ -69,7 +71,7 @@ const findCompetition = async (id, req) => {
     // Another college's own competition is not ours to see — unless we were
     // already in it from before (see the top); our own is run from Host.
     if (c.hostOrganizationId && (String(c.hostOrganizationId) === String(req.organization._id)
-        || !await Team.exists({ competitionId: c._id, organizationId: req.organization._id }))) throw fail(404, 'Competition not found.');
+        || (!c.interCollege && !await Team.exists({ competitionId: c._id, organizationId: req.organization._id })))) throw fail(404, 'Competition not found.');
     return c;
 };
 
@@ -123,7 +125,7 @@ router.get('/:id', wrap(async (req, res) => {
 
 router.put('/:id/team', wrap(async (req, res) => {
     const c = await findCompetition(req.params.id, req);
-    if (c.hostOrganizationId) throw fail(403, `${c.organizedBy}'s competition is for its own students.`);
+    if (c.hostOrganizationId && !c.interCollege) throw fail(403, `${c.organizedBy}'s competition is for its own students.`);
     if (c.entry === 'individual') throw fail(409, 'Students sign up for this competition themselves, from Competitions in the student app.');
     if (!open(c)) {
         const soon = views.registration(c).phase === 'registration-soon';

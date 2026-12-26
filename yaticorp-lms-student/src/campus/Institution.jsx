@@ -183,6 +183,8 @@ const AnnouncementsCard = ({ list }) => {
                                 <span className="shrink-0 text-xs text-slate-400">{ago(a.at)}</span>
                             </div>
                             {a.body && <p className={`mt-1 whitespace-pre-line text-sm text-slate-600 ${long && !isOpen ? 'line-clamp-2' : ''}`}>{a.body}</p>}
+                            {a.rows?.length > 0 && <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[22rem] border-collapse text-left text-xs"><thead><tr className="bg-[#145250] text-white">{['Date', 'Day', 'Time', 'Subject'].map((h) => <th key={h} className="px-2 py-1.5 font-semibold">{h}</th>)}</tr></thead><tbody>{a.rows.map((r, i) => <tr key={i} className="text-slate-700">{[r.date.split('-').reverse().join('/'), new Date(`${r.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long' }), r.time || '—', r.subject].map((c, j) => <td key={j} className="border border-slate-200 px-2 py-1.5">{c}</td>)}</tr>)}</tbody></table></div>}
+                            {a.fileUrl && <a href={a.fileUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-block max-w-full truncate text-sm font-semibold text-[#145250] underline">📎 {a.fileName || 'Timetable'}</a>}
                             <div className="mt-1 flex items-center gap-3 text-xs text-slate-400">
                                 {a.by && <span>{a.by}</span>}
                                 {(a.semester || a.section) ? <span>· {a.semester ? `Semester ${a.semester}` : ''}{a.section ? ` Section ${a.section}` : ''}</span> : null}

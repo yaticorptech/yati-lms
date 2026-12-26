@@ -48,17 +48,18 @@ import './mobileBottomNav.css';
 const HOME = { to: '/', label: 'Dashboard', short: 'Home', icon: House, exact: true };
 // `app`: the X3 Store app this section is. In the store demo (dev builds only) it shows once installed.
 const X3_DEMO = import.meta.env.DEV;
+// Order asked 2026-12-21: Home, Multilingo, Job Preparation, My Courses, Ranking, then the rest.
 const ITEMS = [
-  { to: '/career', label: 'Career Path', short: 'Career Path', icon: Route, flag: 'career' },
   { to: '/linguistic/dashboard', section: '/linguistic', not: '/linguistic/ielts', label: 'Multilingo', short: 'Multilingo', icon: Globe, flag: 'linguistic', app: 'multilingo' },
   // IELTS (2026-12-21): its own section, as in the sidebar.
   { to: '/linguistic/ielts', label: 'IELTS Practice', short: 'IELTS Prep', icon: GraduationCap, flag: 'linguistic', app: 'ielts' },
-  { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2, app: 'games' },
   { to: '/interview', label: 'Job Preparation', short: 'Job Preparation', icon: BriefcaseBusiness, also: '/jobs', app: 'jobprep' },
   { to: '/enrolled-courses', label: 'My Courses', short: 'My Courses', icon: BookOpen },
   // 360 (2026-11-02): only while the sidebar has it too (organization opened it, a 360 teacher added them).
-  { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
   { to: '/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
+  { to: '/career', label: 'Career Path', short: 'Career Path', icon: Route, flag: 'career' },
+  { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2, app: 'games' },
+  { to: '/institution', label: 'Institution', short: 'Institution', icon: Building2, flag: 'campus' },
   { to: '/extracurricular', label: 'Extra Curricular', short: 'Extra Curricular', icon: Shield, flag: 'extra' },
   { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy, app: 'competitions' },
   { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb, app: 'tips' },

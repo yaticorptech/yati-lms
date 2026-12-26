@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-    LayoutDashboard, FlaskConical, Route, BookMarked, FileText, ShieldCheck, PenLine, LogOut, Menu, X, Users, Compass, Orbit, MessageCircleQuestion, CalendarCheck, Megaphone, Building2, ChevronDown, ClipboardCheck, GraduationCap, CalendarRange, Lock, BookOpen, Trophy, ArrowLeft
+    LayoutDashboard, FlaskConical, Route, BookMarked, FileText, ShieldCheck, PenLine, LogOut, Menu, X, Users, Compass, Orbit, MessageCircleQuestion, CalendarCheck, Megaphone, Building2, ChevronDown, ClipboardCheck, GraduationCap, CalendarRange, Lock, BookOpen, Trophy, ArrowLeft, NotebookPen, Settings2, FileText as PaperIcon, ListChecks, BarChart3, Award, PenSquare, Repeat2, CalendarOff, ListTodo
 } from 'lucide-react';
 import { useTeacher, hasResearch } from './useTeacher';
 import useBackClose from '../native/useBackClose';
@@ -15,10 +15,12 @@ import TeacherBottomNav from './TeacherBottomNav';
 import { useMissingProfile } from './profileGate';
 import CompleteProfileFirst from './CompleteProfileFirst';
 import TeacherSupport from './TeacherSupport';
-import { colorOf } from './kit';
 import { TeacherAvatar } from './ui';
+import { initialsOf } from './kit';
 import teacherApi, { isEmbedded, readTeacherAdminView } from './teacherSession';
 import DemoBar from '../components/DemoBar';
+// Exam notifications (2026-12-23): invigilation duties, subjects' exam dates, marks returned (./exams/ExamBell.jsx).
+import ExamBell from './exams/ExamBell';
 
 const NAV = [
     { items: [{ to: '/teacher', label: 'Dashboard', icon: LayoutDashboard, end: true, color: 'emerald' }] },
@@ -52,6 +54,8 @@ const CLUBS = { to: '/teacher/clubs', label: 'My Clubs', short: 'Clubs', icon: U
 // 360: the classes they teach (course, section, subject) and their students (pages/Mentor360.jsx).
 const MENTOR = { to: '/teacher/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, color: 'teal' };
 // Campus: attendance for the subjects their department gave them (pages/Attendance.jsx).
+// A subject teacher's own announcements (2026-12-22): the HOD's page, for the classes they teach.
+const NOTICES = { to: '/teacher/notices', label: 'Announcements', short: 'Notices', icon: Megaphone, color: 'amber' };
 const ATTENDANCE = { to: '/teacher/attendance', label: 'Attendance', short: 'Attendance', icon: CalendarCheck, color: 'emerald' };
 // Campus: the head of a department sets its timetable and posts announcements (pages/Department.jsx).
 const DEPARTMENT = { to: '/teacher/department', label: 'My department', short: 'Department', icon: Megaphone, color: 'amber' };
@@ -68,36 +72,92 @@ const HOD_ITEMS = [
     { to: '/teacher/department/mentors', label: 'Mentors', short: 'Mentors', icon: Orbit, color: 'teal' },
     { to: '/teacher/department/ranking', label: 'Department ranking', short: 'Ranking', icon: Trophy, color: 'amber' }
 ];
+// Academic management (2026-12-23, ./academic): the head's students, faculty, subjects and substitutions — the
+// class timetable stays the department's own page — and every campus teacher's syllabus, leave and substitutions.
+const ACADEMIC_HOD = [
+    { to: '/teacher/academic/students', label: 'Students', short: 'Students', icon: GraduationCap, color: 'indigo' },
+    { to: '/teacher/academic/faculty', label: 'Faculty', short: 'Faculty', icon: Users, color: 'rose' },
+    { to: '/teacher/academic/subjects', label: 'Subjects', short: 'Subjects', icon: BookOpen, color: 'emerald' }
+];
+const SUBSTITUTIONS = { to: '/teacher/academic/substitutions', label: 'Substitutions', short: 'Substitutions', icon: Repeat2, color: 'amber' };
+const MY_ACADEMIC = [
+    { to: '/teacher/academic/my-syllabus', label: 'My Syllabus', short: 'Syllabus', icon: ListTodo, color: 'emerald' },
+    { to: '/teacher/academic/my-leave', label: 'My Leave', short: 'Leave', icon: CalendarOff, color: 'rose' },
+    { to: '/teacher/academic/my-substitutions', label: 'My Substitutions', short: 'Substitutions', icon: Repeat2, color: 'amber' }
+];
+// Exam management (2026-12-23): the head of department's examinations (./exams) — set up, timetabled, their
+// question papers, and the department's internal assessments and assignments.
+const EXAM_ITEMS = [
+    // Exam Timetable and Question Papers are tabs of Examinations now (2026-12-24, the user), not menu items.
+    { to: '/teacher/exams/setup', label: 'Examinations', short: 'Exams', icon: Settings2, color: 'emerald', also: ['/teacher/exams/timetable', '/teacher/exams/papers'] },
+    { to: '/teacher/exams/assessments', label: 'Internal Assessment', short: 'Internals', icon: ListChecks, color: 'amber' },
+    { to: '/teacher/exams/marks', label: 'Marks Verification', short: 'Marks', icon: ClipboardCheck, color: 'teal' },
+    { to: '/teacher/exams/results', label: 'Results & Grades', short: 'Results', icon: Award, color: 'emerald' }
+    // Exam Analytics removed (2026-12-24, the user).
+];
+// Every teacher of an organization (2026-12-23, the user: on every teacher's dashboard): the papers they
+// invigilate, and for their subjects their own marks, question papers and assessments (exams/Duties.jsx).
+// Not for a head of department (2026-12-23, the user): their menu has the department's exam pages instead.
+const EXAM_DUTIES = { to: '/teacher/exams/duties', label: 'My Exam Duties', short: 'Exam duties', icon: PenSquare, color: 'violet' };
+// Their subjects' question papers, to upload for the head's review (2026-12-23).
+const MY_PAPERS = { to: '/teacher/exams/my-papers', label: 'Question Papers', short: 'Papers', icon: PaperIcon, color: 'sky' };
+const MY_ASSESSMENTS = { to: '/teacher/exams/my-assessments', label: 'Internal Assessment', short: 'Internals', icon: ListChecks, color: 'amber' };
 /**
  * The menu from what the organization turned on for this teacher (Teachers →
  * the switches, 2026-10-30): 360 and Scouts & Guides (My Units), one, both or
  * neither; My Clubs only while they are in charge of a club. With a card the
  * research tools come first, as before.
  */
-const navFor = (research, mentor, scouts, attendance, hod, rankingName = 'X3 Ranking') => {
-    // A teacher's own classes first (taking attendance, their mentees), then — for a HOD — the
-    // department they run, then clubs and units.
-    const mine = [...(attendance ? [ATTENDANCE] : []), ...(mentor ? [{ ...MENTOR, label: rankingName, short: rankingName }] : [])];
-    const department = hod ? HOD_ITEMS.map((i) => (i.to === '/teacher/department/ranking' ? { ...i, label: `${rankingName} — department` } : i)) : [];
+const navFor = (research, mentor, scouts, attendance, hod, rankingName = 'X3 Ranking', campus = false) => {
+    // Set out by what the work is (2026-12-22, the user's order), not by whose it is: teaching and its people,
+    // then attendance and ranking — the teacher's own beside the department's — then the department's
+    // mentors and notices, then activities and research. A section shows only with something in it.
+    const dep = (part, label) => { const i = hod && HOD_ITEMS.find((x) => x.to.endsWith(`/${part}`)); return i ? [{ ...i, ...(label ? { label } : {}) }] : []; };
+    // My Classes (2026-12-24, the user): only on the head's dashboard, right after Dashboard — their own class
+    // attendance and internal assessment marks, which go to their students like any teacher's.
+    const myClasses = { title: 'My Classes', icon: CalendarCheck, collapsible: false, items: [{ ...ATTENDANCE, label: 'My Attendance', short: 'Attendance' }, { ...MY_ASSESSMENTS, label: 'My Internal Assessment' }] };
+    const sections = (collapsible) => [
+        ...(hod ? [{ ...myClasses, collapsible }] : []),
+        { title: 'Academic management', icon: GraduationCap, collapsible, items: hod ? [...ACADEMIC_HOD, ...dep('timetable'), SUBSTITUTIONS, MY_ACADEMIC[0]] : (attendance || campus) ? MY_ACADEMIC : [] },
+        { title: 'Exam management', icon: NotebookPen, collapsible, items: hod ? EXAM_ITEMS : (attendance || campus) ? [EXAM_DUTIES, MY_PAPERS, MY_ASSESSMENTS] : [] },
+        { title: 'Attendance & monitoring', icon: CalendarCheck, collapsible, items: [...(attendance && !hod ? [ATTENDANCE] : []), ...dep('attendance', 'Attendance Reports'), ...(mentor ? [{ ...MENTOR, label: rankingName, short: rankingName }] : []), ...dep('ranking', `Department ${rankingName}`)] },
+        { title: 'Department coordination', icon: Building2, collapsible, items: [...dep('mentors'), ...(hod ? dep('announcements') : attendance ? [NOTICES] : [])] }
+    ].filter((g) => g.items.length);
     if (research) {
         const activities = NAV[NAV.length - 1].items.filter((i) => scouts || i.to !== UNITS.to).map((i) => ({ ...i, color: i.to === UNITS.to ? 'amber' : 'violet' }));
         return [
             NAV[0],
-            ...(mine.length ? [{ title: 'My classes', icon: CalendarCheck, collapsible: true, items: mine }] : []),
-            ...(department.length ? [{ title: 'Department (HOD)', icon: Building2, collapsible: true, items: department }] : []),
+            ...sections(true),
             ...(activities.length ? [{ title: 'Activities', icon: Users, collapsible: true, items: activities }] : []),
-            { title: 'Research', icon: FlaskConical, collapsible: true, items: [...NAV[1].items, ...NAV[2].items] }
+            { title: 'Research & publications', icon: FlaskConical, collapsible: true, items: [...NAV[1].items, ...NAV[2].items] }
         ];
     }
-    return [
-        ...(mine.length || scouts ? [{ title: 'My classes', items: [...mine, ...(scouts ? [UNITS] : []), CLUBS] }] : [{ title: 'My dashboard', items: [CLUBS] }]),
-        ...(department.length ? [{ title: 'Department (HOD)', items: department }] : [])
-    ];
+    return [...sections(false), { title: 'Activities', items: [...(scouts ? [UNITS] : []), CLUBS] }];
 };
 
 
-// Every item's icon in its section's colour; the current page's row tinted with it.
-const navClass = (color) => ({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive ? colorOf(color).nav : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`;
+// The menu in one green on a white panel (2026-12-22), no colour per item: dark words, green icons. Only the page
+// you are on is green — a band round on the left that runs to the panel's right edge, the white curving away
+// above and below it there — its icon in a white disc. No green line down the edge (the user's ask).
+const navClass = ({ isActive }) => `relative flex items-center gap-3 rounded-l-full py-1.5 pl-1.5 pr-3 text-sm transition-colors ${isActive
+    ? "bg-emerald-700 font-semibold text-white before:pointer-events-none before:absolute before:bottom-full before:right-0 before:h-4 before:w-4 before:bg-[radial-gradient(circle_at_0_0,transparent_calc(1rem-0.5px),var(--color-emerald-700)_1rem)] before:content-[''] after:pointer-events-none after:absolute after:right-0 after:top-full after:h-4 after:w-4 after:bg-[radial-gradient(circle_at_0_100%,transparent_calc(1rem-0.5px),var(--color-emerald-700)_1rem)] after:content-['']"
+    : 'font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900'}`;
+const NavItem = ({ item, onPick, tabIndex }) => {
+    const { pathname } = useLocation();
+    // An item can also stand for other pages (its tabs): it is green on them too.
+    const also = (item.also || []).some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    return (
+    <NavLink to={item.to} end={item.end} onClick={onPick} tabIndex={tabIndex} className={(a) => `${navClass({ isActive: a.isActive || also })} ${item.locked ? 'opacity-60' : ''}`}>
+        {({ isActive: hit }) => { const isActive = hit || also; return (
+            <>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isActive ? 'bg-white text-emerald-700' : 'text-emerald-700'}`}><item.icon size={17} aria-hidden="true" /></span>
+                <span className="flex-1">{item.label}</span>
+                {item.locked && <Lock size={12} className="shrink-0 opacity-70" aria-label="Locked" />}
+            </>
+        ); }}
+    </NavLink>
+    );
+};
 
 // Whether this teacher is in charge of any club: asked when the app opens and
 // whenever it comes back to the screen (an organization may assign them in
@@ -129,9 +189,9 @@ const useHasClubs = (teacherId) => {
 // Whether this teacher has subjects to take attendance for (Campus on, and a department gave them one).
 const ATT_KEY = 'teacher-has-attendance';
 const HOD_KEY = 'teacher-is-hod';
-/** [has subjects, heads a department] — one ask of /campus, remembered for the session. */
+/** [has subjects, heads a department] — asked of /campus, remembered in this browser until the answer changes. */
 const useHasAttendance = (teacherId) => {
-    const read = (k) => { try { return !!teacherId && sessionStorage.getItem(k) === String(teacherId); } catch { return false; } };
+    const read = (k) => { try { return !!teacherId && localStorage.getItem(k) === String(teacherId); } catch { return false; } };
     const [has, setHas] = useState(() => read(ATT_KEY));
     const [hod, setHod] = useState(() => read(HOD_KEY));
     // What the organization calls X3 Ranking (e.g. "Swastika 360"), for the menu.
@@ -140,19 +200,25 @@ const useHasAttendance = (teacherId) => {
     useEffect(() => {
         if (!teacherId) return undefined;
         let live = true;
-        const keep = (k, yes) => { try { if (yes) sessionStorage.setItem(k, String(teacherId)); else sessionStorage.removeItem(k); } catch { /* storage unavailable */ } };
-        teacherApi.get('/campus').then((r) => {
+        const keep = (k, yes) => { try { if (yes) localStorage.setItem(k, String(teacherId)); else localStorage.removeItem(k); } catch { /* storage unavailable */ } };
+        let timer;
+        const ask = (tries) => teacherApi.get('/campus').then((r) => {
             if (!live) return;
             const yes = (r.data?.subjects || []).length > 0; const head = (r.data?.hodOf || []).length > 0;
             setHas(yes); setHod(head); keep(ATT_KEY, yes); keep(HOD_KEY, head);
             if (r.data?.rankingName) setName(r.data.rankingName);
-        }).catch(() => {
+        }).catch((err) => {
             if (!live) return;
-            setHas(false); setHod(false);
+            const status = err?.response?.status;
+            // Server not reachable or failing (2026-12-24, the user: a refresh while it restarted showed a head the
+            // teacher menu): keep the role we knew and ask again shortly — only a real answer changes it.
+            if (!status || status >= 500) { if (tries < 5) timer = setTimeout(() => ask(tries + 1), 3000); return; }
+            setHas(false); setHod(false); keep(ATT_KEY, false); keep(HOD_KEY, false);
             // No Campus: the name from X3 Ranking itself (a mentor without classes).
             teacherApi.get('/360').then((x) => { if (live && x.data?.title) setName(x.data.title); }).catch(() => {});
         });
-        return () => { live = false; };
+        ask(0);
+        return () => { live = false; clearTimeout(timer); };
     }, [teacherId]);
     return [has, hod, name];
 };
@@ -160,7 +226,7 @@ const useHasAttendance = (teacherId) => {
 /** A dropdown section of the menu: opens by itself on the page it holds; remembered otherwise. */
 const NavSection = ({ group, onPick }) => {
     const { pathname } = useLocation();
-    const here = group.items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
+    const here = group.items.some((i) => [i.to, ...(i.also || [])].some((t) => pathname === t || pathname.startsWith(`${t}/`)));
     // Closed by default (2026-11-14): only the section holding the page you are on opens by itself.
     const [open, setOpen] = useState(here);
     useEffect(() => { if (here) setOpen(true); }, [here]);
@@ -169,20 +235,15 @@ const NavSection = ({ group, onPick }) => {
     return (
         <div>
             <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors hover:bg-slate-50 ${here ? 'text-slate-700' : 'text-slate-400 hover:text-slate-600'}`}>
-                {group.icon && <group.icon size={14} aria-hidden="true" />}
-                <span className="flex-1">{group.title}</span>
-                {!open && <span className="rounded-full bg-slate-100 px-1.5 text-[10px] font-semibold normal-case tracking-normal text-slate-500">{group.items.length}</span>}
+                className={`flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors hover:bg-slate-50 ${here ? 'text-emerald-800' : 'text-slate-400 hover:text-slate-600'}`}>
+                <span className="flex-1 whitespace-nowrap">{group.title}</span>
                 <ChevronDown size={15} aria-hidden="true" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
             </button>
             <div id={id} className={`grid transition-[grid-template-rows] duration-200 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                 <div className="min-h-0 overflow-hidden">
-                    <div className="space-y-0.5 pt-1">
+                    <div className="space-y-1 py-1">
                         {group.items.map((item) => (
-                            <NavLink key={item.to} to={item.to} end={item.end} onClick={onPick} tabIndex={open ? undefined : -1} className={(a) => `${navClass(item.color)(a)} ${item.locked ? 'opacity-60 grayscale' : ''}`}>
-                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${colorOf(item.color).soft}`}><item.icon size={16} aria-hidden="true" /></span> <span className="flex-1">{item.label}</span>
-                                {item.locked && <Lock size={12} className="shrink-0 text-slate-400" aria-label="Locked" />}
-                            </NavLink>
+                            <NavItem key={item.to} item={item} onPick={onPick} tabIndex={open ? undefined : -1} />
                         ))}
                     </div>
                 </div>
@@ -205,7 +266,7 @@ const BackBar = ({ nav }) => {
     const label = here?.label || (path.startsWith('/teacher/profile') ? 'My profile' : '');
     const back = () => { if (window.history.length > 1 && window.history.state?.idx > 0) navigate(-1); else navigate('/teacher'); };
     return (
-        <div className="mb-4 flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={back} aria-label="Back"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:border-emerald-300 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                 <ArrowLeft size={18} aria-hidden="true" />
@@ -220,12 +281,9 @@ const NavList = ({ onPick, nav, hasClubs }) => (
         {nav.map((group) => ({ ...group, items: group.items.filter((item) => !item.clubsOnly || hasClubs) })).filter((group) => group.items.length).map((group, i) => (group.collapsible ? <NavSection key={group.title} group={group} onPick={onPick} /> : (
             <div key={group.title || i}>
                 {group.title && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.title}</p>}
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                     {group.items.map((item) => (
-                        <NavLink key={item.to} to={item.to} end={item.end} onClick={onPick} className={(a) => `${navClass(item.color)(a)} ${item.locked ? 'opacity-60 grayscale' : ''}`}>
-                            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${colorOf(item.color).soft}`}><item.icon size={16} aria-hidden="true" /></span> <span className="flex-1">{item.label}</span>
-                            {item.locked && <Lock size={12} className="shrink-0 text-slate-400" aria-label="Locked" />}
-                        </NavLink>
+                        <NavItem key={item.to} item={item} onPick={onPick} />
                     ))}
                 </div>
             </div>
@@ -272,7 +330,7 @@ export default function TeacherLayout() {
     const mentor = Boolean(teacher?.mentor360);
     const scouts = teacher?.scouts === true;
     const [hasAttendance, isHod, rankingName] = useHasAttendance(teacher?._id);
-    const nav = navFor(research, mentor, scouts, hasAttendance || (!research && Boolean(teacher?.organizationId)), isHod, rankingName);
+    const nav = navFor(research, mentor, scouts, hasAttendance || (!research && Boolean(teacher?.organizationId)), isHod, rankingName, Boolean(teacher?.organizationId));
     // Nothing turned on and no club: no bottom bar rather than an empty one.
     // The phone bar: Dashboard, then My department (HOD) and Attendance, then the research tools — five in all.
     const campusBar = [...(isHod ? [{ ...DEPARTMENT, to: '/teacher/department/subjects' }] : []), ...(hasAttendance ? [ATTENDANCE] : [])];
@@ -285,7 +343,7 @@ export default function TeacherLayout() {
     useBackClose(() => setMenuOpen(false), menuOpen);
     // Without a card: the profile is completed before the other pages open (./profileGate.jsx).
     const missing = useMissingProfile(teacher, !research && Boolean(teacher), location.pathname);
-    const gated = missing.length > 0 && !['/teacher/profile', '/teacher/360', '/teacher/attendance', '/teacher/department'].includes(location.pathname.replace(/\/$/, '')) && !location.pathname.startsWith('/teacher/department/');
+    const gated = missing.length > 0 && !['/teacher/profile', '/teacher/360', '/teacher/attendance', '/teacher/department'].includes(location.pathname.replace(/\/$/, '')) && !location.pathname.startsWith('/teacher/department/') && !location.pathname.startsWith('/teacher/exams');
     useEffect(() => { window.scrollTo?.(0, 0); }, [location.pathname]);
     // Inter on the teacher side, popups included (they render outside this tree).
     useEffect(() => {
@@ -297,14 +355,13 @@ export default function TeacherLayout() {
     if (isEmbedded()) return <main className="min-h-screen bg-slate-50 p-4 sm:p-6"><Outlet /></main>;
 
     return (
-        <div className="min-h-screen bg-slate-50/80">
+        <div className="min-h-screen overflow-x-clip bg-[#f9fbfd]">
             {/* Sidebar */}
-            <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200 bg-white sidebar:flex">
+            <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-white shadow-[1px_0_0_0_#e2e8f0] sidebar:flex">
                 <div className="flex h-16 items-center border-b border-slate-200 px-5"><Brand hod={isHod} /></div>
-                <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5"><NavList nav={nav} hasClubs={hasClubs} /></div>
+                <div className="min-h-0 flex-1 overflow-y-auto py-5 pl-3"><NavList nav={nav} hasClubs={hasClubs} /></div>
+                {/* Notifications, support and the profile live in the profile menu on the dashboard (2026-12-26, the user). */}
                 <div className="space-y-1 border-t border-slate-200 p-3">
-                    <SupportButton onClick={() => setSupportOpen(true)} />
-                    <Me teacher={teacher} hod={isHod} />
                     <SignOut onClick={signOut} />
                 </div>
             </aside>
@@ -313,6 +370,7 @@ export default function TeacherLayout() {
             <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sidebar:hidden">
                 <Brand hod={isHod} />
                 <div className="flex items-center gap-1">
+                    {teacher?.organizationId && <ExamBell variant="icon" />}
                     <Link to="/teacher/profile" aria-label="My profile" className="rounded-full p-1 hover:bg-slate-100"><TeacherAvatar teacher={teacher} className="h-8 w-8 text-[11px]" /></Link>
                     <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} className="rounded-full p-2 text-slate-600 hover:bg-slate-100"><Menu size={22} /></button>
                 </div>
@@ -326,7 +384,7 @@ export default function TeacherLayout() {
                             <span className="text-sm font-semibold text-slate-900">Menu</span>
                             <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={20} /></button>
                         </div>
-                        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4"><NavList nav={nav} hasClubs={hasClubs} onPick={() => setMenuOpen(false)} /></div>
+                        <div className="min-h-0 flex-1 overflow-y-auto py-4 pl-3"><NavList nav={nav} hasClubs={hasClubs} onPick={() => setMenuOpen(false)} /></div>
                         <div className="space-y-1 border-t border-slate-200 p-3" onClick={(e) => { if (e.target.closest('a')) setMenuOpen(false); }}>
                             <SupportButton onClick={() => { setMenuOpen(false); setSupportOpen(true); }} />
                             <Me teacher={teacher} hod={isHod} />
@@ -336,7 +394,7 @@ export default function TeacherLayout() {
                 </div>
             )}
 
-            <main className="px-4 pb-28 pt-20 sidebar:ml-64 sidebar:px-8 sidebar:pb-10 sidebar:pt-8">
+            <main className="min-w-0 px-4 pb-28 pt-20 sidebar:ml-64 sidebar:px-8 sidebar:pb-10 sidebar:pt-8">
                 {/* A demo (presentation) card: says so, and changes to its student or organisation dashboard. */}
                 <DemoBar as="teacher" name={teacher?.name} className="mx-auto mb-4 w-full max-w-[100rem] rounded-xl" />
                 {/* A super admin working in this teacher's dashboard: said plainly, with the way out. */}
@@ -356,7 +414,7 @@ export default function TeacherLayout() {
                     that is left only stops lines stretching on a very wide
                     monitor. */}
                 <div className="mx-auto w-full max-w-[100rem]">
-                    {!gated && <BackBar nav={nav} />}
+                    {!gated && <div className="mb-4 empty:hidden"><BackBar nav={nav} /></div>}
                     {gated ? <CompleteProfileFirst missing={missing} /> : <Outlet />}
                 </div>
             </main>
