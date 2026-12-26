@@ -58,6 +58,11 @@ router.get('/insights', superAdminOnly, async (_req, res, next) => {
     try { res.json(await require('./insights').insights()); } catch (err) { next(err); }
 });
 
+// IELTS mock-test reporting, the super admin's own page (2026-12-22): attempts, bands, tests, top students, recent.
+router.get('/ielts', superAdminOnly, async (_req, res, next) => {
+    try { res.json(await require('./ielts/insights').ieltsInsights()); } catch (err) { next(err); }
+});
+
 router.get('/lessons', async (req, res, next) => {
     try {
         const filter = { deletedAt: null, course: null, review: null, part: null };

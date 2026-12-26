@@ -1,6 +1,6 @@
 /**
  * Rewards administration: the rulebook (XP, levels, streak milestones,
- * leaderboard rewards, wallet currency, starting credit, games), the badge
+ * leaderboard rewards, wallet currency, starting credit; game rules are on the Games page), the badge
  * catalogue, wallets, the money ledger, per-student
  * history and adjustments, and the integrity checks.
  */
@@ -8,37 +8,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import {
-    Gift, Settings2, Award, Wallet, ReceiptText, ArrowDownToLine, ShieldCheck, Lock, Unlock, Loader2, Plus, Trash2, Save, Search, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Flame, Trophy, Coins, Users, ChevronRight, X, Gamepad2, Globe, TrendingUp, Medal, ChevronUp, ChevronDown
+    Gift, Settings2, Award, Wallet, ReceiptText, ArrowDownToLine, ShieldCheck, Lock, Unlock, Loader2, Plus, Trash2, Save, Search, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Flame, Trophy, Coins, ChevronRight, X, Globe, TrendingUp, Medal, ChevronUp, ChevronDown
 } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Select from '../components/Select';
 import { Segmented } from '../components/orgUi';
+import RuleList from '../components/rewards/RuleList';
 
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40';
 const LABEL = 'mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500';
 
-/**
- * A daily allowance, typed in minutes or hours (asked 2026-11-05). Kept in minutes, as the server has it; the unit
- * is only how it is typed. Opens in hours when the value is whole hours.
- */
-function TimePerDay({ label, minutes, onChange }) {
-    const [unit, setUnit] = useState(() => (minutes >= 60 && minutes % 60 === 0 ? 'hours' : 'minutes'));
-    const shown = unit === 'hours' ? Math.round((minutes / 60) * 100) / 100 : minutes;
-    return (
-        <div>
-            <label className={LABEL}>{label}</label>
-            <div className="flex gap-2">
-                <input type="number" min="0" step={unit === 'hours' ? 0.5 : 1} value={shown}
-                    onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value || 0) * (unit === 'hours' ? 60 : 1))))} className={INPUT} />
-                <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={`${label}: unit`}
-                    className="rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
-                    <option value="minutes">Minutes</option>
-                    <option value="hours">Hours</option>
-                </select>
-            </div>
-        </div>
-    );
-}
 const BTN = 'inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition-colors hover:bg-indigo-700 disabled:opacity-50';
 const BTN2 = 'inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50';
 
@@ -214,63 +193,12 @@ function Overview() {
 // Every way a student earns XP, by area, with where it happens. All of them are
 // read live by the server (rewards configService.xpFor / activityService), so
 // a change here is what the next award pays.
-// Features paid for from the student's wallet balance. 0 = free. Charged on the
-// server (rewards walletRuleService) when the feature is used, refused when the
-// balance is short, and refunded if the feature then fails. Every entry is a
-// real hook on the server: a rule is live while it is in the rulebook, and the
-// optional ones are added with "Add wallet rule".
-const WALLET_GROUPS = [
-    {
-        title: 'Downloads and tools', rules: [
-            ['download_resume', 'Download resume', 'Each download of the ATS resume PDF.'],
-            ['upload_resume', 'Upload a resume', 'Each resume upload — on the profile or the Jobs page.'],
-            ['download_bio', 'Download learning bio', 'Each download of the Learning Bio PDF.'],
-            ['start_global_quiz', 'Start the Global Quiz', 'Once per quiz, when the attempt opens.'],
-            ['find_job', 'Find Job', 'Opening a job listing from Career Match or Hidden Opportunities; once per job.'],
-            ['apply_part_time', 'Apply for a part-time job', 'Once per job applied for.'],
-            ['build_roadmap', 'Build the first roadmap', 'Once, when Career Path onboarding builds the first roadmap.'],
-            ['rebuild_roadmap', 'Rebuild roadmap', 'Each rebuild from Career Path settings.'],
-            ['start_mock_interview', 'Start a mock interview', 'Each new AI mock interview.'],
-            ['start_aptitude_test', 'Start an aptitude test', 'Each aptitude test set started under Interview Prep.'],
-            ['find_scholarship', 'Find scholarships', 'Each "Find scholarships for me" search on the Grants page.'],
-            ['generate_ideas', 'Rebuild the Ideas list', 'Each rebuild of the Career Path Ideas (recommendations) list.'],
-            ['download_certificate', 'Download a certificate', 'Each certificate PDF, from the course or the profile.']
-            // Not listed: "Download a competition certificate" (download_competition_certificate).
-            // Competition certificates are free (asked 2026-10-27): no route charges it, so a
-            // rule for it would never do anything (removed from the dropdown 2026-11-28).
-        ]
-    },
-    {
-        // Not listed: "Ask the AI mentor" (ask_mentor) and "Build a skill study
-        // pack" (generate_study_material). The server can charge both, but the
-        // student website has no mentor chat and no page shows the study-pack
-        // panel, so a rule for them would never do anything (2026-10-10). Put
-        // them back here when those screens exist.
-        title: 'AI features', rules: [
-            ['build_task_lesson', 'Build a task lesson', 'Each lesson built for a task — including "Different video" and switching language.'],
-            ['add_extra_task', 'Add another task', 'Each extra task added to Today\'s Plan after the day\'s plan is done.'],
-            ['regenerate_bio', 'Rewrite the learning bio', 'Each manual rewrite of the Learning Bio.']
-        ]
-    },
-    {
-        // Multilingo (the Linguistic section), 2026-11-28. Charged on the server's
-        // linguistic routes; a check or test that fails is refunded.
-        title: 'Multilingo', rules: [
-            ['multilingo_placement', 'Take the placement test', 'Each placement test submitted.'],
-            ['multilingo_roadmap', 'Build a language roadmap', 'Once per language course, when its roadmap (learning plan) is made.'],
-            ['multilingo_daily', 'Daily challenge', "Once a day, when the day's vocabulary challenge is submitted."],
-            ['multilingo_writing_check', 'Check a writing task', 'Each writing task sent for feedback in a lesson.'],
-            ['multilingo_speaking_check', 'Check a speaking task', 'Each speaking task or talk sent in a lesson.'],
-            ['multilingo_ielts_attempt', 'Start an IELTS mock test', 'Each new IELTS attempt.'],
-            ['multilingo_ielts_marking', 'AI marking of IELTS Writing or Speaking', 'Each Writing or Speaking section sent to the AI examiner. Listening and Reading are free.'],
-            ['multilingo_certificate', 'Download a language certificate', 'Each level certificate PDF.']
-        ]
-    }
-];
-
 // A rule no screen can trigger today: shown, so its amount is not lost, but
 // marked so nobody expects it to pay.
 const NOT_EARNED = 'Not currently earned: no page in the student app asks for this any more.';
+
+// The Global Quiz's XP rules: set on the Global Quiz page, never sent from here.
+const QUIZ_XP = ['global_quiz_win', 'global_quiz_complete'];
 
 const XP_GROUPS = [
     {
@@ -334,12 +262,7 @@ const XP_GROUPS = [
             ['competition_match_win', 'Win a competition match', 'Once per match won at the board. Not a walkover or an organizer decision.']
         ]
     },
-    {
-        title: 'Global Quiz', rules: [
-            ['global_quiz_win', 'Win the Global Quiz', 'Once per quiz, for a final score at or above the win score (set below).'],
-            ['global_quiz_complete', 'Finish the Global Quiz', 'Once a day, whatever the score.']
-        ]
-    },
+    // Global Quiz XP (win, finish) is set on the Global Quiz page (Quiz rules), 2026-12-22.
     {
         title: 'Progress and profile', rules: [
             ['roadmap_milestone', 'Complete a roadmap phase', 'Once per phase, when its milestone badge is issued.'],
@@ -351,122 +274,6 @@ const XP_GROUPS = [
         ]
     }
 ];
-
-/**
- * The rules in force, by group: one row each — what it is on the left, the
- * amount on the right (₹ before it for a price, XP after it for XP), and a
- * Clear button that sets it to 0 (2026-11-05: no delete — a rule is kept and
- * cleared, so it can be given an amount again in place). A value changed since the last save is ringed in amber with
- * what it was. `query` narrows the rows; "Add rule" offers any catalogued rule
- * not in force. Only hooks the server really has are in the catalogue, so an
- * added rule always does something.
- */
-// Whole numbers only (2026-11-28, the user: no "0.5", and no "011" when typing over the 0): digits, no leading zeros.
-const digits = (v) => String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-const whole = (v) => String(Math.max(0, Math.round(Number(v) || 0)));
-
-function RuleList({ groups, values, saved = {}, query = '', prefix, suffix, onSet, addLabel }) {
-    const [adding, setAdding] = useState(false);
-    const [pick, setPick] = useState('');
-    const [amount, setAmount] = useState('');
-    // What is being typed in a rule's box, until it loses focus: an emptied box stays empty while typing and shows 0 after.
-    const [drafts, setDrafts] = useState({});
-    // The ▲▼ beside each box, and the arrow keys in it: one whole step, never below 0 (asked back 2026-11-28).
-    const bump = (k, d) => {
-        setDrafts((x) => { const rest = { ...x }; delete rest[k]; return rest; });
-        onSet(k, Math.max(0, Math.round(Number(values[k]) || 0) + d));
-    };
-    const all = groups.flatMap((g) => g.rules.map(([k, label, , unearned]) => ({ k, label: unearned ? `${label} (not currently earned)` : label, group: g.title })));
-    const missing = all.filter((r) => !(r.k in (values || {})));
-    const q = query.trim().toLowerCase();
-    const add = () => {
-        if (!pick) return;
-        onSet(pick, Math.max(0, Number(amount) || 0));
-        setAdding(false); setPick(''); setAmount('');
-    };
-    const unit = (v) => (prefix ? `${prefix}${num(v)}` : `${num(v)}${suffix ? ` ${suffix}` : ''}`);
-    const shownGroups = groups
-        .map((g) => ({ ...g, live: g.rules.filter(([k, label, hint]) => k in (values || {}) && (!q || `${label} ${hint}`.toLowerCase().includes(q))) }))
-        .filter((g) => g.live.length);
-    return (
-        <div className="space-y-5">
-            {shownGroups.map((g) => {
-                const { live } = g;
-                return (
-                    <div key={g.title}>
-                        {groups.length > 1 && <p className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-indigo-500">{g.title}<span className="rounded-full bg-indigo-50 px-1.5 py-px text-[10px] text-indigo-500">{live.length}</span></p>}
-                        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                            {live.map(([k, label, hint, unearned]) => {
-                                const changed = k in saved && Number(saved[k]) !== Number(values[k]);
-                                const isNew = !(k in saved);
-                                return (
-                                    // A phone stacks the row: the rule across the full width,
-                                    // the amount and the bin on a line of their own below it.
-                                    <li key={k} className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:py-2.5 sm:px-4 ${unearned ? 'bg-amber-50/30' : ''}`}>
-                                        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-                                            <p className="text-sm font-semibold text-slate-800">
-                                                {label}
-                                                {isNew && <span className="ml-1.5 inline-block rounded-full bg-indigo-100 px-1.5 py-px align-middle text-[10px] font-bold text-indigo-700">New</span>}
-                                                {unearned && <span className="ml-1.5 inline-block rounded-full bg-amber-100 px-1.5 py-px align-middle text-[10px] font-bold text-amber-700">Not currently earned</span>}
-                                            </p>
-                                            <p className="text-xs leading-snug text-slate-500">{hint}{unearned && <span className="block text-amber-700">{unearned}</span>}</p>
-                                        </div>
-                                        <div className="min-w-0 flex-1 sm:w-32 sm:flex-none">
-                                            <div className="relative">
-                                                {prefix && <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">{prefix}</span>}
-                                                <input type="text" inputMode="numeric" pattern="[0-9]*" value={drafts[k] ?? whole(values[k])} aria-label={label}
-                                                    onFocus={(e) => e.target.select()}
-                                                    onChange={(e) => { const d = digits(e.target.value); setDrafts((x) => ({ ...x, [k]: d })); onSet(k, Number(d || 0)); }}
-                                                    onBlur={() => setDrafts((x) => { const rest = { ...x }; delete rest[k]; return rest; })}
-                                                    onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(k, e.key === 'ArrowUp' ? 1 : -1); } }}
-                                                    className={`w-full rounded-lg border bg-white py-2 text-sm font-semibold sm:py-1.5 sm:text-right tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 ${prefix ? 'pl-7 pr-8' : suffix ? 'pl-2.5 pr-14' : 'pl-2.5 pr-8'} ${changed ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'}`} />
-                                                {suffix && <span className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">{suffix}</span>}
-                                                <span className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
-                                                    <button type="button" tabIndex={-1} onClick={() => bump(k, 1)} aria-label={`Increase ${label}`} className="flex h-3.5 w-5 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800"><ChevronUp size={11} /></button>
-                                                    <button type="button" tabIndex={-1} onClick={() => bump(k, -1)} disabled={!Number(values[k])} aria-label={`Decrease ${label}`} className="flex h-3.5 w-5 items-center justify-center border-t border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"><ChevronDown size={11} /></button>
-                                                </span>
-                                            </div>
-                                            {changed && <p className="mt-0.5 text-[10px] font-semibold text-amber-700 sm:text-right">was {unit(saved[k])}</p>}
-                                        </div>
-                                        <button type="button" onClick={() => onSet(k, 0)} disabled={!Number(values[k])}
-                                            title={Number(values[k]) ? 'Set this rule to 0' : 'Already 0'} aria-label={`Clear ${label}`}
-                                            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"><X size={13} /> Clear</button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                );
-            })}
-            {q && !shownGroups.length && <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm italic text-slate-400">No rule matches “{query.trim()}”.</p>}
-            {adding ? (
-                <div className="flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-3">
-                    <div className="min-w-[12rem] flex-1">
-                        <label className={LABEL}>Rule</label>
-                        <Select value={pick} onChange={(e) => setPick(e.target.value)} className={INPUT}>
-                            <option value="">Choose…</option>
-                            {/* The panel's Select reads <option>s only (no <optgroup>): the group is in the label. */}
-                            {missing.map((r) => <option key={r.k} value={r.k}>{groups.length > 1 ? `${r.label} — ${r.group}` : r.label}</option>)}
-                        </Select>
-                    </div>
-                    <div className="w-28">
-                        <label className={LABEL}>{prefix ? `Amount (${prefix})` : 'XP'}</label>
-                        <input type="text" inputMode="numeric" pattern="[0-9]*" value={amount} onChange={(e) => setAmount(digits(e.target.value))} className={INPUT} placeholder="0" />
-                    </div>
-                    <button type="button" onClick={add} disabled={!pick} className={BTN2}><Plus size={14} /> Add</button>
-                    <button type="button" onClick={() => setAdding(false)} className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700">Cancel</button>
-                </div>
-            ) : (
-                <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={() => setAdding(true)} disabled={!missing.length} className={BTN2} title={missing.length ? '' : 'Every available rule is already in use'}>
-                        <Plus size={14} /> {addLabel}
-                    </button>
-                    {!missing.length && <p className="text-[11px] text-slate-400">Every available rule is in use.</p>}
-                </div>
-            )}
-        </div>
-    );
-}
 
 // One section of the rulebook. At module scope on purpose: declared inside
 // Rules it was a new component on every render, so React remounted every
@@ -495,7 +302,7 @@ function Rules() {
     const [cfg, setCfg] = useState(null);
     const [busy, setBusy] = useState(false);
     // Rules removed since the last save; sent as removeRules so they stop for everyone.
-    const [removed, setRemoved] = useState({ xp: [], wallet: [] });
+    const [removed, setRemoved] = useState({ xp: [] });
     const [msg, setMsg] = useState(null);
     // The rulebook as last saved, to tell whether anything on screen differs.
     const [saved, setSaved] = useState(null);
@@ -504,29 +311,23 @@ function Rules() {
     const [section, setSection] = useState('xp');
     const [query, setQuery] = useState('');
     useEffect(() => { api.get('/rewards/admin/config').then((r) => { setCfg(r.data); setSaved(JSON.stringify(r.data)); }).catch((e) => setMsg({ kind: 'error', text: e.response?.data?.message || 'Failed to load' })); }, []);
-    // Group games' XP by place (2026-11-04): the Group Brain settings', edited and saved with the rest.
-    const [groupXp, setGroupXp] = useState(null);
-    const [groupXpSaved, setGroupXpSaved] = useState('null');
-    useEffect(() => { api.get('/competitions/group-brain/admin/settings').then((r) => { setGroupXp(r.data.settings.xp); setGroupXpSaved(JSON.stringify(r.data.settings.xp)); }).catch(() => {}); }, []);
-    const groupXpDirty = groupXp !== null && JSON.stringify(groupXp) !== groupXpSaved;
     if (!cfg) return <div className="animate-pulse h-64 bg-slate-100 rounded-2xl" />;
-    const dirty = JSON.stringify(cfg) !== saved || removed.xp.length > 0 || removed.wallet.length > 0 || groupXpDirty;
-    const discard = () => { setCfg(JSON.parse(saved)); setRemoved({ xp: [], wallet: [] }); setMsg(null); if (groupXpDirty) setGroupXp(JSON.parse(groupXpSaved)); };
+    const dirty = JSON.stringify(cfg) !== saved || removed.xp.length > 0;
+    const discard = () => { setCfg(JSON.parse(saved)); setRemoved({ xp: [] }); setMsg(null); };
 
     const set = (path, value) => setCfg((c) => { const n = structuredClone(c); let o = n; const ks = path.split('.'); for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = value; return n; });
     const setRule = (map, key, value) => {
         setCfg((c) => ({ ...c, [map]: { ...(c[map] || {}), [key]: value } }));
-        setRemoved((r) => ({ ...r, [map === 'xpRules' ? 'xp' : 'wallet']: r[map === 'xpRules' ? 'xp' : 'wallet'].filter((k) => k !== key) }));
+        setRemoved((r) => ({ xp: r.xp.filter((k) => k !== key) }));
     };
     const save = async () => {
         setBusy(true); setMsg(null);
         try {
-            const r = await api.put('/rewards/admin/config', { xpRules: cfg.xpRules, walletRules: cfg.walletRules, removeRules: removed, levelThresholds: cfg.levelThresholds, streakMilestones: cfg.streakMilestones, leaderboardRewards: cfg.leaderboardRewards, conversion: cfg.conversion, limits: cfg.limits, walletAccess: cfg.walletAccess, startingCredit: cfg.startingCredit, games: cfg.games, globalQuiz: cfg.globalQuiz });
-            if (groupXpDirty) {
-                const g = await api.put('/competitions/group-brain/admin/settings', { xp: groupXp, reason: 'Rewards → Reward rules' });
-                setGroupXp(g.data.settings.xp); setGroupXpSaved(JSON.stringify(g.data.settings.xp));
-            }
-            setCfg(r.data); setSaved(JSON.stringify(r.data)); setRemoved({ xp: [], wallet: [] }); setMsg({ kind: 'ok', text: 'Reward rules saved. They apply to every student from the next award or use.' });
+            // Wallet rules and the starting credit (Wallet recharge page), the Global Quiz's rules (Global Quiz page) and the games' rules (Games page)
+            // are saved where they are set (2026-12-22), so this never sends them and cannot overwrite a change made there.
+            const xpRules = Object.fromEntries(Object.entries(cfg.xpRules || {}).filter(([k]) => !QUIZ_XP.includes(k)));
+            const r = await api.put('/rewards/admin/config', { xpRules, removeRules: removed, levelThresholds: cfg.levelThresholds, streakMilestones: cfg.streakMilestones, leaderboardRewards: cfg.leaderboardRewards, conversion: cfg.conversion, limits: cfg.limits, walletAccess: cfg.walletAccess });
+            setCfg(r.data); setSaved(JSON.stringify(r.data)); setRemoved({ xp: [] }); setMsg({ kind: 'ok', text: 'Reward rules saved. They apply to every student from the next award or use.' });
         } catch (e) { setMsg({ kind: 'error', text: e.response?.data?.message || 'Failed to save' }); }
         finally { setBusy(false); }
     };
@@ -548,19 +349,14 @@ function Rules() {
             </button>
         </div>
     );
-    const cur = cfg.conversion.currency;
     const was = JSON.parse(saved);
     const differs = (key) => JSON.stringify(cfg[key] ?? null) !== JSON.stringify(was[key] ?? null);
     const SECTIONS = [
-        { id: 'xp', label: 'XP rules', count: Object.keys(cfg.xpRules || {}).length, dirty: differs('xpRules') || removed.xp.length > 0 },
-        { id: 'wallet', label: 'Wallet rules', count: Object.keys(cfg.walletRules || {}).length, dirty: differs('walletRules') || removed.wallet.length > 0 },
-        { id: 'credit', label: 'Starting credit', dirty: differs('startingCredit') },
+        { id: 'xp', label: 'XP rules', count: Object.keys(cfg.xpRules || {}).filter((k) => !QUIZ_XP.includes(k)).length, dirty: differs('xpRules') || removed.xp.length > 0 },
         { id: 'levels', label: 'Levels', count: cfg.levelThresholds.length, dirty: differs('levelThresholds') },
         { id: 'streaks', label: 'Streak milestones', count: cfg.streakMilestones.length, dirty: differs('streakMilestones') },
-        { id: 'leaderboard', label: 'Leaderboard rewards', count: cfg.leaderboardRewards.weekly.length + cfg.leaderboardRewards.monthly.length, dirty: differs('leaderboardRewards') },
-        { id: 'quiz', label: 'Global Quiz', dirty: differs('globalQuiz') },
-        { id: 'games', label: 'Individual games (Brain Boosters)', dirty: differs('games') },
-        { id: 'group', label: 'Group games', dirty: differs('games') || groupXpDirty }
+        { id: 'leaderboard', label: 'Leaderboard rewards', count: cfg.leaderboardRewards.weekly.length + cfg.leaderboardRewards.monthly.length, dirty: differs('leaderboardRewards') }
+        // Wallet rules: the Wallet recharge page. Global Quiz: its own page. Individual and group games' rules moved to the Games page (2026-12-22, the user: "games rules only inside Games").
     ];
     const search = (placeholder) => (
         <div className="relative mb-4 max-w-sm">
@@ -574,22 +370,7 @@ function Rules() {
             <Card icon={Coins} title="XP rules" sub="XP is learning progress: it drives levels, the leaderboard and badges. It is never wallet points.">
                 {search('Search XP rules…')}
                 <RuleList groups={XP_GROUPS} values={cfg.xpRules} saved={was.xpRules || {}} query={query} suffix="XP" onSet={(k, v) => setRule('xpRules', k, v)} addLabel="Add XP rule" />
-                <p className="mt-4 text-[11px] leading-snug text-slate-500">Streak milestones and Brain Boosters pay their own XP (their own sections). Clear sets a rule to 0, so it pays nothing until it is given an amount again; a rule under "Add XP rule" pays nothing until it is added.</p>
-            </Card>
-        ),
-        wallet: (
-            <Card icon={Wallet} title="Wallet rules" sub="What a feature costs from the student's wallet balance. 0 = free. Students are asked before anything is taken; a short balance is refused, and a feature that fails is refunded." tone="emerald">
-                {search('Search wallet rules…')}
-                <RuleList groups={WALLET_GROUPS} values={cfg.walletRules || {}} saved={was.walletRules || {}} query={query} prefix={cur === 'INR' ? '₹' : cur} onSet={(k, v) => setRule('walletRules', k, v)} addLabel="Add wallet rule" />
-            </Card>
-        ),
-        credit: (
-            <Card icon={Gift} title="Starting wallet credit" sub="Given once to each student who registers from now on — accounts that existed before are not credited. It pays for courses and wallet-rule features." tone="emerald">
-                <div className="max-w-xs">
-                    <label className={LABEL}>Amount ({cur})</label>
-                    <input type="number" min="0" step="1" value={cfg.startingCredit ?? 0} onChange={(e) => set('startingCredit', Number(e.target.value))} className={INPUT} />
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">A change applies to students who register after it; credits already given stay as they are. 0 = no starting credit.</p>
+                <p className="mt-4 text-[11px] leading-snug text-slate-500">Streak milestones pay their own XP (their own section); game XP is set on the Games page. Clear sets a rule to 0, so it pays nothing until it is given an amount again; a rule under "Add XP rule" pays nothing until it is added.</p>
             </Card>
         ),
         levels: (
@@ -643,47 +424,6 @@ function Rules() {
                 </div>
             </Card>
         ),
-        quiz: (
-            <Card icon={Globe} title="Global Quiz" sub="What counts as winning. A win pays the &quot;Win the Global Quiz&quot; XP rule once per quiz; what starting a quiz costs is the &quot;Start the Global Quiz&quot; wallet rule." tone="amber">
-                <div className="max-w-xs">
-                    <label className={LABEL}>Win score (%)</label>
-                    <input type="number" min="0" max="100" value={cfg.globalQuiz?.winScore ?? 60} onChange={(e) => set('globalQuiz.winScore', Number(e.target.value))} className={INPUT} />
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">A student who finishes with at least this score has won. Currently {num(cfg.xpRules?.global_quiz_win ?? 0)} XP; starting costs {money(cfg.walletRules?.start_global_quiz ?? 0, cur)}.</p>
-            </Card>
-        ),
-        games: (
-            <Card icon={Gamepad2} title="Individual games (Brain Boosters)" sub="Individual games: XP a level pays for its best result, once per star reached — replaying at the same stars pays nothing. Play is limited per student per day." tone="indigo">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="col-span-2 sm:col-span-1">
-                        <TimePerDay label="Time a day" minutes={cfg.games?.dailyMinutes ?? 15} onChange={(v) => set('games.dailyMinutes', v)} />
-                    </div>
-                    {[['xpOneStar', '1 star'], ['xpTwoStars', '2 stars'], ['xpThreeStars', '3 stars']].map(([k, label]) => (
-                        <div key={k}>
-                            <label className={LABEL}>XP · {label}</label>
-                            <input type="number" min="0" value={cfg.games?.[k] ?? 0} onChange={(e) => set(`games.${k}`, Number(e.target.value))} className={INPUT} />
-                        </div>
-                    ))}
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">0 stars pays 0 XP. Time a day = 0 means no limit. A level first finished at 2 stars and later at 3 pays the 2-star XP, then the difference.</p>
-            </Card>
-        ),
-        group: (
-            <Card icon={Users} title="Group games" sub="Rooms with friends and Play online: XP by finishing place in each game played, and how long a student may play a day." tone="indigo">
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div className="col-span-2 sm:col-span-1">
-                        <TimePerDay label="Time a day" minutes={cfg.games?.groupDailyMinutes ?? 30} onChange={(v) => set('games.groupDailyMinutes', v)} />
-                    </div>
-                    {[['first', '1st place'], ['second', '2nd place'], ['third', '3rd place'], ['fourth', '4th place']].map(([k, label]) => (
-                        <div key={k}>
-                            <label className={LABEL}>XP · {label}</label>
-                            <input type="number" min="0" max="1000" disabled={groupXp === null} value={groupXp?.[k] ?? ''} onChange={(e) => setGroupXp((x) => ({ ...x, [k]: Number(e.target.value) }))} className={INPUT} />
-                        </div>
-                    ))}
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">Time a day = 0 means no limit. Places below 4th, and a player who resigns, get no XP. Winning because everyone else left pays its own fixed XP.</p>
-            </Card>
-        )
     }[section];
 
     return (

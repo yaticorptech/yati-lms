@@ -12,7 +12,7 @@ import { BookMarked, ScanLine, X, Loader2, CheckCircle2, AlertCircle, Gift, Spar
 import api from '../../utils/api';
 import { clearPendingPassport } from './passportPending';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const inr = (n) => `${Number(n || 0).toLocaleString('en-IN')} points`; // wallet points, no ₹ (2026-12-23)
 
 /** The camera, reading one QR, then off. */
 function Camera({ id, onRead, onFail }) {
@@ -121,13 +121,20 @@ function ClaimForm({ idBase, initialCode = '', autoScan, reward, onDone, onCance
                     <p className="mt-2 text-center text-xs text-slate-500">Hold the QR on your passport's last page up to the camera</p>
                 </div>
             )}
+            {/* The camera starts only when the student taps (2026-12-22): opening it straight away showed a red
+                "camera is not available" error to anyone who had not allowed it yet. */}
+            {!scanning && !pending && !busy && (
+                <button type="button" onClick={() => { setError(''); setScanning(true); }} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-3 text-sm font-black text-white shadow-md shadow-violet-500/25 transition-transform hover:-translate-y-0.5">
+                    <ScanLine size={16} aria-hidden /> {error ? 'Try the camera again' : 'Scan the QR'}
+                </button>
+            )}
             {!scanning && pending && !busy && (
                 <button type="button" onClick={() => claim(pending)} className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-violet-700">
                     <Gift size={15} aria-hidden /> {reward > 0 && !compact ? 'Claim' : 'Link'} passport
                 </button>
             )}
             <div className="flex items-center justify-between gap-2">
-                {!busy && (
+                {!busy && (scanning || pending) && (
                     <button type="button" onClick={() => { setError(''); setScanning((s) => !s); }} className="inline-flex min-h-[32px] items-center gap-1 text-xs font-bold text-violet-700 hover:underline">
                         <ScanLine size={13} aria-hidden /> {scanning ? 'Stop camera' : error ? 'Scan again' : 'Scan with camera'}
                     </button>
@@ -193,7 +200,7 @@ export default function PassportClaim({ variant = 'card', initialCode = '', stat
                     <p className="relative mt-1.5 text-sm leading-relaxed text-violet-100">Scan the QR on the <span className="font-bold text-white">last page of your AI Passport</span> book. It links the book to your card and adds the balance to your wallet — once.</p>
                 </div>
                 <div className="p-5 sm:p-6">
-                    <ClaimForm idBase="popup-passport" initialCode={initialCode} autoScan={!initialCode && status.request?.status !== 'pending'} reward={status.reward} onDone={finished} onCancel={onClose} />
+                    <ClaimForm idBase="popup-passport" initialCode={initialCode} autoScan={false} reward={status.reward} onDone={finished} onCancel={onClose} />
                     {!initialCode && !status.linked && (
                         <div className="mt-4 border-t border-slate-100 pt-4">
                             <RequestBonus request={status.request} onRequested={(request) => setStatus((s) => ({ ...s, request }))} />

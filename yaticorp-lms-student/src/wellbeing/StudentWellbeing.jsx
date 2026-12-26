@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, Loader2, Lock, Moon, Pause, Play, Shield, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { isIosApp } from '../native/platform';
+import useBackClose from '../native/useBackClose';
 import { wellbeingSupported, status as readStatus, enable, pause, resume, stop, syncNow } from '../native/wellbeing';
 
 const SHARED = [
@@ -18,6 +20,42 @@ const NOT_SHARED = [
     'Your photos, files or what’s on your screen',
     'Your location'
 ];
+
+/**
+ * Google Play's "prominent disclosure" for PACKAGE_USAGE_STATS: before the Usage access screen opens, say in plain
+ * words what is read, why, who sees it and how to stop, and get a clear yes. Nothing is read on "Not now".
+ */
+function Disclosure({ onAgree, onClose }) {
+    useBackClose(onClose);
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
+    return (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/50 p-3 sm:items-center" data-loop-avoid onClick={onClose}>
+            <div role="dialog" aria-modal="true" aria-labelledby="wb-disclosure-title" onClick={(e) => e.stopPropagation()}
+                className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-700"><Smartphone size={22} /></span>
+                <h2 id="wb-disclosure-title" className="mt-3 text-lg font-extrabold text-slate-900">Allow YATICORPX3 to read your phone use?</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    To share screen time with your parent, YATICORPX3 reads <strong className="text-slate-800">which apps you use and for how long, and how often you unlock your phone</strong>, using Android’s Usage access. It keeps reading in the background while sharing is on.
+                </p>
+                <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+                    <li className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-teal-600" />A daily summary is sent to YATICORPX3 and shown only to your linked parent.</li>
+                    <li className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-teal-600" />It is not used for ads and not sold or shared with anyone else.</li>
+                    <li className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-teal-600" />Your messages, photos, screen and location are never read.</li>
+                    <li className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-teal-600" />Pause or stop here any time — no new data is sent after that.</li>
+                </ul>
+                <p className="mt-3 text-xs text-slate-500">Next, your phone’s Settings open. Turn on <strong>Usage access</strong> for YATICORPX3, then come back.</p>
+                <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button type="button" onClick={onClose} className="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-200">Not now</button>
+                    <button type="button" onClick={onAgree} className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-700">I agree, continue</button>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function Shell({ children }) {
     return (
@@ -44,6 +82,8 @@ export default function StudentWellbeing() {
     const [busy, setBusy] = useState('');       // 'enable' | 'pause' | 'resume' | 'stop' | 'sync'
     const [error, setError] = useState('');
     const [dob, setDob] = useState('');
+    const [asking, setAsking] = useState(false);  // the consent popup before Usage access
+    const closeAsk = useCallback(() => setAsking(false), []);
 
     const load = useCallback(() => {
         if (!supported) { setLoading(false); return; }
@@ -67,7 +107,7 @@ export default function StudentWellbeing() {
                 code === 'NO_PERMISSION' ? 'Usage access was not granted. Turn it on for YATICORPX3 to continue.'
                 : code === 'OVER_18' ? 'Digital Wellbeing sharing is for students under 18.'
                 : code === 'DOB_REQUIRED' ? 'Please enter your date of birth.'
-                : code === 'ANDROID_ONLY' ? 'This works only in the YATICORPX3 Android app.'
+                : code === 'ANDROID_ONLY' ? (isIosApp() ? 'Screen-time sharing is not available on this device.' : 'This works only in the YATICORPX3 Android app.')
                 : e?.response?.data?.message || 'Something went wrong. Please try again.'
             );
         } finally { setBusy(''); }
@@ -75,7 +115,19 @@ export default function StudentWellbeing() {
 
     if (loading) return <Shell><div className="flex items-center justify-center gap-2 py-24 text-slate-500"><Loader2 className="animate-spin" size={20} /> Loading…</div></Shell>;
 
-    // Not the Android app: honest explainer.
+    // The iPhone app: no mention of another platform (App Store rule), just "not on this device".
+    if (!supported && isIosApp()) {
+        return (
+            <Shell>
+                <Hero><h1 className="mt-3 text-2xl font-extrabold">Digital Wellbeing</h1></Hero>
+                <div className="mt-5 rounded-3xl border border-slate-100 bg-white p-5 text-center shadow-sm">
+                    <Smartphone size={28} className="mx-auto text-slate-300" />
+                    <p className="mt-2 text-sm font-semibold text-slate-700">Screen-time sharing is not available on this device.</p>
+                </div>
+            </Shell>
+        );
+    }
+    // The website: honest explainer.
     if (!supported) {
         return (
             <Shell>
@@ -137,7 +189,7 @@ export default function StudentWellbeing() {
 
                 <div className="mt-4 flex flex-wrap gap-2">
                     {!on && !paused && (
-                        <button type="button" disabled={busy === 'enable'} onClick={() => run('enable', () => enable({ dateOfBirth: needsDob ? dob : undefined }))}
+                        <button type="button" disabled={busy === 'enable'} onClick={() => { setError(''); setAsking(true); }}
                             className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-700 disabled:opacity-60">
                             {busy === 'enable' ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />} Turn on sharing
                         </button>
@@ -184,6 +236,7 @@ export default function StudentWellbeing() {
                 <Moon size={15} className="mt-0.5 shrink-0 text-slate-400" />
                 While sharing is on, a notice stays in your phone’s status bar. You can pause or stop here any time, or by turning off Usage access in your phone’s Settings. Your parent only views this data — they can’t lock apps or set limits from it.
             </p>
+            {asking && <Disclosure onClose={closeAsk} onAgree={() => { setAsking(false); run('enable', () => enable({ dateOfBirth: needsDob ? dob : undefined })); }} />}
         </Shell>
     );
 }

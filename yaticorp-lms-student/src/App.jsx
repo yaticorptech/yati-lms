@@ -322,7 +322,7 @@ const LOOP_QUIET_ON = ['/profile', '/career/settings'];
 const LOOP_GREETING = { text: "Hi, I'm Yati, your friend!" };
 const LOOP_EXPLAIN = {
   // Dashboard → Available courses: the price tag on every course card.
-  pricing: { label: 'Pricing', emo: 'proud', gesture: 'point', text: 'Every course shows its price right on the card: a green Free tag, or the cost in ₹. Paid ones come out of your wallet.' },
+  pricing: { label: 'Pricing', emo: 'proud', gesture: 'point', text: 'Every course shows its price right on the card: a green Free tag, or the cost in wallet points. Paid ones come out of your wallet.' },
   // The mock interview's feature row.
   features: { label: 'Features', emo: 'excited', gesture: 'idea', text: 'Answer out loud like a real interview, get feedback after every answer, and let the AI tips help you keep improving.' },
   // Career Path → Roadmap: the platform of the phase the student is on. Just

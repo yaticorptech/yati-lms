@@ -9,13 +9,17 @@ const express = require('express');
 const router = express.Router();
 
 const { getOverview, getGoalBreakdown, getAiUsage } = require('../controllers/adminController');
-const { protectAdmin } = require('../../middleware/authMiddleware');
+const { protectAdmin, superAdminOnly } = require('../../middleware/authMiddleware');
 
 router.use(protectAdmin);
 
 router.get('/overview', getOverview);
 router.get('/goals', getGoalBreakdown);
 router.get('/ai-usage', getAiUsage);
+// Brain-games reporting, the super admin's own sidebar page (2026-12-22): players, stars, play time, games, top students.
+router.get('/games-insights', superAdminOnly, async (_req, res, next) => {
+    try { res.json(await require('../services/gameInsights').gameInsights()); } catch (err) { next(err); }
+});
 
 // A student's games zone, and accepting a class change that was held (services/gameZone.js, 2026-11-14). The only
 // write here: it moves the games zone the student's own class already asks for, nothing else.

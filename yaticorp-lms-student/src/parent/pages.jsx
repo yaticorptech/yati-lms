@@ -10,6 +10,7 @@ import { ArrowLeft, Award, Megaphone, Pin, BookOpen, CalendarCheck, ChevronRight
 import useParent from './useParent';
 import { Avatar } from './ui';
 import { ago, dur } from './when';
+import { isIosApp } from '../native/platform';
 import { AbsentAlert, Attendance as AttendanceCard, Timetable as TimetableCard, Results as ResultsCard, Fees as FeesCard, Certificates as CertificatesCard } from './Institution';
 import { Bar, Stat, LearningDays, Timeline, Ranking, Extra, Courses as CoursesCard, Multilingo as MultilingoCard, Career as CareerCard, Interviews as InterviewsCard, Quizzes as QuizzesCard, Competitions as CompetitionsCard, Jobs as JobsCard, Badges as BadgesCard, Wellbeing as WellbeingCard } from './cards';
 
@@ -106,7 +107,7 @@ export function Overview() {
                             <Tile to="/parent/ranking" icon={Medal} label={r360?.name || 'X3 Ranking'} value={r360 ? `${r360.total} / ${r360.possible}` : 'Not open'} sub={r360 ? `${r360.proofs.length} proofs sent` : 'At their institution'} tone="bg-indigo-50 text-indigo-700" />
                             <Tile to="/parent/certificates" icon={Award} label="Certificates" value={certificates.length} sub={certificates[0] ? `Latest: ${certificates[0].title}` : 'None yet'} tone="bg-emerald-50 text-emerald-700" />
                             <Tile to="/parent/career" icon={Compass} label="Career Path" value={career?.goal || 'Not started'} sub={career ? `${career.roadmapPercent ?? 0}% of the roadmap · ${career.tasks.completed} tasks done` : ''} tone="bg-emerald-50 text-emerald-700" />
-                            {wb && <Tile to="/parent/wellbeing" icon={Smartphone} label="Digital Wellbeing" value={wb.today ? dur(wb.today.screenTimeMin) : wb.sharing === 'off' ? 'Not sharing' : 'On Android'} sub={wb.today ? 'screen time today' : wb.sharing === 'active' ? 'waiting for first sync' : 'phone use · under 18'} tone="bg-teal-50 text-teal-700" alert={wb.sharing === 'paused'} />}
+                            {wb && <Tile to="/parent/wellbeing" icon={Smartphone} label="Digital Wellbeing" value={wb.today ? dur(wb.today.screenTimeMin) : wb.sharing === 'off' ? 'Not sharing' : isIosApp() ? 'On their phone' : 'On Android'} sub={wb.today ? 'screen time today' : wb.sharing === 'active' ? 'waiting for first sync' : 'phone use · under 18'} tone="bg-teal-50 text-teal-700" alert={wb.sharing === 'paused'} />}
                         </div>
                         <div className="mt-4 grid gap-4 lg:grid-cols-3">
                             <div className="min-w-0 lg:col-span-2"><Timeline days={timeline} limit={3} /></div>

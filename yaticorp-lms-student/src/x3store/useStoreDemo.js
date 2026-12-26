@@ -44,7 +44,9 @@ function load() {
             const required = app.packs.filter((p) => p.required).map((p) => p.id);
             state.apps[app.id] = {
                 installed: known(was.installed),
-                pick: [...new Set([...required, ...known(was.pick)])],
+                // Every part comes ticked each time the store opens (2026-12-22, the user: "every part should be
+                // ticked, in every feature"); an untick lasts while the page is open. A download in flight keeps its own.
+                pick: was.job ? [...new Set([...required, ...known(was.pick)])] : defaultPick(app),
                 update: Boolean(was.update),
                 updated: Boolean(was.updated),
                 job: was.job ? { ...was.job, packs: known(was.job.packs), state: was.job.state === 'running' ? 'paused' : was.job.state } : null
@@ -98,7 +100,7 @@ function reducer(state, action) {
                 const s = state.apps[a.id];
                 return [a.id, s.update && !s.job ? { ...s, job: updateJob(a) } : s];
             }));
-            return { ...state, apps, notice: 'Updating your apps' };
+            return { ...state, apps, notice: 'Updating your features' };
         }
         case 'pause':
             return cur?.job?.state === 'running' ? put({ job: { ...cur.job, state: 'paused' } }, `${app.name} download paused`) : state;

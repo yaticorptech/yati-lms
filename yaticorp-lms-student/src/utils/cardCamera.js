@@ -7,6 +7,8 @@
  * camera in another app, or an address the browser gives no camera to.
  */
 
+import { explainPermission } from './permissionReason';
+
 const SCAN = (box) => ({ fps: 10, qrbox: { width: box, height: box } });
 
 /** Starts `inst` (an Html5Qrcode) on the best camera there is; rejects with the browser's reason when there is none. */
@@ -14,6 +16,7 @@ export const startCardCamera = async (inst, Html5Qrcode, box, onRead) => {
     if (typeof window !== 'undefined' && (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)) {
         throw new Error('InsecureContext');
     }
+    await explainPermission('camera');
     try {
         return await inst.start({ facingMode: 'environment' }, SCAN(box), onRead, () => {});
     } catch (first) {

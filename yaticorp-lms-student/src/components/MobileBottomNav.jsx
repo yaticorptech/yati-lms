@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { House, BookOpen, Route, BriefcaseBusiness, Gamepad2, Wallet, ChevronRight, UserRound, Globe, Shield, Trophy, Orbit, Building2, Lightbulb, GraduationCap, Store } from 'lucide-react';
+import { House, BookOpen, Route, BriefcaseBusiness, Gamepad2, Wallet, ChevronRight, UserRound, Globe, Shield, Trophy, Orbit, Building2, Lightbulb, GraduationCap, LayoutGrid } from 'lucide-react';
 import { useInstalledApps } from '../x3store/useStoreDemo';
 import ProfileImage from './ProfileImage';
 import { money, balance } from './rewards/format';
@@ -49,11 +49,10 @@ const HOME = { to: '/', label: 'Dashboard', short: 'Home', icon: House, exact: t
 // `app`: the X3 Store app this section is. In the store demo (dev builds only) it shows once installed.
 const X3_DEMO = import.meta.env.DEV;
 const ITEMS = [
-  X3_DEMO && { to: '/x3-store', label: 'X3 Store', short: 'X3 Store', icon: Store },
   { to: '/career', label: 'Career Path', short: 'Career Path', icon: Route, flag: 'career' },
   { to: '/linguistic/dashboard', section: '/linguistic', not: '/linguistic/ielts', label: 'Multilingo', short: 'Multilingo', icon: Globe, flag: 'linguistic', app: 'multilingo' },
   // IELTS (2026-12-21): its own section, as in the sidebar.
-  { to: '/linguistic/ielts', label: 'IELTS', short: 'IELTS', icon: GraduationCap, flag: 'linguistic', app: 'ielts' },
+  { to: '/linguistic/ielts', label: 'IELTS Practice', short: 'IELTS Prep', icon: GraduationCap, flag: 'linguistic', app: 'ielts' },
   { to: '/games', label: 'Games', short: 'Games', icon: Gamepad2, app: 'games' },
   { to: '/interview', label: 'Job Preparation', short: 'Job Preparation', icon: BriefcaseBusiness, also: '/jobs', app: 'jobprep' },
   { to: '/enrolled-courses', label: 'My Courses', short: 'My Courses', icon: BookOpen },
@@ -62,7 +61,9 @@ const ITEMS = [
   { to: '/360', label: 'X3 Ranking', short: 'Ranking', icon: Orbit, flag: 'three60' },
   { to: '/extracurricular', label: 'Extra Curricular', short: 'Extra Curricular', icon: Shield, flag: 'extra' },
   { to: '/competitions', label: 'Competitions', short: 'Competitions', icon: Trophy, app: 'competitions' },
-  { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb }
+  { to: '/tips', label: 'Tips & Tricks', short: 'Tips', icon: Lightbulb, app: 'tips' },
+  // The X3 Store, last (2026-12-22, the user: "X3 Apps is the last option, in the bottom bar too").
+  X3_DEMO && { to: '/x3-store', label: 'My Features', short: 'Features', icon: LayoutGrid }
 ].filter(Boolean);
 
 /** The visible word first, then the sidebar's name when it says something else. */

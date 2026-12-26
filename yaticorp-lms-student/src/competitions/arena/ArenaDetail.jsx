@@ -17,6 +17,8 @@ import { GameHero, JoinCard, CollegesCard, PayCard, PaymentHoldCard } from '../G
 import { arenaApi, STATE, fmt, duration } from './api';
 import useGoBack from '../../hooks/useGoBack';
 import useLive from '../../live/useLive';
+import { cashFree } from '../storeSafe';
+import { ContestNote } from '../ContestNote';
 import Select from '../../components/Select';
 
 const useNow = (ms = 1000) => {
@@ -165,7 +167,7 @@ export default function ArenaDetail() {
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-800 ring-1 ring-slate-200">🧠 Quiz Arena</span>
                 <span className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-800 ring-1 ring-slate-200">Inter-College</span>
             </div>
-            <GameHero game="quizarena" bannerUrl={c.bannerUrl} title={c.title} subtitle={`Organized by ${c.organizedBy || 'YATICORPX3'}`} description={c.description}
+            <GameHero game="quizarena" bannerUrl={c.bannerUrl} title={c.title} subtitle={`Organized by ${c.organizedBy || 'YATICORPX3'}`} description={cashFree(c.description)}
                 meta={[[CalendarClock, fmt(c.startsAt)], [Timer, `${c.questions} questions · about ${duration(c.durationMs)}`], [Users, `${c.registeredCount} entered`]]} />
 
             {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
@@ -212,12 +214,13 @@ export default function ArenaDetail() {
                     <li>Ties are broken by less total time on correct answers, then by earlier registration.</li>
                     {c.certificates.winners && <li>The top three receive winners&apos; certificates{c.certificates.participants ? '; everyone who takes part gets a participation certificate' : ''}.</li>}
                 </ul>
-                {c.instructions && <p className="mt-3 whitespace-pre-line rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">{c.instructions}</p>}
+                {cashFree(c.instructions) && <p className="mt-3 whitespace-pre-line rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">{cashFree(c.instructions)}</p>}
             </section>
 
             <CollegesCard rows={(c.colleges || []).map((g) => ({ key: g.collegeName, title: g.collegeName, sub: `${g.students.length} student${g.students.length === 1 ? '' : 's'}`, names: g.students.join(', ') }))}
                 empty={c.state === 'registration' ? 'Colleges are entering students now.' : 'No college has entered students yet.'} />
             </>)}
+            <ContestNote organizer={c.organizedBy} />
         </div>
     );
 }

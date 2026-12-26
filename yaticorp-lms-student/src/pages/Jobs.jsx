@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { AuthContext } from '../context/AuthContext';
+import { isNative } from '../native/platform';
 import { jobsApi, detectLocation, autoDetectLocation, careerPrefill, learnerSkills, interleaveSkills, isDemoCard, demoJobsProfile } from '../jobs/api';
 import { FIELD_LABEL, FIELD_INPUT, FIELD_OK, FIELD_BAD } from '../jobs/ui';
 import SkillInput from '../jobs/SkillInput';
@@ -851,13 +852,14 @@ export default function Jobs() {
                                     className={`${FIELD_INPUT} ${FIELD_OK} pl-9 pr-3`}
                                 />
                             </div>
-                            <button
+                            {/* Not in the phone app: it has no location permission, and children use it (store rules). */}
+                            {!isNative() && <button
                                 type="button" onClick={onDetectLocation} disabled={detecting}
                                 title="Use my current location"
                                 className="shrink-0 px-3 rounded-xl border border-slate-300 text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors disabled:opacity-50"
                             >
                                 {detecting ? <Loader2 size={16} className="animate-spin" /> : <Crosshair size={16} />}
-                            </button>
+                            </button>}
                         </div>
                     </div>
 

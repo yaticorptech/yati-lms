@@ -20,6 +20,7 @@ import { Loading, Problem } from '../ui';
 import TalkRecorder from '../parts/TalkRecorder';
 import { BandDial, Crit } from './shared';
 import { sectionOf, fmtBand, bandWord, CRITERIA, forgetDrafts } from './sections';
+import ReportAiAnswer from '../../components/ReportAiAnswer';
 
 const LETTERS = 'ABCDEFGH';
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'];
@@ -466,7 +467,8 @@ function ObjectiveResult({ result, questions, s }) {
     );
 }
 
-function Feedback({ data, tint }) {
+function Feedback({ data, tint, where = 'IELTS Practice feedback' }) {
+    const said = [...(data.strengths || []), ...(data.improve || []), ...(data.corrections || []).map((c) => `${c.wrong} → ${c.right}`), data.betterAnswer].filter(Boolean).join('\n');
     return (
         <div className="grid gap-3 md:grid-cols-2">
             {data.strengths?.length > 0 && <div className="rounded-2xl bg-[#F1FBEA] p-4"><p className="text-xs font-black uppercase tracking-wider text-[#3F7D00]">What worked</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-semibold text-[#2F4F12]">{data.strengths.map((x) => <li key={x}>{x}</li>)}</ul></div>}
@@ -477,6 +479,7 @@ function Feedback({ data, tint }) {
                     <ul className="mt-2 space-y-2 text-sm">{data.corrections.map((c) => <li key={c.wrong} className="font-semibold"><s className="text-[#EA2B2B] decoration-2">{c.wrong}</s> <ArrowRight size={13} className="mx-1 inline text-[#AFAFAF]" aria-hidden="true" /> <span className="text-[#3F7D00]">{c.right}</span></li>)}</ul>
                 </div>
             )}
+            <div className="md:col-span-2"><ReportAiAnswer where={where} text={said} className="-ml-1.5" /></div>
         </div>
     );
 }
@@ -492,7 +495,7 @@ function WritingResult({ result, s }) {
                 <section key={k} className="space-y-3 rounded-3xl border-2 border-[#E5E5E5] bg-white p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-black text-[#1F2A44]">{title}</h3><span className="text-sm font-black" style={{ color: s.ink }}>Band {fmtBand(result[k].band)} · {result[k].words} words</span></div>
                     <div className="flex flex-wrap gap-2">{keys.map((c) => <Crit key={c} name={c} title={CRITERIA[c]} value={result[k][c]} tint={s.light} ink={s.ink} />)}</div>
-                    <Feedback data={result[k]} tint="#FFF5D3" />
+                    <Feedback data={result[k]} tint="#FFF5D3" where={`IELTS Practice Writing feedback (${title})`} />
                 </section>
             ))}
         </div>
@@ -510,7 +513,7 @@ function SpeakingResult({ result, s }) {
                     <p className="mt-2 text-xs font-semibold text-[#8A94A6]">Pronunciation can't be judged from a transcript, so this band uses the other three criteria.</p>
                 </div>
             </div>
-            <Feedback data={result} tint="#FFF5D3" />
+            <Feedback data={result} tint="#FFF5D3" where="IELTS Practice Speaking feedback" />
             {result.betterAnswer && (
                 <div className="rounded-3xl p-5" style={{ background: s.light }}>
                     <p className="text-xs font-black uppercase tracking-wider" style={{ color: s.ink }}>A band-8 answer</p>
@@ -760,7 +763,7 @@ export default function IeltsTest() {
             {/* Header: leave, the section, the clock. */}
             <header className="sticky top-0 z-20 border-b border-[#ECEEF2] bg-white/95 backdrop-blur">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-                    <button type="button" onClick={leave} className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-[#F3F4F6]" aria-label="Back to IELTS"><X size={22} /></button>
+                    <button type="button" onClick={leave} className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-[#F3F4F6]" aria-label="Back to IELTS Practice"><X size={22} /></button>
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: s.light, color: s.ink }}><Icon size={18} aria-hidden="true" /></span>
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-[15px] font-black text-[#1F2A44]">{s.label}</p>
@@ -782,7 +785,7 @@ export default function IeltsTest() {
                     <>
                         {section === 'writing' ? <WritingResult result={result} s={s} /> : section === 'speaking' ? <SpeakingResult result={result} s={s} /> : <ObjectiveResult result={result} questions={questions} s={s} />}
                         <div className="mt-6 flex flex-wrap gap-3">
-                            <button type="button" onClick={() => navigate('/linguistic/ielts')} className="lingo-btn inline-flex min-h-12 items-center gap-2 px-6 text-white" style={{ background: s.face, borderColor: s.edge }}><ArrowLeft size={18} aria-hidden="true" /> Back to IELTS</button>
+                            <button type="button" onClick={() => navigate('/linguistic/ielts')} className="lingo-btn inline-flex min-h-12 items-center gap-2 px-6 text-white" style={{ background: s.face, borderColor: s.edge }}><ArrowLeft size={18} aria-hidden="true" /> Back to IELTS Practice</button>
                             <button type="button" onClick={redo} disabled={redoing} className="lingo-btn inline-flex min-h-12 items-center gap-2 px-5 text-sm" style={{ background: '#fff', borderColor: '#E5E5E5', color: s.ink }} data-ielts-redo>
                                 {redoing ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} aria-hidden="true" />} Redo {s.label}
                             </button>

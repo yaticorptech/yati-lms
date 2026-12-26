@@ -106,6 +106,8 @@ const GlobalQuiz = React.lazy(() => import('./pages/GlobalQuiz'));
 const Announcements = React.lazy(() => import('./pages/Announcements'));
 const CareerPath = React.lazy(() => import('./pages/CareerPath'));
 const Multilingo = React.lazy(() => import('./pages/Multilingo'));
+const Ielts = React.lazy(() => import('./pages/Ielts'));
+const GamesReport = React.lazy(() => import('./pages/GamesReport'));
 const Jobs = React.lazy(() => import('./pages/Jobs'));
 const Rewards = React.lazy(() => import('./pages/Rewards'));
 const Organizations = React.lazy(() => import('./pages/Organizations'));
@@ -261,6 +263,8 @@ function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="career-path" element={<CareerPath />} />
         <Route path="multilingo" element={<SuperAdminRoute what="Multilingo"><Multilingo /></SuperAdminRoute>} />
+        <Route path="ielts" element={<SuperAdminRoute what="IELTS"><Ielts /></SuperAdminRoute>} />
+        <Route path="games" element={<SuperAdminRoute what="Games"><GamesReport /></SuperAdminRoute>} />
         <Route path="jobs" element={<Jobs />} />
         <Route path="rewards" element={<Rewards />} />
         <Route path="global-quiz" element={<GlobalQuiz />} />

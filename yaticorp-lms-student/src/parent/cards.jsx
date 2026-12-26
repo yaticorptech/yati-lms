@@ -4,6 +4,7 @@
  */
 import { Activity, Award, BookOpen, Briefcase, CalendarCheck, Compass, Eye, Globe2, Medal, Mic, Moon, Smartphone, Trophy, Unlock, Users, Zap } from 'lucide-react';
 import { ago, dateOf, dur, since } from './when';
+import { isIosApp } from '../native/platform';
 
 const TONES = {
     teal: 'bg-teal-50 text-teal-700', amber: 'bg-amber-50 text-amber-700', indigo: 'bg-indigo-50 text-indigo-700', orange: 'bg-orange-50 text-orange-600',
@@ -275,7 +276,7 @@ export function Wellbeing({ wellbeing: w, name }) {
         return (
             <Card title="Digital Wellbeing" icon={Smartphone} tone="teal" id="wellbeing">
                 <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-sm text-slate-600">See {who}’s phone screen time, time per app and unlocks here — from the <strong className="text-slate-900">YATICORPX3 Android app</strong>, for students under 18.</p>
+                    <p className="text-sm text-slate-600">See {who}’s phone screen time, time per app and unlocks here — from the <strong className="text-slate-900">{isIosApp() ? 'YATICORPX3 app on their phone' : 'YATICORPX3 Android app'}</strong>, for students under 18.</p>
                     <p className="mt-2 text-sm text-slate-600">Ask {who} to open the app → <strong className="text-slate-900">Digital Wellbeing</strong> and turn on sharing. They stay in control and can pause it any time.</p>
                 </div>
             </Card>
