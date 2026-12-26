@@ -109,9 +109,10 @@ export default function MyAssessments() {
         { key: 'm', label: 'Max marks', align: 'center', render: (a) => a.maxMarks },
         ...(['assignment', 'project'].includes(tab) ? [{ key: 'sub', label: 'Submitted', align: 'center', render: (a) => `${a.progress.submitted}/${a.progress.students}` }] : []),
         { key: 'st', label: 'Status', render: (a) => <Status value={evalStatus(a)} /> },
-        { key: 'a', label: <span className="sr-only">Actions</span>, align: 'right', render: (a) => (
+        // A heading and a worded marks button (2026-12-26, the user: the bare icons were not understandable).
+        { key: 'a', label: 'Actions', align: 'right', render: (a) => (
             <RowActions>
-                <IconBtn label="Enter marks" onClick={() => setSheet(a._id)}><PenLine size={15} /></IconBtn>
+                <button type="button" onClick={() => setSheet(a._id)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"><PenLine size={13} aria-hidden="true" /> Enter marks</button>
                 {a.mine && <IconBtn label="Edit" onClick={() => setForm({ kind: a.kind, start: a })}><Pencil size={15} /></IconBtn>}
                 {a.mine && <IconBtn label="Delete" danger onClick={() => setDel(a)}><Trash2 size={15} /></IconBtn>}
             </RowActions>

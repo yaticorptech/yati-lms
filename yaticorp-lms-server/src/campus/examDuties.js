@@ -281,7 +281,7 @@ module.exports = ({ safe, bad, nope, gone, canTeach }) => {
                 if (marks === null) return bad(res, `Marks must be between 0 and ${a.maxMarks}.`);
             }
             const old = next.get(String(x.studentId));
-            const submitted = Boolean(x.submitted) || marks !== null;
+            const submitted = !x.absent && (Boolean(x.submitted) || marks !== null);
             next.set(String(x.studentId), { studentId: new ObjectId(String(x.studentId)), submitted, submittedAt: submitted ? old?.submittedAt || new Date() : null, marks: x.absent ? null : marks, absent: Boolean(x.absent), remark: str(x.remark, 300) });
         }
         a.entries = [...next.values()];
