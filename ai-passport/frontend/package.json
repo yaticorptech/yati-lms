@@ -1,0 +1,22 @@
+{
+  "name": "ai-passport-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/inline-markup.mjs",
+    "preview": "npx serve out"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.1",
+    "gsap": "^3.15.1",
+    "html-react-parser": "^6.1.10",
+    "lenis": "^1.3.27",
+    "next": "^16.4.6",
+    "qrcode-generator": "^1.4.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  }
+}

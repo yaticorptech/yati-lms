@@ -9,6 +9,7 @@ import api from './api';
 import { forgetStudent, DEMO_KEY } from './sessionExpiry';
 import { forgetTeacher, enterTeacher } from '../teacher/teacherSession';
 import { adminAppUrl } from './adminUrl';
+import { HOME_URL } from './home';
 
 /** { token, as } when a demo card is open here — as `as` ('student' | 'teacher'), when given. */
 export const readDemo = (as) => {
@@ -31,7 +32,7 @@ const enterStudent = (data) => {
     forgetTeacher();
     localStorage.setItem('studentToken', data.token);
     localStorage.setItem('studentData', JSON.stringify(data));
-    window.location.assign('/');
+    window.location.assign(HOME_URL);
 };
 
 /**

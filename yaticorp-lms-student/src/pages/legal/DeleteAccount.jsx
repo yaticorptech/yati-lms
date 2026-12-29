@@ -5,14 +5,19 @@
  * can delete the account from inside it, and Play also wants a web address for
  * it: this one page is both. Signed in, it asks for the password and deletes;
  * signed out, it says how, and links to sign in.
+ *
+ * Influencers (creators) delete theirs at /influencer/delete-account
+ * (influencer/InfluencerDeleteAccount.jsx): one signed in here is sent there, and
+ * signed out this page says how, so the one web address covers both.
  */
 import { useContext, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { AlertTriangle, Trash2, CheckCircle2 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { forgetStudent } from '../../utils/sessionExpiry';
 import api from '../../utils/api';
 import { COMPANY } from './company';
+import { deleteAfterSignIn, hasInfluencerSession } from '../../influencer/influencerSession';
 
 export default function DeleteAccount() {
   const { user } = useContext(AuthContext);
@@ -23,6 +28,9 @@ export default function DeleteAccount() {
   const [done, setDone] = useState(false);
 
   const ready = password && confirm.trim().toUpperCase() === 'DELETE' && !busy;
+
+  // An influencer is signed in on this device, not a student: their own delete page.
+  if (!user && !done && hasInfluencerSession()) return <Navigate to="/influencer/delete-account" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -95,6 +103,7 @@ export default function DeleteAccount() {
               <div className="mt-6 space-y-3 text-sm text-slate-600">
                 <p><strong>In the app or on this website:</strong> sign in, then open the menu and tap <strong>Delete my account</strong>, or come back to this page.</p>
                 <Link to="/login" className="block w-full rounded-xl bg-slate-900 py-3 text-center font-semibold text-white">Sign in to delete</Link>
+                <p><strong>Creator (influencer) account?</strong> <Link to="/influencer/login" onClick={deleteAfterSignIn} className="font-semibold text-indigo-600 hover:underline">Sign in as a creator</Link> and the delete page opens next. It is also in the creator studio, under <strong>Delete my account</strong>.</p>
                 <p>Can&apos;t sign in? Write to <a className="font-semibold text-indigo-600" href={`mailto:${COMPANY.privacyEmail}?subject=Delete%20my%20account`}>{COMPANY.privacyEmail}</a> from your registered email with your card or phone number, and we will delete it within 7 days.</p>
               </div>
             )}

@@ -31,6 +31,22 @@ export const forgetInfluencer = () => {
     try { localStorage.removeItem(INFLUENCER_TOKEN); localStorage.removeItem(INFLUENCER_DATA); localStorage.removeItem(INFLUENCER_ADMIN_VIEW); } catch { /* storage off */ }
 };
 
+/**
+ * "Sign in again to delete my account" (InfluencerDeleteAccount.jsx, pages/legal/DeleteAccount.jsx): the next
+ * sign-in in this tab, within fifteen minutes, opens the delete page instead of the portal.
+ */
+const AFTER_SIGN_IN = 'influencerDeleteAfterSignIn';
+export const deleteAfterSignIn = () => {
+    try { sessionStorage.setItem(AFTER_SIGN_IN, String(Date.now())); } catch { /* storage off: they open the page from the menu */ }
+};
+const cameToDelete = () => {
+    try {
+        const at = Number(sessionStorage.getItem(AFTER_SIGN_IN));
+        sessionStorage.removeItem(AFTER_SIGN_IN);
+        return !!at && Date.now() - at < 15 * 60 * 1000;
+    } catch { return false; }
+};
+
 /** Signed in or registered: keep the session and open the influencer portal (a full load). */
 export const enterInfluencer = (data) => {
     forgetStudent();
@@ -41,7 +57,7 @@ export const enterInfluencer = (data) => {
     localStorage.setItem(INFLUENCER_TOKEN, token);
     saveInfluencer(rest);
     try { sessionStorage.removeItem(PENDING_GOOGLE); } catch { /* storage off */ }
-    window.location.assign('/influencer');
+    window.location.assign(cameToDelete() ? '/influencer/delete-account' : '/influencer');
 };
 
 export const signOutInfluencer = () => {

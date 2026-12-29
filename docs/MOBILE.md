@@ -200,12 +200,57 @@ word DELETE, then calls `DELETE /api/user/me` (`src/routes/userRoutes.js`,
 Signed out, the same page says how to delete and gives the privacy email.
 
 - Web address for Play's "Delete account URL" field:
-  `https://learn.yaticorp.com/delete-account`
+  `https://learn.yaticorp.com/delete-account` (one address for students and
+  influencers: see below)
 - **Before submitting, the live API and the live student site must carry
   this feature** — the app calls the live API, so a store build fails to
   delete until it does. Check with
   `curl -X DELETE https://api.learn.yaticorp.in/api/user/me`: `401` means it
   is live, `404 Cannot DELETE` means the server is still on an older build.
+  The same check for influencers:
+  `curl -X DELETE https://api.learn.yaticorp.in/api/influencer/me`.
+
+**Influencers** create their account in the app too (`/influencer/login`,
+with Google or Apple), so they have the same. **Delete my account** is at the
+foot of every screen of the creator portal and under Sign out in its menu
+(`src/influencer/InfluencerPortal.jsx`). It opens `/influencer/delete-account`
+(`src/influencer/InfluencerDeleteAccount.jsx`): what will be removed and kept
+for this account, then the password, then `DELETE /api/influencer/me`
+(`yaticorp-lms-server/src/influencers/index.js`, `deletion.js`; test:
+`tests/influencers/deleteAccount.test.js`). `/delete-account` sends a
+signed-in influencer there, and signed out it tells creators how.
+
+- **Password, or a sign-in a moment ago.** Influencers have no "forgot
+  password" (the sign-in page tells them to continue with Google or Apple), so
+  a session signed in within the last 10 minutes is not asked for one. The
+  page's "Forgot it?" link signs them out, and the next sign-in comes straight
+  back to it.
+- **Removed:** the account (name, email, phone, password, Google and Apple
+  logins, profile, UPI or bank details), the channel logo, their rows in the
+  activity log, and every quote that never came to a payment — waiting for a
+  reply, sent back, declined or in progress — with its script and signature.
+  A campaign in progress is cancelled by this; the page says so first.
+- **Kept:** quotes at `paid` and `payment_pending` (a verified video still
+  owed for), as signed: the letterhead, the signature and the payment. They
+  are the records of money paid or owed, which accounting and tax rules
+  require. A quote still owed also takes a copy of the payout details
+  (`payout.to`), since the account they lived on is gone; Admin → Influencers
+  → Quotes shows it under "Pay to" so the payment can still be made. The
+  privacy page already says payout records are kept.
+- **Sign in with Apple accounts:** Apple expects the app to revoke the
+  person's tokens when the account is deleted, which removes the app from
+  their Apple ID. That needs a key from the Apple Developer account
+  (Certificates, IDs & Profiles → Keys → new key with *Sign in with Apple*,
+  primary App ID `com.yaticorp.x3`), set on the server as `APPLE_TEAM_ID`,
+  `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` (the `.p8` file's contents; line
+  breaks may be written as `\n`). With the three set, each Apple sign-in
+  swaps Apple's one-time code for a refresh token kept sealed on the account,
+  and deletion revokes it (`src/influencers/apple.js`). **Until they are set
+  nothing is revoked**: the account is still deleted, and the last screen
+  tells the person how to remove the app from their Apple ID themselves. An
+  account whose last Apple sign-in was before the key was set has no token to
+  revoke either, and gets the same instruction. The iOS app must be a build
+  that includes this change (the plugin now passes Apple's code along).
 
 ### App Store: Sign in with Apple
 

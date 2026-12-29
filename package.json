@@ -1,14 +1,20 @@
 {
   "name": "yati-lms",
   "private": true,
-  "description": "Local development only: starts the server and the two web apps (student, admin) from the repo root. Each app keeps its own package.json, and deployment builds each from its own folder (see DEPLOYMENT.md), so nothing here reaches production. Ports are pinned because FRONTEND_URL (5173) goes into emails such as the guardian approval link, and two Vite servers started together would otherwise race for it.",
+  "description": "Local development and the combined website build, from the repo root. `npm run dev` starts everything behind one address, http://localhost:3000: the Yaticorp X3 website at / (ai-passport/frontend), the student app at /login, the admin at /admin, and both APIs (the LMS server on its own PORT, the X3 site's on 8787). `npm run build` writes that one site to site-dist/ (see DEPLOYMENT.md). Each app keeps its own package.json and can still be built and deployed from its own folder. Ports are pinned because FRONTEND_URL (5173) goes into emails such as the guardian approval link, and two Vite servers started together would otherwise race for it. `npm run dev:separate` is the old way: the student app and the admin as two sites of their own (5173, 5174), without the X3 website.",
   "scripts": {
     "all": "npm run dev",
-    "dev": "npm run dev:server & npm run dev:student & npm run dev:admin & npm run dev:tts & wait",
+    "dev": "npm run dev:server & npm run dev:student & npm run dev:admin & npm run dev:x3-api & npm run dev:x3-web & npm run dev:tts & wait",
     "dev:server": "npm run dev --prefix yaticorp-lms-server",
-    "dev:student": "npm run dev --prefix yaticorp-lms-student -- --port 5173 --strictPort",
-    "dev:admin": "npm run dev --prefix yaticorp-lms-admin -- --port 5174 --strictPort",
-    "install:all": "npm install --prefix yaticorp-lms-server && npm install --prefix yaticorp-lms-student && npm install --prefix yaticorp-lms-admin",
+    "dev:student": "npm run dev --prefix yaticorp-lms-student -- --mode site --port 5173 --strictPort",
+    "dev:admin": "npm run dev --prefix yaticorp-lms-admin -- --mode site --port 5174 --strictPort",
+    "dev:x3-api": "npm run dev --prefix ai-passport/backend",
+    "dev:x3-web": "npm run dev --prefix ai-passport/frontend",
+    "dev:separate": "npm run dev:server & npm run dev --prefix yaticorp-lms-student -- --port 5173 --strictPort & npm run dev --prefix yaticorp-lms-admin -- --port 5174 --strictPort & npm run dev:tts & wait",
+    "build": "node scripts/build-site.mjs",
+    "start": "npm start --prefix ai-passport/backend",
+    "install:all": "npm install --prefix yaticorp-lms-server && npm install --prefix yaticorp-lms-student && npm install --prefix yaticorp-lms-admin && npm install --prefix ai-passport/frontend --include=dev && npm install --prefix ai-passport/backend --omit=dev",
+    "install:site": "ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm install --prefix yaticorp-lms-student && npm install --prefix yaticorp-lms-admin && npm install --prefix ai-passport/frontend --include=dev",
     "dev:tts": "cd yaticorp-lms-tts && (test -x .venv/bin/uvicorn && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8008 || echo '[tts] voice service not installed: see yaticorp-lms-tts/README.md')"
   }
 }

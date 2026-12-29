@@ -118,7 +118,7 @@ router.get('/dashboard', async (req, res, next) => {
                 { $sort: { earned: -1, videos: -1 } },
                 { $limit: 5 }
             ]),
-            InfluencerQuote.find({ stage: 'payment_pending' }).select('number productName from.name from.channelName from.logo influencer payout.amount payout.at')
+            InfluencerQuote.find({ stage: 'payment_pending' }).select('number productName from.name from.channelName from.logo influencer payout.amount payout.at payout.to.method')
                 .sort({ 'payout.at': 1 }).limit(200).populate('influencer', 'payoutDetails.method').lean(),
             InfluencerQuote.find({ stage: { $in: ['quote_review', 'script_review', 'video_review'] } })
                 .select('number productName stage from.name from.channelName from.logo signature.signedAt script.submittedAt video.submittedAt updatedAt').sort({ updatedAt: 1 }).limit(300).lean(),
@@ -187,7 +187,8 @@ router.get('/dashboard', async (req, res, next) => {
                 dueFrom: at ? new Date(at + PAY_MIN_DAYS * DAY) : null, dueBy: at ? new Date(at + PAY_MAX_DAYS * DAY) : null,
                 overdue: !!at && now > at + PAY_MAX_DAYS * DAY,
                 due: !!at && now > at + PAY_MIN_DAYS * DAY,
-                noDetails: !q.influencer?.payoutDetails?.method
+                // A creator who deleted their account left the details on the quote itself (deletion.js).
+                noDetails: !(q.influencer?.payoutDetails?.method || q.payout?.to?.method)
             };
         });
         const amountOf = (rows) => rows.reduce((n, r) => n + r.amount, 0);

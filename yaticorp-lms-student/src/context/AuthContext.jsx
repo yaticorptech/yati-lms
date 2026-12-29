@@ -8,6 +8,7 @@ import { forgetParent } from '../parent/parentSession';
 import api from '../utils/api';
 import { getAuthServices } from '../shared/api/authService';
 import { forgetStudent } from '../utils/sessionExpiry';
+import { HOME_URL } from '../utils/home';
 
 export const AuthContext = createContext();
 
@@ -128,7 +129,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('studentToken', data.token);
         localStorage.setItem('studentData', JSON.stringify(data));
         // Always the Dashboard after signing in (see Login.jsx).
-        window.location.assign('/');
+        window.location.assign(HOME_URL);
     };
 
     // `typed` is the card number or the mobile number from the one sign-in box (2026-10-30).

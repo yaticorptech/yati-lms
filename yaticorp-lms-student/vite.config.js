@@ -4,7 +4,14 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
+// The `site` mode is the combined website (see ../DEPLOYMENT.md): one address serves the Yaticorp X3 website at /,
+// this app at /login and its other pages, and the admin at /admin. There the Dashboard is /dashboard
+// (src/utils/home.js), and no service worker: one working at the root would answer the website's own pages with this
+// app. `selfDestroying` also removes a worker an earlier build left in a visitor's browser.
 export default defineConfig(({ mode }) => ({
+  // `npm run dev` at the repo root opens this app through the website's dev server (port 3000); live reload still
+  // talks to this server directly.
+  ...(mode === 'site' ? { server: { port: 5173, strictPort: true, hmr: { clientPort: 5173 } } } : {}),
   // The voice model's Web Worker (src/lib/kokoro.worker.js) is an ES module: it loads the model's own code in parts.
   worker: { format: 'es' },
   plugins: [
@@ -17,13 +24,14 @@ export default defineConfig(({ mode }) => ({
       ? []
       : [
           VitePWA({
+            selfDestroying: mode === 'site',
             registerType: 'autoUpdate',
             includeAssets: ['assets/favicon.ico', 'assets/apple-touch-icon.png', 'assets/YATICORP.png'],
             manifest: {
               name: 'YATICORPX3',
               short_name: 'YATICORPX3',
               description: 'YATICORPX3 Learning Management System',
-              start_url: '/',
+              start_url: mode === 'site' ? '/dashboard' : '/',
               scope: '/',
               display: 'standalone',
               theme_color: '#0f172a',
