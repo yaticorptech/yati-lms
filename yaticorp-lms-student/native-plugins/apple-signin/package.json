@@ -1,0 +1,20 @@
+{
+  "name": "@yaticorp/apple-signin",
+  "version": "1.0.0",
+  "description": "YATICORPX3 Sign in with Apple — Apple's own sign-in sheet in the iPhone and iPad app. iOS only, native code only: the app registers it itself (src/native/appleSignIn.js).",
+  "files": [
+    "ios/Sources/",
+    "Package.swift"
+  ],
+  "author": "YATICORP",
+  "license": "UNLICENSED",
+  "private": true,
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

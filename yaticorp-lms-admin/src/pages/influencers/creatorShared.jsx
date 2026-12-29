@@ -48,7 +48,7 @@ export const KIND = {
     script: [ScrollText, 'Scripts', 'bg-violet-50 text-violet-600 ring-violet-100'],
     video: [Film, 'Videos', 'bg-emerald-50 text-emerald-600 ring-emerald-100']
 };
-const HOW = { google: 'with Google', google_app: 'with Google, in the app', password: 'with email and password' };
+const HOW = { google: 'with Google', google_app: 'with Google, in the app', apple: 'with Apple', password: 'with email and password' };
 
 /** What a row was about, in a few words: the quote, the platform, how they signed in. */
 export const detailOf = (r) => {

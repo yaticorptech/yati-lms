@@ -1,5 +1,5 @@
 /**
- * Influencer accounts (2026-11-24). An influencer signs up with Google only, sets a name, mobile number and
+ * Influencer accounts (2026-11-24). An influencer signs up with Google (or with Apple, 2026-12-29), sets a name, mobile number and
  * password, then fills in their creator profile (channel logo, social links, personal details) and sends it
  * to the admin panel (Admin → Influencers → Applications). The dashboard opens once an admin approves.
  *
@@ -11,7 +11,11 @@ const mongoose = require('mongoose');
 const SOCIALS = ['instagram', 'youtube', 'linkedin', 'facebook'];
 
 const influencerSchema = new mongoose.Schema({
-    googleId: { type: String, required: true, unique: true },
+    // Signed up with Google, with Apple (2026-12-29), or both: one of the two is always there (checked below).
+    googleId: { type: String },
+    appleId: { type: String },
+    // Apple's refresh token, sealed (apple.js `grantFor`), so deleting the account can revoke it. Never read out by default.
+    appleGrant: { type: String, select: false },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
@@ -74,4 +78,20 @@ const influencerSchema = new mongoose.Schema({
 
 influencerSchema.statics.SOCIALS = SOCIALS;
 
-module.exports = mongoose.model('Influencer', influencerSchema);
+// One account per Google login and per Apple login, among the accounts that have one.
+influencerSchema.index({ googleId: 1 }, { name: 'google_unique', unique: true, partialFilterExpression: { googleId: { $type: 'string' } } });
+influencerSchema.index({ appleId: 1 }, { name: 'apple_unique', unique: true, partialFilterExpression: { appleId: { $type: 'string' } } });
+influencerSchema.pre('validate', function needsALogin() {
+    if (!this.googleId && !this.appleId) this.invalidate('googleId', 'An influencer account needs a Google or an Apple login.');
+});
+
+const Influencer = mongoose.model('Influencer', influencerSchema);
+// googleId_1 was unique over every influencer, so only one could ever be without a Google login. Replaced by
+// google_unique (unique where there is one). No account is touched; only the old index goes, then the new
+// ones are built (as teacher/models.js does for cardNumber_1).
+Influencer.init().catch(() => {})
+    .then(() => Influencer.collection.dropIndex('googleId_1'))
+    .then(() => Influencer.createIndexes())
+    .catch(() => {});
+
+module.exports = Influencer;
