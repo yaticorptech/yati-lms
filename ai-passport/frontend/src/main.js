@@ -2633,6 +2633,38 @@ $$('.v3-card').forEach((card) => {
       input.focus();
     });
 
+    // A ticket is a coupon: scissors on its tear line, and the code in a dashed slip that copies it when pressed
+    // ("Copied" shows in the caption for a moment).
+    const CUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3" /><path d="M8.12 8.12 12 12" /><path d="M20 4 8.12 15.88" /><circle cx="6" cy="18" r="3" /><path d="M14.8 14.8 20 20" /></svg>';
+    const COPY = '<svg class="hxo-cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2" /><path d="M5 15V6.2A2.2 2.2 0 0 1 7.2 4H15" /></svg><svg class="hxo-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>';
+    const copyCode = async (slip) => {
+      const code = slip.dataset.copy;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(code);
+        ok = true;
+      } catch {
+        // (no clipboard here: the older way, through a hidden field)
+        const t = document.createElement('textarea');
+        t.value = code;
+        t.setAttribute('readonly', '');
+        t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.append(t);
+        t.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        t.remove();
+      }
+      if (!ok) return;
+      const main = slip.closest('.hxo-main');
+      [slip, main].forEach((el) => el.classList.add('is-copied'));
+      slip.setAttribute('aria-label', `Copied coupon code ${code}`);
+      clearTimeout(slip.copyTimer);
+      slip.copyTimer = setTimeout(() => {
+        [slip, main].forEach((el) => el.classList.remove('is-copied'));
+        slip.setAttribute('aria-label', `Copy coupon code ${code}`);
+      }, 1600);
+    };
+
     // The tickets: only the codes switched to "Show on the website" in the admin console.
     if (OFFERS_ON_HOME && box && list) {
       Promise.all([loadOffers(), loadCurrency()]).then(([{ items, fee }]) => {
@@ -2641,11 +2673,15 @@ $$('.v3-card').forEach((card) => {
         list.innerHTML = offers
           .map((o, i) => `<li class="hxo-tk" style="--i:${i}" data-code="${escOffer(o.code)}">
             <span class="hxo-stub"><b>${escOffer(offText(o))}</b><small>OFF</small></span>
-            <span class="hxo-main">${o.note ? `<small class="hxo-note">${escOffer(o.note)}</small>` : ''}<b class="hxo-code${o.pay ? ' is-pay' : ''}">${o.pay ? `${payIcon(o.pay)}${escOffer(payTitle(o.pay))}` : escOffer(o.code)}</b></span>
+            <span class="hxo-main"><span class="hxo-cut" aria-hidden="true">${CUT}</span>${o.note ? `<small class="hxo-note">${escOffer(o.note)}</small>` : ''}${o.pay
+              ? `<b class="hxo-code is-pay">${payIcon(o.pay)}${escOffer(payTitle(o.pay))}</b>`
+              : `<button type="button" class="hxo-code" data-copy="${escOffer(o.code)}" aria-label="Copy coupon code ${escOffer(o.code)}">${escOffer(o.code)}${COPY}</button>`}</span>
             <button type="button" class="hxo-apply" data-code="${escOffer(o.code)}" aria-pressed="false" aria-label="${escOffer(nameOf(o))}: ${escOffer(offText(o))} off${o.pay ? `, ${escOffer(payNeed(o.pay).toLowerCase())}` : ''}">Apply${ARROW}</button>
           </li>`)
           .join('');
         list.addEventListener('click', (e) => {
+          const slip = e.target.closest('button.hxo-code');
+          if (slip) return void copyCode(slip);
           const b = e.target.closest('.hxo-apply');
           if (!b) return;
           const o = offers.find((x) => x.code === b.dataset.code);
