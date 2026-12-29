@@ -3831,3 +3831,36 @@ body.ad-embedded .ad-switch {
     animation-duration: 2.4s;
   }
 }
+
+/* One panel, one brand: inside the admin (the LMS admin's pages/Orders.jsx) the bar above this page carries the
+   logo, the menu button and log out, so the console shows none of its own. */
+body.ad-embedded .ad-side-logo,
+body.ad-embedded .ad-side-tag {
+  display: none;
+}
+@media (min-width: 821px) {
+  /* the platform sidebar's width, so the logo in the bar above sits exactly over this sidebar */
+  body.ad-embedded .ad-app:not([hidden]) {
+    grid-template-columns: 256px minmax(0, 1fr);
+  }
+  body.ad-embedded .ad-side {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 820px) {
+  /* no second bar on a phone: the menu button is in the bar above, and the drawer starts at the top */
+  body.ad-embedded .ad-side {
+    height: 0;
+    padding: 0;
+    border: 0;
+  }
+  body.ad-embedded .ad-menu {
+    display: none;
+  }
+  body.ad-embedded .ad-side-nav {
+    top: 0;
+  }
+  body.ad-embedded .ad-scrim {
+    inset: 0;
+  }
+}

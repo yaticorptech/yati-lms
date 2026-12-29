@@ -339,11 +339,13 @@ const AdminLayout = () => {
                         </Link>
                     </div>
 
-                    <div className="hidden lg:block flex-1" />
+                    {/* The one admin's two pages on the combined website: Platform Admin (here) and Order Details.
+                        First in the bar on a desktop, exactly where pages/Orders.jsx has them. */}
+                    <div className="hidden lg:flex flex-1 min-w-0 items-center"><PanelTabs current="platform" /></div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                        {/* The one admin's two pages on the combined website: Platform Admin (here) and Order Details. */}
-                        <PanelTabs current="platform" />
+                        {/* Smaller screens: the two tabs sit with the bar's other controls, as on pages/Orders.jsx. */}
+                        <div className="contents lg:hidden"><PanelTabs current="platform" /></div>
                         {/* Refresh button — not on a phone, where pulling the page down refreshes it. */}
                         <button
                             onClick={() => window.location.reload()}

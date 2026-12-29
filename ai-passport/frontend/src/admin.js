@@ -2129,6 +2129,18 @@ if (EMBEDDED) {
     };
   }
   window.addEventListener('popstate', tell);
+  // On a phone the menu button is in the admin's bar above: it asks for the drawer, and is told whether it is open.
+  let wasOpen = false;
+  new MutationObserver(() => {
+    const open = document.body.classList.contains('ad-nav-open');
+    if (open === wasOpen) return;
+    wasOpen = open;
+    window.parent.postMessage({ type: 'x3-orders-menu', open }, location.origin);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== window.parent || e.data?.type !== 'x3-orders-menu-toggle') return;
+    if (!$('#adApp').hidden) $('#adMenu').click();
+  });
 }
 
 /* ---------- returned: reason dialog ---------- */
