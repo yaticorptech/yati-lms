@@ -315,7 +315,7 @@ export const CompetitionCard = ({ c }) => (
             // Students on their own (a quiz or a hackathon): how many have signed up, when it opens and closes.
             ? [[Users, c.teamsCount, c.teamsCount === 1 ? 'Student' : 'Students'], [CalendarDays, dateOnly(c.startsAt), c.kind === 'quiz' ? 'Opens' : 'Starts'], [Clock, dateOnly(c.endsAt), c.kind === 'quiz' ? 'Closes' : 'Due']]
             : [
-                [Landmark, c.teamsCount, c.hostOrganizationId ? (c.teamsCount === 1 ? 'Team' : 'Teams') : c.teamsCount === 1 ? 'College' : 'Colleges'],
+                [Landmark, c.teamsCount, c.hostOrganizationId && !c.interCollege ? (c.teamsCount === 1 ? 'Team' : 'Teams') : c.teamsCount === 1 ? 'College' : 'Colleges'],
                 [Users, c.playersCount || 0, c.playersCount === 1 ? 'Player' : 'Players'],
                 c.endsAt ? [Clock, dateOnly(c.endsAt), c.kind === 'quiz' ? 'Closes' : c.kind === 'hackathon' ? 'Due' : 'Ends'] :[CalendarDays, `${dateOnly(c.startsAt)}, ${timeOnly(c.startsAt)}`, 'Date']
             ]}

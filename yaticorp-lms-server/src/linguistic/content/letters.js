@@ -29,6 +29,8 @@ const CONSONANT_SAY = {
 const SIGN_SAY = { 0x3e: 'aa', 0x3f: 'i', 0x40: 'ii', 0x41: 'u', 0x42: 'uu', 0x43: 'ru', 0x46: 'e', 0x47: 'ee', 0x48: 'ai', 0x4a: 'o', 0x4b: 'oo', 0x4c: 'au' };
 const SCRIPTS = {
     kn: { base: 0x0c80, dravidian: true, skip: [0x29, 0x31, 0x34] },
+    // Tulu (2026-12-26): written in Kannada's letters, so the same ones. No words of its own for them yet (WORDS).
+    tcy: { base: 0x0c80, dravidian: true, skip: [0x29, 0x31, 0x34] },
     te: { base: 0x0c00, dravidian: true, skip: [0x29, 0x31, 0x34] },
     ta: { base: 0x0b80, dravidian: true, skip: [] },
     ml: { base: 0x0d00, dravidian: true, skip: [0x29] },
@@ -53,7 +55,9 @@ const real = (c) => ASSIGNED.test(c) && /\p{L}|\p{M}/u.test(c);
 const indic = (code) => {
     const s = SCRIPTS[code];
     // Hindi and its family write only the long e and o (ए ओ): said "e", "o". The Dravidian scripts have both.
-    const vowelSay = (off) => (s.dravidian ? VOWEL_SAY[off] : { 0x0f: 'e', 0x13: 'o' }[off] || VOWEL_SAY[off]);
+    // Kannada's vowels are labelled as dictionaries write them (2026-12-28, the owner's list): a ā i ī u ū ṛ e ē ai o ō.
+    const KN_VOWEL = { 0x05: 'a', 0x06: 'ā', 0x07: 'i', 0x08: 'ī', 0x09: 'u', 0x0a: 'ū', 0x0b: 'ṛ', 0x0e: 'e', 0x0f: 'ē', 0x10: 'ai', 0x12: 'o', 0x13: 'ō' };
+    const vowelSay = (off) => ((code === 'kn' && KN_VOWEL[off]) || (s.dravidian ? VOWEL_SAY[off] : { 0x0f: 'e', 0x13: 'o' }[off] || VOWEL_SAY[off]));
     const signSay = (off) => (s.dravidian ? SIGN_SAY[off] : { 0x47: 'e', 0x4b: 'o' }[off] || SIGN_SAY[off]);
     const vowelOffs = Object.keys(VOWEL_SAY).map(Number).filter((o) => s.dravidian || ![0x0e, 0x12].includes(o));
     const vowels = vowelOffs.map((o) => [at(s.base, o), vowelSay(o)]).filter(([c]) => real(c)).map(([c, say]) => L(c, say));
@@ -230,6 +234,17 @@ const ENGLISH_MORE = [
 
 const thirds = (list, titles) => { const n = Math.ceil(list.length / titles.length); return titles.map(([id, title], i) => ({ id, title, letters: list.slice(i * n, (i + 1) * n) })); };
 
+// A letter group the voice would spell out ("sch": "es-tse-ha") is given a syllable with its sound instead (2026-12-24):
+// German sch as "sche" (sh-eh, as b is "beh"), ch as "ach" (its kh sound). A native speaker should check them.
+// The accented letters too (2026-12-24, "correct this voice pronunciation"): given alone, the voice reads the accent's
+// name ("ê": "e circunflexo", "é": "e accent aigu", "á": "a acentuada"), not the sound on the card. Each is given a
+// spelling the voice reads as that sound — checked against the phonemes Kokoro makes of it.
+const MARK_SPEAK = {
+    de: { sch: 'sche', ch: 'ach' },
+    pt: { 'ç': 'ça', 'ã': 'ãh', 'õ': 'õh', 'â': 'âh', 'é': 'éh', 'ê': 'êh', 'í': 'i', 'ô': 'ôh', 'ú': 'u', nh: 'nha', lh: 'lha' },
+    es: { 'á': 'a', 'é': 'e', 'í': 'i', 'ú': 'u', 'ü': 'u', ll: 'lla', rr: 'erre' },
+    fr: { 'é': 'éh', 'è': 'èh', 'ê': 'êh', 'ë': 'èh', 'â': 'âh', 'ç': 'ça', 'î': 'i', 'û': 'u', 'ù': 'u', 'œ': 'œu' }
+};
 const LATIN = {
     es: { letters: 'A:ah B:beh C:theh D:deh E:eh F:EH-feh G:heh H:AH-cheh I:ee J:HO-tah K:kah L:EH-leh M:EH-meh N:EH-neh Ñ:EH-nyeh O:oh P:peh Q:koo R:EH-rreh S:EH-seh T:teh U:oo V:OO-beh W:OO-beh_DOH-bleh X:EH-kees Y:yeh Z:THEH-tah',
         marks: 'á:ah_(stressed) é:eh_(stressed) í:ee_(stressed) ó:oh_(stressed) ú:oo_(stressed) ü:oo_(said) ll:y_(as_in_yes) ch:ch_(as_in_chair) rr:rolled_r' },
@@ -242,12 +257,21 @@ const LATIN = {
 };
 const latin = (code) => {
     const all = pairsOf(LATIN[code].letters);
-    return [...thirds(all, [['letters-1', 'Letters A–I'], ['letters-2', 'Letters J–R'], ['letters-3', 'Letters S–Z']]), { id: 'special', title: 'Special letters', letters: pairsOf(LATIN[code].marks) }];
+    return [...thirds(all, [['letters-1', 'Letters A–I'], ['letters-2', 'Letters J–R'], ['letters-3', 'Letters S–Z']]), { id: 'special', title: 'Special letters', letters: pairsOf(LATIN[code].marks).map((l) => (MARK_SPEAK[code]?.[l.char] ? { ...l, speak: MARK_SPEAK[code][l.char] } : l)) }];
 };
 
 const RUSSIAN = pairsOf('А:a Б:b В:v Г:g Д:d Е:ye Ё:yo Ж:zh З:z И:i Й:y К:k Л:l М:m Н:n О:o П:p Р:r С:s Т:t У:u Ф:f Х:kh Ц:ts Ч:ch Ш:sh Щ:shch Ъ:hard_sign Ы:i_(deep) Ь:soft_sign Э:e Ю:yu Я:ya');
 const ARABIC = pairsOf('ا:alif_(a) ب:baa_(b) ت:taa_(t) ث:thaa_(th) ج:jeem_(j) ح:Haa_(h) خ:khaa_(kh) د:daal_(d) ذ:dhaal_(dh) ر:raa_(r) ز:zaay_(z) س:seen_(s) ش:sheen_(sh) ص:Saad_(s) ض:Daad_(d) ط:Taa_(t) ظ:Zaa_(z) ع:ayn ف:faa_(f) غ:ghayn_(gh) ق:qaaf_(q) ك:kaaf_(k) ل:laam_(l) م:meem_(m) ن:noon_(n) ه:haa_(h) و:waaw_(w) ي:yaa_(y)');
 const URDU = pairsOf('ا:alif_(a) ب:be_(b) پ:pe_(p) ت:te_(t) ٹ:Te_(T) ث:se_(s) ج:jeem_(j) چ:che_(ch) ح:bari_he_(h) خ:khe_(kh) د:daal_(d) ڈ:Daal_(D) ذ:zaal_(z) ر:re_(r) ڑ:Re_(R) ز:ze_(z) ژ:zhe_(zh) س:seen_(s) ش:sheen_(sh) ص:suaad_(s) ض:zuaad_(z) ط:toe_(t) ظ:zoe_(z) ع:ain غ:ghain_(gh) ف:fe_(f) ق:qaaf_(q) ک:kaaf_(k) گ:gaaf_(g) ل:laam_(l) م:meem_(m) ن:noon_(n) و:wao_(w/v) ہ:he_(h) ھ:do-chashmi_he ء:hamza ی:choti_ye_(y/i) ے:bari_ye_(e)');
+// Each Urdu letter is said by its name (2026-12-24, the owner: "some letters' voice is not working"): the voice was
+// given the lone letter and made a stray sound of it, while the card shows its name ("jeem", "bari he"). `speak` is
+// that name in Urdu, which the voice reads as a word. A native speaker should check them.
+const URDU_NAMES = {
+    'ا': 'الف', 'ب': 'بے', 'پ': 'پے', 'ت': 'تے', 'ٹ': 'ٹے', 'ث': 'ثے', 'ج': 'جیم', 'چ': 'چے', 'ح': 'بڑی حے', 'خ': 'خے', 'د': 'دال', 'ڈ': 'ڈال', 'ذ': 'ذال',
+    'ر': 'رے', 'ڑ': 'ڑے', 'ز': 'زے', 'ژ': 'ژے', 'س': 'سین', 'ش': 'شین', 'ص': 'صواد', 'ض': 'ضواد', 'ط': 'طوئے', 'ظ': 'ظوئے', 'ع': 'عین', 'غ': 'غین', 'ف': 'فے',
+    'ق': 'قاف', 'ک': 'کاف', 'گ': 'گاف', 'ل': 'لام', 'م': 'میم', 'ن': 'نون', 'و': 'واؤ', 'ہ': 'ہے', 'ھ': 'دو چشمی ہے', 'ء': 'ہمزہ', 'ی': 'چھوٹی یے', 'ے': 'بڑی یے'
+};
+URDU.forEach((l) => { if (URDU_NAMES[l.char]) l.speak = URDU_NAMES[l.char]; });
 
 const kanaGroup = (rows) => pairsOf(rows);
 const JAPANESE = [
@@ -427,4 +451,29 @@ const groupsOfScript = (code) => {
     }
 };
 
-module.exports = { groupsOf, kagunita };
+/*
+ * Tulu's own letters — Tulu lipi, the Tulu-Tigalari script (Unicode 16.0, U+11380–U+113FF) — for the Tulu letters page
+ * (2026-12-28, the owner: "give the Tulu lipi letters for the Tulu language"; the page showed Kannada's alphabet).
+ * The letters by their Unicode names (UnicodeData.txt), each with the Kannada letter of the same sound: that is what
+ * is shown beside it, and what the voice is given (`speak`), since no voice reads this script. The app draws them
+ * with the Mallige Unicode font (OFL-1.1), which it carries, as few devices have a font for the script.
+ *
+ * Only the page of letters: the course's lessons, and what a learner types, stay in Kannada's letters — the way Tulu
+ * is written in print today — as nobody has a keyboard for Tulu lipi. Unicode 16 has no short e or o of its own, so
+ * ಎ and ಒ are not on the page. A reader of Tulu lipi should check it.
+ */
+const lipi = (from, kannada, says) => [...kannada].map((k, i) => ({ char: String.fromCodePoint(from + i), say: `${says[i]} · ${k}`, speak: k }));
+const TULU_LIPI = [
+    { id: 'vowels', title: 'Vowels', letters: [
+        ...lipi(0x11380, 'ಅಆಇಈಉಊಋ', ['a', 'aa', 'i', 'ii', 'u', 'uu', 'ru']),
+        { char: '\u{1138B}', say: 'e, ee · ಎ ಏ', speak: 'ಏ' }, { char: '\u{1138E}', say: 'ai · ಐ', speak: 'ಐ' },
+        { char: '\u{11390}', say: 'o, oo · ಒ ಓ', speak: 'ಓ' }, { char: '\u{11391}', say: 'au · ಔ', speak: 'ಔ' },
+        { char: '\u{11380}\u{113CC}', say: 'am · ಅಂ', speak: 'ಅಂ' }, { char: '\u{11380}\u{113CD}', say: 'ah · ಅಃ', speak: 'ಅಃ' }
+    ] },
+    { id: 'consonants-1', title: 'Consonants 1', letters: lipi(0x11392, 'ಕಖಗಘಙಚಛಜಝಞಟಠಡಢಣತಥ', ['ka', 'kha', 'ga', 'gha', 'nga', 'cha', 'chha', 'ja', 'jha', 'nya', 'ṭa', 'ṭha', 'ḍa', 'ḍha', 'ṇa', 'ta', 'tha']) },
+    { id: 'consonants-2', title: 'Consonants 2', letters: lipi(0x113A3, 'ದಧನಪಫಬಭಮಯರಲವಶಷಸಹಳ', ['da', 'dha', 'na', 'pa', 'pha', 'ba', 'bha', 'ma', 'ya', 'ra', 'la', 'va', 'sha', 'ṣa', 'sa', 'ha', 'ḷa']) }
+];
+/** A course's letters page in a script of its own, where it is not the one its lessons are written in (Tulu); else null. */
+const ownScript = (code) => (code === 'tcy' ? { script: 'Tulu lipi', groups: TULU_LIPI } : null);
+
+module.exports = { groupsOf, kagunita, ownScript };

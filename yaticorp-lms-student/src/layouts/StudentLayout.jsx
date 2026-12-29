@@ -18,12 +18,12 @@ import Marks360Chip from '../components/Marks360Chip';
 import useCampusOpen from '../campus/useCampusOpen';
 import useExtraOpen from '../nccnss/useExtraOpen';
 import InstallAppButton from '../components/InstallAppButton';
-import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Lightbulb, Trash2, Store, GraduationCap, Plus } from 'lucide-react';
+import { LayoutDashboard, User, LogOut, Menu, X, MessageCircleQuestion, Send, CheckCircle2, BookOpen, Award, Bell, Megaphone, Compass, Briefcase, ChevronDown, ChevronRight, Wallet, Mic, Trophy, Gamepad2, Globe, Shield, Orbit, Building2, Lightbulb, Trash2, LayoutGrid, GraduationCap, Plus } from 'lucide-react';
 import { useInstalledApps } from '../x3store/useStoreDemo';
 
 // The X3 Store demo (dev builds only): which menu section each store app is.
 const X3_DEMO = import.meta.env.DEV;
-const X3_APP_OF = { '/linguistic/dashboard': 'multilingo', '/linguistic/ielts': 'ielts', '/interview': 'jobprep', '/competitions': 'competitions', '/games': 'games' };
+const X3_APP_OF = { '/linguistic/dashboard': 'multilingo', '/linguistic/ielts': 'ielts', '/interview': 'jobprep', '/competitions': 'competitions', '/games': 'games', '/tips': 'tips' };
 import api from '../utils/api';
 import SupportDialog from '../components/SupportDialog';
 import { useRewards } from '../context/useRewards';
@@ -53,6 +53,7 @@ import CompetitionAlerts from '../competitions/CompetitionAlerts';
 import ReminderPopup from '../competitions/ReminderPopup';
 import ResultsCelebration from '../competitions/ResultsCelebration';
 import PassportClaimPopup from '../components/rewards/PassportClaimPopup';
+import { isPassportPopupOpen } from '../components/rewards/passportPending';
 import DemoBar from '../components/DemoBar';
 
 // "5m ago", "3h ago", "2d ago", then a plain date once it is over a week old.
@@ -231,9 +232,17 @@ const StudentLayout = () => {
         let t;
         refreshGoogle().then((g) => {
             if (!g?.available || g.driveNeeded === false || (g.connected && !g.needsReconnect) || declinedThisVisit()) return;
-            t = setTimeout(() => askGoogle('', { intro: true }), 1800);
+            // Not on top of the wallet-claim popup (2026-12-22): if that is showing, ask once it has closed.
+            const ask = () => { if (!declinedThisVisit()) askGoogle('', { intro: true }); };
+            t = setTimeout(() => {
+                if (!isPassportPopupOpen()) { ask(); return; }
+                const after = () => { window.removeEventListener('yati:passport-popup-closed', after); t = setTimeout(ask, 800); };
+                window.addEventListener('yati:passport-popup-closed', after);
+                waiting = after;
+            }, 1800);
         });
-        return () => clearTimeout(t);
+        let waiting = null;
+        return () => { clearTimeout(t); if (waiting) window.removeEventListener('yati:passport-popup-closed', waiting); };
     }, [user?._id]);
     const [adminView] = useState(readAdminView);
     // One active sign-in at a time: a sign-in on another device ('session' on the live stream)
@@ -654,9 +663,8 @@ const StudentLayout = () => {
         location.pathname === path || location.pathname.startsWith(`${path}/`);
 
     // Get initials from name
-    // The X3 Store demo: what is installed, and whether its list in the menu is open (null: open while on one of them).
+    // The X3 Store demo: what is installed.
     const x3Installed = useInstalledApps();
-    const [x3Open, setX3Open] = useState(null);
 
     const getInitials = (name = '') =>
         name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
@@ -678,7 +686,7 @@ const StudentLayout = () => {
             // Opens on its dashboard (2026-10-26), and stays lit on every page of the section.
             isLinguisticEnabled && { to: '/linguistic/dashboard', section: '/linguistic', not: '/linguistic/ielts', label: 'Multilingo', icon: Globe },
             // IELTS (2026-12-21): a section of its own, out of Multilingo's dashboard and Practice page. Same lock as Multilingo, whose pages these are.
-            isLinguisticEnabled && { to: '/linguistic/ielts', label: 'IELTS', icon: GraduationCap },
+            isLinguisticEnabled && { to: '/linguistic/ielts', label: 'IELTS Practice', icon: GraduationCap },
             // Tips & Tricks (2026-12-07): AI tools, keyboard shortcuts and quick tips, for every student.
             { to: '/tips', label: 'Tips & Tricks', icon: Lightbulb }
         ].filter(Boolean) },
@@ -700,13 +708,12 @@ const StudentLayout = () => {
     ];
     const isLit = (item) => (item.exact ? isActive(item.to) : (isSectionActive(item.section || item.to) && !(item.not && isSectionActive(item.not))) || (item.also && isSectionActive(item.also)));
 
-    // The X3 Store demo (2026-12-21, dev builds only, like its route in App.jsx): the sections the store
-    // installs leave their groups and sit under "X3 Apps", and only once installed. Outside dev the menu is as above.
-    const x3Sections = X3_DEMO ? groups.flatMap((g) => g.items).filter((item) => X3_APP_OF[item.to]) : [];
-    const x3Items = x3Sections.filter((item) => x3Installed.some(({ app }) => app.id === X3_APP_OF[item.to]));
-    const navGroups = X3_DEMO ? groups.map((g) => ({ ...g, items: g.items.filter((item) => !X3_APP_OF[item.to]) })) : groups;
-    const onX3 = isSectionActive('/x3-store') || x3Items.some(isLit);
-    const x3Shown = x3Open ?? onX3;
+    // The X3 Store demo (2026-12-21, dev builds only, like its route in App.jsx): a section the store installs shows
+    // only once installed, and then in its own place in its group (Multilingo and IELTS under Learn, Job Preparation
+    // under Career, Games and Competitions under Activities), not in a list under "X3 Apps" (2026-12-22, the user).
+    // "X3 Apps" is the menu's last entry, straight to the store. Outside dev the menu is as above.
+    const x3Has = (item) => x3Installed.some(({ app }) => app.id === X3_APP_OF[item.to]);
+    const navGroups = X3_DEMO ? groups.map((g) => ({ ...g, items: g.items.filter((item) => !X3_APP_OF[item.to] || x3Has(item)) })) : groups;
 
     // Render helpers, not components: inlining them keeps the subtree from
     // remounting on every parent render.
@@ -727,20 +734,7 @@ const StudentLayout = () => {
             {X3_DEMO && (
                 <div className="pt-1">
                     <p className="mb-0.5 px-2.5 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">X3</p>
-                    <button type="button" onClick={() => setX3Open(!x3Shown)} aria-expanded={x3Shown}
-                        className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 font-medium text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
-                        <Store size={20} aria-hidden="true" />
-                        <span className="flex-1 text-left">X3 Apps</span>
-                        {x3Items.length > 0 && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">{x3Items.length}</span>}
-                        <ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-200 ${x3Shown ? 'rotate-180' : ''}`} />
-                    </button>
-                    {x3Shown && (
-                        <div className="ml-5 mt-1 space-y-1 border-l-2 border-slate-100 pl-2">
-                            {x3Items.map((item) => renderNavLink(item, onClick))}
-                            {!x3Items.length && <p className="px-2.5 py-1.5 text-xs text-slate-500">No apps installed yet.</p>}
-                            {renderNavLink({ to: '/x3-store', label: x3Items.length ? 'Get more apps' : 'Get apps', icon: Plus }, onClick)}
-                        </div>
-                    )}
+                    {renderNavLink({ to: '/x3-store', label: 'My Features', icon: LayoutGrid }, onClick)}
                 </div>
             )}
         </>

@@ -33,9 +33,31 @@ export class World {
     this.buildSky();
     this.buildGround();
     this.buildTrack();
+    this.buildMotes();
   }
 
   keep(x) { this.trash.push(x); return x; }
+
+  buildMotes() {
+    const sprite = this.keep(canvasTex(32, 32, (c) => {
+      const glow = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+      glow.addColorStop(0, '#fff');
+      glow.addColorStop(.32, '#ffffffdd');
+      glow.addColorStop(1, '#ffffff00');
+      c.fillStyle = glow;
+      c.fillRect(0, 0, 32, 32);
+    }));
+    const geo = this.keep(new THREE.BufferGeometry());
+    const positions = new THREE.BufferAttribute(new Float32Array(180 * 3), 3);
+    for (let i = 0; i < positions.count; i++) {
+      const side = i % 2 ? 1 : -1;
+      positions.setXYZ(i, side * (3.4 + Math.random() * 7), Math.random() * 12, -Math.random() * 44);
+    }
+    geo.setAttribute('position', positions);
+    const mat = this.keep(new THREE.PointsMaterial({ map: sprite, transparent: true, depthWrite: false }));
+    this.motes = new THREE.Points(geo, mat);
+    this.scene.add(this.motes);
+  }
 
   buildSky() {
     const s = this.scene;
@@ -46,7 +68,15 @@ export class World {
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { top: { value: new THREE.Color(0x2f8fff) }, mid: { value: new THREE.Color(0x8fd3ff) }, low: { value: new THREE.Color(0xeafcff) } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 low; varying vec3 vP; void main(){ float h = vP.y; vec3 c = mix(mid, top, smoothstep(0.05, 0.6, h)); c = mix(low, c, smoothstep(-0.02, 0.22, h)); gl_FragColor = vec4(c, 1.0); }'
+      fragmentShader: `
+        uniform vec3 top, mid, low;
+        varying vec3 vP;
+        void main(){
+          float h = vP.y;
+          vec3 c = mix(mid, top, smoothstep(0.05, 0.48, h));
+          gl_FragColor = vec4(mix(low, c, smoothstep(-0.05, 0.15, h)), 1.0);
+          #include <colorspace_fragment>
+        }`
     }));
     this.sky = new THREE.Mesh(this.keep(new THREE.SphereGeometry(400, 32, 16)), skyMat);
     s.add(this.sky);
@@ -90,30 +120,53 @@ export class World {
     this.bankEdge = 13;
   }
 
-  buildTrack() {
-    const s = this.scene;
-    // The three lanes in one texture (2026-12-19): a clean pale bed, and in each lane a pair of bright rails over
-    // dark sleepers, so every lane reads as its own line running into the distance.
-    const laneTex = this.keep(canvasTex(512, 512, (c, w, h) => {
-      c.fillStyle = '#c9cfe6'; c.fillRect(0, 0, w, h);
+  trackTexture(theme) {
+    const ice = theme === 'frost';
+    const stones = ice ? ['#b6d9ff', '#caedff', '#a5cbfa', '#deefff']
+      : theme === 'desert' ? ['#ffbd7a', '#fda966', '#e8935a', '#ffcf87']
+        : ['#ffdcaa', '#f6cd98', '#efc599', '#fbd4a4'];
+    const rails = ice ? ['#3553a7', '#64e4ff', '#ffffff', '#9efaff', '#3860ac']
+      : ['#b35d0e', '#ffce37', '#fff4a5', '#ffc21f', '#a65300'];
+    return this.keep(canvasTex(512, 512, (c, w, h) => {
+      // Sunlit paving stones, with worn seams and soft shade near the kerbs.
+      c.fillStyle = ice ? '#698fc7' : '#b58969'; c.fillRect(0, 0, w, h);
+      for (let row = 0; row < 8; row++) {
+        for (let col = -1; col < 6; col++) {
+          const x = (col + (row % 2) / 2) * w / 6;
+          const y = row * h / 8;
+          c.fillStyle = stones[(row * 7 + col + 4) % 4];
+          c.beginPath(); c.roundRect(x, y, w / 6 - .8, h / 8 - 1, 4); c.fill();
+          c.fillStyle = '#fff0c388'; c.fillRect(x + 3, y + 1, w / 6 - 7, 2);
+        }
+      }
       for (let i = 0; i < 900; i += 1) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '90,100,140'},.10)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
       const lane = (2.4 / 8.3) * w, gauge = 34, step = h / 8;
       for (const cx of [w / 2 - lane, w / 2, w / 2 + lane]) {
         c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(cx - 62, 0, 124, h);          // the lane's lighter bed
         for (let y = 0; y < h; y += step) {                                               // sleepers
-          c.fillStyle = '#6b4a3a'; c.beginPath(); c.roundRect(cx - 52, y + step / 2 - 11, 104, 22, 4); c.fill();
+          c.fillStyle = ice ? '#495790' : '#864527'; c.beginPath(); c.roundRect(cx - 52, y + step / 2 - 11, 104, 22, 4); c.fill();
           c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(cx - 50, y + step / 2 - 10, 100, 4);
           c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(cx - 50, y + step / 2 + 7, 100, 4);
         }
         for (const rx of [cx - gauge, cx + gauge]) {                                      // rails
           c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(rx - 3, 0, 12, h);
-          c.fillStyle = '#f2b90f'; c.fillRect(rx - 6, 0, 12, h);
-          c.fillStyle = '#ffe680'; c.fillRect(rx - 4, 0, 4, h);
+          const metal = c.createLinearGradient(rx - 6, 0, rx + 6, 0);
+          rails.forEach((color, n) => metal.addColorStop(n / 4, color));
+          c.fillStyle = metal; c.fillRect(rx - 6, 0, 12, h);
+          c.fillStyle = ice ? '#dcffff' : '#ffe680'; c.fillRect(rx - 4, 0, 4, h);
         }
       }
-      for (const x of [0, w - 14]) { c.fillStyle = '#f2b90f'; c.fillRect(x, 0, 14, h); c.fillStyle = '#fff3b0'; c.fillRect(x + 3, 0, 4, h); }   // kerbs
+      const shade = c.createLinearGradient(0, 0, w, 0);
+      shade.addColorStop(0, '#582a1688'); shade.addColorStop(.18, '#582a1600');
+      shade.addColorStop(.82, '#582a1600'); shade.addColorStop(1, '#582a1688');
+      c.fillStyle = shade; c.fillRect(0, 0, w, h);
     }, [1, 4]));
-    this.laneMat = this.keep(new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.95, metalness: 0 }));
+  }
+
+  buildTrack() {
+    const s = this.scene;
+    this.tracks = { jungle: this.trackTexture('jungle') };
+    this.laneMat = this.keep(new THREE.MeshStandardMaterial({ map: this.tracks.jungle, roughness: 0.95, metalness: 0 }));
     const slabMat = new THREE.MeshStandardMaterial({ color: 0x8d8576 });
     const pierMat = new THREE.MeshStandardMaterial({ color: 0x6f685c });
     const proto = new THREE.Group();
@@ -149,7 +202,13 @@ export class World {
     this.water.visible = look.water != null;
     if (look.water != null) { this.water.material.color.set(look.water); this.water.material.roughness = look.waterRough; }
     this.still = look.id === 'frost';     // ice does not ripple
-    this.bankEdge = look.water != null ? 13 : 0;
+    const jungle = look.id === 'jungle';
+    this.motes.material.color.set(this.still ? 0xffffff : jungle ? 0xffff80 : 0xffdf99);
+    this.motes.material.size = this.still ? .16 : .22;
+    this.motes.material.opacity = this.still ? .95 : jungle ? .82 : .55;
+    this.motes.geometry.setDrawRange(0, this.still ? 180 : 80);
+    this.bankEdge = look.id === 'jungle' ? 4.5 : look.water != null ? 6 : 0;
+    this.laneMat.map = this.tracks[look.id] ??= this.trackTexture(look.id);
     this.laneMat.color.set(look.path);
   }
 
@@ -166,6 +225,20 @@ export class World {
     this.t += dt;
     for (const t of this.tiles) if (t.position.z > camZ + SEG * 1.5) t.position.z -= TILES * SEG;
     this.sky.position.z = camZ;
+    this.motes.visible = !reduced;
+    if (!reduced) {
+      // Wrap flakes and sparks beside the lanes, leaving the runner's sightline clear.
+      const { geometry, position } = this.motes;
+      const points = geometry.attributes.position;
+      const travel = position.z - camZ;
+      position.set(Math.sin(this.t * .8) * .32, 0, camZ);
+      for (let i = 0; i < geometry.drawRange.count; i++) {
+        const rise = this.still ? -1.45 : .42;
+        points.setY(i, (points.getY(i) + rise * dt + 12) % 12);
+        points.setZ(i, THREE.MathUtils.euclideanModulo(points.getZ(i) + travel, 44) - 44);
+      }
+      points.needsUpdate = true;
+    }
     this.sun.position.set(150, 190, camZ - 300);
     const z = Math.round(camZ / 14) * 14 - 200;
     this.water.position.z = z;
@@ -378,7 +451,7 @@ export class Coins {
     if (!kit.geo.coin) return;
     this.geo.dispose(); this.mat.dispose();
     this.geo = kit.geo.coin.clone();
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xf59e0b, emissiveIntensity: 0.35, metalness: 0.7, roughness: 0.28 });
+    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xff9700, emissiveIntensity: 0.62, metalness: 0.24, roughness: 0.28 });
     this.mesh.geometry = this.geo; this.mesh.material = this.mat;
   }
 
@@ -387,7 +460,7 @@ export class Coins {
     for (const c of list) {
       if (c.taken || n >= 260) continue;
       this.d.position.set(LANE_X[c.lane], c.y + Math.sin(t * 3 + c.z) * 0.08, -c.z);
-      this.d.rotation.set(0, t * 3.2 + c.z * 0.3, 0);
+      this.d.rotation.set(0, Math.sin(t * 3.2 + c.z * 0.3) * .82, 0);
       this.d.updateMatrix();
       this.mesh.setMatrixAt(n, this.d.matrix);
       n += 1;

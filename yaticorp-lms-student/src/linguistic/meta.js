@@ -70,6 +70,8 @@ export const hasAssessment = (section) => !!section?.units?.some((u) => u.lesson
  */
 export const LANGS = {
     kn: { name: 'Kannada', native: 'ಕನ್ನಡ', mark: 'ಕ', placeholder: 'ಕನ್ನಡದಲ್ಲಿ ಬರೆಯಿರಿ…' },
+    // Tulu (2026-12-26): written in Kannada's letters and read by Kannada's voice (LOCALES).
+    tcy: { name: 'Tulu', native: 'ತುಳು', mark: 'ತು', placeholder: 'ತುಳುಟು ಬರೆಲೆ…' },
     hi: { name: 'Hindi', native: 'हिन्दी', mark: 'हि', placeholder: 'हिन्दी में लिखिए…' },
     ta: { name: 'Tamil', native: 'தமிழ்', mark: 'த', placeholder: 'தமிழில் எழுதுங்கள்…' },
     te: { name: 'Telugu', native: 'తెలుగు', mark: 'తె', placeholder: 'తెలుగులో రాయండి…' },
@@ -118,11 +120,11 @@ export const scriptOf = (text) => SCRIPTS.find(([, re]) => re.test(String(text |
 export const langFor = (text, code) => {
     const s = scriptOf(text);
     if (!s) return undefined;
-    return code && (s === code || (s === 'hi' && code === 'mr') || (s === 'ar' && code === 'ur') || (s === 'zh' && code === 'ja')) ? code : s;
+    return code && (s === code || (s === 'hi' && code === 'mr') || (s === 'ar' && code === 'ur') || (s === 'zh' && code === 'ja') || (s === 'kn' && code === 'tcy')) ? code : s;
 };
 export const isRtl = (code) => !!LANGS[code]?.rtl;
 /** The voice to read a language with ('ja' → 'ja-JP'): the same as each course's (the server's courses.js). */
-const LOCALES = { en: 'en-IN', kn: 'kn-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', ml: 'ml-IN', mr: 'mr-IN', bn: 'bn-IN', gu: 'gu-IN', pa: 'pa-IN', or: 'or-IN', ur: 'ur-PK', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ru: 'ru-RU', ar: 'ar-SA', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' };
+const LOCALES = { en: 'en-IN', kn: 'kn-IN', tcy: 'kn-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', ml: 'ml-IN', mr: 'mr-IN', bn: 'bn-IN', gu: 'gu-IN', pa: 'pa-IN', or: 'or-IN', ur: 'ur-PK', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ru: 'ru-RU', ar: 'ar-SA', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' };
 export const localeOf = (code) => LOCALES[code] || 'en-IN';
 const LATIN = ['en', 'es', 'fr', 'de', 'pt'];
 /** The voice for a word: by its letters (Kannada, Japanese…), else the language it is in when that is written in Latin letters, else English. */
@@ -265,7 +267,9 @@ const readerFor = (lang, gender = null) => {
  * on a computer with no Kannada voice, with nothing said). While the voices
  * are not listed yet, it is given the benefit of the doubt.
  */
-export const canSpeakIn = (lang) => usesServerVoice(lang) || (typeof window !== 'undefined' && !!window.speechSynthesis && (!voices.length || !!readerFor(lang)));
+// A language the server's voices read is never "no voice on this device" (2026-12-22: Bengali's letters page said so on
+// a laptop with no Bengali voice, while the server was making the sound): play() sends it to the server there too.
+export const canSpeakIn = (lang) => usesServerVoice(lang) || SERVER_LANGS.has(norm(lang).split('-')[0]) || (typeof window !== 'undefined' && !!window.speechSynthesis && (!voices.length || !!readerFor(lang)));
 
 /*
  * Every language AI4Bharat's Indic Parler-TTS speaks — English and the Indian languages — is read by it, on the
@@ -273,7 +277,11 @@ export const canSpeakIn = (lang) => usesServerVoice(lang) || (typeof window !== 
  * is kept for the visit, and on the server for everyone. The device's voice is left only for the languages the
  * model has no voice for (Spanish, Japanese, …), which would otherwise be silent.
  */
-const SERVER_LANGS = new Set(['as', 'bn', 'en', 'gu', 'hi', 'kn', 'ml', 'mr', 'ne', 'or', 'pa', 'sa', 'ta', 'te', 'ur']);
+// And the languages Kokoro reads on the server (2026-12-22): Spanish, French, Portuguese, Japanese and Chinese, which
+// the device's voice read till now. Which engine reads which is the server's to say (its tts/engines.js); a language
+// it has no voice for, or a clip it cannot make, is read by the device's voice (play, readAloud).
+// And the ones Piper reads there (2026-12-23): German, Russian and Arabic; Korean by MeloTTS (2026-12-24).
+const SERVER_LANGS = new Set(['as', 'bn', 'en', 'gu', 'hi', 'kn', 'ml', 'mr', 'ne', 'or', 'pa', 'sa', 'ta', 'te', 'ur', 'es', 'fr', 'pt', 'ja', 'zh', 'de', 'ru', 'ar', 'ko']);
 const clips = new Map(); // key → Promise of the clip's object URL (made, or being made)
 let playing = null; let asked = 0;
 /*
@@ -288,9 +296,17 @@ const ENV = import.meta.env || {};
 const AI_VOICE = !ENV.DEV || ENV.VITE_AI_VOICE === 'on';
 // On (2026-11-06, user: "use the tts inside this project"). Set false to fall back to the device voice.
 const SERVER_VOICE_ON = AI_VOICE;
+// Whether the device's own voice may read a text the recorded voices could not make (2026-12-23). On unless
+// VITE_DEVICE_FALLBACK=off: then a failed clip shows the speaker's error and is asked for again by a tap.
+const DEVICE_FALLBACK = ENV.VITE_DEVICE_FALLBACK !== 'off';
 // Where it is needed (2026-11-17, "use tts where it is needed"): in development too, a language the device has no
 // voice of its own for (Kannada on a Mac, read by a Hindi stand-in that drops its sounds) goes to the AI voice; one
 // it can say keeps the device's voice. If the voice service does not answer, play() falls back to the device anyway.
+// Whether the device's voice can read `lang` at all: its own voice, or a stand-in's (readerFor); yes while the voices are not listed yet.
+// A language the server's voices read and this device has no voice for at all (Malayalam on a Mac): the server's voice
+// reads it, in a local run too — the device's would say nothing (play, 2026-11-17; a story read aloud, 2026-12-23).
+const noVoiceHere = (lang) => SERVER_LANGS.has(norm(lang).split('-')[0]) && typeof window !== 'undefined' && !!window.speechSynthesis && voices.length > 0 && !readerFor(lang);
+const canDeviceSay = (lang) => typeof window !== 'undefined' && !!window.speechSynthesis && (!voices.length || !!readerFor(lang));
 const deviceHasOwn = (lang) => typeof window !== 'undefined' && !!window.speechSynthesis && !!voiceFor(lang);
 const usesServerVoice = (lang) => AI_VOICE && SERVER_LANGS.has(norm(lang).split('-')[0]) && (SERVER_VOICE_ON || !deviceHasOwn(lang));
 const base = (lang) => norm(lang).split('-')[0];
@@ -374,8 +390,10 @@ const kokoroVoiceOf = (spec) => {
     const voice = man ? (low ? 'bm_george' : high ? 'am_puck' : 'am_michael') : (low ? 'bf_emma' : high ? 'af_nicole' : 'af_heart');
     return { voice, speed: slow ? 0.9 : 1 };
 };
-const fromServer = (text, lang, voice) => client.get('/tts', { params: { text: String(text).trim(), lang: base(lang), v: clipV(text, lang), ...(plainVoice(voice) ? {} : { voice }) }, responseType: 'blob', timeout: 600000 }).then((r) => r.data);
-const makeClip = (text, lang, voice) => (usesKokoro(lang) ? kokoroBlob(text, kokoroVoiceOf(voice)).catch((e) => { console.warn("[kokoro] falling back to server voice:", e); return fromServer(text, lang); }) : fromServer(text, lang, voice));
+const fromServer = (text, lang, voice, timeout = 600000) => client.get('/tts', { params: { text: String(text).trim(), lang: base(lang), v: clipV(text, lang), ...(plainVoice(voice) ? {} : { voice }) }, responseType: 'blob', timeout }).then((r) => r.data);
+// English (2026-12-22): Kokoro on the server first — the same voices, with nothing for the device to download — and
+// when the server has no answer within 20 s (off, busy, or no connection), Kokoro in the browser as before.
+const makeClip = (text, lang, voice) => (usesKokoro(lang) ? fromServer(text, lang, voice, 20000).catch((e) => { console.warn('[tts] English from the server failed, Kokoro in the browser reads it:', e?.response?.status || e?.message); return kokoroBlob(text, kokoroVoiceOf(voice)); }) : fromServer(text, lang, voice));
 /*
  * Clips are kept on the device too (2026-11-06, the audio pack): in the browser's Cache Storage, so a unit's
  * audio downloaded once plays at once on every later visit, with no wait on the voice service.
@@ -537,7 +555,8 @@ const pump = () => {
 export const prefetch = (items) => {
     const mine = [];
     for (const [text, lang = 'en-IN', voice] of items || []) {
-        if (!text || !String(text).trim() || !usesServerVoice(lang) || storyClip(text, lang, voice) || bundledClip(text, lang, voice)) continue;
+        // Also a language this device has no voice for (noVoiceHere), which play() sends to the server's voice too.
+        if (!text || !String(text).trim() || !(usesServerVoice(lang) || noVoiceHere(lang)) || storyClip(text, lang, voice) || bundledClip(text, lang, voice)) continue;
         const key = clipKey(text, lang, voice);
         if (clips.has(key) || queue.some((q) => q.key === key)) continue;
         const job = { key, text, lang, voice };
@@ -601,6 +620,9 @@ export const play = (src, text, lang = 'en-IN', on = {}) => {
     // Slowly (2026-11-06, tap what you hear: the turtle) and a woman's or a man's voice (2026-11-07, the conversation's
     // two people) — kept in the merge with the AI voices (2026-11-11): a person speaking is the device's woman or man.
     const { rate = null, gender = null, voice = null } = on;
+    // The voice switched off (2026-12-21, the user: "when it is off the voice must not work inside the language, only
+    // when it is on"): nothing is said anywhere in the section — a tapped speaker too.
+    if (!soundOn()) { stopAll(); return null; }
     const me = ++asked;
     // The page it was asked on (2026-11-18, the user: "why is it pronouncing some long sentence" on the letters page): a
     // clip still being made when the student moves on — a lesson's sentence, say — is not played on the next page.
@@ -652,7 +674,7 @@ export const play = (src, text, lang = 'en-IN', on = {}) => {
     const spec = voice || (gender === 'm' ? 'm' : null);
     // Or a language the device has no voice for at all (Hindi on a laptop with none, 2026-11-17): the server's voice, in a
     // local run too — rather than an English voice handed Devanagari, which says nothing.
-    const noDeviceVoice = SERVER_LANGS.has(base(lang)) && typeof window !== 'undefined' && !!window.speechSynthesis && voices.length > 0 && !readerFor(lang);
+    const noDeviceVoice = noVoiceHere(lang);
     // A clip inside the app (the Letters audio) plays in a local run too, ahead of the device's voice.
     if (text && (usesServerVoice(lang) || noDeviceVoice || bundledClip(text, lang, spec))) {
         stopAll();
@@ -668,6 +690,16 @@ export const play = (src, text, lang = 'en-IN', on = {}) => {
         }).catch((e) => {
             on.onLoading?.(false);
             if (me !== asked || moved()) return;
+            // No AI voice could make it (2026-12-22): the device's own voice reads it, when it has one for the language.
+            // Never silently (2026-12-23): it is said in the console and to the page (`lingo:voice-fallback`, onFallback),
+            // and VITE_DEVICE_FALLBACK=off switches it off — the speaker then shows its error, to be tapped again.
+            if (DEVICE_FALLBACK && canDeviceSay(lang)) {
+                console.warn(`[tts] no recorded voice for this ${base(lang)} text (${e?.response?.status || e?.message || 'failed'}): the device's voice reads it.`);
+                on.onFallback?.('device');
+                try { window.dispatchEvent(new CustomEvent('lingo:voice-fallback', { detail: { lang: base(lang), reason: e?.response?.data?.code || e?.response?.status || 'failed' } })); } catch { /* no window */ }
+                deviceSay(text, lang, null, { rate, gender });
+                return;
+            }
             on.onError?.(e?.response?.status === 503 ? 'The voice service is not set up.' : 'The voice could not be made. Try again.');
         });
         return null;
@@ -683,6 +715,8 @@ export const play = (src, text, lang = 'en-IN', on = {}) => {
  */
 export const readAloud = (texts, lang = 'en-IN', on = {}) => {
     stopAll();
+    // The voice switched off: nothing read; the caller is told it ended, so its button is not left "playing".
+    if (!soundOn()) { const t = setTimeout(() => on.onEnd?.(), 0); return () => clearTimeout(t); }
     const me = ++asked;
     let stopped = false;
     // An item may be [text, lang, voice] (2026-11-12: a story read as a conversation — each person their own voice).
@@ -707,13 +741,24 @@ export const readAloud = (texts, lang = 'en-IN', on = {}) => {
                 await new Promise((resolve) => { const a = new Audio(story); playing = a; a.onended = resolve; a.onerror = resolve; a.play().catch(resolve); });
                 continue;
             }
-            if (usesServerVoice(part.lang)) {
+            // The server's voice — also where the device has none for the language (2026-12-23: a Malayalam story was
+            // "read" in silence on a laptop with no Malayalam voice, the button showing Stop all the while).
+            if (usesServerVoice(part.lang) || noVoiceHere(part.lang)) {
                 on.onLoading?.(true);
-                let url = null;
-                try { url = await serverClip(part.text, part.lang, part.voice); } catch { /* this sentence could not be made: the next */ }
+                let url = null; let why = null;
+                try { url = await serverClip(part.text, part.lang, part.voice); } catch (e) { why = e; /* this sentence could not be made */ }
                 on.onLoading?.(false);
                 if (stopped || me !== asked) return;
                 if (url) await new Promise((resolve) => { const a = new Audio(url); playing = a; a.onended = resolve; a.onerror = resolve; a.play().catch(resolve); });
+                // The sentence could not be made (2026-12-22): read by the device's voice, rather than skipped.
+                else if (DEVICE_FALLBACK && canDeviceSay(part.lang)) {
+                    console.warn(`[tts] no recorded voice for this ${base(part.lang)} sentence: the device's voice reads it.`);
+                    await new Promise((resolve) => deviceSay(part.text, part.lang, resolve));
+                } else {
+                    // Nothing can read it: said to the page (its button shows why) and the reading ends, never a silent "playing".
+                    on.onError?.(why?.response?.status === 503 ? 'The voice service is not running.' : 'The voice could not be made. Try again.');
+                    stopped = true; done(); return;
+                }
             } else await new Promise((resolve) => deviceSay(part.text, part.lang, resolve));
         }
         if (!stopped && me === asked) done();

@@ -252,6 +252,7 @@ const summary = (c, now = Date.now()) => ({
     maxParticipants: c.maxParticipants,
     playersPerCollege: c.playersPerCollege,
     registeredCount: c.registeredCount,
+    interCollege: Boolean(c.hostOrganizationId && c.interCollege),
     counts: c.counts,
     questions: (c.counts[1] || 0) + (c.counts[2] || 0) + (c.counts[3] || 0),
     secondsPerQuestion: c.secondsPerQuestion,
@@ -328,6 +329,17 @@ const checkDesign = async (designId, hostOrganizationId, name = '') => {
     if (!d || String(d.organizationId || '') !== String(hostOrganizationId || '')) throw fail(400, 'Choose one of your own saved certificates.');
 };
 
+/**
+ * A hosting college's contest: for its own students, or — with the platform admin's leave, and when
+ * asked (interCollege) — for every college. Sets interCollege and the eligibility to match.
+ */
+const hostScope = (req, c, wanted) => {
+    const open = Boolean(wanted) && Boolean(req.organization?.canHostInterCollege);
+    if (wanted && !open) throw fail(403, 'Your organization cannot host inter-college competitions. The platform administrator can switch it on.');
+    c.interCollege = open;
+    c.eligibility = { ...(c.eligibility?.toObject ? c.eligibility.toObject() : c.eligibility || {}), organizationIds: open ? [] : [org(req)] };
+};
+
 const load = async (id, req) => {
     if (!isId(id)) throw fail(404, 'Competition not found.');
     const c = await ArenaCompetition.findOne({ _id: id, ...ownOf(req) });
@@ -346,7 +358,10 @@ router.post('/', wrap(async (req, res) => {
     const fields = competitionFrom(req.body);
     await checkDesign(fields.certificates?.designId, org(req), fields.title);
     // A college's own contest: for its own students only.
-    if (org(req)) Object.assign(fields, { hostOrganizationId: org(req), eligibility: { ...fields.eligibility, organizationIds: [org(req)] }, organizedBy: fields.organizedBy === 'YATICORPX3' ? req.organization.name : fields.organizedBy });
+    if (org(req)) {
+        Object.assign(fields, { hostOrganizationId: org(req), organizedBy: fields.organizedBy === 'YATICORPX3' ? req.organization.name : fields.organizedBy });
+        hostScope(req, fields, req.body?.interCollege);
+    }
     const c = await ArenaCompetition.create({ ...fields, createdBy: req.admin?._id || null });
     res.status(201).json({ competition: summary(c) });
 }));
@@ -390,9 +405,13 @@ router.put('/:id', wrap(async (req, res) => {
     // A hosting college's lower reward limits (routes/admin.js HOST_CAPS).
     if (org(req)) checkHostCaps(req.body?.prizes, req.body?.participationXp);
     const feeBefore = feeKey(c.entryFee);
+    const wasOpen = Boolean(c.interCollege);
     if (c.status === 'draft') {
         Object.assign(c, competitionFrom(req.body, c.toObject()));
+        if (org(req)) hostScope(req, c, req.body?.interCollege ?? wasOpen);
     } else {
+        // Published: a college's own contest may still be opened to every college, never closed again.
+        if (org(req) && req.body?.interCollege && !wasOpen) hostScope(req, c, true);
         // Published: the questions, timing and scoring are fixed. Only the
         // words, the deadline (still before the start) and the seats may change.
         if (phaseAt(c, Date.now()).stage !== 'waiting') throw fail(409, 'The quiz has started: it can no longer be edited.');

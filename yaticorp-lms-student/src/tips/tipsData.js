@@ -284,7 +284,7 @@ export const SHORTCUT_GROUPS = [
     {
         id: 'slides', title: 'PowerPoint and Google Slides', keys: [
             ['New slide', 'Ctrl + M', '⌘ + M (PowerPoint: ⌘ + Shift + N)'],
-            ['Start the slideshow from the beginning', 'F5', '⌘ + Shift + Enter (Slides) / ⌘ + Shift + Return'],
+            ['Start the slideshow from the beginning', 'F5', '⌘ + Shift + Enter (PowerPoint: ⌘ + Shift + Return)'],
             ['Start from the current slide', 'Shift + F5', '⌘ + Enter (Slides)'],
             ['Duplicate the selected item or slide', 'Ctrl + D', '⌘ + D'],
             ['Group the selected shapes', 'Ctrl + G', '⌘ + Option + G'],

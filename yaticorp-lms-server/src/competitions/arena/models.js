@@ -81,6 +81,9 @@ const competitionSchema = new mongoose.Schema({
     instructions: { type: String, default: '', trim: true, maxlength: 3000 },
     // A college hosting its own contest (null: the platform's), for its own students.
     hostOrganizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', default: null, index: true },
+    // A hosting college's contest opened to every college (2026-12-23): only with the platform admin's
+    // leave (Organization.canHostInterCollege). Its eligibility is then every college.
+    interCollege: { type: Boolean, default: false },
     startsAt: { type: Date, required: true },
     registrationDeadline: { type: Date, required: true },
     // Optional: before this, colleges cannot enter students yet.

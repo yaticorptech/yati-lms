@@ -1112,7 +1112,7 @@ const subjectBody = async (req, dept, s = {}) => {
             departmentId: dept._id, semester, name,
             code: b.code !== undefined ? str(b.code, 20).toUpperCase() : s.code || '',
             credits: b.credits !== undefined ? num(b.credits, 0, 20, 4) : s.credits ?? 4,
-            kind: b.kind !== undefined ? (b.kind === 'practical' ? 'practical' : 'theory') : s.kind || 'theory',
+            kind: b.kind !== undefined ? (['practical', 'both'].includes(b.kind) ? b.kind : 'theory') : s.kind || 'theory',
             teacherIds
         }
     };
@@ -1187,15 +1187,20 @@ const timetablePut = safe(async (req, res) => {
     const slots = [];
     for (const x of Array.isArray(b.slots) ? b.slots : []) {
         const day = int(x?.day, 1, 6); const p = int(x?.p, 1, periods.length);
-        if (!day || !p || !ok.has(String(x?.subjectId)) || seen.has(`${day}-${p}`)) continue;
+        // 'brk:lunch' and 'brk:interval' are the two fixed breaks (2026-12-21), kept without a subject.
+        const brk = ['brk:lunch', 'brk:interval'].includes(x?.subjectId) ? x.subjectId.slice(4) : '';
+        if (!day || !p || (!brk && !ok.has(String(x?.subjectId))) || seen.has(`${day}-${p}`)) continue;
         seen.add(`${day}-${p}`);
+        if (brk) { slots.push({ day, p, brk, room: '' }); continue; }
         slots.push({ day, p, subjectId: new ObjectId(String(x.subjectId)), room: str(x.room, 30) });
     }
+    // The date on the timetable; left as it is when the page sending this does not have the field.
+    const date = b.date === undefined ? null : /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : '';
     const own = req.campus.timetables.find((t) => same(t.departmentId, a.dept._id) && t.semester === a.semester && (t.section || '') === a.section);
-    if (own) await C.setItem(req.organization._id, 'timetables', own._id, { periods, slots, updatedAt: new Date() });
+    if (own) await C.setItem(req.organization._id, 'timetables', own._id, { periods, slots, ...(date === null ? {} : { date }), updatedAt: new Date() });
     else {
         if (req.campus.timetables.length >= 2000) return bad(res, 'Your organization has reached the limit of timetables.');
-        await C.pushItem(req.organization._id, 'timetables', { departmentId: a.dept._id, semester: a.semester, section: a.section, periods, slots, createdAt: new Date(), updatedAt: new Date() });
+        await C.pushItem(req.organization._id, 'timetables', { departmentId: a.dept._id, semester: a.semester, section: a.section, date: date || '', periods, slots, createdAt: new Date(), updatedAt: new Date() });
     }
     res.json({ message: `Timetable saved for semester ${a.semester}${a.section ? `, section ${a.section}` : ''}. Students see it on their Institution page.` });
 });
@@ -1208,7 +1213,7 @@ const announcementsGet = safe(async (req, res) => {
     const dept = needDept(req, res); if (!dept) return;
     const rows = req.campus.announcements.filter((a) => same(a.departmentId, dept._id))
         .sort((a, b) => (b.pinned - a.pinned) || new Date(b.createdAt) - new Date(a.createdAt))
-        .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, semester: a.semester, section: a.section, toStudents: a.toStudents !== false, toTeachers: Boolean(a.toTeachers), at: a.createdAt }));
+        .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, semester: a.semester, section: a.section, toStudents: a.toStudents !== false, toTeachers: Boolean(a.toTeachers), kind: a.kind || '', priority: a.priority || 'normal', eventDate: a.eventDate || '', fileUrl: a.fileUrl || '', fileName: a.fileName || '', rows: a.rows || [], at: a.createdAt }));
     res.json({ announcements: rows, department: deptView(dept) });
 });
 const announcementPost = safe(async (req, res) => {
@@ -1224,10 +1229,31 @@ const announcementPost = safe(async (req, res) => {
     const toTeachers = Boolean(b.toTeachers);
     if (!toStudents && !toTeachers) return bad(res, 'Choose who it is for: students, teachers or both.', 'audience');
     if (req.campus.announcements.length >= 3000) return bad(res, 'Remove some old announcements first.');
+    const priority = ['important', 'urgent'].includes(b.priority) ? b.priority : 'normal';
+    const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(b.eventDate || '')) ? b.eventDate : '';
+    const kind = str(b.kind, 20);
+    // Only a file this server put on the CDN (announcementFile below).
+    const fileUrl = process.env.BUNNY_CDN_HOST && String(b.fileUrl || '').startsWith(`https://${process.env.BUNNY_CDN_HOST}/lms_notices/`) ? str(b.fileUrl, 300) : '';
+    const fileName = fileUrl ? str(b.fileName, 120) || 'Timetable' : '';
+    const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 30).map((r) => ({ date: String(r?.date || ''), time: str(r?.time, 10), subject: str(r?.subject, 120) })).filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.subject);
     const now = new Date();
-    await C.pushItem(req.organization._id, 'announcements', { departmentId: dept._id, semester, section, title, body: str(b.body, 3000), pinned: Boolean(b.pinned), toStudents, toTeachers, by: req.admin.name || '', createdAt: now, updatedAt: now });
+    await C.pushItem(req.organization._id, 'announcements', { departmentId: dept._id, semester, section, title, body: str(b.body, 3000), pinned: Boolean(b.pinned), toStudents, toTeachers, kind, priority, eventDate, fileUrl, fileName, rows, byId: req.admin._id || null, by: req.admin.name || '', createdAt: now, updatedAt: now });
     const who = toStudents && toTeachers ? 'Students and teachers' : toStudents ? 'Students' : 'Teachers';
     res.status(201).json({ message: `Announcement posted. ${who} see it${toStudents ? ' (students on their Institution page)' : ''}${toTeachers ? `${toStudents ? ',' : ''} teachers on their Attendance page` : ''}.` });
+});
+// A file to send with a notice (an internal test's timetable): a picture or a PDF, up to 10 MB, kept on the CDN.
+const noticeUpload = require('multer')({
+    storage: require('multer').memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => { const ok = /^image\/(png|jpe?g|webp)$|^application\/pdf$/.test(file.mimetype); cb(ok ? null : new Error('Upload a picture (JPG, PNG) or a PDF.'), ok); }
+}).single('file');
+const announcementFile = (req, res) => noticeUpload(req, res, async (err) => {
+    if (err) return bad(res, err.code === 'LIMIT_FILE_SIZE' ? 'That file is over 10 MB. Choose a lighter one.' : err.message, 'file');
+    if (!req.file) return bad(res, 'Choose a file.', 'file');
+    try {
+        const url = await require('../utils/bunnyStorage').uploadToBunny(req.file.buffer, req.file.originalname, 'lms_notices');
+        res.status(201).json({ url, name: str(req.file.originalname, 120) || 'Timetable' });
+    } catch (e) { console.error('[campus] notice file', e.message); res.status(502).json({ message: 'The file could not be uploaded. Try again.' }); }
 });
 const ownAnnouncement = (req, res) => {
     const a = C.find(req.campus, 'announcements', req.params.id);
@@ -1274,7 +1300,7 @@ const sessionArgs = (req, res, src) => {
 const periodsHeldByOthers = async (req, a) => {
     const rows = await User.aggregate([
         { $match: C.classFilter(req.organization._id, a.dept._id, a.s.semester, a.section) },
-        { $project: { att: { $filter: { input: { $ifNull: ['$campus.attendance', []] }, cond: { $and: [{ $eq: ['$$this.d', a.date] }, { $ne: ['$$this.s', a.s._id] }] } } } } },
+        { $project: { att: { $filter: { input: { $ifNull: ['$campus.attendance', []] }, cond: { $and: [{ $eq: ['$$this.d', a.date] }, { $ne: ['$$this.s', a.s._id] }, { $not: [{ $ifNull: ['$$this.lv', false] }] }] } } } } },
         { $unwind: '$att' },
         { $group: { _id: '$att.p', s: { $first: '$att.s' } } }
     ]);
@@ -1304,8 +1330,14 @@ const attendanceSessionPut = safe(async (req, res) => {
     const absent = new Set((Array.isArray(req.body.absent) ? req.body.absent : []).map(String));
     const excused = new Set((Array.isArray(req.body.excused) ? req.body.excused : []).map(String));
     const remedial = req.body.remedial === true;
-    const students = await User.find(C.classFilter(req.organization._id, a.dept._id, a.s.semester, a.section)).select('_id').lean();
+    const students = await User.find(C.classFilter(req.organization._id, a.dept._id, a.s.semester, a.section)).select('_id campus.leaves').lean();
     if (!students.length) return bad(res, 'There are no students in this class yet.');
+    // A student marked absent on a day of leave the head noted as excused or present counts as that (2026-12-22).
+    if (!remedial) for (const u of students) {
+        const id = String(u._id);
+        const leave = absent.has(id) && (u.campus?.leaves || []).find((l) => l.from <= a.date && a.date <= l.to && l.status !== 'absent' && l.status);
+        if (leave) { absent.delete(id); if (leave.status === 'excused') excused.add(id); else excused.delete(id); }
+    }
     const held = (await periodsHeldByOthers(req, a))[a.period];
     if (held) return bad(res, `Period ${a.period} is already marked for ${held}. Choose another period.`, 'period');
     const key = { s: a.s._id, d: a.date, p: a.period };
@@ -1357,7 +1389,18 @@ const sheetArgs = (req, res, src) => {
     const dept = C.find(req.campus, 'departments', exam.departmentId);
     const section = str(src.section, 10).toUpperCase();
     if (!sectionOk(dept, section)) { bad(res, 'Choose one of the sections.', 'section'); return null; }
-    return { exam, s, dept, section };
+    // Exam management (2026-12-23): a subject's own maximum and pass marks, when the examination sets them.
+    const conf = (exam.subjects || []).find((x) => same(x.subjectId, s._id));
+    return { exam, s, dept, section, max: conf?.maxMarks ?? exam.maxMarks, pass: conf?.passMarks ?? exam.passMarks };
+};
+/** The marks submission (campus/examModels MarkSubmission) holding this sheet, when one locks it: submitted, being verified, approved. */
+const sheetLock = async (req, a) => {
+    const X = require('./examCommon');
+    const sections = X.sectionsOf(a.dept, a.exam);
+    const key = X.sectionKey(sections, a.section);
+    const subs = await require('./examModels').MarkSubmission.find({ organizationId: req.organization._id, examId: a.exam._id, subjectId: a.s._id }).lean();
+    const mine = subs.filter((x) => x.section === key || (!a.section && sections.length > 1));
+    return { sub: subs.find((x) => x.section === key) || null, locked: mine.find((x) => X.LOCKED.includes(x.status)) || null };
 };
 const marksSheetGet = safe(async (req, res) => {
     const a = sheetArgs(req, res, req.query); if (!a) return;
@@ -1365,7 +1408,9 @@ const marksSheetGet = safe(async (req, res) => {
         { $match: C.classFilter(req.organization._id, a.dept._id, a.exam.semester, a.section) },
         { $project: { name: 1, profilePicture: 1, rollNo: '$campus.rollNo', section: '$campus.section', mark: { $filter: { input: { $ifNull: ['$campus.marks', []] }, cond: { $and: [{ $eq: ['$$this.e', a.exam._id] }, { $eq: ['$$this.s', a.s._id] }] } } } } }
     ]);
+    const lock = await sheetLock(req, a);
     res.json({
+        maxMarks: a.max, passMarks: a.pass, submission: lock.sub ? { status: lock.sub.status, comment: lock.sub.comment, submittedAt: lock.sub.submittedAt, approvedAt: lock.sub.approvedAt } : null, locked: Boolean(lock.locked),
         exam: C.examView(req.campus, a.exam), subject: { _id: a.s._id, name: a.s.name, code: a.s.code }, section: a.section,
         students: rows.map((r) => ({ _id: r._id, name: r.name, rollNo: r.rollNo || '', section: r.section || '', picture: r.profilePicture || '', marks: r.mark[0] ? (r.mark[0].m ?? null) : undefined, entered: Boolean(r.mark[0]) }))
             .sort((x, y) => String(x.rollNo).localeCompare(String(y.rollNo), 'en', { numeric: true }) || x.name.localeCompare(y.name))
@@ -1374,7 +1419,10 @@ const marksSheetGet = safe(async (req, res) => {
 router.get('/marks/sheet', marksSheetGet);
 const marksSheetPut = safe(async (req, res) => {
     const a = sheetArgs(req, res, req.body || {}); if (!a) return;
+    const { locked } = await sheetLock(req, a);
+    if (locked) return nope(res, locked.status === 'submitted' || locked.status === 'under_verification' ? 'These marks are submitted for verification. The head of department can return them for correction.' : 'These marks are approved and locked. The head of department must reopen them for correction first.');
     const entries = Array.isArray(req.body.marks) ? req.body.marks : [];
+    if (new Set(entries.map((x) => String(x?.studentId))).size !== entries.length) return bad(res, 'A student is listed twice. Each student has one mark.');
     const students = new Set((await User.find(C.classFilter(req.organization._id, a.dept._id, a.exam.semester, a.section)).select('_id').lean()).map((u) => String(u._id)));
     const key = { e: a.exam._id, s: a.s._id };
     const ops = [];
@@ -1386,8 +1434,8 @@ const marksSheetPut = safe(async (req, res) => {
         if (x.marks === '' || x.marks === undefined) continue;   // cleared
         let m = null;
         if (x.marks !== null && x.marks !== 'AB') {
-            m = num(x.marks, 0, a.exam.maxMarks);
-            if (m === null) return bad(res, `Marks must be between 0 and ${a.exam.maxMarks}.`);
+            m = num(x.marks, 0, a.max);
+            if (m === null) return bad(res, `Marks must be between 0 and ${a.max}.`);
         }
         ops.push({ updateOne: { filter: { _id: id }, update: { $push: { 'campus.marks': { ...key, m } } } } });
         saved += 1;
@@ -1688,7 +1736,21 @@ const myClasses = safe(async (req, res) => {
         { $match: { organizationId: req.organization._id, 'campus.departmentId': { $ne: null }, 'campus.status': 'studying' } },
         { $group: { _id: { d: '$campus.departmentId', s: '$campus.semester', x: '$campus.section' }, n: { $sum: 1 } } }
     ]);
+    // Today's timetable for these subjects (2026-12-21): the attendance page opens on the period running now.
+    // India time; `now` marks the period whose hours hold this minute.
+    const ist = new Date(Date.now() + 5.5 * 3600e3);
+    const weekday = ist.getUTCDay();   // 1 Monday … 6 Saturday, as the timetable's days
+    const clock = ist.toISOString().slice(11, 16);
+    const today = [];
+    for (const t of req.campus.timetables) {
+        for (const x of t.slots || []) {
+            if (x.day !== weekday || !subjects.some((s) => same(s._id, x.subjectId) && same(s.departmentId, t.departmentId) && s.semester === t.semester)) continue;
+            const p = (t.periods || []).find((o) => o.n === x.p);
+            today.push({ subjectId: x.subjectId, section: t.section || '', period: x.p, start: p?.start || '', end: p?.end || '', now: Boolean(p?.start && p?.end && p.start <= clock && clock < p.end) });
+        }
+    }
     res.json({
+        today,
         hodOf: req.campusRole === 'teacher' ? hodDepartments(req).map(deptView) : [],
         // What the organization calls X3 Ranking (Organization.three60.title), for the teacher's menu.
         rankingName: String((await require('../organizations/models/Organization').findById(req.organization._id).select('three60.title').lean())?.three60?.title || '').trim() || 'X3 Ranking',
@@ -1749,7 +1811,7 @@ teacher.get('/announcements', (req, res) => {
     ]);
     const rows = req.campus.announcements.filter((a) => a.toTeachers && mine.has(String(a.departmentId)))
         .sort((a, b) => (b.pinned - a.pinned) || new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 30)
-        .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, at: a.createdAt, department: C.find(req.campus, 'departments', a.departmentId)?.name || '' }));
+        .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, fileUrl: a.fileUrl || '', fileName: a.fileName || '', rows: a.rows || [], at: a.createdAt, department: C.find(req.campus, 'departments', a.departmentId)?.name || '' }));
     res.json({ announcements: rows });
 });
 teacher.get('/attendance/session', attendanceSessionGet);
@@ -1757,6 +1819,9 @@ teacher.put('/attendance/session', attendanceSessionPut);
 teacher.get('/attendance/report', attendanceReport);
 teacher.get('/marks/sheet', marksSheetGet);
 teacher.put('/marks/sheet', marksSheetPut);
+// A teacher's exam duties (2026-12-23): their own subjects' marks submission, question papers and assessments.
+teacher.use('/exam-duties', require('./examDuties')({ safe, bad, nope, gone, canTeach }));
+teacher.use('/academic', require('./academicTeacher')({ safe, bad, gone }));
 
 // The head of a department (Departments → Head of department) works as its office for the
 // timetable and announcements: ?departmentId= / body.departmentId names which of theirs.
@@ -1779,10 +1844,16 @@ hod.get('/students', safe(async (req, res) => {
     const semester = int(req.query.semester, 1, 12);
     if (semester) filter['campus.semester'] = semester;
     const rows = await User.find(filter, { ...C.STUDENT_FIELDS, 'campus.academicYear': 1, 'campus.admittedAt': 1, 'campus.details': 1, 'campus.attendance': 1 }).limit(3000).lean();
+    // Each student's mentor, for the list's Mentor column (2026-12-22): the teacher who has them in their 360 list.
+    const { Teacher } = require('../teacher/models');
+    const mentors = await Teacher.find({ organizationId: req.organization._id, students360: { $in: rows.map((u) => u._id) } }).select('name phone students360').lean();
+    const mentorOf = new Map();
+    for (const t of mentors) for (const id of t.students360 || []) if (!mentorOf.has(String(id))) mentorOf.set(String(id), t);
     res.json({
         department: deptView(dept),
         detailFields: C.detailFieldsOf(req.campus),
         students: rows.sort(C.byRoll).map((u) => ({
+            mentor: mentorOf.get(String(u._id))?.name || '', mentorPhone: mentorOf.get(String(u._id))?.phone || '',
             ...C.studentRow(u), academicYear: u.campus.academicYear || '', admittedAt: u.campus.admittedAt || null,
             details: u.campus.details || {}, attendance: C.attendanceSummary(u.campus.attendance || []).percent
         }))
@@ -1792,13 +1863,31 @@ hod.get('/students', safe(async (req, res) => {
 hod.get('/students/:id/attendance', safe(async (req, res) => {
     const dept = req.campusDept;
     if (!idOk(req.params.id)) return gone(res, 'The student');
-    const u = await User.findOne({ _id: req.params.id, organizationId: req.organization._id, 'campus.departmentId': dept._id }, { ...C.STUDENT_FIELDS, 'campus.attendance': 1 }).lean();
+    const u = await User.findOne({ _id: req.params.id, organizationId: req.organization._id, 'campus.departmentId': dept._id }, { ...C.STUDENT_FIELDS, 'campus.attendance': 1, 'campus.leaves': 1 }).lean();
     if (!u) return gone(res, 'The student');
+    // A leave not yet written into the attendance (saved before leaves were recorded, or with days that have
+    // since passed): write it now, then read the student again.
+    const pending = (u.campus.leaves || []).filter((l) => l._id && (!l.rec || leaveRecords(req, dept, u, { ...l, status: l.status || 'absent' }).length));
+    if (pending.length) {
+        for (const l of pending) {
+            const fresh = await User.findById(u._id, { 'campus.semester': 1, 'campus.section': 1, 'campus.attendance': 1 }).lean();
+            await applyLeave(req, dept, fresh, { ...l, status: l.status || 'absent' });
+        }
+        u.campus.attendance = (await User.findById(u._id, { 'campus.attendance': 1 }).lean()).campus.attendance || [];
+    }
     const att = u.campus.attendance || [];
-    const subjects = req.campus.subjects.filter((x) => same(x.departmentId, dept._id) && (x.semester === u.campus.semester || att.some((r) => same(r.s, x._id))));
+    // Every semester's subjects: the page shows one semester at a time, the student's own first.
+    const subjects = req.campus.subjects.filter((x) => same(x.departmentId, dept._id));
     res.json({
         student: C.studentRow(u),
         summary: C.attendanceSummary(att),
+        // Class by class, newest first, for the report's day-by-day list; and the leave noted, with its reason.
+        log: att.map((r) => ({ date: r.d, period: r.p, subjectId: r.s, leave: Boolean(r.lv), status: r.r ? (r.ok ? 'remedial' : 'remedial-absent') : r.ok ? 'present' : r.x ? 'excused' : 'absent' }))
+            .sort((a, b) => `${b.date}${String(b.period).padStart(2, '0')}`.localeCompare(`${a.date}${String(a.period).padStart(2, '0')}`)),
+        // Their class's week (day 1 Monday … 6 Saturday), so a day of leave lists only the classes that fall on it.
+        timetable: ((req.campus.timetables || []).find((t) => same(t.departmentId, dept._id) && t.semester === (u.campus.semester || 1) && (t.section || '') === (u.campus.section || ''))?.slots || [])
+            .filter((x) => x.subjectId).map((x) => ({ day: x.day, period: x.p, subjectId: x.subjectId })),
+        leaves: (u.campus.leaves || []).map((l) => ({ _id: l._id || null, from: l.from, to: l.to, status: l.status || 'absent', reason: l.reason || '', by: l.by || '' })).sort((a, b) => b.from.localeCompare(a.from)),
         subjects: subjects.map((x) => {
             const all = att.filter((r) => same(r.s, x._id));
             const rows = all.filter((r) => !r.r);
@@ -1816,6 +1905,67 @@ hod.get('/students/:id/attendance', safe(async (req, res) => {
             };
         }).sort((a, b) => b.semester - a.semester || String(a.code || a.name).localeCompare(String(b.code || b.name), 'en', { numeric: true }))
     });
+}));
+// Leave noted for a student (2026-12-22): from a day to a day, with the reason, so the report says why they were away.
+// A leave is recorded in the attendance itself (2026-12-22): every class the timetable has on its days, up to
+// today, that no teacher marked is written for the student with the leave's status (absent, excused, present),
+// so Conducted, Excused, the percentages and Absent Dates all move at once. Classes already marked absent in
+// those days take the status too. Later days are written when their attendance is taken.
+const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const leaveRecords = (req, dept, u, leave) => {
+    const slots = ((req.campus.timetables || []).find((t) => same(t.departmentId, dept._id) && t.semester === (u.campus.semester || 1) && (t.section || '') === (u.campus.section || ''))?.slots || []).filter((x) => x.subjectId);
+    const att = u.campus.attendance || [];
+    const last = leave.to < todayIST() ? leave.to : todayIST();
+    const out = [];
+    for (let d = new Date(`${leave.from}T00:00:00Z`), n = 0; n < 366; d.setUTCDate(d.getUTCDate() + 1), n += 1) {
+        const day = d.toISOString().slice(0, 10);
+        if (day > last) break;
+        for (const x of slots) {
+            if (x.day !== d.getUTCDay() || att.some((r) => r.d === day && !r.r && same(r.s, x.subjectId))) continue;
+            out.push({ s: x.subjectId, d: day, p: x.p, ok: leave.status === 'present', ...(leave.status === 'excused' ? { x: true } : {}), lv: leave._id });
+        }
+    }
+    return out;
+};
+const applyLeave = async (req, dept, u, leave) => {
+    const records = leaveRecords(req, dept, u, leave);
+    if (records.length) await User.collection.updateOne({ _id: u._id }, { $push: { 'campus.attendance': { $each: records } } });
+    if (leave.status !== 'absent') {
+        await User.collection.updateOne({ _id: u._id },
+            { $set: leave.status === 'excused' ? { 'campus.attendance.$[r].x': true } : { 'campus.attendance.$[r].ok': true, 'campus.attendance.$[r].x': false } },
+            { arrayFilters: [{ 'r.d': { $gte: leave.from, $lte: leave.to }, 'r.ok': false, 'r.r': { $ne: true } }] });
+    }
+    await User.collection.updateOne({ _id: u._id }, { $set: { 'campus.leaves.$[l].rec': true } }, { arrayFilters: [{ 'l._id': leave._id }] });
+};
+hod.post('/students/:id/leaves', safe(async (req, res) => {
+    const dept = req.campusDept;
+    if (!idOk(req.params.id)) return gone(res, 'The student');
+    const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(v));
+    const from = String(req.body?.from || ''); const to = String(req.body?.to || from);
+    const reason = str(req.body?.reason, 300);
+    const status = ['absent', 'excused', 'present'].includes(req.body?.status) ? req.body.status : 'absent';
+    if (!isDay(from)) return bad(res, 'Choose the first day of the leave.', 'from');
+    // Only leave still to come (2026-12-22): from tomorrow on. A day already past is marked in the attendance itself.
+    if (from <= todayIST()) return bad(res, 'Leave can be added from tomorrow onwards.', 'from');
+    if (!isDay(to) || to < from) return bad(res, 'The last day cannot be before the first.', 'to');
+    if (!reason) return bad(res, 'Write the reason for the leave.', 'reason');
+    const u = await User.findOne({ _id: req.params.id, organizationId: req.organization._id, 'campus.departmentId': dept._id }, { 'campus.semester': 1, 'campus.section': 1, 'campus.attendance': 1 }).lean();
+    if (!u) return gone(res, 'The student');
+    const leave = { _id: new ObjectId(), from, to, status, reason, by: req.teacher?.name || '' };
+    await User.collection.updateOne({ _id: u._id }, { $push: { 'campus.leaves': leave } });
+    await applyLeave(req, dept, u, leave);
+    res.json({ message: 'Leave saved.' });
+}));
+// By its id, or (a leave saved without one) by its days and reason.
+hod.delete('/students/:id/leaves', safe(async (req, res) => {
+    const dept = req.campusDept;
+    if (!idOk(req.params.id)) return gone(res, 'The student');
+    const which = idOk(req.query.leaveId) ? { _id: new ObjectId(String(req.query.leaveId)) } : { from: String(req.query.from || ''), to: String(req.query.to || ''), reason: String(req.query.reason || '') };
+    const done = await User.updateOne({ _id: req.params.id, organizationId: req.organization._id, 'campus.departmentId': dept._id }, { $pull: { 'campus.leaves': which } });
+    if (!done.modifiedCount) return gone(res, 'The leave');
+    // And the classes it wrote into the attendance (those a teacher marked themselves stay as they are).
+    if (which._id) await User.collection.updateOne({ _id: new ObjectId(req.params.id) }, { $pull: { 'campus.attendance': { lv: which._id } } });
+    res.json({ message: 'Leave removed.' });
 }));
 // Mentors (2026-11-14): the HOD chooses which teacher mentors which of the department's students —
 // their X3 Ranking mentor (Teacher.students360, src/three60). A teacher given students is
@@ -1887,13 +2037,20 @@ hod.get('/teachers', safe(async (req, res) => {
     const names = [dept.name, dept.code].filter(Boolean).map((x) => x.trim().toLowerCase());
     for (const t of all) if (String(t.department || '').split(',').some((x) => names.includes(x.trim().toLowerCase()))) ids.add(String(t._id));
     const { Teacher } = require('../teacher/models');
-    const extra = await Teacher.find({ _id: { $in: [...ids] } }).select('phone profilePicture').lean();
+    // With each teacher's own page (2026-12-22): the rest of their details and the department's students they mentor.
+    const [extra, students] = await Promise.all([
+        Teacher.find({ _id: { $in: [...ids] } }).select('phone profilePicture researchArea organizationJoinedAt students360').lean(),
+        User.find(C.classFilter(req.organization._id, dept._id), { ...C.STUDENT_FIELDS }).lean()
+    ]);
+    const studentOf = new Map(students.map((u) => [String(u._id), u]));
     res.json({
         teachers: all.filter((t) => ids.has(String(t._id))).map((t) => {
             const x = extra.find((e) => same(e._id, t._id)) || {};
             return {
                 _id: t._id, name: t.name, email: t.email || '', phone: x.phone || '', picture: x.profilePicture || '', designation: t.designation || '',
                 hod: same(dept.headId, t._id),
+                department: t.department || '', researchArea: x.researchArea || '', joinedAt: x.organizationJoinedAt || null,
+                students: (x.students360 || []).map((id) => studentOf.get(String(id))).filter(Boolean).sort(C.byRoll).map(C.studentRow),
                 subjects: subjects.filter((sub) => (sub.teacherIds || []).some((id) => same(id, t._id)))
                     .map((sub) => ({ _id: sub._id, code: sub.code, name: sub.name, semester: sub.semester })).sort((a, b) => a.semester - b.semester)
             };
@@ -1902,16 +2059,106 @@ hod.get('/teachers', safe(async (req, res) => {
 }));
 // The HOD runs the department's subjects: what is taught each semester and by which teacher.
 hod.get('/subjects', subjectsGet);
+// One more semester on the department (2026-12-21: "Add semester" on the head's Subjects page).
+hod.post('/semesters', safe(async (req, res) => {
+    const dept = req.campusDept;
+    if (!dept) return bad(res, 'Choose the department.', 'departmentId');
+    const now = dept.semesters || 0;
+    if (now >= 12) return bad(res, 'A department can have 12 semesters at most.', 'semesters');
+    await C.setItem(req.organization._id, 'departments', dept._id, { semesters: now + 1 });
+    res.json({ message: `Semester ${now + 1} added.`, semesters: now + 1 });
+}));
+// A semester removed (2026-12-21: a delete button on each semester row), with its subjects and timetable.
+// Semesters are numbered 1…n, so nothing is renumbered: one with students, exams or fees stays, and so does
+// one with anything still in a semester after it — those are emptied or removed first, from the last.
+hod.delete('/semesters/:n', safe(async (req, res) => {
+    const dept = req.campusDept;
+    if (!dept) return bad(res, 'Choose the department.', 'departmentId');
+    const total = dept.semesters || 0;
+    const n = int(req.params.n, 1, total);
+    if (!n) return bad(res, `Choose a semester from 1 to ${total}.`, 'semester');
+    if (total <= 1) return bad(res, 'A department keeps at least one semester.', 'semester');
+    const mine = (list) => req.campus[list].filter((x) => same(x.departmentId, dept._id));
+    const students = await User.countDocuments({ ...C.classFilter(req.organization._id, dept._id), 'campus.semester': { $gte: n } });
+    const inSem = await User.countDocuments(C.classFilter(req.organization._id, dept._id, n));
+    if (inSem) return bad(res, `Semester ${n} has ${inSem} student${inSem === 1 ? '' : 's'}. It cannot be removed while students are in it.`, 'semester');
+    if (['exams', 'fees'].some((l) => mine(l).some((x) => x.semester === n))) return bad(res, `Semester ${n} has exams or fees. Remove those first.`, 'semester');
+    const later = students > 0 || ['subjects', 'exams', 'fees'].some((l) => mine(l).some((x) => x.semester > n)) || mine('timetables').some((t) => t.semester > n && (t.slots || []).length);
+    if (later) return bad(res, `The semesters after Semester ${n} still have subjects, students, exams or fees. Remove the last semester first.`, 'semester');
+    const subjects = mine('subjects').filter((x) => x.semester === n);
+    const Organization = require('../organizations/models/Organization');
+    await Organization.updateOne({ _id: req.organization._id }, {
+        $pull: {
+            'campus.subjects': { departmentId: dept._id, semester: n },
+            'campus.timetables': { departmentId: dept._id, semester: { $gte: n } }
+        }
+    });
+    await C.setItem(req.organization._id, 'departments', dept._id, { semesters: total - 1 });
+    res.json({ message: `Semester ${n} was removed${subjects.length ? `, with its ${subjects.length} subject${subjects.length === 1 ? '' : 's'}` : ''}.`, semesters: total - 1 });
+}));
 hod.post('/subjects', subjectPost);
 hod.put('/subjects/:id', subjectPut);
 hod.delete('/subjects/:id', subjectDelete);
 hod.get('/timetable', timetableGet);
 hod.put('/timetable', timetablePut);
 hod.get('/announcements', announcementsGet);
+hod.post('/announcements/file', announcementFile);
 hod.post('/announcements', announcementPost);
 hod.put('/announcements/:id/pin', announcementPin);
 hod.delete('/announcements/:id', announcementDelete);
+// Exam management (HOD dashboard, 2026-12-23): campus/examManagement.js.
+hod.use('/exam-mgmt', require('./examManagement')({ safe, bad, nope, gone, teachersOf, deptView }));
+hod.use('/exam-mgmt', require('./examResults')({ safe, bad, nope, gone, teachersOf }));
+// Academic management (HOD dashboard, 2026-12-23): campus/academic.js.
+hod.use('/academic', require('./academic')({ safe, bad, nope, gone, teachersOf, deptView, admissionBody }));
 teacher.use('/hod', hod);
+
+// A subject teacher's own announcements (2026-12-22, the user: the same announcement page for every teacher,
+// not only the HOD): to the students of the classes they teach — a department and semester where they have a
+// subject — and the department's teachers. They see, pin and remove only what they posted.
+const notices = express.Router();
+const taught = (req) => {
+    const map = new Map();
+    for (const s of req.campus.subjects.filter((x) => (x.teacherIds || []).some((t) => same(t, req.admin._id)))) {
+        const d = C.find(req.campus, 'departments', s.departmentId);
+        if (!d) continue;
+        if (!map.has(String(d._id))) map.set(String(d._id), { dept: d, semesters: new Set() });
+        map.get(String(d._id)).semesters.add(s.semester);
+    }
+    return map;
+};
+notices.use((req, res, next) => {
+    const mine = taught(req);
+    if (!mine.size) return nope(res, 'You can post announcements once your department gives you a subject.');
+    const id = req.query.departmentId ?? req.body?.departmentId;
+    const pick = id ? mine.get(String(id)) : [...mine.values()][0];
+    if (!pick) return nope(res, 'You do not teach in this department.');
+    req.taught = mine; req.campusDept = pick.dept; req.taughtSems = [...pick.semesters].sort((a, b) => a - b);
+    req.campusRole = 'department';
+    next();
+});
+notices.get('/', (req, res) => res.json({ departments: [...req.taught.values()].map((x) => ({ ...deptView(x.dept), taughtSemesters: [...x.semesters].sort((a, b) => a - b) })) }));
+notices.get('/subjects', (req, res) => res.json({ subjects: req.campus.subjects.filter((s) => same(s.departmentId, req.campusDept._id) && (s.teacherIds || []).some((t) => same(t, req.admin._id))).map((s) => ({ _id: s._id, code: s.code || '', name: s.name, semester: s.semester })) }));
+notices.get('/announcements', (req, res) => {
+    const rows = req.campus.announcements.filter((a) => same(a.departmentId, req.campusDept._id) && same(a.byId, req.admin._id))
+        .sort((a, b) => (b.pinned - a.pinned) || new Date(b.createdAt) - new Date(a.createdAt))
+        .map((a) => ({ _id: a._id, title: a.title, body: a.body, pinned: a.pinned, by: a.by, semester: a.semester, section: a.section, toStudents: a.toStudents !== false, toTeachers: Boolean(a.toTeachers), kind: a.kind || '', priority: a.priority || 'normal', eventDate: a.eventDate || '', rows: a.rows || [], at: a.createdAt }));
+    res.json({ announcements: rows, department: deptView(req.campusDept) });
+});
+notices.post('/announcements', (req, res, next) => {
+    // Only to the semesters they teach: a teacher does not notice the whole department.
+    if (req.body?.toStudents !== false && !req.taughtSems.includes(Number(req.body?.semester))) return bad(res, `Choose a semester you teach: ${req.taughtSems.map((n) => `Semester ${n}`).join(', ')}.`, 'semester');
+    req.body.pinned = false;
+    next();
+}, announcementPost);
+const mineOnly = (req, res, next) => {
+    const a = C.find(req.campus, 'announcements', req.params.id);
+    if (!a || !same(a.byId, req.admin._id)) return gone(res, 'The announcement');
+    next();
+};
+notices.put('/announcements/:id/pin', mineOnly, announcementPin);
+notices.delete('/announcements/:id', mineOnly, announcementDelete);
+teacher.use('/notices', notices);
 
 module.exports = router;
 module.exports.teacher = teacher;

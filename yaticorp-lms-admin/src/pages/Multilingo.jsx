@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import PronunciationPanel from './linguistic/PronunciationPanel';
 import { Languages, Users, TrendingUp, BookOpenCheck, Award, CalendarCheck, FileCheck2, ClipboardList, RefreshCw, Lock, Globe, MessageSquareText } from 'lucide-react';
 
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
@@ -193,6 +194,9 @@ const Multilingo = () => {
                     </div>
                 )}
             </div>
+
+            {/* The voices and the pronunciation dictionary (2026-12-23). */}
+            <PronunciationPanel />
         </div>
     );
 };

@@ -8,7 +8,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
  * nine clips. They are mapped onto the game's states, so it plugs into RunnerGame exactly like the procedural
  * stand-in in ./character.js:  { root, body, mixer, actions, play, setBase, state, update, dispose }
  */
-export const GLB_URL = '/games/runner/hero.glb';
+export const GLB_URL = '/games/runner/hero.glb?v=fc629561';
 
 /** Game state → clip in the file, and how it plays. */
 const CLIP_MAP: Record<string, { clip: string; once?: boolean; speed?: number }> = {

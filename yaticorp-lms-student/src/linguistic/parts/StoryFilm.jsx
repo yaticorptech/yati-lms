@@ -21,7 +21,7 @@ const FilmStage3D = lazy(() => import('./film3d/FilmStage3D'));
 const USE_3D = false;
 const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { aiClip, usePrefetch } from '../meta';
+import { aiClip, usePrefetch, soundOn } from '../meta';
 import { filmVoice, voiceSpec } from '../speechText';
 import { Captions, ChevronRight, Expand, Pause, Play, RotateCcw, RotateCw, ScrollText, Shrink } from 'lucide-react';
 
@@ -152,6 +152,8 @@ export default function StoryFilm({ film, onFinish, sound = true }) {
         const end = () => { if (ended) return; ended = true; onEnd(); };
         // No device voice (2026-11-17, TTS only): with no clip, the line is shown long enough to read.
         const device = () => { later(1400 + text.length * 62, end); };
+        // The voice switched off (2026-12-21): the film still plays, each line shown long enough to read.
+        if (!soundOn()) { device(); return; }
         // The recording when there is one, so the film plays line after line with nothing to wait for. English was
         // recorded again with Kokoro (2026-11-13, scripts/storyFilmKokoro.mjs: each person in their own voice, and
         // "résumé", "certificates" said right); Hindi and Kannada keep their Indic Parler recordings.

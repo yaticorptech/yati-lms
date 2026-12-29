@@ -16,7 +16,7 @@ const fmt = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeri
 const spaced = (n) => String(n).replace(/(.{4})(?=.)/g, '$1 ');
 // The dashboards a demo card's scan offers (server: services/demoDashboards.js DASHBOARDS).
 const DASHBOARD_ABOUT = {
-    student: { Icon: GraduationCap, tone: 'bg-indigo-50 text-indigo-700 ring-indigo-100', text: 'Every section unlocked. One account per card.' },
+    student: { Icon: GraduationCap, tone: 'bg-indigo-50 text-indigo-700 ring-indigo-100', text: 'Every section unlocked, and progress starts at 50%. One account per card.' },
     teacher: { Icon: Presentation, tone: 'bg-emerald-50 text-emerald-700 ring-emerald-100', text: 'Research, 360, clubs and units. One demo teacher per card, made on first open.' },
     organization: { Icon: Building2, tone: 'bg-amber-50 text-amber-800 ring-amber-100', text: 'One demo organisation, shared by every demo card. Every demo student and teacher belongs to it.' },
     parent: { Icon: HeartHandshake, tone: 'bg-slate-100 text-slate-500 ring-slate-200', text: 'Listed on the scan as coming soon.' }

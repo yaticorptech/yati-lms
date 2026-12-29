@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Flame, Zap, Gift, BookOpen, Target, ListChecks, Compass, ChevronRight, ChevronDown, CalendarDays, Check, Loader2 } from 'lucide-react';
 import { COLORS, langOf, levelOf, markOf } from './meta';
 import { Bar, Panel, Mascot } from './ui';
-import { planLabel, planStatus } from './parts/plan';
+import { planStatus, PLAN_ON } from './parts/plan';
 import RoadmapScene from './parts/RoadmapScene';
 
 const LESSON_GOAL = 2;
@@ -101,7 +101,7 @@ export function Timeline({ dash, onGoal }) {
     const [busy, setBusy] = useState(0);
     const t = dash.timeline;
     // With a learning plan (2026-10-24), its day and today's lessons instead.
-    if (dash.plan) return <PlanCard dash={dash} />;
+    if (PLAN_ON && dash.plan) return <PlanCard dash={dash} />;
     if (!t) return null;
     const course = dash.course?.name || 'English';
     if (!t.remaining) {
@@ -140,9 +140,9 @@ export function Timeline({ dash, onGoal }) {
                     At the pace you keep ({lessonsADay(t.pace.lessonsPerDay)}): about {days(t.pace.days)}.
                 </p>
             )}
-            <Link to="/linguistic/roadmap" className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-[15px] font-extrabold" style={{ background: COLORS.purple.light, color: COLORS.purple.ink }} data-make-plan>
+            {PLAN_ON && <Link to="/linguistic/roadmap" className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-[15px] font-extrabold" style={{ background: COLORS.purple.light, color: COLORS.purple.ink }} data-make-plan>
                 <CalendarDays size={18} /> <span className="flex-1">Short on time? Make a plan that fits</span> <ChevronRight size={18} />
-            </Link>
+            </Link>}
             {onGoal && faster.length > 0 && (
                 <div className="mt-4">
                     <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#AFAFAF]">Want it sooner? Raise your daily goal</p>
@@ -205,7 +205,7 @@ export function PlanCard({ dash }) {
                     <CalendarArt />
                     <div className="min-w-0">
                         <h2 className="text-2xl font-black leading-tight text-[#1F2A44]">Your roadmap</h2>
-                        <p className="mt-0.5 text-sm font-bold text-[#5B6478]">Day {Math.min(p.day, p.days)} of {p.days} · {planLabel(p.days)} plan · {p.done}/{p.total} lessons</p>
+                        <p className="mt-0.5 text-sm font-bold text-[#5B6478]">{p.done}/{p.total} lessons</p>
                     </div>
                 </div>
                 <span className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2 shadow-sm" style={{ background: 'linear-gradient(120deg,#FFF1F7,#F3EEFF)' }} data-plan-cheer={status.tone}>

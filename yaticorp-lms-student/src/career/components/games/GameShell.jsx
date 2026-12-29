@@ -311,6 +311,35 @@ export default function GameShell({
     );
   }
 
+  // Keep the solo runner's controls over the track, outside its swipe surface.
+  if (playing && gameId === 'math-runner') {
+    return (
+      <>
+        <section className="mr-stage" data-mascot-target="game" aria-label={title}>
+          <div data-game-bar className="mr-bar">
+            <button type="button" onClick={onExit} aria-label="Back to all games"><ArrowLeft strokeWidth={3.5} /></button>
+            <div className="mr-level">
+              <span>Level {progress.level}</span>
+              <span>{scoreLabel} {score}</span>
+              <i style={{ width: `${meterFrom(score) ?? 0}%` }} />
+            </div>
+            {onPause ? (
+              <button type="button" data-game-pause onClick={onPause} aria-label={paused ? 'Resume' : 'Pause'}>
+                {paused ? <Play fill="currentColor" /> : <Pause fill="currentColor" />}
+              </button>
+            ) : <span />}
+          </div>
+          {children}
+        </section>
+        {!risingBrain && (
+          <aside className={youngThinker ? 'hidden xl:block' : masterMind ? 'hidden sm:block' : ''}>
+            <HowToPlay gameId={gameId} compact />
+          </aside>
+        )}
+      </>
+    );
+  }
+
   if (premium) {
     const playing = !intro && !result;
     const levelLabel = 'Level'; // no easy / medium / hard shown (2026-11-17, the user)

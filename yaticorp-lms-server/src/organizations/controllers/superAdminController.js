@@ -113,6 +113,7 @@ const listOrganizations = async (req, res) => {
                 courseAccess: { enabled: Boolean(o.courseAccess?.enabled), limit: o.courseAccess?.limit || 5 },
                 courseCount: courses.get(String(o._id)) || 0,
                 canHostCompetitions: Boolean(o.canHostCompetitions),
+                canHostInterCollege: Boolean(o.canHostInterCollege),
                 three60Allowed: Boolean(o.three60?.allowed),
                 campusAllowed: Boolean(o.campusAllowed)
             })),
@@ -152,6 +153,7 @@ const getOrganization = async (req, res) => {
                 typeLabel: Organization.TYPE_LABELS[organization.organizationType] || 'Other',
                 courseAccess: { enabled: Boolean(organization.courseAccess?.enabled), limit: organization.courseAccess?.limit || 5 },
                 canHostCompetitions: Boolean(organization.canHostCompetitions),
+                canHostInterCollege: Boolean(organization.canHostInterCollege),
                 three60Allowed: Boolean(organization.three60?.allowed),
                 campusAllowed: Boolean(organization.campusAllowed)
             },
@@ -205,6 +207,30 @@ const setCourseAccess = async (req, res) => {
     }
 };
 
+// @desc    Let an organization open the competitions it hosts to other colleges, or stop it
+// @route   PUT /api/organizations/admin/:id/inter-college-hosting { enabled }
+// @access  Private/SuperAdmin
+// Switching it on also lets it host. Switching it off keeps what it already opened
+// to other colleges as it is; new ones are for its own students again.
+const setInterCollegeHosting = async (req, res) => {
+    try {
+        const { enabled } = req.body || {};
+        if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Say whether inter-college hosting is on or off.' });
+        const organization = await Organization.findByIdAndUpdate(req.params.id, { $set: enabled ? { canHostInterCollege: true, canHostCompetitions: true } : { canHostInterCollege: false } }, { returnDocument: 'after' });
+        if (!organization) return res.status(404).json({ message: 'Organization not found' });
+        res.json({
+            message: enabled
+                ? `${organization.name} can now host inter-college competitions.`
+                : `${organization.name} can no longer open its competitions to other colleges.`,
+            canHostInterCollege: organization.canHostInterCollege,
+            canHostCompetitions: organization.canHostCompetitions
+        });
+    } catch (error) {
+        if (error.name === 'CastError') return res.status(404).json({ message: 'Organization not found' });
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
 // @desc    Let an organization host its own competitions, or stop it
 // @route   PUT /api/organizations/admin/:id/competition-hosting { enabled }
 // @access  Private/SuperAdmin
@@ -214,7 +240,7 @@ const setCompetitionHosting = async (req, res) => {
     try {
         const { enabled } = req.body || {};
         if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Say whether hosting is on or off.' });
-        const organization = await Organization.findByIdAndUpdate(req.params.id, { $set: { canHostCompetitions: enabled } }, { returnDocument: 'after' });
+        const organization = await Organization.findByIdAndUpdate(req.params.id, { $set: enabled ? { canHostCompetitions: true } : { canHostCompetitions: false, canHostInterCollege: false } }, { returnDocument: 'after' });
         if (!organization) return res.status(404).json({ message: 'Organization not found' });
         res.json({
             message: enabled
@@ -934,6 +960,7 @@ module.exports = {
     getOrganization,
     setCourseAccess,
     setCompetitionHosting,
+    setInterCollegeHosting,
     createOrganization,
     updateOrganization,
     sendAdminPasswordReset,

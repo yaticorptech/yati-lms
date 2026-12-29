@@ -1,7 +1,7 @@
 /**
  * Tug of War's sound (2026-12-01, the user: "add background sound"), made with Web Audio — no files. A looping
- * backing beat while the match is on (kick, hat, a bass line and a little tune), and effects: a heave when the rope
- * moves, a cheer for your team, a groan for the other, a tick in a sum's last seconds, a fanfare at the end.
+ * backing beat while the match is on (kick, hat, a bass line and a little tune), and effects: a heave and the crowd's cheer when
+ * the rope moves (louder for your team), a tick in a sum's last seconds, a fanfare at the end.
  * Browsers only let sound start after a tap; `start()` is safe to call any time and begins as soon as it may.
  */
 let ctx = null;
@@ -73,6 +73,32 @@ const noise = (at, dur, level, filter, freq, bus = sfxBus) => {
     src.stop(at + dur + 0.03);
 };
 
+/**
+ * The crowd cheers (2026-12-21, the user: "sounds like cheering when rope is pulled"): voices that swell and fall
+ * away, a few "wooo"s and whistles over them, and clapping. `big` is the louder, longer one for your own team.
+ */
+const cheer = (at, big) => {
+    const len = big ? 2.3 : 1.6;
+    const level = big ? 0.3 : 0.17;
+    [[450, 900, 1], [1000, 1700, 0.7], [2100, 3200, 0.35]].forEach(([from, to, share]) => {
+        const src = ctx.createBufferSource(); src.buffer = makeNoise(); src.loop = true;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.9;
+        f.frequency.setValueAtTime(from, at);
+        f.frequency.linearRampToValueAtTime(to, at + len * 0.4);
+        f.frequency.linearRampToValueAtTime((from + to) / 2, at + len);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(level * share, at + 0.28);
+        g.gain.linearRampToValueAtTime(level * share * 0.75, at + len * 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+        src.connect(f).connect(g).connect(sfxBus);
+        src.start(at); src.stop(at + len + 0.05);
+    });
+    [[340, 620, 0.05], [420, 760, 0.16], [520, 900, 0.3]].forEach(([from, to, d]) => tone('triangle', [from, to], at + d, 0.55, big ? 0.045 : 0.028));
+    [0.2, 0.62, 1.05].slice(0, big ? 3 : 2).forEach((d, i) => tone('sine', [1900 + i * 240, 2900 + i * 180], at + d, 0.3, 0.03));
+    for (let n = 0; n < (big ? 11 : 7); n += 1) noise(at + 0.3 + n * 0.15, 0.05, big ? 0.1 : 0.07, 'bandpass', 1400 + (n % 3) * 300);
+};
+
 // The backing loop: 16 steps at 112 beats a minute. Bass and tune in A minor (Hz).
 const STEP_S = 60 / 112 / 2;
 const BASS = [110, 0, 110, 0, 130.81, 0, 110, 0, 98, 0, 98, 0, 146.83, 0, 130.81, 0];
@@ -132,8 +158,10 @@ export const tugAudio = {
         if (!audio()) return;
         const t = ctx.currentTime;
         noise(t, 0.4, 0.2, 'bandpass', [300, 1400]);
-        if (mine) { [523.25, 659.25, 783.99].forEach((f, i) => tone('triangle', f, t + 0.08 + i * 0.09, 0.2, 0.12)); noise(t + 0.1, 0.9, 0.12, 'bandpass', [900, 2200]); }
-        else tone('sawtooth', [260, 130], t + 0.06, 0.4, 0.07);
+        // The crowd cheers every pull; the bright notes are for your own team, the low one for the other's.
+        cheer(t + 0.05, mine);
+        if (mine) [523.25, 659.25, 783.99].forEach((f, i) => tone('triangle', f, t + 0.08 + i * 0.09, 0.2, 0.12));
+        else tone('sawtooth', [260, 130], t + 0.06, 0.4, 0.04);
     },
     /** Nobody solved it in time. */
     miss() { if (audio()) tone('sine', [330, 220], ctx.currentTime, 0.3, 0.09); },
@@ -145,7 +173,7 @@ export const tugAudio = {
     end(won) {
         if (!audio()) return;
         const t = ctx.currentTime;
-        if (won) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('triangle', f, t + i * 0.13, 0.35, 0.14)); noise(t + 0.2, 1.4, 0.09, 'bandpass', [800, 2600]); }
+        if (won) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('triangle', f, t + i * 0.13, 0.35, 0.14)); cheer(t + 0.2, true); }
         else [392, 329.63, 261.63].forEach((f, i) => tone('triangle', f, t + i * 0.18, 0.35, 0.1));
     }
 };

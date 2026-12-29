@@ -40,7 +40,7 @@ describe('courses', () => {
     test('every language with words and sentences is a course; English by default', async () => {
         const d = (await api('GET', '/')).body;
         assert.equal(d.course.code, 'en');
-        assert.equal(d.courses.length, 21);
+        assert.equal(d.courses.length, 22, 'Tulu too since 2026-12-26');
         assert.deepEqual(d.courses.slice(0, 3).map((c) => c.code), ['en', 'kn', 'hi']);
         assert.ok(d.courses.find((c) => c.code === 'ja' && !c.full));
     });

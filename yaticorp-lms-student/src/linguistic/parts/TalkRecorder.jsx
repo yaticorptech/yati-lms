@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, AlertCircle } from 'lucide-react';
 import { COLORS } from '../meta';
+import { explainPermission } from '../../utils/permissionReason';
 
 const MAX_SECONDS = 180;
 // Looked up when used, not once at load (a page's test can then stand in for it).
@@ -89,7 +90,7 @@ export default function TalkRecorder({ value, onChange, disabled = false, onList
         r.start();
     };
 
-    const record = () => navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => {
+    const record = () => explainPermission('mic').then(() => navigator.mediaDevices.getUserMedia({ audio: true })).then((s) => {
         stream.current = s;
         chunks.current = [];
         const m = new MediaRecorder(s);

@@ -35,8 +35,9 @@ const Pad = ({ r, lit = null, onTap, disabled, watching = false }) => (
             const colour = r.set === 'colours' ? COLOURS[item] : null;
             return (
                 <button key={item} type="button" onClick={onTap ? () => onTap(i) : undefined} disabled={disabled || !onTap} data-item={i} data-lit={lit === i || undefined} aria-label={item}
-                    className={`flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl text-slate-900 outline-none transition-all duration-150 disabled:cursor-default ${colour ? '' : 'bg-slate-100'} ${lit === i ? 'z-10 scale-110 brightness-125 shadow-[0_0_34px_rgba(255,255,255,0.35)]' : watching ? 'opacity-30' : 'shadow-[0_8px_18px_-10px_rgba(0,0,0,.7)] hover:-translate-y-0.5 active:scale-95'}`}
-                    style={colour ? { background: colour } : undefined}>
+                    className={`flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl text-slate-900 outline-none transition-all duration-150 disabled:cursor-default ${colour ? '' : 'bg-slate-100'} ${lit === i ? 'z-10 scale-110 brightness-125 shadow-[0_0_34px_rgba(255,255,255,0.35)]' : watching ? '' : 'shadow-[0_8px_18px_-10px_rgba(0,0,0,.7)] hover:-translate-y-0.5 active:scale-95'}`}
+                    // While the sequence plays, the dimming is set here: the tile being shown is always at full strength.
+                    style={{ ...(colour ? { background: colour } : {}), ...(watching ? { opacity: lit === i ? 1 : 0.3 } : {}) }}>
                     {!colour && <Item set={r.set} value={item} />}
                 </button>
             );
@@ -73,7 +74,7 @@ export default function SequenceTable({ view, onAction, busy }) {
     };
 
     return (
-        <RoundFrame view={view} title={r?.kind === 'reaction' ? 'Reaction' : r ? `${r.length} to remember` : ''} intro="watch, then tap it back"
+        <RoundFrame view={view} title={r?.kind === 'reaction' ? 'Reaction' : ''} intro="watch, then tap it back"
             detail={(res) => (res.detail?.falseStart ? 'false start' : res.detail?.ms != null ? `${res.detail.ms} ms` : res.detail?.missed ? 'no tap' : res.detail ? `${res.detail.right} of ${res.detail.of}` : '')}>
             {(clock) => {
                 if (!r) return null;
@@ -97,7 +98,7 @@ export default function SequenceTable({ view, onAction, busy }) {
                     const current = r.sequence && step < r.length && into < r.stepMs * 0.75 ? r.sequence[step] : null;
                     return (
                         <div className="space-y-4 py-2" data-showing={step}>
-                            <p className={`text-center text-sm font-bold ${view.dark ? 'text-rose-300' : 'text-rose-700'}`} aria-live="polite">{step < r.length ? `Watch: ${Math.min(step + 1, r.length)} of ${r.length}` : 'Now tap it back in the same order!'}</p>
+                            <p className={`text-center text-sm font-bold ${view.dark ? 'text-rose-300' : 'text-rose-700'}`} aria-live="polite">{step < r.length ? 'Watch carefully…' : 'Now tap it back in the same order!'}</p>
                             <Pad r={r} lit={current} watching />
                         </div>
                     );
@@ -106,14 +107,16 @@ export default function SequenceTable({ view, onAction, busy }) {
                 return (
                     <div className="space-y-4">
                         <div className={`flex min-h-14 flex-wrap items-center justify-center gap-2 rounded-2xl p-2 ring-1 ${view.dark ? 'bg-white/[.06] ring-white/10' : 'bg-slate-50 ring-slate-200'}`} aria-label="Your sequence">
-                            {Array.from({ length: r.length }, (_, k) => {
+                            {/* Only what has been tapped (2026-12-21, the user): no numbered places counting the sequence out —
+                                the game is for every age, and how long it is is part of what to remember. The reveal shows all of it. */}
+                            {Array.from({ length: view.phase === 'reveal' ? r.length : shown.length }, (_, k) => {
                                 const v = shown[k];
                                 const right = view.phase === 'reveal' && r.sequence ? r.sequence[k] === v : null;
                                 return (
                                     // Each slot fills with the colour tapped: a plain square, no white frame (2026-11-17).
                                     <span key={k} className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl text-slate-900 sm:h-11 sm:w-11 ${v != null && r.set === 'colours' ? '' : view.dark ? 'bg-white/10' : 'bg-slate-200'} ${right === false ? 'gs-wrong' : ''}`}
                                         style={v != null && r.set === 'colours' ? { background: COLOURS[r.items[v]] } : undefined}>
-                                        {v == null ? <span className={`text-sm ${view.dark ? 'text-white/40' : 'text-slate-400'}`}>{k + 1}</span> : r.set === 'colours' ? null : <Item set={r.set} value={r.items[v]} />}
+                                        {v == null ? null : r.set === 'colours' ? null : <Item set={r.set} value={r.items[v]} />}
                                     </span>
                                 );
                             })}

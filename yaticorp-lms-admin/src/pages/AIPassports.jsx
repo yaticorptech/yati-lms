@@ -13,7 +13,8 @@ import { saveBlob } from '../native/saveFile';
 
 const READER_ID = 'passport-reader';
 const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+// Wallet amounts are points, not money (2026-12-29, the user: "its not rupees ...just points").
+const inr = (n) => `${Number(n || 0).toLocaleString('en-IN')} points`;
 const spaced = (n) => String(n || '').replace(/(.{4})(?=.)/g, '$1 ');
 const errorOf = (err, fallback) => err.response?.data?.message || (!err.response ? 'Check your connection and try again.' : fallback);
 

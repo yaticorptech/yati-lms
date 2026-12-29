@@ -23,7 +23,7 @@ export default function IeltsHome() {
     useEffect(() => { load(); }, [load]);
 
     if (error && !data) return <Problem error={error} onRetry={load} />;
-    if (!data) return <Loading label="Opening IELTS…" />;
+    if (!data) return <Loading label="Opening IELTS Practice…" />;
 
     const current = data.attempts[0] || null;
     const done = current ? SECTIONS.filter((s) => current.bands[s.id] !== null).length : 0;
@@ -60,10 +60,10 @@ export default function IeltsHome() {
                 <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60" style={{ background: 'radial-gradient(circle, #DDF4FF 0%, transparent 70%)' }} />
                 <div className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
                     <div className="min-w-0 flex-1">
-                        <p className="inline-flex items-center gap-1.5 rounded-full bg-[#F4E5FF] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8447B3]"><Sparkles size={13} aria-hidden="true" /> IELTS Academic &amp; General Training · mock tests</p>
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-[#F4E5FF] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8447B3]"><Sparkles size={13} aria-hidden="true" /> IELTS-style practice · Academic &amp; General Training</p>
                         <h1 className="mt-3 text-[26px] font-black leading-tight text-[#1F2A44] sm:text-[32px]">Know your band before exam day</h1>
                         <p className="mt-2 max-w-xl text-[15px] font-semibold leading-relaxed text-[#6B7280]">
-                            All four papers, timed like the real test. Listening and Reading are marked instantly; Writing and Speaking by an AI examiner against the official band descriptors.
+                            All four papers, timed like the real test. Listening and Reading are marked instantly; Writing and Speaking by an AI examiner using the public band descriptors.
                         </p>
                         <div className="mt-5 flex flex-wrap items-center gap-3">
                             {!current || current.overall !== null ? (
@@ -87,6 +87,8 @@ export default function IeltsHome() {
                     </div>
                 </div>
             </section>
+            {/* Trademark line (2026-12-23, store review: "IELTS" is a registered trademark; Apple 5.2.1 / Google IP policy). */}
+            <p className="-mt-3 px-2 text-[11px] leading-relaxed text-[#8A94A6]">IELTS is a registered trademark of the British Council, IDP: IELTS Australia and Cambridge University Press &amp; Assessment. These practice tests are made by Yaticorp and are not affiliated with or endorsed by them.</p>
 
             {!data.aiReady && (
                 <p className="flex items-start gap-2 rounded-2xl bg-[#FFF5D3] px-4 py-3 text-sm font-semibold text-[#8A5A00]" role="status">
@@ -168,22 +170,22 @@ export default function IeltsHome() {
                 </div>
             </section>
 
-            <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
                 {/* The attempts before. */}
-                <section className="rounded-3xl border-2 border-[#E5E5E5] bg-white p-5" aria-labelledby="ielts-history">
+                <section className="rounded-3xl border-2 border-[#E5E5E5] bg-white p-4 sm:p-5" aria-labelledby="ielts-history">
                     <h2 id="ielts-history" className="flex items-center gap-2 text-lg font-black text-[#1F2A44]"><RotateCcw size={18} aria-hidden="true" /> Your attempts</h2>
                     {data.attempts.length === 0 ? (
                         <p className="mt-3 text-sm font-semibold text-[#8A94A6]">Your bands will appear here after your first mock test.</p>
                     ) : (
                         <div className="mt-3 overflow-x-auto">
-                            <table className="w-full min-w-[420px] text-left text-sm">
-                                <thead><tr className="text-[11px] font-extrabold uppercase tracking-wider text-[#AFAFAF]"><th className="py-2 pr-2">Date</th>{SECTIONS.map((s) => <th key={s.id} className="px-2 py-2 text-center" title={s.label}>{s.label[0]}</th>)}<th className="py-2 pl-2 text-right">Overall</th></tr></thead>
+                            <table className="w-full text-left text-sm">
+                                <thead><tr className="text-[11px] font-extrabold uppercase tracking-wider text-[#AFAFAF]"><th className="py-2 pr-1 sm:pr-2">Date</th>{SECTIONS.map((s) => <th key={s.id} className="px-1 py-2 text-center sm:px-2" title={s.label}>{s.label[0]}</th>)}<th className="py-2 pl-1 text-right sm:pl-2"><span className="sm:hidden">All</span><span className="hidden sm:inline">Overall</span></th></tr></thead>
                                 <tbody>
                                     {data.attempts.map((a) => (
                                         <tr key={a.id} className="border-t border-[#F0F0F0]">
-                                            <td className="py-2.5 pr-2 font-bold text-[#4B5563]">{fmtDate(a.startedAt)}</td>
-                                            {SECTIONS.map((s) => <td key={s.id} className="px-2 py-2.5 text-center font-extrabold" style={{ color: a.bands[s.id] !== null ? s.ink : '#CFCFCF' }}>{fmtBand(a.bands[s.id])}</td>)}
-                                            <td className="py-2.5 pl-2 text-right text-base font-black text-[#1F2A44]">{fmtBand(a.overall)}</td>
+                                            <td className="whitespace-nowrap py-2.5 pr-1 font-bold text-[#4B5563] sm:pr-2">{fmtDate(a.startedAt)}</td>
+                                            {SECTIONS.map((s) => <td key={s.id} className="px-1 py-2.5 text-center font-extrabold sm:px-2" style={{ color: a.bands[s.id] !== null ? s.ink : '#CFCFCF' }}>{fmtBand(a.bands[s.id])}</td>)}
+                                            <td className="py-2.5 pl-1 text-right text-base font-black text-[#1F2A44] sm:pl-2">{fmtBand(a.overall)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -193,7 +195,7 @@ export default function IeltsHome() {
                 </section>
 
                 {/* The real exam: booked with the official test providers. */}
-                <section className="rounded-3xl border-2 border-[#1F2A44] bg-[#1F2A44] p-5 text-white" aria-labelledby="ielts-book">
+                <section className="rounded-3xl border-2 border-[#1F2A44] bg-[#1F2A44] p-4 text-white sm:p-5" aria-labelledby="ielts-book">
                     <h2 id="ielts-book" className="flex items-center gap-2 text-lg font-black"><CalendarCheck size={19} aria-hidden="true" /> Book the real exam</h2>
                     <p className="mt-1.5 text-sm font-semibold leading-relaxed text-white/70">
                         {best ? `Your best mock band is ${fmtBand(best)}. ` : ''}When your mock bands reach your target, book a test date with an official provider.
@@ -202,7 +204,7 @@ export default function IeltsHome() {
                         {data.booking.map((b) => (
                             <a key={b.url} href={b.url} target="_blank" rel="noopener noreferrer" data-ielts-book={b.name}
                                 className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                                <span className="min-w-0"><span className="block text-[15px] font-extrabold">{b.name}</span><span className="block text-xs font-semibold text-white/60">{b.note}</span></span>
+                                <span className="min-w-0"><span className="block text-[15px] font-extrabold">{b.name}</span><span className="block text-xs font-semibold leading-snug text-white/60">{b.note}</span></span>
                                 <ExternalLink size={17} className="shrink-0 opacity-80" aria-label="opens in a new tab" />
                             </a>
                         ))}

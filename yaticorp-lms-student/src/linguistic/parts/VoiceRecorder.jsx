@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, RotateCcw, AlertCircle } from 'lucide-react';
 import { COLORS } from '../meta';
+import { explainPermission } from '../../utils/permissionReason';
 
 const MAX_SECONDS = 120;
 const supported = () => typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window.MediaRecorder !== 'undefined';
@@ -29,6 +30,7 @@ export default function VoiceRecorder({ onRecorded, disabled = false }) {
         setError('');
         if (!supported()) { setError('This browser cannot record audio. Try Chrome, Edge or Safari, or practise speaking aloud and use the checklist.'); return; }
         try {
+            await explainPermission('mic');
             stream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
         } catch (e) {
             setError(e?.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in your browser\'s settings for this site, then try again.' : 'No microphone was found. Connect one, or practise aloud and use the checklist.');

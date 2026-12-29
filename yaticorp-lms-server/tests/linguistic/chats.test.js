@@ -18,7 +18,8 @@ before(async () => { await connect(); await require('../../src/linguistic/seed')
 after(() => mongoose.disconnect().catch(() => {}));
 
 const progressIn = (language, course = null) => ({ language, course, lessons: [], placement: { level: 'beginner' }, levelsCompleted: [], plans: [] });
-const CODES = languages().map((l) => l.code).filter((c) => c !== 'en');
+// Not a draft language (Tulu, 2026-12-26): its conversations are not written yet.
+const CODES = languages().map((l) => l.code).filter((c) => c !== 'en' && !require('../../src/linguistic/languages').isDraft(c));
 
 describe('complete the conversation', () => {
     test('every exchange written in English and all 20 languages; two to each topic, each of a kind', () => {

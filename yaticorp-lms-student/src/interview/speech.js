@@ -8,6 +8,7 @@
  * word timings, so pace and pauses are estimated from result timings.
  */
 import { Capacitor } from '@capacitor/core';
+import { explainPermission } from '../utils/permissionReason';
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
 const Recognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 // Inside the iOS or Android app the web view has neither engine; the phone's
@@ -322,6 +323,7 @@ const createNativeListener = () => {
                 const { available } = await withTimeout(rec.available(), 6000, 'the recogniser').catch((e) => { voiceLog(`mic: available() failed: ${e?.message || e}`); return { available: false }; });
                 voiceLog(`mic: recogniser ${available ? 'available' : 'NOT available'} (${since(t0)})`);
                 if (!available) { me.fail('service-not-allowed'); return; }
+                await explainPermission('mic');
                 const perm = await withTimeout(rec.requestPermissions(), 90000, 'the microphone permission').catch((e) => { voiceLog(`mic: permission call failed: ${e?.message || e}`); return { speechRecognition: 'denied' }; });
                 voiceLog(`mic: permission ${perm.speechRecognition} (${since(t0)})`);
                 if (perm.speechRecognition !== 'granted') { me.fail('not-allowed'); return; }
@@ -454,6 +456,7 @@ export const requestMicrophone = async () => {
             const { SpeechRecognition } = await loadStt();
             const { available } = await withTimeout(SpeechRecognition.available(), 6000, 'the recogniser');
             if (!available) { voiceLog('start: no recogniser on this phone'); return { ok: false, code: 'service-not-allowed' }; }
+            await explainPermission('mic');
             const perm = await withTimeout(SpeechRecognition.requestPermissions(), 90000, 'the microphone permission');
             voiceLog(`start: microphone permission ${perm.speechRecognition} (${since(t0)})`);
             return perm.speechRecognition === 'granted' ? { ok: true } : { ok: false, code: 'not-allowed' };

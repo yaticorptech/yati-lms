@@ -129,4 +129,4 @@ const tidy = (buf, text) => {
     return writeWav({ rate, channels, data: out });
 };
 
-module.exports = { tidy, speechSpan, readWav };
+module.exports = { tidy, speechSpan, readWav, writeWav };

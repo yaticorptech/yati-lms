@@ -40,6 +40,8 @@ def leaf(B, base, direction, length, width, arch=0.3, droop=0.5, lo=LEAF_D, hi=L
         t = k / n
         c = base + d * (length * t) + Vector((0, 0, arch * length * math.sin(math.pi * min(1, t * 1.1)) - droop * length * t * t))
         w = width * (math.sin(math.pi * (0.08 + 0.92 * t)) ** 0.7) * (1 - 0.35 * t)
+        if n == 12 and k in (5, 8, 10):
+            w *= .52
         verts += [c - side * w + Vector((0, 0, fold * w)), c, c + side * w + Vector((0, 0, fold * w))]
         col = mix(lo, hi, t * 0.9)
         cols += [mix(col, hi, 0.35), mix(col, lo, 0.5), mix(col, hi, 0.35)]
@@ -64,6 +66,56 @@ def stones(B, c, size, seed, col=STONE, moss=0.0, n=1):
 
 # ───────────────────────── scenery ─────────────────────────
 
+def shrine():
+    """Paired sandstone towers, with the banners facing the approaching player."""
+    B = Build()
+    rng = random.Random(125)
+    for side in (-1, 1):
+        x = side * 6.15
+        for i in range(8):
+            stone = mix(hexc(0x938071), hexc(0xf6d9a8), rng.uniform(.32, .86))
+            B.add(*box((x, 0, .43 + i * .9), (2.35, 2.3, .9), .19, 12, 6), stone)
+        for z, w, h in ((.31, 2.76, .6), (1.1, 2.6, .23), (5.92, 2.55, .25),
+                        (6.32, 2.86, .48), (7.26, 2.65, .35), (7.68, 2, .55), (8.12, 1.35, .38)):
+            B.add(*box((x, 0, z), (w, w, h), .2, 12, 6), hexc(0xeacba2))
+        # Gold-edged, swallowtail pennant, with a raised five-pointed star.
+        for w, y, bottom, col in ((.79, -1.23, 1.88, GOLD), (.715, -1.26, 2.04, hexc(0xe01223))):
+            for d in (-1, 1):
+                B.add([(x, y, 5.5), (x + d*w, y, 5.5), (x + d*w, y, bottom),
+                       (x, y, bottom + .48)], [(0, 1, 2, 3)], col)
+        B.add(*tube([(x-1, -1.35, 5.5), (x+1, -1.35, 5.5)], [.085, .085], 10), GOLD_D)
+        star = []
+        for i in range(10):
+            a = math.pi / 2 + i * math.pi / 5
+            r = .67 if i % 2 == 0 else .31
+            star.append((x + math.cos(a)*r, -1.31, 3.92 + math.sin(a)*r))
+        for i in range(10):
+            B.add([(x, -1.52, 3.92), star[i], star[(i+1)%10]], [(0, 1, 2)], GOLD if i%2 else hexc(0xffec74))
+        for j in range(5):
+            vine = [(x + side * (.78 + .1*j + .12*math.sin(k)), -1.47, 7.5 - k*.34) for k in range(5+j)]
+            B.add(*tube(vine, [.04]*len(vine), 5), LEAF_D)
+            for k, point in enumerate(vine):
+                leaf(B, point, ((-1)**k, -.5, .1), .4, .15, n=3)
+    return B
+
+
+def garden():
+    """Low continuous foliage just behind the kerbs."""
+    B = Build()
+    rng = random.Random(14)
+    for j in range(7):
+        x, y = rng.uniform(-.4, .45), j - 3
+        B.add(*blob((x, y, .16), (.87, .85, .53), j, .22, 8, 5), mix(LEAF_D, LEAF, rng.random()))
+        for k in range(6):
+            a = TAU * k / 6
+            leaf(B, (x,y,.25), (math.cos(a),math.sin(a),1), rng.uniform(.73,1.35), .23, .26, .23, n=4)
+        if j%2:
+            for k in range(5):
+                B.add(*ellipsoid((x + rng.uniform(-.45,.45), y + rng.uniform(-.45,.45), rng.uniform(.63,.92)),
+                                 (.14,.14,.15), 6, 4), hexc(0xff4172) if j==1 else GOLD)
+    return B
+
+
 def palm():
     B = Build(); rnd = random.Random(3)
     path, rad = [], []
@@ -74,10 +126,10 @@ def palm():
     top = Vector(path[-1])
     for k in range(11):
         a = TAU * k / 11 + rnd.uniform(-0.2, 0.2)
-        leaf(B, top, (math.cos(a), math.sin(a), 0.45 + rnd.uniform(-0.1, 0.25)), 3.1 + rnd.uniform(-0.4, 0.5), 0.5, 0.25, 0.75)
+        leaf(B, top, (math.cos(a), math.sin(a), 0.45 + rnd.uniform(-0.1, 0.25)), 3.1 + rnd.uniform(-0.4, 0.5), 0.78, 0.31, 0.58, LEAF, hexc(0xc4fa39), n=12)
     for k in range(5):
         a = TAU * k / 5
-        leaf(B, top, (math.cos(a), math.sin(a), 1.6), 1.9, 0.34, 0.1, 0.25, LEAF, LEAF_L)
+        leaf(B, top, (math.cos(a), math.sin(a), 1.6), 2.25, 0.49, 0.18, 0.25, LEAF, LEAF_L)
     for k in range(3):
         a = TAU * k / 3
         B.add(*ellipsoid(top + Vector((math.cos(a) * 0.24, math.sin(a) * 0.24, -0.22)), (0.19, 0.19, 0.21), 8, 6), hexc(0x6b4a1e))
@@ -220,16 +272,108 @@ def arch():
                   mix(STONE, STONE_L, rnd.uniform(0, 0.7)))
             z += h
         B.add(*blob((s * 5.6, 0, z + 0.2), (1.3, 1.2, 0.4), 60 + s, 0.25, 8, 6), MOSS)
-    for k in range(9):                       # the arch stones
-        a = math.pi * (k + 0.5) / 9
-        c = (-math.cos(a) * 5.6, 0, 8.0 + math.sin(a) * 2.6)
-        v, f = box((0, 0, 0), (1.9, 2.3, 1.5), 0.3)
-        m = Matrix.Translation(c) @ Matrix.Rotation(-(a - math.pi / 2), 4, 'Y')
-        B.add([m @ p for p in v], f, mix(STONE, STONE_L, rnd.uniform(0, 0.8)) if k != 4 else GOLD_D)
-    for k in range(8):
-        x = rnd.uniform(-5.5, 5.5)
-        top = 8.0 + math.sqrt(max(0, 1 - (x / 5.6) ** 2)) * 2.6 - 0.9
-        B.add(*tube([(x, -1.0, top), (x + 0.1, -1.15, top - rnd.uniform(1.0, 2.6))], [0.05, 0.03], 4), LEAF_D)
+    # Close the span with a carved lintel and two stepped finials.
+    for k in range(-3, 4):
+        B.add(*box((k*1.8, 0, 8.32), (1.84, 2.3, 1.36), .18, 12, 6),
+              mix(STONE, STONE_L, rnd.uniform(.25,.9)))
+    B.add(*box((0, 0, 9.04), (13.4, 2.64, .42), .15, 12, 6), STONE_L)
+    for side in (-1, 1):
+        for k in range(4):
+            w = 2.9 - k*.53
+            B.add(*box((side*5.6, 0, 9.28+k*.47), (w,w,.58), .24, 12, 6), STONE_L if k%2 else STONE)
+        B.add(*ellipsoid((side*5.6,0,11.28),(.35,.35,.65),10,6), GOLD_D)
+    B.add(*box((0,-1.32,8.55),(2.05,.52,2.7),.22,12,6), STONE_D)
+    B.add(*ellipsoid((0,-1.7,8.55),(.64,.24,.88),10,6), GOLD)
+    for k in range(12):
+        x = rnd.choice((-1,1))*rnd.uniform(1.4,6.3)
+        length = rnd.uniform(1.1,3.2)
+        B.add(*tube([(x,-1.36,9.2),(x+.1,-1.36,9.2-length)], [.07,.035], 5), LEAF_D)
+        for n in range(5):
+            leaf(B, (x,-1.37,9.2-length*n/5), ((-1)**n,-.3,0), .49,.2,n=3)
+    return B
+
+
+def sun_gate():
+    """Paired lapis columns and a winged sun above the running lanes."""
+    B = Build()
+    blue, jade, ochre = hexc(0x12558a), hexc(0x13c7c2), hexc(0xdf7939)
+    for side in (-1, 1):
+        x = 5.9 * side
+        for k in range(5):
+            B.add(*box((x, 0, k * 1.35 + .64), (2.48 - .1*k, 2.2, 1.36), .18, 12, 6),
+                  by_height(ochre, SAND, k*1.35, (k+1)*1.35, k))
+        for z, w, h, col in ((.32, 2.85, .65, ochre), (.8, 2.6, .3, GOLD), (1.14, 2.57, .34, blue),
+                              (6, 2.44, .45, jade), (6.4, 2.74, .4, blue), (6.72, 2.96, .32, GOLD)):
+            B.add(*box((x, 0, z), (w, w, h), .19, 12, 6), col)
+        B.add(*box((x, -1.13, 3.56), (1.17, .16, 4.24), .2, 12, 6), GOLD)
+        B.add(*box((x, -1.23, 3.56), (.94, .12, 4), .2, 12, 6), blue)
+        for i in range(4):
+            z = 2.25 + .87*i
+            B.add([(x, -1.34, z+.38), (x+.36, -1.34, z), (x, -1.34, z-.38), (x-.36, -1.34, z)],
+                  [(0, 1, 2, 3)], jade if i%2 else GOLD)
+        for i in range(10):
+            d = 1.15 + i*.47
+            z = 7.65 + i*.065
+            B.add(*box((side*d, -1.12, z), (.46, .38, 1.43-i*.076), .24, 8, 4), jade if i%2 else GOLD)
+    for z, w, h, col in ((7.5, 14.1, 1.4, blue), (8.36, 14.7, .38, GOLD), (8.74, 15, .45, ochre)):
+        B.add(*box((0, 0, z), (w, 2.1, h), .15, 12, 6), col)
+    for y, r, col in ((-1.25, 1.48, GOLD), (-1.42, 1.24, blue), (-1.59, 1, hexc(0xff8432))):
+        B.add(*ellipsoid((0, y, 7.95), (r, .29, r), 20, 10), col)
+    return B
+
+
+def dunes():
+    B = Build()
+    for i, (x,y,z) in enumerate(((0,0,4), (5,5,7), (-3,8,3))):
+        B.add(*blob((x,y,-1), (9,13,z), i+3, .09, 14, 8),
+              by_height(hexc(0xce572b), hexc(0xffdc7b), -1, z-1, i, .02))
+    return B
+
+
+def ice_spire(B, x, y, z, r, height, lean=0):
+    """Facets catch alternating bands of turquoise and periwinkle."""
+    for i in range(6):
+        a, b = TAU*i/6, TAU*(i+1)/6
+        def point(angle, t):
+            return (x + r*math.cos(angle) + lean*t, y + r*math.sin(angle), z + height*t)
+        v = [point(a,0), point(b,0), point(b,.74), point(a,.74), (x+lean,y,z+height)]
+        ice = hexc((0x50cfff, 0x6589ed, 0x8384ed, 0x90f9ff, 0x478fff, 0x85eaff)[i])
+        B.add(v, [(0,1,2,3),(3,2,4)], [hexc(0x4844af), hexc(0x5068bb), ice, ice, FOAM])
+
+
+def crystal_bank():
+    B = Build()
+    for k in range(3):
+        B.add(*blob((0,k*2-2,.1), (1.45,1.8,.62), k, .11, 10, 6), by_height(hexc(0x8597ec), FOAM, 0, .55))
+    for i in range(5):
+        ice_spire(B, 0, (i-2)*.5, .34, .32, (1.1,1.7,2.7,1.9,1.25)[i], (i-2)*.39)
+    return B
+
+
+def frost_gate():
+    B = Build()
+    for side in (-1,1):
+        x = side*6.2
+        for i in range(6):
+            B.add(*box((x,0,.59+i*1.18), (2.55,2.4,1.2), .26, 12, 6),
+                  by_height(hexc(0x565bb1), hexc(0x96e8ff), i*1.18, (i+1)*1.18, i))
+        for z in (1.1,5.9,7.1):
+            B.add(*box((x,0,z), (2.98,2.76,.38), .28, 12, 6), FOAM)
+        for i in range(-1,2):
+            ice_spire(B, x+i*.68, 0, 7.2, .59, 4.2-abs(i)*1.6, i*.25)
+    B.add(*box((0,0,7.62), (14.8,2.44,1.24), .18, 12, 6), hexc(0x688ee4))
+    B.add(*box((0,0,8.31), (15.1,2.67,.54), .28, 12, 6), FOAM)
+    for i in range(-8,9):
+        x = i*.55
+        B.add(*tube([(x,-.93,7.1),(x,-.93,6.5-.28*math.sin(i*5))], [.24,.018], 6), hexc(0x9cefff))
+    B.add(*ellipsoid((0,-1.26,7.7), (1.42,.25,1.42), 18, 10), hexc(0x34348d))
+    for i in range(6):
+        a = TAU*i/6
+        def spoke(r, offset=0):
+            return (r*math.sin(a+offset),-1.56,7.7+r*math.cos(a+offset))
+        B.add(*tube([spoke(0),spoke(1.18)], [.1,.08], 6), FOAM)
+        for s in (-1,1):
+            B.add(*tube([spoke(.57),spoke(.94,s*.37)], [.07,.06], 6), FOAM)
     return B
 
 
@@ -295,9 +439,9 @@ def pine():
 def torch():
     B = Build()
     B.add(*box((0, 0, 0.2), (0.6, 0.6, 0.4), 0.4), STONE_D)
-    B.add(*tube([(0, 0, 0.4), (0, 0, 1.9)], [0.13, 0.1], 8), STONE)
-    B.add(*tube([(0, 0, 1.9), (0, 0, 2.15)], [0.26, 0.34], 8, caps=True), STONE_L)
-    B.add(*limb([(0, 0, 2.2), (0.03, 0, 2.5), (-0.02, 0, 2.85)], [0.2, 0.15, 0.03], 8), lambda p, _i: mix(hexc(0xff7a18), hexc(0xfff3a0), smooth(p.z, 2.2, 2.8)))
+    B.add(*tube([(0, 0, 0.4), (0, 0, 1.9)], [0.31, 0.22], 8), STONE)
+    B.add(*tube([(0, 0, 1.9), (0, 0, 2.15)], [0.36, 0.49], 10, caps=True), STONE_L)
+    B.add(*limb([(0, 0, 2.2), (0.03, 0, 2.5), (-0.02, 0, 2.85)], [0.28, 0.23, 0.03], 10), lambda p, _i: mix(hexc(0xff7a18), hexc(0xfff3a0), smooth(p.z, 2.2, 2.8)))
     return B
 
 
@@ -592,7 +736,8 @@ def c_tunnel():
 
 
 MODELS = {
-    'palm': palm, 'tree': tree, 'fern': fern, 'bush': bush, 'rock': rock, 'cliff': cliff, 'waterfall': waterfall, 'foam': foam,
+    'sun_gate': sun_gate, 'dunes': dunes, 'crystal_bank': crystal_bank, 'frost_gate': frost_gate,
+    'shrine': shrine, 'garden': garden, 'palm': palm, 'tree': tree, 'fern': fern, 'bush': bush, 'rock': rock, 'cliff': cliff, 'waterfall': waterfall, 'foam': foam,
     'pillar': pillar, 'arch': arch, 'pyramid': pyramid, 'mountain': mountain, 'cactus': cactus, 'pine': pine, 'torch': torch, 'wall': wall,
     'ob_log': ob_log, 'ob_spikes': ob_spikes, 'ob_gate': ob_gate, 'ob_cart': ob_cart, 'ob_idol': ob_idol, 'ob_barrel': ob_barrel, 'coin': coin,
     'ob_jump': ob_jump, 'ob_jump_long': ob_jump_long, 'ob_slide': ob_slide, 'ob_block': ob_block, 'ob_block_tall': ob_block_tall, 'ob_roll': ob_roll,
@@ -605,7 +750,7 @@ def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     objs, x = [], 0
     for name, fn in MODELS.items():
-        ob = fn().to_object(name, shade=0.3, use_uv=name == 'waterfall', flat=name in ('pyramid', 'pine', 'mountain'))
+        ob = fn().to_object(name, shade=0.16, use_uv=name == 'waterfall', flat=name in ('pyramid', 'pine', 'mountain'))
         objs.append(ob)
         print('KIT', name, 'tris', sum(len(p.vertices) - 2 for p in ob.data.polygons))
     if argv:

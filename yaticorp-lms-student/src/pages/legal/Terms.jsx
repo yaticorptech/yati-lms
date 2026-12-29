@@ -2,7 +2,7 @@
  * Terms of Service.
  *
  * Written against what this platform actually does — issue non-accredited
- * certificates, pay real money out of a rewards wallet, surface third-party
+ * certificates, keep a points-only rewards wallet (never cashed out), surface third-party
  * job listings, and generate study material with AI. Each of those carries a
  * promise worth being careful about, so each has its own clause rather than
  * being swept under a generic "as is".
@@ -24,8 +24,14 @@ export default function Terms() {
           account. Tell us at once if you think someone else has access to it.
         </p>
         <p>
-          If you are a minor, your parent, guardian or school must agree to these terms and to our{' '}
-          <a className="font-semibold text-indigo-600 hover:underline" href="/privacy">Privacy Policy</a> for you.
+          <strong className="text-slate-800">Children and students under 18.</strong> Students of any age may use
+          YATICORPX3, but if you are under 18 a parent or legal guardian must read and agree to these terms and to our{' '}
+          <a className="font-semibold text-indigo-600 hover:underline" href="/privacy">Privacy Policy</a> before you
+          sign up. When you tick the box on the sign-up page, you confirm that they have; for a child under 13, the
+          parent or guardian should set up the account with the child. Where your card comes
+          from your school or college, the institution also confirms it has your parent’s consent. A parent can
+          follow your progress from their own parent account, and can ask us at any time to see, correct or
+          delete your data.
         </p>
       </Section>
 
@@ -52,18 +58,17 @@ export default function Terms() {
         </p>
       </Section>
 
-      <Section id="rewards" title="XP, rewards and withdrawals">
+      <Section id="rewards" title="XP, rewards and wallet points">
         <p>
-          XP, streaks and badges are a record of your activity on this platform and have no monetary value in
-          themselves. Where a reward balance can be withdrawn, it is paid in Indian rupees to the UPI ID or
-          bank account you supply, subject to any minimum, limit and verification we apply at the time.
+          XP, streaks, badges and wallet points are a record of your activity on this platform. They have no
+          cash value: they cannot be cashed out, withdrawn, sold or transferred to anyone else. Wallet points
+          can only be used inside YATICORPX3 — for example to unlock a course or a feature.
         </p>
         <Bullets
           items={[
-            'You must supply accurate payout details. We are not responsible for money sent to a wrong account you gave us.',
-            'We may withhold, reverse or cancel a balance earned through cheating, automation, duplicate accounts or any other abuse.',
-            'We may change how rewards are earned, and the rates, at any time. Changes are not retrospective for a withdrawal already approved.',
-            'Taxes on anything you receive are yours to handle.'
+            'We may withhold, reverse or cancel points earned through cheating, automation, duplicate accounts or any other abuse.',
+            'We may change how points are earned and what they unlock at any time.',
+            'Points end when your account is deleted.'
           ]}
         />
       </Section>

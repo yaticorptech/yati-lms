@@ -22,7 +22,6 @@ const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0
 const tone = (p) => (p === null || p === undefined ? 'text-slate-400' : p < 75 ? 'text-rose-600' : p < 85 ? 'text-amber-600' : 'text-emerald-700');
 const bar = (p) => (p === null || p === undefined ? 'bg-slate-200' : p < 75 ? 'bg-rose-500' : p < 85 ? 'bg-amber-500' : 'bg-emerald-500');
 const initials = (n = '') => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-const label = (s) => `${s.code ? `${s.code} · ` : ''}${s.name} — ${s.department?.code || s.department?.name || ''} Sem ${s.semester}`;
 
 /** GET `path` under /campus with `params`: { data, error, loading, reload }. */
 const useCampus = (path, params) => {
@@ -49,13 +48,12 @@ const LOOK = {
     excused: { tile: 'border-sky-300 bg-sky-50', roll: 'text-sky-700', name: 'text-sky-900', chip: 'bg-sky-600 text-white', letter: 'E' }
 };
 
-const Register = ({ subject, today }) => {
+const Register = ({ subject, today, section, startPeriod }) => {
     const sections = subject.department?.sections || [];
-    // Nothing chosen at first (2026-11-14): the class shows once the section (if more than one) and the period are picked.
-    const [section, setSection] = useState('');
+    // The section is chosen at the top of the page, with the class and the subject (2026-12-21). The period
+    // opens on the one the timetable has running now (`startPeriod`); any other can be tapped.
     const date = today;   // teachers mark today's attendance only
-    const [period, setPeriod] = useState(null);
-    useEffect(() => { setSection(''); setPeriod(null); }, [subject._id]);
+    const [period, setPeriod] = useState(startPeriod || null);
     const ready = Boolean(period) && (sections.length < 2 || Boolean(section));
     const session = useCampus(ready ? '/attendance/session' : null, { subjectId: subject._id, date, period, section });
     const [marks, setMarks] = useState({});           // id → 'absent' | 'excused' (everyone else present)
@@ -97,14 +95,9 @@ const Register = ({ subject, today }) => {
 
     return (
         <>
-            <Card className="mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_1fr] lg:grid-cols-[160px_180px_1fr_auto]">
-                {sections.length > 1 && (
-                    <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-500">Section</span>
-                        <Select tone="emerald" value={section} onChange={(e) => setSection(e.target.value)} className={`${selectClass} w-full`}><option value="" disabled>Choose the section</option>{sections.map((x) => <option key={x} value={x}>Section {x}</option>)}</Select>
-                    </label>
-                )}
+            <Card className="mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_1fr] lg:grid-cols-[auto_1fr_auto]">
                 <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-500">Date</span>
-                    <div aria-readonly="true" className={`${inputClass} flex items-center bg-slate-50 font-semibold text-slate-700`}>{new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · Today</div>
+                    <div aria-readonly="true" className={`${inputClass} flex items-center whitespace-nowrap bg-slate-50 font-semibold text-slate-700`}>{new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · Today</div>
                 </label>
                 <div className="sm:col-span-2 lg:col-span-1">
                     <span className="mb-1 block text-xs font-semibold text-slate-500">Period</span>
@@ -274,6 +267,8 @@ const TeacherNotices = () => {
                                 <span className="shrink-0 text-xs text-slate-400">{fmtAgo(a.at)}</span>
                             </div>
                             {a.body && <p className={`mt-1 whitespace-pre-line text-sm text-slate-600 ${long && !isOpen ? 'line-clamp-2' : ''}`}>{a.body}</p>}
+                            {a.rows?.length > 0 && <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[22rem] border-collapse text-left text-xs"><thead><tr className="bg-emerald-700 text-white">{['Date', 'Day', 'Time', 'Subject'].map((h) => <th key={h} className="px-2 py-1.5 font-semibold">{h}</th>)}</tr></thead><tbody>{a.rows.map((r, i) => <tr key={i} className="text-slate-700">{[r.date.split('-').reverse().join('/'), new Date(`${r.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long' }), r.time || '—', r.subject].map((c, j) => <td key={j} className="border border-slate-200 px-2 py-1.5">{c}</td>)}</tr>)}</tbody></table></div>}
+                            {a.fileUrl && <a href={a.fileUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-block max-w-full truncate text-sm font-semibold text-emerald-700 underline">📎 {a.fileName || 'Timetable'}</a>}
                             <p className="mt-1 text-xs text-slate-400">{[a.by, a.department].filter(Boolean).join(' · ')}{long && <button type="button" onClick={() => setOpen(isOpen ? null : a._id)} className="ml-2 font-semibold text-emerald-700">{isOpen ? 'Less' : 'Read more'}</button>}</p>
                         </li>
                     );
@@ -296,7 +291,31 @@ export default function TeacherAttendance() {
     const subjects = mine.data?.subjects || [];
     const [subjectId, setSubjectId] = useState('');
     const [tab, setTab] = useState('take');
-    const subject = subjects.find((s) => s._id === subjectId) || subjects[0];
+    // Class (department and semester), then its section, then the subject (2026-12-21).
+    const classOf = (s) => `${s.department?._id || ''}:${s.semester}`;
+    const className = (s) => `${s.department?.code || s.department?.name || ''} Sem ${s.semester}`;
+    const [classKey, setClassKey] = useState('');
+    const [section, setSection] = useState('');
+    // Today's timetable for the teacher's subjects; `now` is the period running this minute.
+    const slots = mine.data?.today || [];
+    const nowSlot = (s, sec) => slots.find((x) => x.now && x.subjectId === s._id && (!x.section || !sec || x.section === sec));
+    // Opened on what the timetable says is being taught now: its class, section and subject.
+    const [opened, setOpened] = useState(false);
+    useEffect(() => {
+        if (opened || !subjects.length) return;
+        setOpened(true);
+        const slot = slots.find((x) => x.now && subjects.some((s) => s._id === x.subjectId));
+        const s = slot && subjects.find((o) => o._id === slot.subjectId);
+        if (!s) return;
+        setClassKey(classOf(s)); setSubjectId(s._id); setSection(slot.section || '');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [subjects.length]);
+    const classes = [...new Map(subjects.map((s) => [classOf(s), s])).values()];
+    const inClass = subjects.filter((s) => classOf(s) === (classKey || classOf(subjects[0] || {})));
+    const subject = inClass.find((s) => s._id === subjectId) || inClass[0] || subjects[0];
+    const sections = subject?.department?.sections || [];
+    // One section, or none: nothing to choose.
+    const sectionNow = sections.length > 1 ? (sections.includes(section) ? section : '') : '';
 
     return (
         <div className="space-y-4">
@@ -309,10 +328,26 @@ export default function TeacherAttendance() {
                 <Card className="p-6"><EmptyState icon={CalendarCheck} title="No classes assigned yet" color="emerald">You are not teaching any class yet. Your department’s HOD assigns your subjects; once they do, you take attendance for them here.</EmptyState></Card>
             ) : (
                 <>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <Select tone="emerald" value={subject._id} onChange={(e) => setSubjectId(e.target.value)} className={`${selectClass} sm:w-[28rem]`} aria-label="Subject">
-                            {subjects.map((s) => <option key={s._id} value={s._id}>{label(s)}</option>)}
-                        </Select>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div className="grid gap-2 sm:grid-cols-3 sm:w-[44rem]">
+                            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-500">Class</span>
+                                <Select tone="emerald" value={classOf(subject)} onChange={(e) => { setClassKey(e.target.value); setSubjectId(''); setSection(''); }} className={`${selectClass} w-full`} aria-label="Class">
+                                    {classes.map((s) => <option key={classOf(s)} value={classOf(s)}>{className(s)}</option>)}
+                                </Select>
+                            </label>
+                            {sections.length > 1 && (
+                                <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-500">Section</span>
+                                    <Select tone="emerald" value={sectionNow} onChange={(e) => setSection(e.target.value)} className={`${selectClass} w-full`} aria-label="Section">
+                                        <option value="" disabled>Choose the section</option>{sections.map((x) => <option key={x} value={x}>Section {x}</option>)}
+                                    </Select>
+                                </label>
+                            )}
+                            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-500">Subject</span>
+                                <Select tone="emerald" value={subject._id} onChange={(e) => setSubjectId(e.target.value)} className={`${selectClass} w-full`} aria-label="Subject">
+                                    {inClass.map((s) => <option key={s._id} value={s._id}>{s.code ? `${s.code} · ` : ''}{s.name}</option>)}
+                                </Select>
+                            </label>
+                        </div>
                         <div role="tablist" aria-label="Attendance" className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:inline-grid sm:w-auto">
                             {[['take', 'Take attendance', 'Take', CalendarCheck], ['report', 'Report', 'Report', BarChart3], ['marks', 'Internal marks', 'Marks', ClipboardList]].map(([k, l, short, Icon]) => (
                                 <button key={k} type="button" role="tab" aria-selected={tab === k} aria-label={l} onClick={() => k !== 'marks' && setTab(k)} disabled={k === 'marks'} title={k === 'marks' ? 'Locked' : undefined}
@@ -323,7 +358,7 @@ export default function TeacherAttendance() {
                             ))}
                         </div>
                     </div>
-                    {tab === 'take' ? <Register key={subject._id} subject={subject} today={today} /> : <Report key={subject._id} subject={subject} />}
+                    {tab === 'take' ? <Register key={`${subject._id}:${sectionNow}`} subject={subject} today={today} section={sectionNow} startPeriod={nowSlot(subject, sectionNow)?.period} /> : <Report key={subject._id} subject={subject} />}
                 </>
             )}
         </div>
