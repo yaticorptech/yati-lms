@@ -115,8 +115,12 @@ const CHOOSER = PLAN.kit && !PLAN.single && !new URLSearchParams(location.search
 let CHOOSING = CHOOSER && OFFER !== 'student' && OFFER !== 'other';
 // the student offers page is showing (it comes after the student details, before the delivery details)
 let PICKING = false;
+// "Buy now" on the home page opens the student offers first (/checkout?offer=student&start=offers): the page opens on
+// them, and the order then goes offers → student details → delivery details. stDone: the student details were filled in.
+const PICK_FIRST = CHOOSER && STUDENT && new URLSearchParams(location.search).get('start') === 'offers';
+let stDone = false;
 // the address for where the visitor is now: the category cards, the student offers page, or a form
-const routeUrl = () => `${location.pathname}?qty=${qty}${CHOOSING ? '' : STUDENT ? '&offer=student' : '&offer=other'}`;
+const routeUrl = () => `${location.pathname}?qty=${qty}${CHOOSING ? '' : STUDENT ? `&offer=student${PICK_FIRST ? '&start=offers' : ''}` : '&offer=other'}`;
 if (CHOOSER) {
   $('#ofChoose').hidden = false;
   document.body.classList.add('has-chooser');
@@ -169,14 +173,15 @@ function closePacks() {
   applyRoute();
   setStep(0);
 }
-// Continue in an offer's pop-up: on to the delivery details, at that offer's price.
+// Continue in an offer's pop-up: on to the delivery details, at that offer's price (opened on the offers first, the
+// student details come before them, once).
 function pickPack() {
   if (!CART.length || placeBtn.disabled) return;
   PACK = cartPack(CART);
   qty = PACK.kits;
   PICKING = false;
   applyRoute();
-  setStep(1);
+  setStep(PICK_FIRST && !stDone ? 0 : 1);
   renderTotals();
   scrollToTop();
 }
@@ -1635,6 +1640,11 @@ function setStep(n) {
 // student details, the two category cards, and from those out of the checkout (after asking).
 function goBack() {
   if (orderDone || paying || placeBtn.disabled) return;
+  if (PICK_FIRST && STUDENT && !CHOOSING) {
+    // opened on the offers: delivery details → student details → the offers → out of the checkout
+    if (PICKING) return askLeave(cameFrom() || '/#pricing');
+    return step > 0 ? setStep(step - 1) : openPacks();
+  }
   if (CHOOSER && PICKING) return closePacks();
   if (CHOOSER && STUDENT && step === 1) return openPacks();
   if (step > 0) return setStep(step - 1);
@@ -1690,6 +1700,7 @@ form.addEventListener('submit', async (e) => {
     detailsTouched = true;
     saveDraft();
   }
+  if (STUDENT && step === 0) stDone = true;
   // a student picks an offer once the student details are in: the offers page comes before the delivery details
   if (STUDENT && CHOOSER && !PACK) return openPacks();
   if (step < STEP_FIELDS.length) return setStep(step + 1);
@@ -2000,7 +2011,8 @@ window.addEventListener('popstate', () => {
   // the address keeps the chosen offer (Back would otherwise bring back the address the page first opened with)
   history.pushState({ checkout: true }, '', CHOOSER && !CHOOSING ? routeUrl() : location.href);
   // Back goes one page at a time: offers → student details, delivery details → offers, a later step → the one before
-  if (CHOOSER && !leaveDlg.open && PICKING) return closePacks();
+  if (PICK_FIRST && STUDENT && !CHOOSING && !leaveDlg.open && !PICKING) return step > 0 ? setStep(step - 1) : openPacks(); // (opened on the offers: see goBack)
+  if (CHOOSER && !leaveDlg.open && PICKING && !PICK_FIRST) return closePacks();
   if (CHOOSER && !leaveDlg.open && STUDENT && step === 1) return openPacks();
   if (step > 0 && !leaveDlg.open) return setStep(step - 1);
   askLeave(cameFrom() || (SB ? SB_HOME : '/#pricing'));
@@ -2834,3 +2846,7 @@ async function ccShare(cc) {
   $('#ccDownload').click();
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
+
+// Opened from "Buy now" on the home page: the student offers show first (see PICK_FIRST). Last in the file, when
+// everything the offers page draws with is ready.
+if (PICK_FIRST) openPacks();

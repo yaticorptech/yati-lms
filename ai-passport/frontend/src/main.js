@@ -2476,10 +2476,10 @@ $$('.v3-card').forEach((card) => {
 // its button is a link to that section, written in the page (#pricing).
 // Under the pricing section's price, the offers (coupon codes shown on the site — see coupon-offers.js), as shopping apps list them:
 // one ticket per offer with what it takes off and its code (or, for a bank or UPI offer, the way of paying it is
-// for) — no description line and no prices here. Apply is a link to checkout
-// with that code already applied (/checkout?plan=kit-single&coupon=CODE). The strip stays hidden while there are none.
-// The pricing section lists the same offers under its price (#kopOffers), its Apply links built from that section's
-// Buy now link; there the tickets arrive when the strip scrolls into view.
+// for) — no description line and no prices here. Apply shows that offer's price in the price card above, and
+// Buy now then opens checkout with the code already applied (/checkout?plan=kit-single&coupon=CODE). Only the codes
+// switched to "Show on the website" in the admin console are listed; the strip stays hidden while there are none.
+// The tickets arrive when the strip (#kopOffers) scrolls into view.
 {
   // Switched off for now: no offers in the hero or the pricing section (both strips stay hidden; checkout still lists
   // them). Set to true to show them again.
@@ -2490,22 +2490,67 @@ $$('.v3-card').forEach((card) => {
   const price = Number($('#pricing .kop-one [data-inr]')?.dataset.inr) || 5000; // the kit's price, as the pricing section has it
   affordability({ amount: () => price })(); // EMI and pay later for that price, inside the price card (Razorpay's widget; rupee prices only)
   if (strips.length) {
-    Promise.all([loadOffers(), loadCurrency()]).then(([{ items }]) => {
+    Promise.all([loadOffers(), loadCurrency()]).then(([{ items, fee }]) => {
       const offers = rankOffers(items, price).filter((o) => o.saving > 0).slice(0, 6);
       if (!offers.length) return;
       for (const { box, list, count, buy, onView } of strips) {
-        const to = new URL(buy.getAttribute('href'), location.origin);
+        // Apply on a ticket does not leave the page: the price card above shows the offer price (the price it was,
+        // struck off, with what is saved beside it) and Buy now opens checkout with that code already applied.
+        // Pressing the applied ticket again takes the offer off.
+        const plainHref = buy.getAttribute('href');
+        const card = $('#pricing .kop-one');
+        const priceEl = card?.querySelector('.kop-price > b');
+        const wasEl = card?.querySelector('.kop-was');
+        const saveEl = card?.querySelector('.kop-save');
+        const fxNote = $('#pricing [data-fx-note]');
+        const plain = { was: wasEl?.innerHTML, save: saveEl?.textContent };
+        const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+        const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.600 4.600 4.600L19 7.400" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+        const offText = (o) => (o.type === 'percent' ? `${o.value}%` : money(o.value));
+        const nameOf = (o) => (o.pay ? payTitle(o.pay) : o.code);
+        let applied = '';
+        const paintOffer = () => {
+          const o = offers.find((x) => x.code === applied);
+          list.querySelectorAll('.hxo-tk').forEach((tk) => {
+            const on = tk.dataset.code === applied;
+            const b = tk.querySelector('.hxo-apply');
+            tk.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', String(on));
+            b.innerHTML = on ? `${TICK}Applied` : `Apply${ARROW}`;
+          });
+          const to = new URL(plainHref, location.origin);
+          if (o) to.searchParams.set('coupon', o.code);
+          buy.setAttribute('href', to.pathname + to.search);
+          if (!priceEl || !wasEl) return;
+          // (a code set to charge delivery and handling adds them, as checkout does)
+          const pay = o ? price - o.saving + (o.fees ? fee : 0) : price;
+          priceEl.dataset.inr = pay;
+          priceEl.textContent = money(pay);
+          wasEl.innerHTML = o ? `<s>${escOffer(money(price))}</s><em>${escOffer(money(o.saving))} off</em>` : plain.was;
+          if (saveEl) saveEl.textContent = o ? `${nameOf(o)} applied${o.pay ? ` · ${payNeed(o.pay)}` : ''}${o.fees && fee ? ` · incl. ${money(fee)} delivery and handling` : ''}` : plain.save;
+          if (fxNote) (fxNote.dataset.fxNote = pay), paintPrices(fxNote.parentElement);
+          card.classList.toggle('has-offer', !!o);
+          if (o) {
+            // the new price lands with a small pop (not with "reduce motion": the stylesheet leaves it still)
+            priceEl.classList.remove('is-new');
+            void priceEl.offsetWidth;
+            priceEl.classList.add('is-new');
+          }
+        };
         list.innerHTML = offers
-          .map((o, i) => {
-            to.searchParams.set('coupon', o.code);
-            const off = o.type === 'percent' ? `${o.value}%` : money(o.value);
-            return `<li class="hxo-tk" style="--i:${i}">
-            <span class="hxo-stub"><b>${escOffer(off)}</b><small>OFF</small></span>
+          .map((o, i) => `<li class="hxo-tk" style="--i:${i}" data-code="${escOffer(o.code)}">
+            <span class="hxo-stub"><b>${escOffer(offText(o))}</b><small>OFF</small></span>
             <span class="hxo-main"><b class="hxo-code${o.pay ? ' is-pay' : ''}">${o.pay ? `${payIcon(o.pay)}${escOffer(payTitle(o.pay))}` : escOffer(o.code)}</b></span>
-            <a class="hxo-apply" href="${escOffer(to.pathname + to.search)}" aria-label="Apply ${escOffer(o.pay ? payTitle(o.pay) : o.code)}: ${escOffer(off)} off${o.pay ? `, ${escOffer(payNeed(o.pay).toLowerCase())}` : ''}, then buy now">Apply<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-          </li>`;
-          })
+            <button type="button" class="hxo-apply" data-code="${escOffer(o.code)}" aria-pressed="false" aria-label="${escOffer(nameOf(o))}: ${escOffer(offText(o))} off${o.pay ? `, ${escOffer(payNeed(o.pay).toLowerCase())}` : ''}">Apply${ARROW}</button>
+          </li>`)
           .join('');
+        list.addEventListener('click', (e) => {
+          const b = e.target.closest('.hxo-apply');
+          if (!b) return;
+          applied = applied === b.dataset.code ? '' : b.dataset.code;
+          paintOffer();
+        });
+        if (priceEl) priceEl.parentElement.setAttribute('aria-live', 'polite'); // (the new price is read out)
         if (count) count.textContent = offers.length > 1 ? `${offers.length} offers · swipe` : '';
         box.classList.toggle('is-many', offers.length > 1);
         box.hidden = false;
