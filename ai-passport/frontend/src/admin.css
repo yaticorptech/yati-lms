@@ -3530,6 +3530,9 @@ li.ad-cc-tk:hover { border-color: #cbd3e1; box-shadow: 0 10px 24px -18px rgba(16
   .ad-cc-tk, .ad-cc-bar i, .ad-cc-prog i, .ad-cc-chips button { transition: none; }
 }
 
+/* Coupon codes: "Applies to" (the packs and combos a code is kept to) — the chips and their help run the full width */
+#ccPacks, .ad-cc-packhelp { grid-column: 1 / -1; }
+.ad-cc-packhelp { margin: 0; }
 /* Coupon codes: "Show on the website" (the switch in the limits step) and the tag on a listed code */
 .ad-cc-show { padding: 12px 0 14px; }
 .ad-cc-site { background: #fff4d6; color: #7a5200; }

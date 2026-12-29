@@ -688,12 +688,15 @@ function renderOffers() {
   const amount = listTotal();
   const applied = couponOff() ? coupon.code : '';
   box.hidden = false;
-  $('#cpoList').innerHTML = rankOffers(offers.items, amount)
+  const cart = CART.map((k) => ({ key: k, price: PACKS[k].price })); // (a code can be kept to some packs and combos)
+  $('#cpoList').innerHTML = rankOffers(offers.items, amount, cart)
     .map((o) => {
       const on = o.code === applied;
+      const only = o.packs?.length ? `Only on ${o.packs.map((k) => PACKS[k]?.name).filter(Boolean).join(', ')}` : '';
+      const lacks = only && !cart.some((c) => o.packs.includes(c.key)); // none of its packs is in this order
       const what = o.type === 'percent' ? `${o.value}% off${o.max ? `, up to ${money(o.max)}` : ''}` : `Flat ${money(o.value)} off`;
-      const terms = [o.pay ? payNeed(o.pay) : '', what, o.fees && PLAN.kit && offers.fee ? `${money(offers.fee)} delivery and handling apply` : '', o.once ? 'One use per customer' : '', offerEnds(o)].filter(Boolean).join(' · ');
-      const head = on ? `You save ${money(couponOff())}` : o.saving ? (o.pay ? `Save ${money(o.saving)} · ${payTitle(o.pay)}` : `Save ${money(o.saving)} on this order`) : `Add ${money(o.min - amount)} more to use this`;
+      const terms = [lacks ? '' : only, o.pay ? payNeed(o.pay) : '', what, o.fees && PLAN.kit && offers.fee ? `${money(offers.fee)} delivery and handling apply` : '', o.once ? 'One use per customer' : '', offerEnds(o)].filter(Boolean).join(' · ');
+      const head = on ? `You save ${money(couponOff())}` : o.saving ? (o.pay ? `Save ${money(o.saving)} · ${payTitle(o.pay)}` : `Save ${money(o.saving)} on this order`) : lacks ? only : `Add ${money(o.min - amount)} more to use this`;
       const act = on
         ? '<span class="cpo-on"><svg aria-hidden="true"><use href="#c-check" /></svg>Applied</span>'
         : o.saving

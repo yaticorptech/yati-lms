@@ -1547,8 +1547,10 @@ $('#cpNext').addEventListener('click', () => {
 });
 
 /* ---------- Coupon codes: made here, typed by a buyer on the order summary ---------- */
-// d: the coupon being made or edited — { type: 'percent' | 'off', value, code, ends: 'YYYY-MM-DD' | '', limit, min, max, once, fees, show, pay: '' | 'upi' | 'card', bank: '' | a key of BANKS }
-const cc = { items: [], prices: { student: 945, other: 2598 }, fee: 148, mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
+// d: the coupon being made or edited — { type: 'percent' | 'off', value, code, ends: 'YYYY-MM-DD' | '', limit, min, max, once, fees, show, pay: '' | 'upi' | 'card', bank: '' | a key of BANKS,
+//    packs: the packs and combos it is kept to (keys of cc.packs; none: any order) }
+// cc.packs: the offers a code can be kept to, from the server — [{ key, name, price }]
+const cc = { items: [], prices: { student: 945, other: 2598 }, fee: 148, packs: [], mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
 const CC_STEPS = 4;
 const CC_PRESETS = { percent: [5, 10, 15, 20, 25, 50], off: [50, 100, 200, 300, 500] };
 const CC_CODE = /^(?=.*[A-Z])[A-Z0-9]{3,20}$/; // keep in step with CODE_RE in backend/server.js
@@ -1572,9 +1574,11 @@ function ccStatus(c) {
 }
 // the way of paying a coupon being made is for, as the server keeps it (null: any)
 const ccPayOf = (d) => (d.pay === 'upi' ? { method: 'upi' } : d.pay === 'card' ? { method: 'card', ...(d.bank ? { bank: d.bank } : {}) } : null);
+const ccPackName = (k) => (cc.packs.find((p) => p.key === k)?.name || k).replace(/ \(.*\)$/, ''); // "Batch Pack (10 Students)" → "Batch Pack"
 const ccTerms = (c) =>
   [
-    c.min ? `Orders of ${inr(c.min)} or more` : 'Any order',
+    c.packs?.length ? `Only on ${c.packs.map(ccPackName).join(', ')}` : '',
+    c.min ? `Orders of ${inr(c.min)} or more` : c.packs?.length ? '' : 'Any order',
     c.type === 'percent' && c.max ? `up to ${inr(c.max)} off` : '',
     c.once ? 'one per customer' : '',
     c.pay ? (c.pay.method === 'upi' ? 'UPI only' : `${c.pay.bank ? `${BANKS[c.pay.bank] || c.pay.bank} cards` : 'cards'} only`) : '',
@@ -1620,7 +1624,7 @@ function renderCodes() {
 }
 async function loadCodes() {
   const d = await api('/api/admin/coupon-codes');
-  Object.assign(cc, { items: d.items, prices: d.prices, fee: d.fee, armed: null });
+  Object.assign(cc, { items: d.items, prices: d.prices, fee: d.fee, packs: Array.isArray(d.packs) ? d.packs : [], armed: null });
   renderCodes();
 }
 const ccFail = (e) => ($('#ccRows').innerHTML = `<li class="ad-empty">${esc(e.message)}</li>`);
@@ -1675,11 +1679,16 @@ function ccPaint() {
   document.querySelectorAll('#ccPay button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pay === d.pay)));
   $('#ccBankRow').hidden = d.pay !== 'card';
   $('#ccBanks').innerHTML = [['', 'Any bank'], ...Object.entries(BANKS)].map(([k, name]) => `<button type="button" data-bank="${k}" aria-pressed="${k === d.bank}">${esc(name)}</button>`).join('');
+  $('#ccPackRow').hidden = !cc.packs.length;
+  $('#ccPacks').innerHTML = [['', 'Any order'], ...cc.packs.map((p) => [p.key, p.name])].map(([k, name]) => `<button type="button" data-pack="${esc(k)}" aria-pressed="${k ? d.packs.includes(k) : !d.packs.length}">${esc(name)}</button>`).join('');
+  $('#ccPackHelp').hidden = !d.packs.length;
   $('#ccFeesHelp').textContent = `Adds ${inr(cc.fee)} for delivery and handling to kit orders that use this code. Off: they stay free.`;
   const c = { ...d, value: d.value || 0, expiresAt: ccEndOf(d.ends), pay: ccPayOf(d) };
+  // (a code kept to some packs and combos: those are the orders it is shown on)
+  const shown = d.packs.length ? cc.packs.filter((p) => d.packs.includes(p.key)).map((p) => [p.name, p.price]) : [['Student kit', cc.prices.student], ['Kit at the regular price', cc.prices.other]];
   $('#ccPreview').innerHTML = `<div class="ad-cc-tk is-preview">${ccFace(c)}<div class="ad-cc-end">${ccEndsHtml(c)}${d.limit ? `<small>${Number(d.limit).toLocaleString('en-IN')} uses</small>` : ''}</div></div>`;
   // the last step: what two usual orders cost with the code
-  $('#ccCheck').innerHTML = [['Student kit', cc.prices.student], ['Kit at the regular price', cc.prices.other]]
+  $('#ccCheck').innerHTML = shown
     .map(([name, price]) => {
       const off = ccOff(c, price);
       const pay = price - off + (off && d.fees ? cc.fee : 0);
@@ -1693,8 +1702,8 @@ function ccOpen(coupon) {
   cc.typed = false;
   cc.pick = 0;
   cc.d = coupon
-    ? { type: coupon.type, value: coupon.value, code: coupon.code, ends: coupon.expiresAt ? istDay(coupon.expiresAt) : '', limit: coupon.limit || '', min: coupon.min || '', max: coupon.max || '', once: coupon.once, fees: coupon.fees, show: coupon.show === true, pay: coupon.pay?.method || '', bank: coupon.pay?.bank || '' }
-    : { type: 'percent', value: 10, code: '', ends: '', limit: '', min: '', max: '', once: false, fees: false, show: false, pay: '', bank: '' };
+    ? { type: coupon.type, value: coupon.value, code: coupon.code, ends: coupon.expiresAt ? istDay(coupon.expiresAt) : '', limit: coupon.limit || '', min: coupon.min || '', max: coupon.max || '', once: coupon.once, fees: coupon.fees, show: coupon.show === true, pay: coupon.pay?.method || '', bank: coupon.pay?.bank || '', packs: [...(coupon.packs || [])] }
+    : { type: 'percent', value: 10, code: '', ends: '', limit: '', min: '', max: '', once: false, fees: false, show: false, pay: '', bank: '', packs: [] };
   const d = cc.d;
   $('#ccValue').value = d.value;
   $('#ccCode').value = d.code;
@@ -1746,6 +1755,8 @@ $('#ccForm').addEventListener('click', (e) => {
   else if (b.dataset.n != null) $('#ccLimit').value = b.dataset.n;
   else if (b.dataset.pay != null) Object.assign(d, { pay: b.dataset.pay, bank: b.dataset.pay === 'card' ? d.bank : '' });
   else if (b.dataset.bank != null) d.bank = b.dataset.bank;
+  // (several can be picked: a press adds or takes away that one; "Any order" clears them)
+  else if (b.dataset.pack != null) d.packs = !b.dataset.pack ? [] : d.packs.includes(b.dataset.pack) ? d.packs.filter((k) => k !== b.dataset.pack) : [...d.packs, b.dataset.pack];
   else if (b.id === 'ccShuffle') (cc.typed = false), cc.pick++;
   else return;
   ccRead();
@@ -1783,7 +1794,7 @@ $('#ccForm').addEventListener('submit', async (e) => {
     $('#ccCode').focus();
     return $('#ccCode').select();
   }
-  const limits = { ends: d.ends, limit: d.limit, min: d.min, max: d.max, once: d.once, fees: d.fees, show: d.show, pay: ccPayOf(d) };
+  const limits = { ends: d.ends, limit: d.limit, min: d.min, max: d.max, once: d.once, fees: d.fees, show: d.show, pay: ccPayOf(d), packs: d.packs };
   const btn = $('#ccNext');
   btn.disabled = true;
   btn.textContent = edit ? 'Saving…' : 'Creating…';

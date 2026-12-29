@@ -648,6 +648,12 @@
               </div>
               <input id="ccLimit" type="number" inputmode="numeric" min="1" step="1" placeholder="Other" aria-label="Or type how many orders may use it" />
             </div>
+            <!-- a code kept to some packs and family combos: it works only on an order with one of them, and counts on those alone -->
+            <div class="ad-cc-row" id="ccPackRow" hidden>
+              <span class="ad-cc-lab">Applies to</span>
+              <div class="ad-cc-chips" id="ccPacks" role="group" aria-label="Applies to"></div>
+              <p class="ad-of-help ad-cc-packhelp" id="ccPackHelp" hidden>Works only on an order with one of these, and the discount counts on these alone. Pick as many as you like.</p>
+            </div>
             <!-- a bank or UPI offer: the one way of paying the code is for (checkout then opens Razorpay on that way alone) -->
             <div class="ad-cc-row">
               <span class="ad-cc-lab">Works with</span>
