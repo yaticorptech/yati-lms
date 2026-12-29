@@ -13,7 +13,7 @@ const num = (n) => Number(n || 0).toLocaleString('en-IN');
 
 /**
  * The rules in force, by group: one row each — what it is on the left, the
- * amount on the right (₹ before it for a price, XP after it for XP), and a
+ * amount on the right ("points" after a wallet price, XP after XP), and a
  * Clear button that sets it to 0 (2026-11-05: no delete — a rule is kept and
  * cleared, so it can be given an amount again in place). A value changed since the last save is ringed in amber with
  * what it was. `query` narrows the rows; "Add rule" offers any catalogued rule
@@ -78,7 +78,7 @@ export default function RuleList({ groups, values, saved = {}, query = '', prefi
                                                     onChange={(e) => { const d = digits(e.target.value); setDrafts((x) => ({ ...x, [k]: d })); onSet(k, Number(d || 0)); }}
                                                     onBlur={() => setDrafts((x) => { const rest = { ...x }; delete rest[k]; return rest; })}
                                                     onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(k, e.key === 'ArrowUp' ? 1 : -1); } }}
-                                                    className={`w-full rounded-lg border bg-white py-2 text-sm font-semibold sm:py-1.5 sm:text-right tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 ${prefix ? 'pl-7 pr-8' : suffix ? 'pl-2.5 pr-14' : 'pl-2.5 pr-8'} ${changed ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'}`} />
+                                                    className={`w-full rounded-lg border bg-white py-2 text-sm font-semibold sm:py-1.5 sm:text-right tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 ${prefix ? 'pl-7 pr-8' : suffix ? `pl-2.5 ${suffix.length > 2 ? 'pr-[4.75rem]' : 'pr-14'}` : 'pl-2.5 pr-8'} ${changed ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'}`} />
                                                 {suffix && <span className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">{suffix}</span>}
                                                 <span className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
                                                     <button type="button" tabIndex={-1} onClick={() => bump(k, 1)} aria-label={`Increase ${label}`} className="flex h-3.5 w-5 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800"><ChevronUp size={11} /></button>

@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Lightbulb, Search, Sparkles, Keyboard, BookOpenCheck, ExternalLink, Copy, Check, X, MessageSquareText, Star, Shuffle, Zap, ChevronDown, Monitor, Apple } from 'lucide-react';
+import { Lightbulb, Search, Sparkles, Keyboard, BookOpenCheck, ExternalLink, Copy, Check, X, MessageSquareText, Star, Shuffle, Zap, ChevronDown, Monitor, Apple, MousePointerClick, Globe, FileText, Table2, Code2, Presentation, Video } from 'lucide-react';
 import { AI_GROUPS, SHORTCUT_GROUPS, TIP_GROUPS, ALL_TIPS, PROMPT_GROUPS, FACT_GROUPS, AI_LINKS, AI_PICKS, HACK_GROUPS, ALL_HACKS } from './tipsData';
 
 const TABS = [
@@ -67,25 +67,19 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(
 const has = (q, ...texts) => !q || texts.some((t) => String(t || '').toLowerCase().includes(q));
 // The same tip all day, a new one tomorrow.
 
-function CopyButton({ text, label = 'Copy' }) {
+function CopyButton({ text, label = 'Copy', className = 'rounded-lg px-2 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50' }) {
     const [done, setDone] = useState(false);
     const copy = () => {
         navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }).catch(() => {});
     };
     return (
-        <button type="button" onClick={copy} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50" aria-label={`${label}: ${text}`}>
+        <button type="button" onClick={copy} className={`inline-flex shrink-0 items-center gap-1 ${className}`} aria-label={`${label}: ${text}`}>
             {done ? <Check size={14} /> : <Copy size={14} />} {done ? 'Copied' : label}
         </button>
     );
 }
 
 /** Something to copy and use: an AI prompt or a search. */
-const TryBox = ({ text }) => (
-    <div className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-200">
-        <p className="min-w-0 flex-1 break-words font-mono text-[13px] leading-relaxed text-slate-700">{text}</p>
-        <CopyButton text={text} />
-    </div>
-);
 
 /**
  * Tools whose web link can carry the prompt, so it is already in their box on arrival.
@@ -102,7 +96,7 @@ const hasBlanks = (q) => /\[[^\]]+\]|…/.test(q);
 const pasteKeys = () => (isMac() ? '⌘ + V' : 'Ctrl + V');
 
 /** Which AI tools to use it in, best first. Opens the tool with the prompt filled in where the tool allows it, and copies it always. */
-const UseIn = ({ title, text }) => {
+const UseIn = ({ title, text, career = false }) => {
     const [note, setNote] = useState('');
     const timer = useRef(null);
     useEffect(() => () => clearTimeout(timer.current), []);
@@ -125,8 +119,11 @@ const UseIn = ({ title, text }) => {
                 <span className="text-xs font-bold text-slate-500">Use in:</span>
                 {tools.map((n, i) => (
                     <a key={n} href={plan(n) || AI_LINKS[n]} target="_blank" rel="noopener noreferrer" onClick={() => go(n)}
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ring-1 transition ${i === 0 ? 'bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-700' : 'bg-white text-indigo-700 ring-indigo-200 hover:bg-indigo-50'}`}>
-                        {n}{i === 0 && <span className="font-semibold text-indigo-100">· best</span>} <ExternalLink size={11} aria-hidden="true" />
+                        className={career
+                            // Career Path's buttons: primary brand blue, then secondary white with a hairline border (2026-12-29).
+                            ? `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.97] ${i === 0 ? 'bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow-md' : 'border border-line-300 bg-surface text-ink-700 hover:border-slate-400 hover:bg-surface-50'}`
+                            : `inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ring-1 transition ${i === 0 ? 'bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-700' : 'bg-white text-indigo-700 ring-indigo-200 hover:bg-indigo-50'}`}>
+                        {n}{i === 0 && <span className={`font-semibold ${career ? 'text-brand-100' : 'text-indigo-100'}`}>· best</span>} <ExternalLink size={11} aria-hidden="true" />
                     </a>
                 ))}
             </div>
@@ -135,60 +132,124 @@ const UseIn = ({ title, text }) => {
     );
 };
 
-/** A shortcut's keys, each in its own key cap. */
-const Keys = ({ combo }) => (
-    <span className="flex flex-wrap items-center justify-end gap-1">
-        {combo.split(' + ').map((k, i) => (
-            <span key={i} className="flex items-center gap-1">
-                {i > 0 && <span className="text-xs font-bold text-slate-400">+</span>}
-                <kbd className="rounded-md border border-slate-300 border-b-2 bg-white px-1.5 py-0.5 font-sans text-xs font-bold text-slate-700 shadow-sm">{k}</kbd>
-            </span>
-        ))}
-    </span>
-);
+/**
+ * Each shortcut card's colour and icon (2026-12-29, "for this card also add better design"). Written out in full:
+ * Tailwind keeps only class names it can read in the source.
+ */
+const SHORTCUT_LOOK = {
+    everyday: { Icon: MousePointerClick, chip: 'from-amber-400 to-orange-500 shadow-amber-500/30', band: 'from-amber-50', row: 'hover:bg-amber-50 hover:ring-amber-200' },
+    system: { Icon: Monitor, chip: 'from-sky-400 to-blue-600 shadow-sky-500/30', band: 'from-sky-50', row: 'hover:bg-sky-50 hover:ring-sky-200' },
+    browser: { Icon: Globe, chip: 'from-emerald-400 to-teal-600 shadow-emerald-500/30', band: 'from-emerald-50', row: 'hover:bg-emerald-50 hover:ring-emerald-200' },
+    docs: { Icon: FileText, chip: 'from-indigo-400 to-indigo-600 shadow-indigo-500/30', band: 'from-indigo-50', row: 'hover:bg-indigo-50 hover:ring-indigo-200' },
+    sheets: { Icon: Table2, chip: 'from-green-400 to-green-600 shadow-green-500/30', band: 'from-green-50', row: 'hover:bg-green-50 hover:ring-green-200' },
+    code: { Icon: Code2, chip: 'from-violet-400 to-purple-600 shadow-violet-500/30', band: 'from-violet-50', row: 'hover:bg-violet-50 hover:ring-violet-200' },
+    slides: { Icon: Presentation, chip: 'from-orange-400 to-red-500 shadow-orange-500/30', band: 'from-orange-50', row: 'hover:bg-orange-50 hover:ring-orange-200' },
+    meet: { Icon: Video, chip: 'from-rose-400 to-pink-600 shadow-rose-500/30', band: 'from-rose-50', row: 'hover:bg-rose-50 hover:ring-rose-200' }
+};
+const SHORTCUT_PLAIN = { Icon: Keyboard, chip: 'from-slate-400 to-slate-600 shadow-slate-500/30', band: 'from-slate-50', row: 'hover:bg-slate-100 hover:ring-slate-200' };
 
+/**
+ * A shortcut's keys, each in its own key cap. A key written with a note in brackets ("N (in Finder)") shows the key
+ * and the note in small grey words after the keys; words that are an instruction, not a key ("Press Fn twice"), show
+ * as plain words, not a cap (2026-12-29).
+ */
+const splitKey = (k) => {
+    const m = k.match(/^(.*?)\s*\((.+)\)$/);
+    const key = (m ? m[1] : k).trim();
+    // Words, not a key: three or more words with no "/" between them ("Press Fn twice", "Type the number").
+    return { key, note: m ? m[2] : '', words: !key.includes('/') && key.split(/\s+/).length > 2 };
+};
+const Keys = ({ combo, align = 'justify-end' }) => {
+    // A note in brackets that itself has keys ("⌘ + M (PowerPoint: ⌘ + Shift + N)") belongs to the whole combo.
+    const whole = combo.match(/^(.*?)\s*\(([^()]*\+[^()]*)\)$/);
+    const parts = (whole ? whole[1] : combo).split(' + ').map(splitKey);
+    const notes = [...parts.map((p) => p.note), whole ? whole[2] : ''].filter(Boolean);
+    return (
+        <span className={`flex flex-wrap items-center gap-1 ${align}`}>
+            {parts.map((p, i) => (
+                <span key={i} className="flex items-center gap-1">
+                    {i > 0 && <span className="text-xs font-bold text-slate-400">+</span>}
+                    {p.words
+                        ? <span className="text-xs font-semibold text-slate-700">{p.key}</span>
+                        : <kbd className="min-w-[1.75rem] rounded-lg border border-slate-200 border-b-[3px] border-b-slate-300 bg-gradient-to-b from-white to-slate-50 px-2 py-0.5 text-center font-sans text-xs font-bold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.08)]">{p.key}</kbd>}
+                </span>
+            ))}
+            {notes.length > 0 && <span className="text-[11px] italic text-slate-400">{notes.join(', ')}</span>}
+        </span>
+    );
+};
+
+// The AI tool card (2026-12-29, "make it attractive … dont use different different colors", then "minimal"): one
+// colour, indigo; no logo or letter tile; the tip as a quiet line, and a light Open button at the card's foot so the
+// buttons line up along a row.
 function ToolCard({ t, saved, toggle }) {
     return (
-        <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <article className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition duration-300 hover:border-indigo-200 hover:shadow-[0_12px_32px_-16px_rgba(79,70,229,0.3)]">
             <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-base font-black text-indigo-600" aria-hidden="true">{t.name[0]}</span>
                 <div className="min-w-0 flex-1">
-                    <h3 className="font-bold text-slate-900">{t.name}</h3>
-                    <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${FREE_LOOK[t.free] || FREE_LOOK.Paid}`}>{t.free}</span>
+                    <h3 className="text-base font-bold tracking-tight text-slate-900">{t.name}</h3>
+                    <p className="mt-0.5 text-xs font-medium text-indigo-600">{t.free}</p>
                 </div>
                 <SaveButton id={`tool:${t.name}`} label={t.name} saved={saved} toggle={toggle} />
             </div>
-            <p className="mt-3 text-sm text-slate-700">{t.use}</p>
-            <p className="mt-2 flex gap-1.5 text-sm text-slate-500"><Lightbulb size={16} className="mt-0.5 shrink-0 text-amber-500" aria-hidden="true" /><span>{t.tip}</span></p>
-            <a href={t.url} target="_blank" rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center justify-center gap-1.5 self-start rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-bold text-white hover:bg-indigo-700">
-                Open {t.name} <ExternalLink size={15} aria-hidden="true" />
-            </a>
+            <p className="mt-3 text-sm leading-relaxed text-slate-700">{t.use}</p>
+            <p className="mt-3 border-l-2 border-indigo-200 pl-3 text-[13px] leading-relaxed text-slate-500">{t.tip}</p>
+            <div className="mt-auto pt-5">
+                <a href={t.url} target="_blank" rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-600 hover:text-white">
+                    Open {t.name}<ExternalLink size={14} aria-hidden="true" />
+                </a>
+            </div>
         </article>
     );
 }
+// The tip card, in the AI tool card's minimal look (2026-12-29, "make the tips cards better look"): white, one colour
+// (indigo), the "try it" prompt in a soft box, and its "Use in" buttons at the card's foot.
 function TipCard({ t, saved, toggle }) {
     return (
-        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 font-bold text-slate-900">{t.title}</h3>
+        <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition duration-300 hover:border-indigo-200 hover:shadow-[0_12px_32px_-16px_rgba(79,70,229,0.3)]">
+            <div className="flex items-start gap-3">
+                <h3 className="min-w-0 flex-1 text-base font-bold leading-snug tracking-tight text-slate-900">{t.title}</h3>
                 <SaveButton id={`tip:${t.title}`} label={t.title} saved={saved} toggle={toggle} />
             </div>
-            <p className="mt-1 text-sm text-slate-600">{t.body}</p>
-            {t.try && <TryBox text={t.try} />}
-            <UseIn title={t.title} text={t.try} />
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{t.body}</p>
+            {t.try && (
+                <div className="mt-3 flex items-start gap-2 rounded-xl bg-indigo-50/50 p-3 ring-1 ring-indigo-100">
+                    <p className="min-w-0 flex-1 break-words text-[13px] leading-relaxed text-slate-700">{t.try}</p>
+                    <CopyButton text={t.try} />
+                </div>
+            )}
+            <div className="mt-auto">
+                <UseIn title={t.title} text={t.try} />
+            </div>
         </article>
     );
 }
+// The prompt card, in Career Path's theme (2026-12-29, "copy the theme from careerpath for this"): its Card (hairline
+// border, soft blue shadow, lift on hover), its tinted icon chip, a recessed box for the prompt with the [blanks]
+// picked out in brand blue, and its primary / secondary buttons.
+const withBlanks = (text) => String(text).split(/(\[[^\]]+\])/).map((part, i) => (/^\[[^\]]+\]$/.test(part)
+    ? <span key={i} className="rounded-md bg-brand-50 px-1.5 py-px font-semibold text-brand-700 ring-1 ring-inset ring-brand-100">{part.slice(1, -1)}</span>
+    : part));
 function PromptCard({ p, saved, toggle }) {
     return (
-        <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 font-bold text-slate-900">{p.title}</h3>
+        <article className="flex flex-col rounded-2xl border border-line-200/80 bg-surface p-6 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-line-300 hover:shadow-card-hover">
+            <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-link ring-1 ring-inset ring-brand-100" aria-hidden="true">
+                    <MessageSquareText className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.2} />
+                </span>
+                <h3 className="min-w-0 flex-1 self-center font-semibold leading-snug tracking-tight text-ink-900">{p.title}</h3>
                 <SaveButton id={`prompt:${p.title}`} label={p.title} saved={saved} toggle={toggle} />
             </div>
-            <TryBox text={p.text} />
-            <UseIn title={p.title} text={p.text} />
+            <div className="mt-4 rounded-xl bg-surface-50 p-4 ring-1 ring-inset ring-line-200">
+                <p className="break-words text-sm leading-7 text-ink-700">{withBlanks(p.text)}</p>
+                <div className="mt-3 flex justify-end">
+                    <CopyButton text={p.text} className="rounded-lg border border-line-300 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-700 transition-all duration-150 hover:border-slate-400 hover:bg-surface-50 active:scale-[0.97]" />
+                </div>
+            </div>
+            <div className="mt-auto">
+                <UseIn title={p.title} text={p.text} career />
+            </div>
         </article>
     );
 }
@@ -278,22 +339,31 @@ function Shortcuts({ q }) {
                 </span>
             </label>
             <div className="grid gap-4 lg:grid-cols-2">
-                {groups.map((g) => (
-                    <section key={g.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <h2 className="mb-2 font-extrabold text-slate-900">{g.title}</h2>
-                        <ul className="divide-y divide-slate-100">
-                            {g.keys.map(([what, win, m]) => {
-                                const combo = mac ? m : win;
-                                return (
-                                    <li key={what} className="flex items-center justify-between gap-3 py-2">
-                                        <span className="text-sm text-slate-700">{what}</span>
-                                        {combo === '—' ? <span className="text-xs text-slate-400">No shortcut</span> : <Keys combo={combo} />}
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
-                ))}
+                {groups.map((g) => {
+                    const look = SHORTCUT_LOOK[g.id] || SHORTCUT_PLAIN;
+                    return (
+                        <section key={g.id} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                            {/* A soft band of the card's colour behind its heading. */}
+                            <span className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b ${look.band} to-transparent`} aria-hidden="true" />
+                            <div className="relative flex items-center gap-3">
+                                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md ${look.chip}`} aria-hidden="true"><look.Icon size={18} /></span>
+                                <h2 className="min-w-0 flex-1 font-extrabold text-slate-900">{g.title}</h2>
+                            </div>
+                            {/* Each shortcut a small tile (2026-12-29, "redesign it with better design"): the action, its keys under it. */}
+                            <ul className="relative mt-3 grid gap-2 sm:grid-cols-2">
+                                {g.keys.map(([what, win, m]) => {
+                                    const combo = mac ? m : win;
+                                    return (
+                                        <li key={what} className={`flex flex-col justify-between gap-2 rounded-xl bg-slate-50/80 p-3 ring-1 ring-slate-100 transition-colors ${look.row}`}>
+                                            <span className="text-sm font-semibold leading-snug text-slate-800">{what}</span>
+                                            {combo === '—' ? <span className="text-xs italic text-slate-400">No shortcut on this computer</span> : <Keys combo={combo} align="justify-start" />}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </section>
+                    );
+                })}
             </div>
             {!groups.length && <Nothing />}
             <p className="text-xs text-slate-400">Tip: learn two new shortcuts a week and use them until they become a habit.</p>

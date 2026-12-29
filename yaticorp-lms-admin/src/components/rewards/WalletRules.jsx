@@ -16,7 +16,6 @@ const ELSEWHERE = ['start_global_quiz'];
 export default function WalletRules() {
     const [rules, setRules] = useState(null);
     const [saved, setSaved] = useState('{}');
-    const [currency, setCurrency] = useState('INR');
     const [credit, setCredit] = useState('0');
     const [creditSaved, setCreditSaved] = useState('0');
     const [query, setQuery] = useState('');
@@ -29,7 +28,7 @@ export default function WalletRules() {
         api.get('/rewards/admin/config')
             .then((r) => {
                 const w = Object.fromEntries(Object.entries(r.data.walletRules || {}).filter(([k]) => !ELSEWHERE.includes(k)));
-                setRules(w); setSaved(JSON.stringify(w)); setCurrency(r.data.conversion?.currency || 'INR');
+                setRules(w); setSaved(JSON.stringify(w));
                 const c = String(r.data.startingCredit ?? 0); setCredit(c); setCreditSaved(c);
             })
             .catch(() => setFailed(true));
@@ -100,7 +99,7 @@ export default function WalletRules() {
                             <h3 className="font-bold text-slate-800">Starting credit</h3>
                             <p className="text-xs text-slate-500">The opening wallet balance, given once to each new student when they scan their AI Passport. It pays for courses and the features below.</p>
                             <div className="mt-3 max-w-xs">
-                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Amount ({currency})</label>
+                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Points</label>
                                 <input type="text" inputMode="numeric" pattern="[0-9]*" value={credit} onChange={(e) => setCredit(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))} className={INPUT} placeholder="0" />
                             </div>
                             <p className="mt-2 text-[11px] text-slate-500">A change applies to students who claim it after it; credits already given stay as they are. 0 = no starting credit.</p>
@@ -112,7 +111,7 @@ export default function WalletRules() {
                         <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search wallet rules…" aria-label="Search the wallet rules" className={`${INPUT} pl-9`} />
                     </div>
-                    <RuleList groups={WALLET_GROUPS} values={rules} saved={was} query={query} prefix={currency === 'INR' ? '₹' : currency}
+                    <RuleList groups={WALLET_GROUPS} values={rules} saved={was} query={query} suffix="points"
                         onSet={(k, v) => setRules((r) => ({ ...r, [k]: v }))} addLabel="Add wallet rule" />
                     <p className="mt-4 text-[11px] leading-snug text-slate-500">The price to start the Global Quiz is set on the Global Quiz page (Quiz rules).</p>
                 </div>

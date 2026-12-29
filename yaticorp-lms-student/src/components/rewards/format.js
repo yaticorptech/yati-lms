@@ -52,7 +52,7 @@ export const SOURCE_LABEL = {
     withdrawal: 'Withdrawal',
     withdrawal_refund: 'Withdrawal returned',
     admin_adjustment: 'Adjustment',
-    wallet_recharge: 'Wallet recharge',
+    wallet_recharge: 'Points added',
     streak_milestone: 'Streak milestone',
     badge: 'Badge',
     leaderboard: 'Leaderboard',

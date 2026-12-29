@@ -11,7 +11,7 @@
  * Usage:
  *   node scripts/collapseToSingleOrg.js --dry-run                 # preview only, no writes
  *   node scripts/collapseToSingleOrg.js                           # run with defaults below
- *   node scripts/collapseToSingleOrg.js ceo@yaticorp.com 12345678 "YATICORP Super Admin"
+ *   node scripts/collapseToSingleOrg.js ceo@yaticorp.com 12345678 "YATICORPX3"
  */
 const mongoose = require('mongoose');
 require('dotenv').config();
@@ -21,7 +21,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const args = process.argv.slice(2).filter(a => a !== '--dry-run');
 const ADMIN_EMAIL = args[0] || 'ceo@yaticorp.com';
 const ADMIN_PASSWORD = args[1] || '12345678';
-const ADMIN_NAME = args[2] || 'YATICORP Super Admin';
+const ADMIN_NAME = args[2] || 'YATICORPX3';
 
 // Collections that carried an orgId
 const ORG_SCOPED = ['users', 'courses', 'bundles', 'announcements', 'cards', 'communityposts', 'tickets'];

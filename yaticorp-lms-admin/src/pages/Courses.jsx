@@ -381,7 +381,7 @@ const Courses = () => {
                                 {/* An organization's course has no price: its students take it free. */}
                                 {S.organization ? <span className="mr-auto" /> : (
                                     <span className="mr-auto text-lg font-bold text-slate-900 tabular-nums">
-                                        {Number(course.price) > 0 ? `₹ ${Number(course.price).toLocaleString('en-IN')}` : 'Free'}
+                                        {Number(course.price) > 0 ? `${Number(course.price).toLocaleString('en-IN')} points` : 'Free'}
                                     </span>
                                 )}
                                 <Link to={`${S.base}/courses/${course._id}`} title="Course Builder"
@@ -515,13 +515,12 @@ const Courses = () => {
                             </div>
                             {!S.organization && (
                             <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-1">Price — from wallet balance (₹)</label>
+                                <label className="block text-sm font-semibold text-slate-700 mb-1">Price in wallet points</label>
                                 <div className="relative">
-                                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">₹</span>
                                     <input
                                         type="number" min="0" value={formData.price ?? ''}
                                         onChange={e => setFormData({ ...formData, price: e.target.value === '' ? '' : Number(e.target.value) })}
-                                        className="w-full pl-8 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                                         placeholder="0"
                                     />
                                 </div>
