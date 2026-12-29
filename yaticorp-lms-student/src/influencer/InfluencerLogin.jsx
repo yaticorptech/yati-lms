@@ -2,6 +2,7 @@
  * /influencer/login (2026-12-10): the influencers' own page, apart from the students' sign-in and sign-up pages.
  * One page does both: sign in (Google, or email and password), or join — Google confirms the account, then the
  * account form (InfluencerRegister.jsx). Afterwards the portal at /influencer opens.
+ * On Apple devices "Continue with Apple" does the same as Google's button (AppleButton.jsx, 2026-12-29).
  */
 import { useContext, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -12,6 +13,8 @@ import SupportDialog from '../components/SupportDialog';
 import { hasTeacherSession } from '../teacher/teacherSession';
 import { hasParentSession } from '../parent/parentSession';
 import GoogleButton from './GoogleButton';
+import AppleButton from './AppleButton';
+import { useAppleOffered } from './appleSignIn';
 import InfluencerRegister, { Field, input, bad } from './InfluencerRegister';
 import influencerApi, { enterInfluencer, hasInfluencerSession, PENDING_GOOGLE } from './influencerSession';
 
@@ -21,9 +24,12 @@ const readPending = () => {
 
 export default function InfluencerLogin() {
     const { user } = useContext(AuthContext);
-    // A Google account that is not an influencer yet: { ticket, email, name, picture }. Kept for the tab, so a
-    // reload stays on the account form.
+    // A Google account or Apple ID that is not an influencer yet: { provider, ticket, email, name, picture }.
+    // Kept for the tab, so a reload stays on the account form.
     const [google, setGoogle] = useState(readPending);
+    const apple = useAppleOffered();
+    const viaApple = google?.provider === 'apple';
+    const either = apple ? 'Apple or Google' : 'Google';
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [show, setShow] = useState(false);
@@ -41,12 +47,12 @@ export default function InfluencerLogin() {
     const onGoogle = (data) => {
         // Already an influencer: straight in.
         if (data.token) { enterInfluencer(data); return; }
-        const g = { ticket: data.ticket, email: data.email, name: data.name, picture: data.picture };
+        const g = { provider: data.provider === 'apple' ? 'apple' : 'google', ticket: data.ticket, email: data.email, name: data.name, picture: data.picture, privateEmail: !!data.privateEmail };
         try { sessionStorage.setItem(PENDING_GOOGLE, JSON.stringify(g)); } catch { /* storage off */ }
         setError(''); setErrors({});
         setGoogle(g);
     };
-    // Back to the first step: another Google account, or the sign-in expired (its message is shown).
+    // Back to the first step: another Google account or Apple ID, or the sign-in expired (its message is shown).
     const restart = (message = '') => {
         try { sessionStorage.removeItem(PENDING_GOOGLE); } catch { /* storage off */ }
         setGoogle(null); setError(message);
@@ -79,8 +85,8 @@ export default function InfluencerLogin() {
 
             <div className="lg-rise grid w-full max-w-[30rem] overflow-hidden rounded-[28px] bg-[#232740] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)] ring-1 ring-white/[0.08] lg:max-w-[62rem] lg:grid-cols-[1fr_1.05fr]">
                 <AuthBrandPanel eyebrow="For creators" title="Bring your audience to better learning."
-                    text="Join as an influencer partner with your Google account, link your channels, and get approved by our team."
-                    points={[[Megaphone, 'Sign in or join in seconds with Google'], [Users, 'Showcase every channel you run'], [ShieldCheck, 'Reviewed and approved by our team']]} />
+                    text={`Join as an influencer partner with your ${either} account, link your channels, and get approved by our team.`}
+                    points={[[Megaphone, `Sign in or join in seconds with ${either}`], [Users, 'Showcase every channel you run'], [ShieldCheck, 'Reviewed and approved by our team']]} />
 
                 <section className="relative px-6 py-8 sm:px-10 sm:py-10 lg:px-12">
                     <div className="mx-auto flex h-full max-w-md flex-col justify-center">
@@ -90,7 +96,9 @@ export default function InfluencerLogin() {
                             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/15 text-rose-200 ring-1 ring-rose-400/30">{google ? <UserPlus size={20} /> : <Megaphone size={20} />}</span>
                             <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">{google ? 'Finish your account' : 'Influencer sign in'}</h2>
                             <p className="mt-1.5 text-sm text-slate-400">
-                                {google ? 'Your Google account is confirmed. Add your name, mobile number and a password.' : 'Sign in with Google or your email. New here? Continue with Google to join.'}
+                                {google
+                                    ? `Your ${viaApple ? 'Apple ID' : 'Google account'} is confirmed. Add your name, mobile number and a password.`
+                                    : apple ? 'Sign in with Apple, Google or your email. New here? Continue with Apple or Google to join.' : 'Sign in with Google or your email. New here? Continue with Google to join.'}
                             </p>
                         </div>
 
@@ -100,7 +108,14 @@ export default function InfluencerLogin() {
                                 <div className="lg-rise mt-6 space-y-5" style={{ animationDelay: '0.2s' }}>
                                     {error && <div role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-center text-sm font-medium text-red-300">{error}</div>}
 
-                                    <GoogleButton onResult={onGoogle} onError={setError} disabled={busy} />
+                                    {apple
+                                        ? (
+                                            <div className="space-y-3">
+                                                <AppleButton onResult={onGoogle} onError={setError} disabled={busy} />
+                                                <GoogleButton onResult={onGoogle} onError={setError} disabled={busy} />
+                                            </div>
+                                        )
+                                        : <GoogleButton onResult={onGoogle} onError={setError} disabled={busy} />}
 
                                     <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                                         <span className="h-px flex-1 bg-white/[0.08]" /> or with your email <span className="h-px flex-1 bg-white/[0.08]" />
@@ -113,7 +128,7 @@ export default function InfluencerLogin() {
                                                 aria-invalid={!!errors.email} aria-describedby={errors.email ? 'inf-login-email-error' : undefined}
                                                 className={input + (errors.email ? bad : '')} placeholder="you@example.com" />
                                         </Field>
-                                        <Field id="inf-login-password" label="Password" icon={Lock} error={errors.password} hint="Forgot it? Continue with Google — no password needed.">
+                                        <Field id="inf-login-password" label="Password" icon={Lock} error={errors.password} hint={`Forgot it? Continue with ${either} — no password needed.`}>
                                             <div className="relative">
                                                 <input id="inf-login-password" type={show ? 'text' : 'password'} autoComplete="current-password" value={password}
                                                     onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: '' })); }}
@@ -135,7 +150,7 @@ export default function InfluencerLogin() {
 
                                     <ul className="space-y-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 text-sm text-slate-300">
                                         {[
-                                            'New influencer accounts are created with Google only.',
+                                            apple ? 'New influencer accounts are created with Apple or Google.' : 'New influencer accounts are created with Google only.',
                                             'Our team reviews your application and opens your dashboard.'
                                         ].map((t) => (
                                             <li key={t} className="flex items-start gap-2.5"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-rose-300" /> {t}</li>

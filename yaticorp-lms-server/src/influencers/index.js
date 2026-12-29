@@ -1,5 +1,5 @@
 /**
- * The influencer API, at /api/influencer (2026-11-24). Sign-up is Google only (auth.js); after it the influencer
+ * The influencer API, at /api/influencer (2026-11-24). Sign-up is with Google or Apple (auth.js); after it the influencer
  * fills in their creator profile and sends it for approval. Admin → Influencers → Applications decides (admin.js).
  */
 const express = require('express');
@@ -11,6 +11,9 @@ const router = express.Router();
 
 router.get('/auth/config', auth.config);
 router.post('/auth/google', authLimiter, auth.google);
+// Sign in with Apple (apple.js): a nonce first (signed, nothing stored, so no limiter), then Apple's token.
+router.post('/auth/apple/start', auth.appleStart);
+router.post('/auth/apple', authLimiter, auth.appleSignIn);
 router.post('/auth/register', authLimiter, auth.register);
 router.post('/auth/login', authLimiter, auth.login);
 // A super admin's "Open dashboard" (Admin → Influencers → Creators): their one-time code for a read-only session.

@@ -207,6 +207,33 @@ Signed out, the same page says how to delete and gives the privacy email.
   `curl -X DELETE https://api.learn.yaticorp.in/api/user/me`: `401` means it
   is live, `404 Cannot DELETE` means the server is still on an older build.
 
+### App Store: Sign in with Apple
+
+Apple guideline 4.8: an app that offers Google sign-in must offer Sign in with
+Apple too. Influencers are the only ones with Google sign-in, so their page
+(`/influencer/login`) shows **Continue with Apple** on Apple devices
+(`src/influencer/AppleButton.jsx`, `appleSignIn.js`). The server checks
+Apple's identity token in `yaticorp-lms-server/src/influencers/apple.js`
+(test: `tests/influencers/apple.test.js`).
+
+- **In the iOS app** it is Apple's own sheet, from the local plugin
+  `native-plugins/apple-signin`. It needs the *Sign in with Apple* capability:
+  `ios/App/App/App.entitlements` is already wired in, and with automatic
+  signing Xcode turns the capability on for the App ID `com.yaticorp.x3`.
+  The server accepts tokens for `APPLE_BUNDLE_ID` (default `com.yaticorp.x3`);
+  nothing else to configure.
+- **On the website** (browsers on a Mac, iPhone or iPad) it is Apple's pop-up,
+  and it stays hidden until the server has `APPLE_SERVICE_ID`. To turn it on:
+  in the Apple Developer account create a *Services ID*, enable Sign in with
+  Apple on it with the domain `learn.yaticorp.com` and the return URL
+  `https://learn.yaticorp.com/influencer/login`, then set `APPLE_SERVICE_ID`
+  to that identifier on the server.
+- An Apple ID with a hidden email gets an `@privaterelay.appleid.com` address.
+  Mail to it only arrives once the sending address is registered under
+  *Sign in with Apple for Email Communication* in the developer account.
+- An account made with Google opens with Apple too (and the other way round)
+  when both have the same verified email.
+
 ## What behaves differently inside the app
 
 - **Downloads** (certificates, the ATS resume, the Learning Bio PDF, badge

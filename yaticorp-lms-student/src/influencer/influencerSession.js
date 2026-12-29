@@ -9,7 +9,7 @@ import { forgetParent } from '../parent/parentSession';
 
 export const INFLUENCER_TOKEN = 'influencerToken';
 export const INFLUENCER_DATA = 'influencerData';
-/** A Google account with no influencer account yet, kept while its account form is filled in (InfluencerLogin.jsx). */
+/** A Google account or Apple ID with no influencer account yet, kept while its account form is filled in (InfluencerLogin.jsx). */
 export const PENDING_GOOGLE = 'influencerPendingGoogle';
 
 /** Set while a super admin is looking at a creator's portal (InfluencerAdminAccess.jsx): { by, name }. */
@@ -64,5 +64,12 @@ influencerApi.interceptors.response.use((r) => r, (error) => {
     if (error.response?.status === 401 && !String(error.config?.url || '').startsWith('/auth/')) signOutInfluencer();
     return Promise.reject(error);
 });
+
+/** What sign-in needs from the server, asked once: { googleClientId, appleClientId }. */
+let authConfig = null;
+export const loadAuthConfig = () => {
+    if (!authConfig) authConfig = influencerApi.get('/auth/config').then((r) => r.data || {}).catch((e) => { authConfig = null; throw e; });
+    return authConfig;
+};
 
 export default influencerApi;
