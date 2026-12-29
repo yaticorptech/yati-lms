@@ -277,7 +277,7 @@ module.exports = ({ safe, bad, nope, gone, teachersOf }) => {
     // ── Across examinations: backlogs, toppers, a student's results, analytics ──
     /** Results of every examination in scope. Finalized: the department's approved or published results, and
      * the board's published semester exams. `all`: also those not finalized yet, from the marks as entered. */
-    const scopeResults = async (req, { year, semester, examId, all }) => {
+    const scopeResults = async (req, { year, semester, examId, all, final }) => {
         const scale = await X.scaleOf(org(req), dept(req)._id);
         const docs = await ExamResult.find({ organizationId: org(req), departmentId: dept(req)._id }).lean();
         const exams = deptExams(req).filter((e) => X.live(e) && (e.status || 'scheduled') !== 'draft' && (!year || e.academicYear === year) && (!semester || e.semester === Number(semester)) && (!examId || same(e._id, examId)));
@@ -286,6 +286,7 @@ module.exports = ({ safe, bad, nope, gone, teachersOf }) => {
             const doc = docs.find((d) => same(d.examId, e._id));
             const finalized = X.writable(e) ? Boolean(doc && ['approved', 'published'].includes(doc.status)) : Boolean(e.published);
             if (!finalized && !all) continue;
+            if (final && (X.writable(e) || !finalized)) continue; // final results only: published semester exams, never internal assessments
             const out = await X.computeResults({ organizationId: org(req), campus: req.campus, exam: e, dept: dept(req), scale, source: finalized && X.writable(e) ? 'approved' : 'live' });
             list.push({ exam: e, finalized, out, date: X.startOf(e) || String(e.createdAt || '').slice(0, 10) });
         }
@@ -296,7 +297,7 @@ module.exports = ({ safe, bad, nope, gone, teachersOf }) => {
 
     r.get('/backlogs', safe(async (req, res) => {
         const q = req.query;
-        const { list } = await scopeResults(req, { year: q.year, semester: q.semester, examId: q.examId, all: q.all === '1' });
+        const { list } = await scopeResults(req, { year: q.year, semester: q.semester, examId: q.examId, final: true });
         const rows = []; const count = new Map();
         for (const x of list) {
             for (const s of x.out.students) {
@@ -313,7 +314,7 @@ module.exports = ({ safe, bad, nope, gone, teachersOf }) => {
 
     r.get('/toppers', safe(async (req, res) => {
         const q = req.query;
-        const { list, scale } = await scopeResults(req, { year: q.year, semester: q.semester, examId: q.examId, all: q.all === '1' });
+        const { list, scale } = await scopeResults(req, { year: q.year, semester: q.semester, examId: q.examId, final: true });
         const by = new Map();
         for (const x of list) for (const s of x.out.students.filter((y) => y.complete)) {
             const v = by.get(String(s._id)) || { _id: s._id, name: s.name, rollNo: s.rollNo, section: s.section, semester: x.exam.semester, total: 0, max: 0, exams: 0, backlogs: 0, gpa: [] };

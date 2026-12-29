@@ -32,6 +32,15 @@ const byKey = new Map(CONTENT.map((l) => [l.seedKey, l]));
 const courseCodes = () => ['en', ...CODES.filter((c) => c === 'kn' || Object.keys(packOf(c)?.items || {}).length)];
 const courseInfo = (code) => (code === 'en' ? ENGLISH : (() => { const i = infoOf(code); return { code: i.code, name: i.name, native: i.native, locale: i.locale }; })());
 const courses = () => courseCodes().map((c) => ({ ...courseInfo(c), full: c === 'en' }));
+/*
+ * Languages on their way (2026-12-26, the owner: "add the Tulu language to Multilingo's languages"): shown in the list
+ * of languages to learn, marked "working on it", and not yet to be chosen — there are no lessons for them. Tulu's are
+ * to be written and checked by a Tulu speaker, and no voice engine has a Tulu voice (it is written in Kannada's
+ * letters). A language leaves this list when its pack is added to content/langs and its code to languages.js CODES.
+ * `mark` is the letter on its tile.
+ */
+const COMING = [{ code: 'tcy', name: 'Tulu', native: 'ತುಳು', locale: 'kn-IN', mark: 'ತು', group: 'india' }];
+const comingCourses = () => COMING.filter((c) => !courseCodes().includes(c.code)).map((c) => ({ ...c, full: false, locked: true, soon: true, coming: true }));
 /** The course a student is on (English when they have not chosen). */
 const courseOf = (progress) => (progress?.course && courseCodes().includes(progress.course) ? progress.course : 'en');
 
@@ -94,7 +103,7 @@ const build = (stub, helper) => {
     if (stub.module === 'vocabulary') {
         out.words = (base.words || []).map((w) => {
             const word = wordIn(X.code, base.seedKey, w), meaning = wordIn(Y.code, base.seedKey, w);
-            return word && meaning ? { word, kannada: meaning, pos: w.pos, example: '', synonyms: [], antonyms: [], audio: null, lang: Y.name, target: X.name, locale: X.locale, course: true, en: w.word, say: soundOf(X.code, w.word) } : null;
+            return word && meaning ? { word, kannada: meaning, pos: w.pos, example: '', synonyms: [], antonyms: [], audio: null, lang: Y.name, target: X.name, code: X.code, locale: X.locale, course: true, en: w.word, say: soundOf(X.code, w.word) } : null;
         }).filter(Boolean);
         out.learn = { intro: NOTES[Y.code]?.vocab || `New ${X.name} words, with their meanings in ${Y.name}. Tap a card to see the meaning, and the speaker to hear the word.` };
         return out;
@@ -126,4 +135,4 @@ const build = (stub, helper) => {
     return out;
 };
 
-module.exports = { ENGLISH, courseCodes, courseInfo, courses, courseOf, stubs, stubOf, build, wordIn, itemIn };
+module.exports = { comingCourses, ENGLISH, courseCodes, courseInfo, courses, courseOf, stubs, stubOf, build, wordIn, itemIn };

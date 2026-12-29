@@ -6,6 +6,7 @@
  *   approved              → the creator studio (InfluencerStudio.jsx).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, Menu, X, BadgeCheck, CalendarDays, Camera, CheckCircle2, Clock, FileSignature, Package, UserCog, Wallet, ImagePlus, Languages, Loader2, Lock, LogOut, MapPin, Plus, Save, Send, Sparkles, User, Users } from 'lucide-react';
 import InfluencerStudio from './InfluencerStudio';
 import ApplyWizard, { usePincode } from './ApplyWizard';
@@ -713,6 +714,8 @@ export default function InfluencerPortal() {
                 <button type="button" onClick={() => { setDrawer(false); setAsking(true); }} className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-600 hover:text-white">
                     <LogOut size={17} /> Sign out
                 </button>
+                {/* Both app stores require deleting the account from inside the app (InfluencerDeleteAccount.jsx). */}
+                {!adminView && <Link to="/influencer/delete-account" className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-xs font-semibold text-slate-500 transition hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">Delete my account</Link>}
             </div>
         </div>
     );
@@ -787,6 +790,16 @@ export default function InfluencerPortal() {
                         {!loading && me?.status === 'pending' && <UnderReview me={me} />}
                         {!loading && approved && <Dashboard me={me} options={options} onSaved={onSaved} tab={tab} onTab={goTab} onTodo={setTodo} />}
                     </div>
+                    {/* On every screen, approved or not: the account, and the way to delete it. Clear of the studio's bottom bar on phones. */}
+                    {!loading && me && !adminView && (
+                        <footer className={`mx-auto mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-slate-200 pt-4 text-xs text-slate-500 ${approved ? 'max-w-[1400px] pb-24 lg:pb-0' : 'max-w-6xl'}`}>
+                            <span className="min-w-0 truncate">Signed in as {me.email}</span>
+                            <span className="flex items-center gap-5">
+                                <Link to="/privacy" className="inline-flex min-h-[40px] items-center font-semibold hover:text-slate-800 hover:underline">Privacy</Link>
+                                <Link to="/influencer/delete-account" className="inline-flex min-h-[40px] items-center font-semibold hover:text-red-600 hover:underline">Delete my account</Link>
+                            </span>
+                        </footer>
+                    )}
                 </main>
             </div>
 

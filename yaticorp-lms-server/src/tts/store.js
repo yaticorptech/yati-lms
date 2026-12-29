@@ -33,14 +33,14 @@ const styleOf = (s) => Object.keys(STYLE).map((k) => {
     return STYLE[k].includes(v) ? `${k}-${v}` : null;
 }).filter(Boolean).join(',');
 /** The clip asked for, cleaned as the route cleans it: { text, lang, voice, style? }, or { error }. */
-const clean = (text, lang, spec) => {
+const clean = (text, lang, spec, { languages = LANGUAGES } = {}) => {
     const [voice, st] = String(spec || '').split(':');
     const style = styleOf(st);
     const t = String(text || '').normalize('NFC').trim();
     const l = String(lang || '').toLowerCase().replace('_', '-').split('-')[0];
     if (!t) return { error: 'Nothing to read.', status: 400 };
     if ([...t].length > MAX_CHARS) return { error: `Up to ${MAX_CHARS} characters at a time.`, status: 413 };
-    if (!LANGUAGES.includes(l)) return { error: `No voice for '${l}'.`, status: 422, code: 'TTS_LANG' };
+    if (!languages.includes(l)) return { error: `No voice for '${l}'.`, status: 422, code: 'TTS_LANG' };
     return { text: t, lang: l, voice: voice === 'm' ? 'm' : 'f', ...(style ? { style } : {}) };
 };
 /*
@@ -50,8 +50,16 @@ const clean = (text, lang, spec) => {
  * its tidied copy is made from it, in a few milliseconds and without the voice service. So nothing already recorded
  * is ever generated again, and a lesson's audio comes straight down from here.
  */
-const { tidy } = require('./tidy');
-const hashOf = (gen, { text, lang, voice, style }) => crypto.createHash('sha256').update(`${gen}|${lang}|${voice}|${style ? `${style}|` : ''}${text}`).digest('hex');
+const { tidy, readWav, writeWav } = require('./tidy');
+const { check } = require('./validate');
+// `engine` (2026-12-22, router.js): a clip made by another engine than Parler (Kokoro) has a key of its own; Parler's
+// keeps the key it always had, so nothing already recorded is made again.
+const other = (clip) => (clip.engine && clip.engine !== 'parler' ? clip.engine : '');
+// `spoken` (2026-12-23, router.js): what the engine is given when that is not the text as written — a number written
+// out (textProcess.js), a word from the pronunciation dictionary (pronunciation.js). Part of the key, so a clip is made
+// again exactly when what is said changes; a clip said as written keeps the key it always had.
+const said = (clip) => clip.spoken || clip.text;
+const hashOf = (gen, { text, lang, voice, style, engine, spoken }) => crypto.createHash('sha256').update(`${gen}|${other({ engine }) ? `${other({ engine })}|` : ''}${lang}|${voice}|${style ? `${style}|` : ''}${text}${spoken && spoken !== text ? `|say:${spoken}` : ''}`).digest('hex');
 // A clip with no style keeps the key it always had.
 const keyOf = (clip) => hashOf('v2', clip);
 const fileOf = (clip) => path.join(CACHE, `${keyOf(clip)}.wav`);
@@ -62,7 +70,8 @@ const has = (clip) => fs.existsSync(fileOf(clip)) || fs.existsSync(legacyOf(clip
 const keep = async (clip, audio) => {
     const file = fileOf(clip);
     let out = audio;
-    try { out = tidy(audio, clip.text); } catch (e) { console.error('[tts] tidy failed, kept as made:', e.message); }
+    // Tidying is for what Parler adds after the words; another engine's clip is kept as it was made.
+    try { if (!other(clip)) out = tidy(audio, said(clip)); } catch (e) { console.error('[tts] tidy failed, kept as made:', e.message); }
     const tmp = `${file}.${process.pid}.tmp`;
     await fs.promises.writeFile(tmp, out);
     await fs.promises.rename(tmp, file);
@@ -132,14 +141,24 @@ const make = async (clip, { background = false } = {}) => {
         if (r2.on()) {
             try { const audio = await r2.get(r2Key(clip)); if (audio) return store(clip, audio); } catch (e) { console.error('[tts] R2 get failed:', e.message); }
         }
-        const r = await axios.post(`${URL_BASE()}/tts`, background ? { ...clip, priority: 1 } : clip, {
+        // Where this clip's engine is asked (engines.js): Parler at /tts as always, Kokoro at /kokoro, Piper at /piper.
+        const at = require('./engines').endpointOf(clip.engine);
+        // The engine is given what is to be said (the text, or its spoken form), in the input it takes: plain text.
+        const { spoken, ...asked } = clip;
+        const body = { ...asked, text: said(clip) };
+        // ElevenLabs is an outside API with a request of its own (elevenlabs.js); every other engine is a service of ours.
+        const r = clip.engine === 'elevenlabs' ? { data: await require('./elevenlabs').speak(body) } : await axios.post(at.url, background ? { ...body, priority: 1 } : body, {
             responseType: 'arraybuffer',
             // 30 min (2026-11-12): a batch with a long story sentence can take over 10 on a CPU. The batch script
             // waits as long as it takes (TTS_TIMEOUT_MS=0), so a clip the service made is never thrown away.
-            timeout: process.env.TTS_TIMEOUT_MS != null ? Number(process.env.TTS_TIMEOUT_MS) : 1800000,
-            headers: TOKEN() ? { Authorization: `Bearer ${TOKEN()}` } : {}
+            timeout: at.timeout,
+            headers: at.token ? { Authorization: `Bearer ${at.token}` } : {}
         });
-        const made = await keep(clip, Buffer.from(r.data));
+        // Checked before it is kept (validate.js): a clip that is not playable speech is never stored or served.
+        const audio = Buffer.from(r.data);
+        const ok = check(audio, said(clip));
+        if (!ok.ok) throw Object.assign(new Error(`The ${clip.engine || 'parler'} voice sent a clip that cannot be used (${ok.reason}).`), { code: 'TTS_BAD_AUDIO' });
+        const made = await keep(clip, audio);
         await toR2(clip, made);
         return made;
     })().finally(() => pending.delete(file));
@@ -147,4 +166,22 @@ const make = async (clip, { background = false } = {}) => {
     return job;
 };
 
-module.exports = { URL_BASE, get CACHE() { return CACHE; }, LANGUAGES, clean, keyOf, fileOf, legacyOf, has, find, make, r2Key, lettersManifest, letterRev };
+/**
+ * A long text's clip, put together from its sentences' clips (router.js: Parler reads at most half a minute at a
+ * time): `files` one after another with a breath between, kept as this clip's file and in R2 like any other.
+ */
+const join = async (clip, files, pause = 0.3) => {
+    const wavs = [];
+    for (const f of files) { const w = readWav(await fs.promises.readFile(f)); if (!w) throw Object.assign(new Error('A piece of the clip could not be read.'), { code: 'TTS_BAD_AUDIO' }); wavs.push(w); }
+    const { rate, channels } = wavs[0];
+    if (wavs.some((w) => w.rate !== rate || w.channels !== channels)) throw Object.assign(new Error('The pieces of the clip are not alike.'), { code: 'TTS_BAD_AUDIO' });
+    const gap = Math.round(pause * rate) * channels;
+    const data = new Int16Array(wavs.reduce((n, w) => n + w.data.length, 0) + gap * (wavs.length - 1));
+    let at = 0;
+    wavs.forEach((w, i) => { data.set(w.data, at); at += w.data.length + (i < wavs.length - 1 ? gap : 0); });
+    const file = await store(clip, writeWav({ rate, channels, data }));
+    await toR2(clip, file);
+    return file;
+};
+
+module.exports = { join, URL_BASE, get CACHE() { return CACHE; }, LANGUAGES, clean, keyOf, fileOf, legacyOf, has, find, make, r2Key, lettersManifest, letterRev };

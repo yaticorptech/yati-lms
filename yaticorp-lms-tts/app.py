@@ -129,6 +129,24 @@ class Req(BaseModel):
 
 app = FastAPI(title="Indic Parler-TTS")
 
+# Kokoro beside it (2026-12-22, kokoro_engine.py): POST /kokoro, GET /kokoro/health. Where its package is not
+# installed, this service is Indic Parler-TTS alone, as before.
+try:
+    from kokoro_engine import router as kokoro_router
+    app.include_router(kokoro_router)
+    print("Kokoro: on (/kokoro).", flush=True)
+except Exception as e:  # noqa: BLE001
+    print("Kokoro: off —", type(e).__name__, e, flush=True)
+
+# Piper beside them (2026-12-23, piper_engine.py): POST /piper, GET /piper/health — German, Russian and Arabic.
+try:
+    from piper_engine import router as piper_router
+    import piper  # noqa: F401 — said here, at the start, when its package is not installed
+    app.include_router(piper_router)
+    print("Piper: on (/piper).", flush=True)
+except Exception as e:  # noqa: BLE001
+    print("Piper: off —", type(e).__name__, e, flush=True)
+
 
 @app.get("/health")
 def health():

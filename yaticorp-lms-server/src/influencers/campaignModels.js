@@ -109,7 +109,10 @@ const quoteSchema = new Schema({
     // 15–30 days after that. An admin marks it paid with the bank reference.
     payout: {
         amount: { type: Number, default: null }, status: { type: String, default: '' }, at: Date,
-        paidAt: Date, reference: String, note: String, byName: String
+        paidAt: Date, reference: String, note: String, byName: String,
+        // Only when the creator deleted their account while this was still owed (deletion.js): where to pay,
+        // copied from the account that is gone. Super admins see it in full, as they do an account's.
+        to: { type: { _id: false, method: String, upi: String, accountName: String, accountNumber: String, ifsc: String }, default: undefined }
     },
 
     timeline: [{ _id: false, at: { type: Date, default: Date.now }, who: String, text: String }]

@@ -129,6 +129,8 @@ const InfluencerPortal = React.lazy(() => import('./influencer/InfluencerPortal'
 const InfluencerGoogleHandoff = React.lazy(() => import('./influencer/InfluencerGoogleHandoff'));
 // The influencers' own sign-in and join page (2026-12-10), apart from the students' Login and Sign up.
 const InfluencerLogin = React.lazy(() => import('./influencer/InfluencerLogin'));
+// An influencer deleting their own account (2026-12-29), as students do at /delete-account.
+const InfluencerDeleteAccount = React.lazy(() => import('./influencer/InfluencerDeleteAccount'));
 // A super admin opening a creator's portal from Admin → Influencers → Creators (2026-12-16).
 const InfluencerAdminAccess = React.lazy(() => import('./influencer/InfluencerAdminAccess'));
 // The influencers' landing page (2026-12-12): what /influencer shows anyone not signed in as an influencer.
@@ -625,6 +627,7 @@ function App() {
       </Route>
       <Route path="/influencer-google" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerGoogleHandoff /></React.Suspense>} />
       <Route path="/influencer/login" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerLogin /></React.Suspense>} />
+      <Route path="/influencer/delete-account" element={<React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><InfluencerDeleteAccount /></React.Suspense>} />
       <Route path="/influencer" element={hasInfluencerSession()
         ? <React.Suspense fallback={<YatiLoader fullScreen label="Opening your studio" />}><InfluencerPortal /></React.Suspense>
         : <React.Suspense fallback={<YatiLoader fullScreen label="Opening" />}><CreatorsLanding /></React.Suspense>} />

@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+
+# a local browser profile (cookies, logins): never commit
+frontend/prof/
+# test screenshots from browser automation (cdp-<width>x<height>.png)
+frontend/cdp-*.png

@@ -1,5 +1,5 @@
 /**
- * The influencer API, at /api/influencer (2026-11-24). Sign-up is Google only (auth.js); after it the influencer
+ * The influencer API, at /api/influencer (2026-11-24). Sign-up is with Google or Apple (auth.js); after it the influencer
  * fills in their creator profile and sends it for approval. Admin → Influencers → Applications decides (admin.js).
  */
 const express = require('express');
@@ -11,6 +11,9 @@ const router = express.Router();
 
 router.get('/auth/config', auth.config);
 router.post('/auth/google', authLimiter, auth.google);
+// Sign in with Apple (apple.js): a nonce first (signed, nothing stored, so no limiter), then Apple's token.
+router.post('/auth/apple/start', auth.appleStart);
+router.post('/auth/apple', authLimiter, auth.appleSignIn);
 router.post('/auth/register', authLimiter, auth.register);
 router.post('/auth/login', authLimiter, auth.login);
 // A super admin's "Open dashboard" (Admin → Influencers → Creators): their one-time code for a read-only session.
@@ -158,6 +161,34 @@ router.get('/me/pincode/:pin', async (req, res) => {
 });
 
 router.get('/me', (req, res) => res.json({ ...auth.view(req.influencer), options: { categories: CATEGORIES, audience: AUDIENCE, genders: GENDERS, requiredSocials: REQUIRED_SOCIALS } }));
+
+/**
+ * Delete my account (deletion.js; Apple guideline 5.1.1(v) and Google Play require it). GET says what would be
+ * removed and kept; DELETE does it. The password confirms who is asking — or having signed in a moment ago,
+ * since an influencer who forgot theirs can only continue with Google or Apple. A missing or wrong password
+ * is a 400, not a 401, so the app shows the message instead of signing them out.
+ */
+router.get('/me/deletion', async (req, res, next) => {
+    try {
+        const deletion = require('./deletion');
+        res.json({ ...(await deletion.summary(req.influencer)), needsPassword: !deletion.signedInRecently(req) });
+    } catch (err) { next(err); }
+});
+router.delete('/me', authLimiter, async (req, res) => {
+    try {
+        const deletion = require('./deletion');
+        if (!deletion.signedInRecently(req)) {
+            const password = req.body?.password;
+            if (typeof password !== 'string' || !password) return res.status(400).json({ code: 'PASSWORD_NEEDED', message: 'Enter your password to delete your account.' });
+            if (!(await require('bcrypt').compare(password, req.influencer.password))) return res.status(400).json({ code: 'WRONG_PASSWORD', message: 'That password is not right.' });
+        }
+        const done = await deletion.deleteInfluencerAccount(req.influencer._id);
+        res.json({ ...done, message: 'Your account and its data have been deleted.' });
+    } catch (error) {
+        console.error('[influencer] delete account failed:', error);
+        res.status(500).json({ message: 'Could not delete your account. Try again, or write to support.' });
+    }
+});
 
 /**
  * POST /me/socials/check { platform, url } — a channel's live followers while the creator types the link

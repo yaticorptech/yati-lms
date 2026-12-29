@@ -4,11 +4,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Navigate, Link } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import PasswordStrengthChecker from '../components/PasswordStrengthChecker';
 import { isNative } from '../native/platform';
 import api from '../utils/api';
 import { studentAppUrl } from '../utils/studentUrl';
+import { COMBINED_SITE } from '../utils/site';
 
 // The Terms and Privacy Policy pages are the student site's (/terms, /privacy).
 const STUDENT_URL = studentAppUrl('http://localhost:5174');
@@ -86,11 +87,21 @@ const Login = () => {
 
     // px-4 on a phone keeps the card off the screen edge: a card, not a full-bleed panel.
     return (
-        <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-10 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <div className={`min-h-screen bg-slate-900 flex flex-col justify-center py-10 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden ${COMBINED_SITE ? 'pt-16 sm:pt-20' : ''}`}>
             <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
                 <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-600/20 blur-[100px]"></div>
                 <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/20 blur-[100px]"></div>
             </div>
+
+            {/* On the combined website this page is reached from the students' sign-in ("Staff? Admin sign in"),
+                so there is a way back to it. A real link: /login is the student app, outside this one. */}
+            {COMBINED_SITE && (
+                <a href="/login"
+                    className="group absolute left-4 top-4 z-20 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:left-6 sm:top-6">
+                    <ArrowLeft size={16} className="transition-transform group-hover:-translate-x-0.5" />
+                    Back to login
+                </a>
+            )}
 
             <div className="mx-auto w-full max-w-md z-10 text-center">
                 <img src="/assets/yaticorp-x3-light.svg" alt="Yaticorp X3" className="mx-auto h-8 sm:h-10 w-auto mt-2 sm:mt-6" />

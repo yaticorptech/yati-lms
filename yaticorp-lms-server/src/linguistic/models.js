@@ -117,7 +117,8 @@ const progressSchema = new Schema({
     chests: { type: [String], default: [] },
     // The student's learning plan in each course (2026-10-24, service.js): the days they gave themselves, from when,
     // and whether the roadmap has every lesson ('full') or the main ones ('main'); `auto`: its days set by itself (2026-11-04).
-    plans: { type: [{ course: String, days: Number, tier: String, startedAt: Date, auto: Boolean, _id: false }], default: [] },
+    // `sized` (2026-12-24): its days were worked out from the course's own lessons (service.js sizedDays).
+    plans: { type: [{ course: String, days: Number, tier: String, startedAt: Date, auto: Boolean, sized: Boolean, pace: Number, span: Number, _id: false }], default: [] },
     certificates: { type: [{ level: String, number: String, issuedAt: Date, average: Number, course: String, hiddenAt: { type: Date, default: null }, _id: false }], default: [] },
     lastLessonId: { type: Schema.Types.ObjectId, ref: 'LinguisticLesson', default: null },
     lastActiveAt: { type: Date, default: null },

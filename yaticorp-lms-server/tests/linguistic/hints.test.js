@@ -16,7 +16,8 @@ before(async () => { await connect(); await require('../../src/linguistic/seed')
 after(() => mongoose.disconnect());
 
 const progressIn = (language, course = null) => ({ language, course, lessons: [], placement: { level: 'beginner' }, levelsCompleted: [], plans: [] });
-const HELPERS = languages().map((l) => l.code).filter((c) => c !== 'en');
+// Not a draft language (Tulu, 2026-12-26): its word-by-word hints are not written yet.
+const HELPERS = languages().map((l) => l.code).filter((c) => c !== 'en' && !require('../../src/linguistic/languages').isDraft(c));
 const CONFIG = { passingScore: { beginner: 60, intermediate: 60, advanced: 60 } };
 
 const shownOf = async (course, language) => {

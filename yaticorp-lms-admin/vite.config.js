@@ -7,13 +7,19 @@ import { VitePWA } from 'vite-plugin-pwa'
 // On the web the admin is its own site at the root. Inside the mobile app it
 // travels in the student app's bundle under /admin/, so the `mobile` build
 // sets that base and writes into the student app's dist folder.
+// The `site` mode is the combined website (../DEPLOYMENT.md): the admin is the /admin part of one address shared
+// with the Yaticorp X3 website and the student app, with no service worker of its own, like the mobile build.
+const UNDER_ADMIN = ['mobile', 'site'];
 export default defineConfig(({ mode }) => ({
+  // `npm run dev` at the repo root opens the admin through the website's dev server (port 3000, /admin); live
+  // reload still talks to this server directly.
+  ...(mode === 'site' ? { server: { port: 5174, strictPort: true, hmr: { clientPort: 5174 } } } : {}),
   plugins: [
     react(),
     tailwindcss(),
     // PWA is web-only: the mobile build lives inside the Capacitor WebView
     // (under the student app), where a service worker would only fight it.
-    ...(mode === 'mobile'
+    ...(UNDER_ADMIN.includes(mode)
       ? []
       : [
           VitePWA({
@@ -53,6 +59,6 @@ export default defineConfig(({ mode }) => ({
           }),
         ]),
   ],
-  base: mode === 'mobile' ? '/admin/' : '/',
+  base: UNDER_ADMIN.includes(mode) ? '/admin/' : '/',
   build: mode === 'mobile' ? { outDir: '../yaticorp-lms-student/dist/admin', emptyOutDir: true } : {}
 }))

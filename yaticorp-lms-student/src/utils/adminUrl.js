@@ -5,6 +5,8 @@
  * (learn.yaticorp.com → learn.admin.yaticorp.com). `devUrl` for local development.
  */
 export const adminAppUrl = (fromServer = '', devUrl = 'http://localhost:5174') => {
+    // The combined website (utils/home.js): the admin is this same address's /admin.
+    if (import.meta.env.MODE === 'site' && typeof window !== 'undefined') return `${window.location.origin}/admin`;
     const set = import.meta.env.VITE_ADMIN_URL || fromServer;
     if (set) return String(set).replace(/\/+$/, '');
     if (typeof window !== 'undefined') {

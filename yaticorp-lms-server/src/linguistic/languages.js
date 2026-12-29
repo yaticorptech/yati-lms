@@ -13,7 +13,8 @@
  */
 const KANNADA = { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', locale: 'kn-IN', group: 'india' };
 // Kannada first, then the other languages of India, then the world's (asked 2026-10-23).
-const INDIA = ['hi', 'ta', 'te', 'ml', 'mr', 'bn', 'gu', 'pa', 'or', 'ur'];
+// Tulu ('tcy', 2026-12-26): written in Kannada's letters, read by Kannada's voice (its pack's `locale`).
+const INDIA = ['hi', 'ta', 'te', 'ml', 'mr', 'bn', 'gu', 'pa', 'or', 'ur', 'tcy'];
 const WORLD = ['en', 'es', 'fr', 'de', 'pt', 'ru', 'ar', 'zh', 'ja', 'ko'];
 const CODES = ['kn', ...INDIA, ...WORLD];
 const RTL = ['ur', 'ar'];
@@ -167,4 +168,11 @@ const localizePlacement = (q, code) => {
     return own ? { ...out, prompt: own, promptEn: q.prompt } : out;
 };
 
-module.exports = { CODES, INDIA, WORLD, KANNADA, packOf, languages, infoOf, languageOf, localize, localizePlacement, skipsOf };
+/**
+ * A language whose pack is a draft (`draft: true` — Tulu, 2026-12-26): it can be chosen and learnt, but not every kind
+ * of lesson is written for it yet. The tests that ask for every language's content whole pass over it; it is to be
+ * taken out of here (its pack's `draft` removed) when its content is whole and checked.
+ */
+const isDraft = (code) => !!packOf(code)?.draft;
+
+module.exports = { isDraft, CODES, INDIA, WORLD, KANNADA, packOf, languages, infoOf, languageOf, localize, localizePlacement, skipsOf };

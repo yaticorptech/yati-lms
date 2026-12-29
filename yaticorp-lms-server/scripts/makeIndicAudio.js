@@ -18,6 +18,8 @@
  *   node scripts/makeIndicAudio.js --recheck          also delete and make again clips longer than their text
  *   node scripts/makeIndicAudio.js --stories          only the stories and story films (comics), each person's voice
  *   node scripts/makeIndicAudio.js --letters --courses ta   only the letters page of those courses (2026-11-17)
+ *   node scripts/makeIndicAudio.js --courses hi --langs hi  only the Hindi clips of the Hindi course (2026-12-22)
+ *   node scripts/makeIndicAudio.js --first 12 --courses ta  only the first 12 lessons of those courses (2026-12-26)
  */
 require('dotenv').config();
 // No time limit here (2026-11-12): the service finishes a clip even after a caller gives up, and it would be lost.
@@ -32,6 +34,9 @@ const DRY = args.includes('--dry');
 const RECHECK = args.includes('--recheck');
 const STORIES = args.includes('--stories');
 const LETTERS = args.includes('--letters');
+// --first 12 (2026-12-26): only each course's first 12 lessons — the letters and first words every learner starts with —
+// so every language's start is whole before any language's later lessons are begun.
+const FIRST = Number(opt('--first')) || 0;
 const ONLY = (opt('--courses') || '').split(',').map((c) => c.trim()).filter(Boolean);
 
 /** The student app's own lesson builder and speech list, as CommonJS (appLogic.js). */
@@ -44,9 +49,15 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
 
 (async () => {
     const store = require('../src/tts/store');
+    // Each language by its own engine (2026-12-22, src/tts/router.js): Hindi and English by Kokoro, the Indian languages
+    // by Parler — as the app is served them. --langs hi,en makes only those languages' clips.
+    const voices = require('../src/tts/router');
+    const LANGS_ONLY = (opt('--langs') || '').split(',').map((c) => c.trim()).filter(Boolean);
     if (!DRY && !store.URL_BASE()) { console.error('INDIC_TTS_URL is not set in .env: start yaticorp-lms-tts and set it.'); process.exit(1); }
     const { buildLesson, stepSpeech, chartSpeech } = await loadAppLogic();
     await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI);
+    // The pronunciation stages (2026-12-23): the dictionary's words and Uccharan, as the app's clips are made with.
+    await voices.ready();
     const svc = require('../src/linguistic/service');
     const { courseCodes } = require('../src/linguistic/courses');
     const { CODES } = require('../src/linguistic/languages');
@@ -62,7 +73,7 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
     const seen = new Set(); const clips = [];
     // A clip's voice (2026-11-12): a story's men speak in a man's voice ('m'), all else the woman's.
     const add = ([text, lang, voice]) => {
-        const c = store.clean(text, lang, voice);
+        const c = voices.clean(text, lang, voice);
         if (c.error) return;
         const k = store.keyOf(c);
         if (!seen.has(k)) { seen.add(k); clips.push(c); }
@@ -86,7 +97,7 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
         }
         // Lesson by lesson in course order (2026-11-13), the letters page after the first unit's lessons: a student's
         // first lessons are whole long before the later ones are begun.
-        [...lessons.values()].sort((a, b) => byPath(a.doc, b.doc)).forEach((l, i) => {
+        [...lessons.values()].sort((a, b) => byPath(a.doc, b.doc)).filter((_, i) => !FIRST || i < FIRST).forEach((l, i) => {
             if (i === 5 && !STORIES) try { chartSpeech(alphabet.chartOf(course)).forEach(add); } catch { /* no letters page */ }
             l.texts.forEach(add);
         });
@@ -112,11 +123,28 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
     }
     // In course order (2026-11-13: shortest-first over the whole course left every lesson's long sentences to the very
     // end, so no lesson was ever complete); within each run of 16, shortest first, so a batch holds clips of a like length.
-    const left = clips.filter((c) => !store.has(c)); const todo = [];
-    for (let i = 0; i < left.length; i += 16) todo.push(...left.slice(i, i + 16).sort((a, b) => [...a.text].length - [...b.text].length));
+    // --engine elevenlabs (2026-12-28): the clips as that one engine makes them, whoever else has made them already —
+    // a language moved to a paid voice is recorded again in it. --budget N stops before more than N characters are
+    // sent, since that voice bills by the character.
+    const ENGINE = opt('--engine');
+    const BUDGET = Number(opt('--budget')) || 0;
+    const engineReads = (c) => require('../src/tts/engines').ENGINES[ENGINE]?.languages.includes(c.lang);
+    const asEngine = (c) => { if (!engineReads(c)) return null; const { spoken } = voices.prepare(c, ENGINE); return { ...c, engine: ENGINE, ...(spoken !== c.text ? { spoken } : {}) }; };
+    const pool = ENGINE ? clips.map(asEngine).filter(Boolean) : clips;
+    const hasIt = (c) => (ENGINE ? store.has(c) : voices.has(c));
+    let left = pool.filter((c) => !hasIt(c) && (!LANGS_ONLY.length || LANGS_ONLY.includes(c.lang))); const todo = [];
+    if (BUDGET) { let n = 0; const fit = []; for (const c of left) { n += [...(c.spoken || c.text)].length; if (n > BUDGET) break; fit.push(c); } console.log(`Budget ${BUDGET} characters: ${fit.length} of ${left.length} clips fit.`); left = fit; }
+    if (ENGINE) todo.push(...left); // in course order, as they are
+    else for (let i = 0; i < left.length; i += 16) todo.push(...left.slice(i, i + 16).sort((a, b) => [...a.text].length - [...b.text].length));
     console.log(`Clips: ${clips.length} in all, ${clips.length - todo.length} already made, ${todo.length} to make.`);
     const per = {}; todo.forEach((c) => { per[c.lang] = (per[c.lang] || 0) + 1; });
     console.log(`To make, by language: ${Object.entries(per).map(([l, n]) => `${l} ${n}`).join(' · ')}`);
+    // Characters (2026-12-28): what a voice service that bills by the character would count, by language.
+    if (DRY) {
+        const sum = (list) => { const o = {}; list.forEach((c) => { o[c.lang] = (o[c.lang] || 0) + [...(c.spoken || c.text)].length; }); return Object.entries(o).map(([l, n]) => `${l} ${n}`).join(' · '); };
+        console.log(`Characters in all, by language: ${sum(clips)}`);
+        console.log(`Characters to make, by language: ${sum(todo)}`);
+    }
     if (DRY || !todo.length) return;
 
     let made = 0, failed = 0; const t0 = Date.now();
@@ -126,11 +154,11 @@ const mins = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Mat
     const worker = async () => {
         while (!stop && next < todo.length) {
             const clip = todo[next++];
-            try { await store.make(clip, { background: true }); made++; } catch (e) { failed++; console.warn(`  failed [${clip.lang}] "${clip.text.slice(0, 40)}": ${e.response?.status || e.code || e.message}`); }
+            try { await (ENGINE ? store.make(clip, { background: true }) : voices.make(clip, { background: true })); made++; } catch (e) { failed++; console.warn(`  failed [${clip.lang}] "${clip.text.slice(0, 40)}": ${e.response?.status || e.code || e.message}`); }
             const done = made + failed, per = (Date.now() - t0) / done;
             console.log(`[${done}/${todo.length}] ${clip.lang}${clip.voice === 'm' ? ' (m)' : ''} "${clip.text.slice(0, 40)}"  · about ${mins(per * (todo.length - done))} left`);
         }
     };
-    await Promise.all(Array.from({ length: 8 }, worker));
+    await Promise.all(Array.from({ length: ENGINE ? 2 : 8 }, worker)); // an outside API is asked two at a time
     console.log(`Done: ${made} made, ${failed} failed, in ${mins(Date.now() - t0)}.`);
 })().catch((e) => { console.error(e); process.exit(1); });

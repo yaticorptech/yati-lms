@@ -46,6 +46,11 @@ const { loginAdmin, verify2FA, setup2FA, enable2FA } = require('../controllers/a
 const { protectAdmin } = require('../middleware/authMiddleware');
 
 router.post('/admin/login', authLimiter, loginAdmin);
+// Who a signed-in platform admin is. The combined website's orders console (ai-passport/backend, /api/admin/sso)
+// asks this before opening for an admin who is already signed in here, so one sign-in serves both panels.
+router.get('/admin/me', protectAdmin, (req, res) => {
+    res.json({ id: String(req.admin._id), name: req.admin.name, email: req.admin.email, role: req.admin.role });
+});
 
 // ── Admin Password Reset (organization admins; see services/adminPasswordReset.js)
 const { forgotAdminPassword, resetAdminPassword } = require('../controllers/adminAuthController');

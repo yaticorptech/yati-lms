@@ -17,7 +17,7 @@ import { linguisticApi } from './api';
 import { isWalletCancel } from '../utils/walletCharge';
 import { COLORS, MODULES, MODULE_ORDER, levelOf, langOf, sectionsText } from './meta';
 import { Chunky, Mascot, Loading } from './ui';
-import { planLabel, planStatus, markedDays } from './parts/plan';
+import { planStatus, markedDays, PLAN_ON } from './parts/plan';
 
 const ART = '/linguistic/dashboard';
 
@@ -302,7 +302,7 @@ function Roadmap({ dash }) {
                     <img src={`${ART}/icon-calendar.png`} alt="" className="h-12 w-12 shrink-0" />
                     <div className="min-w-0">
                         <h2 className="text-2xl font-black leading-tight text-[#14213D]">Your roadmap</h2>
-                        <p className="mt-0.5 text-sm font-semibold text-[#5B6478]">Day {today} of {p.days} · {planLabel(p.days)} plan · {p.done}/{p.total} lessons</p>
+                        <p className="mt-0.5 text-sm font-semibold text-[#5B6478]">{p.done}/{p.total} lessons</p>
                     </div>
                 </div>
                 <Link to="/linguistic/roadmap" className="flex items-center gap-2.5 rounded-2xl py-1.5 pr-3 pl-2 shadow-[0_4px_12px_rgba(225,29,116,.10)] transition-transform hover:-translate-y-0.5" style={{ background: cheer.bg }} data-plan-cheer={status.tone}>
@@ -747,7 +747,7 @@ export default function Dashboard() {
                 {Page ? <Suspense fallback={<Loading label="Opening…" />}><Page key={`${dash.language?.code || 'kn'}:${dash.course?.code || 'en'}`} /></Suspense> : (
                     <>
                     {/* The roadmap across the whole row; under it the languages, the skills and the levels, side by side. */}
-                    <div data-lingo-dashboard-cards><Roadmap dash={dash} /></div>
+                    {PLAN_ON && dash.plan && <div data-lingo-dashboard-cards><Roadmap dash={dash} /></div>}
                     <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]" data-lingo-dashboard-trio>
                         <KnowsCard dash={dash} onSaved={reload} />
                         <Skills dash={dash} />

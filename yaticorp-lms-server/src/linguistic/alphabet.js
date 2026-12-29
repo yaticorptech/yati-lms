@@ -196,6 +196,20 @@ const examOf = (lesson, seed) => {
     });
 };
 
+/*
+ * Tulu's letters lessons (2026-12-29, the owner: "one side the Tulu lipi and the other side the Kannada letters"): each
+ * letter that Tulu lipi has is shown in it, its partner the Kannada letter of the same sound — which is also what is
+ * read aloud, as no voice reads the script. A letter the script has none for (short ಎ and ಒ, the joined letters) stays
+ * as it was: the Kannada letter and its sound.
+ */
+const LIPI = new Map((require('./content/letters').ownScript('tcy')?.groups || []).flatMap((g) => g.letters).map((l) => [l.speak, l.char]));
+// Tulu lipi writes short and long e with one letter, and o likewise (2026-12-29, the owner: "give the Tulu letter in
+// that place"): ಎ and ಒ have no letter of their own, so each is shown with its long one — 𑎋 for "ಎ ಏ", 𑎐 for "ಒ ಓ".
+const LIPI_BOTH = { 'ಏ': 'ಎ ಏ', 'ಓ': 'ಒ ಓ' };
+const LIPI_NONE = ['ಎ', 'ಒ'];
+const lipiLetters = (code, letters) => (code === 'tcy' && letters.some((l) => LIPI.has(l.char)) ? letters.filter((l) => !LIPI_NONE.includes(l.char)) : letters);
+const inLipi = (code) => (l) => (code === 'tcy' && LIPI.has(l.char) && !l.word ? { ...l, char: LIPI.get(l.char), say: LIPI_BOTH[l.char] || l.char, speak: l.char } : l);
+
 /** The stub made whole, for a student whose own language is `helper`: its letters as the lesson's words. */
 const build = (stub, helper) => {
     const code = stub.course || 'en';
@@ -221,7 +235,7 @@ const build = (stub, helper) => {
         ...(group?.wordsOnly ? { wordsOnly: true } : {}),
         // A pinyin letter's partner is its character, not its sound in English letters ("ui" with 威, 2026-12-05).
         // Its sound in English letters under the pinyin letter in the matching pairs too ("g", "guh" under it; 2026-12-09).
-        words: (group?.letters || []).map((l) => ({ word: l.char, kannada: l.hanzi || l.say, ...(l.hanzi ? { hanzi: true, ...(l.say ? { say: l.say } : {}) } : {}), pos: '', example: l.example || '', locale: info.locale || 'en-IN', ...(l.speak ? { speak: l.speak } : {}), ...(l.twin ? { twin: l.twin } : {}),
+        words: lipiLetters(code, group?.letters || []).map(inLipi(code)).map((l) => ({ word: l.char, kannada: l.hanzi || l.say, ...(l.hanzi ? { hanzi: true, ...(l.say ? { say: l.say } : {}) } : {}), pos: '', example: l.example || '', locale: info.locale || 'en-IN', ...(l.speak ? { speak: l.speak } : {}), ...(l.twin ? { twin: l.twin } : {}),
             ...(l.word ? {
                 for: l.word, pic: l.pic, forSay: code === 'en' ? `${l.speak || l.say} for ${l.word}` : `${l.speak || l.char}, ${l.word}`,
                 ...(l.sentence ? { sentence: l.sentence } : {}), ...(l.wordSay ? { forSound: l.wordSay } : {}), ...(l.sentenceSay ? { sentenceSound: l.sentenceSay } : {}), ...(l.sentenceEn ? { sentenceEn: l.sentenceEn } : {}),
@@ -368,6 +382,10 @@ const twinsQuiz = (lesson, seed) => {
  */
 const chartOf = (code) => {
     const info = courses.courseInfo(code);
+    // Tulu's page is in Tulu lipi (content/letters.js ownScript, 2026-12-28): its own letters, each with Kannada's beside
+    // it; no table of combinations. The lessons made from the letters keep Kannada's (groupsOf), which can be typed.
+    const own = require('./content/letters').ownScript(code);
+    if (own) return { course: { code, name: info.name, native: info.native }, locale: info.locale || 'en-IN', script: own.script, groups: own.groups, table: null };
     return { course: { code, name: info.name, native: info.native }, locale: info.locale || 'en-IN', groups: groupsOf(code), table: kagunita(code) };
 };
 

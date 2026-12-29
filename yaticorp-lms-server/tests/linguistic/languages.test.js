@@ -14,16 +14,17 @@ const { checkTranslation, normalize } = require('../../src/linguistic/check');
 const { LinguisticLesson } = require('../../src/linguistic/models');
 const svc = require('../../src/linguistic/service');
 
-const NEW = CODES.filter((c) => c !== 'kn');
+// Not a draft language (Tulu, 2026-12-26): it shares many words with Kannada and its content is not whole yet.
+const NEW = CODES.filter((c) => c !== 'kn' && !require('../../src/linguistic/languages').isDraft(c));
 const byKey = (key) => content.lessons.find((l) => l.seedKey === key);
 const KANNADA = /[ಀ-೿]/;
 
 describe('the language packs', () => {
     test('twenty-one languages: Kannada first, then the languages of India, then the world\'s (English among them); each named in its own script', () => {
-        assert.equal(CODES.length, 21);
+        assert.equal(CODES.length, 22, 'twenty-one, and Tulu (a draft, 2026-12-26)');
         assert.deepEqual(languages().map((l) => l.code), CODES, 'every language has its pack');
-        assert.deepEqual(languages().slice(0, 11).map((l) => l.group), new Array(11).fill('india'));
-        assert.deepEqual(languages().slice(11).map((l) => l.group), new Array(10).fill('world'));
+        assert.deepEqual(languages().slice(0, 12).map((l) => l.group), new Array(12).fill('india'));
+        assert.deepEqual(languages().slice(12).map((l) => l.group), new Array(10).fill('world'));
         for (const l of languages()) assert.ok(l.name && l.native && l.locale, l.code);
         assert.deepEqual(languages().filter((l) => l.rtl).map((l) => l.code), ['ur', 'ar'], 'written right to left');
     });
@@ -174,7 +175,12 @@ describe('a student who speaks Japanese', () => {
 
     test('starts in Kannada, not yet chosen; chooses Japanese; an unknown language is refused', async () => {
         const d = (await api('GET', '/')).body;
-        assert.deepEqual([d.language.code, d.languageChosen, d.languages.length], ['kn', false, 21]);
+        // 22 languages: Tulu among them since 2026-12-26, in both lists and not locked ("don't lock the Tulu language").
+        assert.deepEqual([d.language.code, d.languageChosen, d.languages.filter((l) => !l.locked).length], ['kn', false, 22]);
+        const tulu = d.languages.find((l) => l.code === 'tcy');
+        assert.deepEqual([tulu.name, tulu.native, !!tulu.locked], ['Tulu', 'ತುಳು', false]);
+        const course = d.courses.find((c) => c.code === 'tcy');
+        assert.deepEqual([course.name, !!course.soon], ['Tulu', false]);
         assert.equal((await api('POST', '/language', { language: 'xx' })).status, 400);
         const r = await api('POST', '/language', { language: 'ja' });
         assert.equal(r.status, 200); assert.deepEqual([r.body.language.code, r.body.language.native, r.body.languageChosen], ['ja', '日本語', true]);

@@ -6,6 +6,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import api from '../utils/api';
 import { useNavigate } from 'react-router-dom';
+import { endOrdersSession, forgetPanel } from '../utils/site';
 
 const AuthContext = createContext();
 
@@ -85,6 +86,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('adminToken', token);
         localStorage.setItem('adminData', JSON.stringify(adminData));
 
+        forgetPanel();   // a fresh sign-in is asked which panel it wants (components/PanelChooser.jsx)
         setAdmin(adminData);
         navigate(afterLogin(adminData));
 
@@ -103,6 +105,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('adminToken', jwtToken);
         localStorage.setItem('adminData', JSON.stringify(adminData));
 
+        forgetPanel();   // a fresh sign-in is asked which panel it wants (components/PanelChooser.jsx)
         setAdmin(adminData);
         navigate(afterLogin(adminData));
 
@@ -115,6 +118,8 @@ export const AuthProvider = ({ children }) => {
     const logout = () => {
         localStorage.removeItem('adminToken');
         localStorage.removeItem('adminData');
+        endOrdersSession();
+        forgetPanel();
         setAdmin(null);
         navigate('/login');
     };
