@@ -652,10 +652,18 @@
             <div class="ad-cc-row" id="ccPackRow" hidden>
               <span class="ad-cc-lab">Applies to</span>
               <div class="ad-cc-chips" id="ccPacks" role="group" aria-label="Applies to"></div>
-              <p class="ad-of-help ad-cc-packhelp" id="ccPackHelp" hidden>Works only on an order with one of these, and the discount counts on these alone. Pick as many as you like.</p>
+              <p class="ad-of-help ad-cc-packhelp" id="ccPackHelp" hidden>Works only on an order with one of these. Like every code, its amount comes off each kit&rsquo;s ₹5,000 price: ₹3,100 off makes every kit ₹1,900. Pick as many as you like.</p>
             </div>
             <!-- lists the code on the site as an offer with an Apply button: the home page's price card and the checkout -->
             <label class="ad-of-switch ad-cc-show"><input type="checkbox" id="ccShow" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Show on the website</b><small>Lists this code as an offer with an Apply button on the home page price card and at checkout. Off: only people you give the code to can use it.</small></span></label>
+            <!-- a few words buyers see on the offer, in place of "Use code": "Student offer" -->
+            <div class="ad-cc-row">
+              <span class="ad-cc-lab">Description <small>(optional · buyers see it on the offer)</small></span>
+              <div class="ad-cc-chips" id="ccNotes" role="group" aria-label="Description">
+                <button type="button" data-note="">None</button><button type="button" data-note="Student offer">Student offer</button><button type="button" data-note="Festival offer">Festival offer</button><button type="button" data-note="Limited time">Limited time</button>
+              </div>
+              <input id="ccNote" type="text" maxlength="40" autocomplete="off" placeholder="Or type your own" aria-label="Or type your own description" />
+            </div>
             <details class="ad-cc-more" id="ccMore">
               <summary>More options</summary>
               <div class="ad-cc-more-in">

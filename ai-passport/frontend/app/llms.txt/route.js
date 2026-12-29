@@ -12,8 +12,9 @@ const text = `# Yaticorp X3
 
 ## Prices
 
-- For students: ₹2,149 (54% off the MRP of ₹4,725), 100 years validity
-- For others (working professionals, teachers, parents): ₹2,598 (45% off the MRP of ₹4,725), 100 years validity
+- One kit: ₹5,000 (the MRP), 100 years validity
+- Packs of 2, 4, 5 or 10 kits cost ₹5,000 for each kit
+- Discounts come only from coupon codes, taken off each kit
 - One-time payment, no subscription and no hidden charges
 - Free delivery anywhere in India
 - Pay by UPI (Google Pay, PhonePe, Paytm), cards or net banking through Razorpay
@@ -56,7 +57,7 @@ Learners who complete the eligible learning requirements and the exam become eli
 ## FAQ
 
 - What is in Yaticorp X3? The X3 Passport, the X3 Card and the X3 Badge.
-- How much does it cost? ₹2,149 for students and ₹2,598 for others, once, with 100 years validity.
+- How much does it cost? ₹5,000 for a kit, once, with 100 years validity. A coupon code takes its discount off each kit.
 - Is delivery free? Yes, across India.
 - What if my kit arrives damaged or incomplete? Report it within 7 days and it is replaced or refunded. See the refund policy: ${SITE}/refund
 - Is the X3 Passport a real passport? No. It is a learning and achievement record, not a government-issued passport, travel document or proof of nationality.

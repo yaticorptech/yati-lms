@@ -46,15 +46,23 @@ export function loadOffers() {
 }
 
 // rupees a code takes off an order of `amount` rupees: 0 when the order is too small for it (an order is never free).
-// cart: the packs and combos in the order, [{ key, price }] — a code kept to some of them counts on those alone, and
-// takes nothing off an order with none of them.
+// cart: what is in the order, [{ key, price, kits }] (nothing: one kit at `amount`). A code's amount is for each kit,
+// off that kit's price: "₹2,851 off" makes a ₹5,000 kit ₹2,149, so a pack of 10 saves ₹28,510. A code kept to some
+// packs and combos counts on the kits of those alone, and takes nothing off an order with none of them. Keep in step
+// with couponFor in backend/server.js.
+export const KIT_MRP = 5000;
 export function offerSaving(o, amount, cart = []) {
+  const mine = o.packs?.length ? cart.filter((c) => o.packs.includes(c.key)) : cart;
+  if (o.packs?.length && !mine.length) return 0;
   if (o.min && amount < o.min) return 0;
-  const on = o.packs?.length ? cart.filter((c) => o.packs.includes(c.key)).reduce((n, c) => n + c.price, 0) : amount;
+  const on = mine.length ? mine.reduce((n, c) => n + c.price, 0) : amount;
   if (!on) return 0;
-  let off = o.type === 'percent' ? Math.floor((on * o.value) / 100) : Number(o.value) || 0;
+  const kits = mine.reduce((n, c) => n + (c.kits || 1), 0) || 1;
+  const unit = on / kits;
+  let off = o.type === 'percent' ? Math.floor((unit * o.value) / 100) : Number(o.value) || 0;
   if (o.max) off = Math.min(off, o.max);
-  return Math.max(0, Math.min(Math.floor(off), on, amount - 1));
+  off = Math.max(0, Math.min(Math.floor(off), Math.ceil(unit) - 1));
+  return Math.max(0, Math.min(off * kits, on, amount - 1));
 }
 
 // the offers for an order of `amount` rupees, the biggest saving first; ones the order is too small for come last

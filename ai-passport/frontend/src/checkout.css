@@ -5272,3 +5272,10 @@ body.has-cartbar.has-cartup { padding-bottom: calc(196px + env(safe-area-inset-b
 .aff-wrap:focus-visible { outline: 2px solid #1f5eea; outline-offset: 2px; border-radius: 8px; }
 .aff-slot iframe { display: block; width: max(100%, 400px) !important; max-width: none !important; }
 .aff-wrap:has(iframe) { margin-top: 14px; }
+
+/* a bill line or struck price with nothing to show */
+.co-disc[hidden],
+.sto-save[hidden],
+.sto-price s[hidden] {
+  display: none;
+}

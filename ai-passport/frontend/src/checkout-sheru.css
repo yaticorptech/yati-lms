@@ -11305,3 +11305,10 @@ body.has-cartbar.has-cartup {
 .aff-wrap:has(iframe) {
   margin-top: 14px;
 }
+
+/* a bill line or struck price with nothing to show */
+.co-disc[hidden],
+.sto-save[hidden],
+.sto-price s[hidden] {
+  display: none;
+}

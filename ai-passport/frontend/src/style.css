@@ -30026,7 +30026,8 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
 .kop-one .kop-was { font-weight: 700; }
 @media (max-width: 640px) {
   .kop-one .kop-thumb { width: 52px; }
-  .kop-one .kop-kits { width: 68px; gap: 2px; }
+  .kop-one .kop-kits { width: 56px; gap: 2px; }
+  .kop-one .kop-has { display: none; }
   .kop-one .kop-kits img { width: calc((100% - (var(--c) - 1) * 2px) / var(--c) - 0.5px); }
   .kop-one .kop-price > b { font-size: 30px; }
 }
@@ -30069,6 +30070,12 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
   content: 'Use code'; font: 800 8.5px / 1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7b2c;
 }
 .kop-offers .hxo-code { font-size: 13px; letter-spacing: 0.1em; }
+/* a coupon's own description ("Student offer") takes the caption's place, in the same small capitals */
+.kop-offers .hxo-main:has(> .hxo-note)::before { content: none; }
+.kop-offers .hxo-main .hxo-note {
+  display: block; width: auto; min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 800 8.5px / 1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7b2c;
+}
 .kop-offers .hxo-code.is-pay { font-size: 13px; }
 .kop-offers .hxo-apply {
   height: 34px; margin-right: 6px; padding: 0 10px 0 13px; font-size: 12.5px;
@@ -30127,7 +30134,7 @@ button.hxo-apply { border: 0; cursor: pointer; -webkit-tap-highlight-color: tran
 }
 .kop-one.has-offer .kop-was s { font-size: 1.15em; font-weight: 700; }
 /* a pack with a coupon applied: what one kit comes to, under the pack's price */
-.kop-one .kop-each { padding: 5px 10px; border-radius: 999px; background: #e9f0ff; font: 700 12px / 1 var(--f-sans); color: #33456b; white-space: nowrap; }
+.kop-one .kop-each { grid-column: 1 / -1; justify-self: end; margin-top: 8px; padding: 5px 10px; border-radius: 999px; background: #e9f0ff; font: 700 12px / 1 var(--f-sans); color: #33456b; white-space: nowrap; }
 .kop-one .kop-each b { font-weight: 800; color: #0c203a; font-variant-numeric: tabular-nums; }
 .kop-one.has-offer .kop-save { color: #12804a; font-weight: 800; }
 .kop-one .kop-price > b.is-new { animation: kopNew 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
