@@ -1,0 +1,386 @@
+/* ---------- For parents (home, after "Who it's for") ---------- */
+.pz {
+  --pz: #ff6b6b; /* the parent colour from the "Who it's for" map */
+  --pz-deep: #d9534f;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(48px, 6vw, 88px) 0;
+  color: var(--ink);
+  background:
+    radial-gradient(40% 55% at 80% 30%, rgba(255, 107, 107, 0.13), transparent 70%),
+    radial-gradient(35% 45% at 5% 85%, rgba(122, 160, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, var(--paper), #f8f7f4);
+}
+.pz .kicker {
+  color: var(--pz-deep);
+}
+.pz h2 {
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.04;
+  color: var(--navy-800);
+}
+.pz h2 em {
+  font-style: normal;
+  color: var(--pz-deep);
+}
+
+/* coloured icon chip (colour from --c) */
+.pz-fic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, white);
+}
+.pz-fic svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- the stage: one white card, words on the left, the film on the right ---------- */
+.pz-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  border-radius: 36px;
+  overflow: hidden;
+  background: linear-gradient(115deg, #fff 50%, #fff7f5);
+  border: 1px solid rgba(217, 83, 79, 0.12);
+  box-shadow: 0 70px 120px -80px rgba(14, 38, 64, 0.55), 0 0 0 10px rgba(255, 255, 255, 0.5);
+}
+.pz-copy {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  min-width: 0;
+  padding: clamp(32px, 4vw, 52px) 0 clamp(32px, 4vw, 52px) clamp(28px, 5vw, 64px);
+}
+
+.pz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 22px;
+}
+.pz-cta svg {
+  width: 18px;
+  height: 18px;
+  transition: translate 0.25s var(--ease);
+}
+.pz-cta:hover svg {
+  translate: 4px 0;
+}
+
+/* the film on the right: the parent and child with the kit, then the parent account on a phone */
+.pz-visual {
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 3vw, 36px);
+}
+.pz-video {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 26px;
+  background: #fbf7f5;
+  box-shadow: 0 40px 80px -50px rgba(14, 38, 64, 0.55), 0 0 0 1px rgba(217, 83, 79, 0.1);
+}
+
+/* the ten features: one card with three tabs; the open tab's features in two columns
+   (main.js switches tabs, and moves to the next one by itself while the section is on screen) */
+.pz-tabs {
+  display: grid;
+  margin-top: 24px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--line-light);
+  box-shadow: 0 18px 36px -28px rgba(14, 38, 64, 0.4);
+  overflow: hidden;
+}
+.pz-tablist {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--line-light);
+  background: #fafafa;
+}
+.pz-tablist button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 0.25s var(--ease), background 0.25s var(--ease);
+}
+.pz-tablist button + button {
+  border-left: 1px solid var(--line-light);
+}
+.pz-tablist button span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 6px;
+  border-radius: 6px;
+  color: var(--ink-muted);
+  background: rgba(15, 33, 56, 0.06);
+  transition: inherit;
+}
+.pz-tablist button:hover {
+  color: var(--navy-800);
+}
+.pz-tablist button[aria-selected='true'] {
+  color: var(--navy-800);
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--g) 7%, white));
+}
+.pz-tablist button[aria-selected='true'] span {
+  color: #fff;
+  background: var(--g);
+  box-shadow: 0 6px 12px -6px var(--g);
+}
+/* the line under the open tab; it fills while the tab waits to move on */
+.pz-tablist button i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--g);
+  transform-origin: left;
+  scale: 0 1;
+}
+.pz-tablist button[aria-selected='true'] i {
+  scale: 1 1;
+}
+.pz-tablist button[aria-selected='true'].is-timing i {
+  animation: pz-fill var(--pz-wait, 5s) linear both;
+}
+@keyframes pz-fill {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+.pz-panel {
+  grid-row: 2;
+  grid-column: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  animation: pz-in 0.45s var(--ease) both;
+}
+/* closed tabs keep their space (all three share one cell), so the box never changes height */
+.pz-panel[hidden] {
+  display: flex;
+  visibility: hidden;
+  animation: none;
+}
+@keyframes pz-in {
+  from { opacity: 0; translate: 0 6px; }
+}
+.pz-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1; /* a tab with fewer lines of text stretches its cards to fill the box */
+}
+/* each feature is a small card tinted in its own colour */
+.pz-panel li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  background: color-mix(in srgb, var(--c) 5%, white);
+  border: 1px solid color-mix(in srgb, var(--c) 14%, white);
+  transition: background 0.25s var(--ease), border-color 0.25s var(--ease), translate 0.25s var(--ease);
+}
+.pz-panel li:hover {
+  background: color-mix(in srgb, var(--c) 10%, white);
+  border-color: color-mix(in srgb, var(--c) 30%, white);
+  translate: 0 -2px;
+}
+/* the cards come in one after another when their tab opens */
+.pz-panel:not([hidden]) li {
+  animation: pz-in 0.5s var(--ease) both;
+}
+.pz-panel li:nth-child(2) { animation-delay: 70ms; }
+.pz-panel li:nth-child(3) { animation-delay: 140ms; }
+.pz-panel li:nth-child(4) { animation-delay: 210ms; }
+.pz-panel:not([hidden]) .pz-win {
+  animation: pz-in 0.5s var(--ease) 260ms both;
+}
+/* an odd last card takes the whole row, so no gap is left */
+.pz-panel li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+/* what the tab's features add up to, in the tab's colour */
+.pz-win {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--g) 80%, var(--navy-800));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--g) 13%, white), color-mix(in srgb, var(--g) 3%, white));
+  border-left: 3px solid var(--g);
+}
+.pz-win svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--g);
+}
+.pz-panel .pz-fic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 75%, white), var(--c));
+  box-shadow: 0 8px 16px -8px var(--c), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: rotate 0.3s var(--ease), scale 0.3s var(--ease);
+}
+.pz-panel li:hover .pz-fic {
+  rotate: -6deg;
+  scale: 1.06;
+}
+.pz-panel .pz-fic svg {
+  width: 18px;
+  height: 18px;
+}
+.pz-panel b {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy-800);
+}
+
+@media (max-width: 900px) {
+  .pz-stage {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 28px;
+  }
+  /* one column: the heading and intro, then the film, then the tabs, then the button.
+     The copy box dissolves so its pieces and the film can be ordered in the same column. */
+  .pz-copy {
+    display: contents;
+    --pz-side: clamp(22px, 5vw, 48px);
+  }
+  .pz-copy > * {
+    margin-inline: var(--pz-side);
+  }
+  .pz-copy > .kicker {
+    margin-top: 36px;
+  }
+  .pz-visual {
+    order: 1;
+    padding: 24px clamp(16px, 4vw, 40px) 0;
+  }
+  .pz-tabs {
+    order: 2;
+  }
+  .pz-actions {
+    order: 3;
+    margin-bottom: clamp(24px, 5vw, 40px);
+  }
+}
+@media (max-width: 640px) {
+  .pz-stage {
+    border-radius: 24px;
+    box-shadow: 0 50px 90px -60px rgba(14, 38, 64, 0.5), 0 0 0 6px rgba(255, 255, 255, 0.5);
+  }
+  .pz-copy {
+    --pz-side: 20px;
+  }
+  .pz-copy > .kicker {
+    margin-top: 28px;
+  }
+  .pz-cta {
+    width: 100%;
+  }
+  .pz-tablist button {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 60px;
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+  /* two columns of cards, icon above the words, so every tab fills the same box */
+  .pz-panel {
+    padding: 12px;
+  }
+  .pz-panel ul {
+    gap: 8px;
+  }
+  .pz-panel li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    font-size: 12.5px;
+  }
+  .pz-panel li:last-child:nth-child(odd) {
+    flex-direction: row;
+    align-items: center;
+  }
+  .pz-panel b {
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+  .pz-panel .pz-fic {
+    width: 34px;
+    height: 34px;
+  }
+  .pz-win {
+    font-size: 13px;
+  }
+  .pz-visual {
+    padding: 20px 14px 0;
+  }
+  .pz-video {
+    border-radius: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-panel li {
+    transition: none;
+  }
+  .pz-panel li:hover {
+    translate: none;
+  }
+  .pz-panel li,
+  .pz-panel .pz-win,
+  .pz-panel li:hover .pz-fic {
+    animation: none !important;
+    rotate: none;
+    scale: none;
+  }
+  .pz-panel,
+  .pz-tablist button.is-timing i {
+    animation: none;
+  }
+}

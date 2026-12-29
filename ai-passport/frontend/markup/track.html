@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <!-- Google Tag Manager and Analytics: loaded by consent.js only after the visitor accepts (DPDP Act, 2023) -->
+    <script src="/consent.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Track your order — Yaticorp X3</title>
+    <meta name="description" content="Track your Yaticorp X3 order: accepted, packed, dispatched, delivered." />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#f3f6fe" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/checkout.css" />
+    <link rel="stylesheet" href="/src/track.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&family=Montserrat:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="co-body">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="t-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+      <symbol id="t-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></symbol>
+      <symbol id="t-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+      <symbol id="t-accept" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h3" /></symbol>
+      <symbol id="t-pack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></symbol>
+      <symbol id="t-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17.5" cy="17.5" r="1.8" /></symbol>
+      <symbol id="t-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="t-return" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></symbol>
+      <symbol id="t-pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></symbol>
+    </svg>
+
+    <header class="co-nav">
+      <a class="co-logo" href="/" aria-label="Back to the Yaticorp X3 site"><img src="/yaticorp-x3-logo.svg" alt="Yaticorp X3" width="837" height="115" /></a>
+    </header>
+
+    <main class="co-main">
+      <div class="co-wrap">
+        <a class="co-backlink home-ic" href="/" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" /></svg></a>
+        <!-- lookup -->
+        <section class="tr-lookup trk" id="trLookup">
+          <div class="trk-copy">
+            <p class="trk-eyebrow"><i aria-hidden="true"></i>Order tracking</p>
+            <h1>Track your order</h1>
+            <p class="co-lead">Enter your order ID or the mobile number you ordered with.</p>
+            <form class="tr-form tr-search" id="trForm" novalidate role="search">
+              <label class="tr-sr" for="tQuery">Order ID or mobile number</label>
+              <div class="tr-searchbox">
+                <svg aria-hidden="true"><use href="#t-search" /></svg>
+                <input id="tQuery" name="q" type="text" autocomplete="off" placeholder="Order ID or 10-digit mobile number" required />
+                <button class="co-pay tr-go" type="submit">Search</button>
+              </div>
+            </form>
+            <p class="co-msg" id="trMsg" role="status" aria-live="polite"></p>
+            <ul class="trk-hints" aria-label="What you can search with">
+              <li><span class="trk-hint-ic" aria-hidden="true"><svg><use href="#t-accept" /></svg></span><span><b>Order ID</b>Looks like X3-26-1001</span></li>
+              <li><span class="trk-hint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.500" width="10" height="19" rx="2.500" /><path d="M11 18h2" /></svg></span><span><b>Mobile number</b>The one used at checkout</span></li>
+            </ul>
+            <p class="trk-help">Your order ID is shown on the confirmation screen after payment. Need help? <a href="/contact">Contact us</a></p>
+          </div>
+
+          <aside class="trk-pass" aria-label="The four stops of your order">
+            <div class="trk-pass-main">
+              <div class="bp-head">
+                <span class="bp-brand">YATICORP<b>X3</b></span>
+                <span class="bp-tag">Tracking pass</span>
+              </div>
+              <ol class="trk-stops">
+                <li><span class="trk-ic" aria-hidden="true"><svg><use href="#t-accept" /></svg></span><div><b>Accepted</b><small>Order and payment received.</small></div></li>
+                <li><span class="trk-ic" aria-hidden="true"><svg><use href="#t-pack" /></svg></span><div><b>Packed</b><small>Your kit is packed and sealed.</small></div></li>
+                <li><span class="trk-ic" aria-hidden="true"><svg><use href="#t-truck" /></svg></span><div><b>Dispatched</b><small>With the courier, on its way.</small></div></li>
+                <li><span class="trk-ic" aria-hidden="true"><svg><use href="#t-home" /></svg></span><div><b>Delivered</b><small>Handed over at your address.</small></div></li>
+              </ol>
+            </div>
+            <div class="trk-pass-stub">
+              <p>See the date for every stop, live.</p>
+              <div class="bp-code" aria-hidden="true"><i class="bp-bars"></i><span>YATICORPX3 · THINK BEYOND</span></div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- result -->
+        <section class="tr-result" id="trResult" hidden>
+          <div class="tr-head">
+            <div>
+              <p class="tr-hello" id="rHello" hidden></p>
+              <h1>Order <span id="rId">#X3-26-1001</span></h1>
+              <p class="co-lead" id="rStatus">Accepted</p>
+            </div>
+          </div>
+
+          <!-- map -->
+          <div class="tr-map" aria-label="Delivery route map">
+            <svg class="tr-map-svg" viewBox="0 0 800 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(14,38,64,0.06)" stroke-width="1" /></pattern>
+                <linearGradient id="land" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe9f7" /><stop offset="1" stop-color="#efe6d4" /></linearGradient>
+                <linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b3fae" /><stop offset="1" stop-color="#2350d8" /></linearGradient>
+              </defs>
+              <!-- clean map -->
+              <rect width="800" height="340" fill="#eef1ec" />
+              <!-- parks -->
+              <rect x="250" y="40" width="150" height="90" rx="14" fill="#dfe9da" />
+              <rect x="440" y="200" width="110" height="70" rx="12" fill="#dfe9da" />
+              <rect x="60" y="40" width="90" height="70" rx="12" fill="#e3ebdf" />
+              <!-- water -->
+              <path d="M150 0 C 168 60, 128 92, 152 140 S 222 200, 206 258 S 168 318, 186 340" fill="none" stroke="#cfdcea" stroke-width="16" stroke-linecap="round" />
+              <ellipse cx="560" cy="300" rx="70" ry="22" fill="#cfdcea" />
+              <!-- road casings + roads -->
+              <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M0 210 C 120 230, 260 160, 400 210 S 640 262, 800 222" stroke="#dcdfe4" stroke-width="13" />
+                <path d="M600 0 C 590 80, 640 120, 620 200 S 600 300, 640 340" stroke="#dcdfe4" stroke-width="11" />
+                <path d="M0 110 H 800" stroke="#dcdfe4" stroke-width="9" />
+                <path d="M420 0 V 340" stroke="#dcdfe4" stroke-width="9" />
+                <path d="M0 210 C 120 230, 260 160, 400 210 S 640 262, 800 222" stroke="#ffffff" stroke-width="9" />
+                <path d="M600 0 C 590 80, 640 120, 620 200 S 600 300, 640 340" stroke="#ffffff" stroke-width="7" />
+                <path d="M0 110 H 800" stroke="#ffffff" stroke-width="5" />
+                <path d="M420 0 V 340" stroke="#ffffff" stroke-width="5" />
+              </g>
+              <!-- city blocks -->
+              <rect x="612" y="52" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="612" y="82" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="612" y="112" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="612" y="142" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="646" y="52" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="646" y="82" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="646" y="112" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="646" y="142" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="680" y="52" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="680" y="82" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="680" y="142" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="714" y="52" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="714" y="82" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="714" y="142" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="748" y="52" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="748" y="82" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="748" y="112" width="26" height="22" rx="3" fill="#e4e7ec" /><rect x="748" y="142" width="26" height="22" rx="3" fill="#e4e7ec" />
+              <rect x="30" y="196" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="30" y="222" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="30" y="248" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="60" y="196" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="60" y="222" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="60" y="248" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="90" y="196" width="22" height="18" rx="3" fill="#e4e7ec" /><rect x="90" y="248" width="22" height="18" rx="3" fill="#e4e7ec" />
+              <!-- origin marker: Yaticorp X3 -->
+              <g transform="translate(110 250)">
+                <circle r="20" fill="rgba(27,63,174,0.10)" />
+              </g>
+              <!-- route -->
+              <path id="routeBase" d="M110 250 C 230 120, 330 290, 430 180 S 620 70, 690 120" fill="none" stroke="rgba(14,38,64,0.22)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12" />
+              <path id="routeDone" d="M110 250 C 230 120, 330 290, 430 180 S 620 70, 690 120" fill="none" stroke="url(#routeGrad)" stroke-width="5" stroke-linecap="round" />
+              <!-- return route (drawn only for returned orders) -->
+              <path id="routeBackBase" d="" fill="none" stroke="rgba(180,66,60,0.22)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10" />
+              <path id="routeBack" d="" fill="none" stroke="#c45a52" stroke-width="4.5" stroke-linecap="round" />
+              <!-- stage dots along the route -->
+              <g id="stageDots"></g>
+              <!-- origin -->
+              <g transform="translate(110 250)">
+                <circle r="16" fill="rgba(27,63,174,0.12)" />
+                <circle r="7" fill="#1b3fae" />
+              </g>
+              <!-- destination pin -->
+              <g transform="translate(690 120)">
+                <ellipse cx="0" cy="4" rx="14" ry="5" fill="rgba(14,38,64,0.18)" />
+                <use href="#t-pin" x="-16" y="-34" width="32" height="32" fill="#b4423c" />
+              </g>
+            </svg>
+            <span class="tr-label tr-from"><small id="fromLabel">From</small><b>Yaticorp X3</b></span>
+            <span class="tr-label tr-to"><small>To</small><b id="rCity">Your city</b></span>
+            <span class="tr-retmark" id="retMark" hidden><i></i><span><small>Returned from</small><b id="retCity">—</b></span></span>
+            <!-- the travelling passport -->
+            <div class="tr-passport tr-truck" id="trPassport" aria-hidden="true">
+              <svg viewBox="0 0 120 78" class="tk">
+                <ellipse cx="60" cy="72" rx="50" ry="4" fill="rgba(14,38,64,.22)" />
+                <!-- cargo box -->
+                <rect x="4" y="8" width="72" height="50" rx="6" fill="#0e2640" />
+                <rect x="8" y="12" width="64" height="42" rx="4" fill="none" stroke="#8fb0ff" stroke-width="1.5" />
+                <g class="tk-label">
+                  <!-- the full X3 logo on a white panel (the logo is dark, the box is navy) -->
+                  <rect x="12" y="16" width="56" height="34" rx="4" fill="#fff" />
+                  <image href="/x3-logo.svg" x="15" y="18.5" width="50" height="29" preserveAspectRatio="xMidYMid meet" />
+                </g>
+                <!-- cab -->
+                <path d="M78 22h20l14 16v20H78z" fill="#2350d8" />
+                <path d="M84 27h12l9 10H84z" fill="#cfe0ff" />
+                <rect x="78" y="50" width="34" height="8" fill="#1b3fae" />
+                <rect x="108" y="44" width="5" height="4" rx="1" fill="#f6d58a" />
+                <!-- wheels -->
+                <g class="tk-wheel"><circle cx="24" cy="60" r="9" fill="#13213a" /><circle cx="24" cy="60" r="4" fill="#cfd5df" /><path d="M24 56v8M20 60h8" stroke="#13213a" stroke-width="1.4" /></g>
+                <g class="tk-wheel"><circle cx="94" cy="60" r="9" fill="#13213a" /><circle cx="94" cy="60" r="4" fill="#cfd5df" /><path d="M94 56v8M90 60h8" stroke="#13213a" stroke-width="1.4" /></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- stages -->
+          <ol class="tr-stages" id="trStages">
+            <li data-k="accepted"><span class="tr-ic"><svg><use href="#t-accept" /></svg></span><b>Accepted</b><small data-date>—</small></li>
+            <li data-k="packed"><span class="tr-ic"><svg><use href="#t-pack" /></svg></span><b>Packed</b><small data-date>—</small></li>
+            <li data-k="dispatched"><span class="tr-ic"><svg><use href="#t-truck" /></svg></span><b>Dispatched</b><small data-date>—</small></li>
+            <li data-k="delivered"><span class="tr-ic"><svg><use href="#t-home" /></svg></span><b>Delivered</b><small data-date>—</small></li>
+          </ol>
+
+          <div class="tr-details">
+            <div><span>Customer</span><b id="rName">—</b></div>
+            <div><span>Item</span><b id="rItem">Yaticorp X3 × 1</b></div>
+            <div><span>Total</span><b id="rTotal">—</b></div>
+            <div><span>Deliver to</span><b id="rAddr">—</b></div>
+          </div>
+
+          <!-- Delivered orders: the customer can review the kit (shown on the site after approval) -->
+          <form class="tr-review" id="trReview" novalidate hidden>
+            <div class="tr-review-head">
+              <h2>How is your Yaticorp X3?</h2>
+              <p>Your review helps other students and parents decide. It appears on our website after a quick check.</p>
+            </div>
+            <fieldset class="tr-stars">
+              <legend>Your rating</legend>
+              <div class="tr-stars-row"><input type="radio" name="rvRating" id="rvS5" value="5" /><label for="rvS5" title="Excellent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z" /></svg><span class="sr-only">5 stars — Excellent</span></label><input type="radio" name="rvRating" id="rvS4" value="4" /><label for="rvS4" title="Good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z" /></svg><span class="sr-only">4 stars — Good</span></label><input type="radio" name="rvRating" id="rvS3" value="3" /><label for="rvS3" title="Okay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z" /></svg><span class="sr-only">3 stars — Okay</span></label><input type="radio" name="rvRating" id="rvS2" value="2" /><label for="rvS2" title="Poor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z" /></svg><span class="sr-only">2 stars — Poor</span></label><input type="radio" name="rvRating" id="rvS1" value="1" /><label for="rvS1" title="Bad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z" /></svg><span class="sr-only">1 star — Bad</span></label></div>
+              <span class="tr-stars-word" id="rvWord" aria-hidden="true">Tap a star</span>
+            </fieldset>
+            <div class="co-field">
+              <label for="rvText">Your review</label>
+              <textarea id="rvText" rows="4" maxlength="600" placeholder="What did you like? How are you using the X3 Passport, Card and Badge?"></textarea>
+              <small class="tr-count" id="rvCount">0 / 600</small>
+            </div>
+            <div class="co-field">
+              <label for="rvPhone">Mobile number used for this order</label>
+              <input id="rvPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10-digit mobile number" />
+              <small class="tr-hint">So we know the review comes from the buyer. It is never shown.</small>
+            </div>
+            <p class="co-msg" id="rvMsg" role="status" aria-live="polite"></p>
+            <button class="co-pay" type="submit" id="rvSend">Submit review</button>
+          </form>
+          <div class="tr-review tr-review-done" id="trReviewDone" hidden>
+            <span class="tr-review-tick" aria-hidden="true"><svg><use href="#t-check" /></svg></span>
+            <h2>Thank you for your review!</h2>
+            <p>It will appear on our website once our team has checked it.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="co-foot">
+      <nav class="co-foot-nav" aria-label="Policies"><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a><a href="/refund">Refund &amp; Cancellation</a><a href="/shipping">Shipping &amp; Delivery</a><a href="/contact">Contact Us</a></nav>
+      <p>© <span id="coYear">2026</span> Yaticorp India Pvt Ltd. All rights reserved. · <a href="mailto:contact@yaticorp.com">contact@yaticorp.com</a> · <a href="tel:+919535440195">+91 9535440195</a></p>
+    </footer>
+    <script type="module" src="/src/track.js"></script>
+    <script type="module" src="/src/salesiq.js"></script>
+  </body>
+</html>
