@@ -2,7 +2,9 @@
 // GET /api/offers. The home page's price card and the checkout's coupon card both draw them from here, each with an
 // Apply button. What a code takes off is worked out here only to show it — the server prices the order
 // (/api/coupons/check, /api/orders/create), the same way.
-//   an offer: { code, type: 'percent' | 'off', value, max, min, once, fees, expiresAt, pay }
+//   an offer: { code, type: 'percent' | 'off', value, max, min, once, fees, expiresAt, pay, packs }
+// packs: the packs and family combos an offer is kept to (their keys: 'squad', 'batch', 'family-2-2'…). It works only
+// on an order that has one of them, and counts on those alone; null: any order.
 // pay: the one way of paying an offer is for, as shopping apps run their bank and UPI offers — { method: 'upi' },
 // { method: 'card' } (any card) or { method: 'card', bank: 'HDFC' } (that bank's cards); null: any way of paying.
 
@@ -43,18 +45,22 @@ export function loadOffers() {
   return asked;
 }
 
-// rupees a code takes off an order of `amount` rupees: 0 when the order is too small for it (an order is never free)
-export function offerSaving(o, amount) {
+// rupees a code takes off an order of `amount` rupees: 0 when the order is too small for it (an order is never free).
+// cart: the packs and combos in the order, [{ key, price }] — a code kept to some of them counts on those alone, and
+// takes nothing off an order with none of them.
+export function offerSaving(o, amount, cart = []) {
   if (o.min && amount < o.min) return 0;
-  let off = o.type === 'percent' ? Math.floor((amount * o.value) / 100) : Number(o.value) || 0;
+  const on = o.packs?.length ? cart.filter((c) => o.packs.includes(c.key)).reduce((n, c) => n + c.price, 0) : amount;
+  if (!on) return 0;
+  let off = o.type === 'percent' ? Math.floor((on * o.value) / 100) : Number(o.value) || 0;
   if (o.max) off = Math.min(off, o.max);
-  return Math.max(0, Math.min(Math.floor(off), amount - 1));
+  return Math.max(0, Math.min(Math.floor(off), on, amount - 1));
 }
 
 // the offers for an order of `amount` rupees, the biggest saving first; ones the order is too small for come last
-export function rankOffers(items, amount) {
+export function rankOffers(items, amount, cart = []) {
   return items
-    .map((o) => ({ ...o, saving: offerSaving(o, amount) }))
+    .map((o) => ({ ...o, saving: offerSaving(o, amount, cart) }))
     .sort((a, b) => b.saving - a.saving || (a.min || 0) - (b.min || 0));
 }
 

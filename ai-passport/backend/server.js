@@ -129,9 +129,19 @@ const cleanPay = (pay) => {
   if (method === 'card') return { method, ...(OFFER_BANKS.includes(pay.bank) ? { bank: pay.bank } : {}) };
   return null;
 };
+// A code can be kept to some of the student offers with more than one kit (packs and family combos): packs =
+// ['squad', 'batch']. It then works only on an order that has one of them, and counts on those offers alone — not on
+// what else is in the order. null: any order.
+const OFFER_PACKS = Object.keys(PACKS).filter((k) => PACKS[k].students + PACKS[k].parents > 1);
+const cleanPacks = (list) => {
+  const keys = Array.isArray(list) ? [...new Set(list.filter((k) => OFFER_PACKS.includes(k)))] : [];
+  return keys.length ? keys : null;
+};
+const packShort = (k) => PACKS[k].name.replace(/ \(.*\)$/, ''); // "Batch Pack (10 Students)" → "Batch Pack"
 // What a code takes off an order of `amount` rupees: { code, discount, fees }, or { error } when it cannot be used.
-// fees: whether delivery and handling are charged with it (see couponFees).
-async function couponFor(input, amount, phone10 = '') {
+// fees: whether delivery and handling are charged with it (see couponFees). pack, kp: the offers in the order (packOf)
+// and the kit prices they were priced with, for a code kept to some offers.
+async function couponFor(input, amount, phone10 = '', pack = null, kp = null) {
   const code = str(input, 30).toUpperCase();
   const saved = CODE_RE.test(code) ? await Coupons.findOne({ _id: code }) : null;
   const rule = saved || (Object.hasOwn(COUPON_LIST, code) ? COUPON_LIST[code] : null);
@@ -143,9 +153,17 @@ async function couponFor(input, amount, phone10 = '') {
     if (saved.once && phone10 && (await couponUses(code, { 'customer.phone10': phone10 }))) return { error: 'You have already used this coupon.' };
   }
   if (rule.min && amount < rule.min) return { error: `This coupon works on orders of ₹${Number(rule.min).toLocaleString('en-IN')} or more.` };
-  let discount = rule.percent ? Math.floor((amount * rule.percent) / 100) : Number(rule.off) || 0;
+  // a code kept to some offers: the order needs one of them, and the discount counts on what those come to
+  const only = cleanPacks(rule.packs);
+  let basis = amount;
+  if (only) {
+    const mine = pack && kp ? pack.key.split(',').filter((k) => only.includes(k)) : [];
+    if (!mine.length) return { error: `This coupon works only on: ${only.map(packShort).join(', ')}.` };
+    basis = mine.reduce((n, k) => n + packPrice(PACKS[k], kp), 0);
+  }
+  let discount = rule.percent ? Math.floor((basis * rule.percent) / 100) : Number(rule.off) || 0;
   if (rule.max) discount = Math.min(discount, rule.max);
-  discount = Math.max(0, Math.min(Math.floor(discount), amount - 1)); // an order is never free
+  discount = Math.max(0, Math.min(Math.floor(discount), basis, amount - 1)); // an order is never free
   if (!discount) return { error: 'This coupon gives no discount on this order.' };
   const pay = cleanPay(rule.pay);
   return { code, discount, fees: saved ? saved.fees === true : rule.fees !== false, ...(pay ? { pay } : {}) };
@@ -929,7 +947,7 @@ app.post('/api/coupons/check', limit(30, 10 * 60e3), async (req, res) => {
   const kp = plan.single ? SINGLE_PRICES : kitPricesFor(plan.kit ? await countryOf(req) : 'IN');
   const amount = pack ? packPrice(pack, kp) : (plan.kit ? (student ? kp.student : kp.other) : plan.price) * qty;
   const ticket = ticketCode(req.body?.code);
-  const coupon = ticket ? ticketFor(ticket, amount, { qty, pack, kit: plan.kit }) : await couponFor(req.body?.code, amount, digits(req.body?.phone).slice(-10));
+  const coupon = ticket ? ticketFor(ticket, amount, { qty, pack, kit: plan.kit }) : await couponFor(req.body?.code, amount, digits(req.body?.phone).slice(-10), pack, kp);
   if (coupon.error) return res.status(400).json({ error: coupon.error });
   const busy = ticket && (await ticketBusy(ticket, digits(req.body?.phone).slice(-10) || null));
   if (busy) return res.status(409).json({ error: busy });
@@ -959,7 +977,7 @@ async function shownOffers() {
     .filter((c) => c.percent > 0 || c.off > 0)
     .map((c) => ({
       code: c._id, type: c.percent ? 'percent' : 'off', value: Number(c.percent || c.off), max: (c.percent && Number(c.max)) || null, min: Number(c.min) || null,
-      once: c.once === true, fees: c.fees === true, expiresAt: c.expiresAt || null, pay: cleanPay(c.pay),
+      once: c.once === true, fees: c.fees === true, expiresAt: c.expiresAt || null, pay: cleanPay(c.pay), packs: cleanPacks(c.packs),
     }));
   offersCache = { at: Date.now(), items };
   return items;
@@ -1001,7 +1019,7 @@ app.post('/api/orders/create', limit(15, 10 * 60e3), async (req, res) => {
   // a coupon typed on the order summary comes off that price; a code that cannot be used stops the order, so nobody
   // pays more than the summary showed
   const ticket = ticketCode(req.body?.coupon);
-  const coupon = ticket ? ticketFor(ticket, listAmount, { qty, pack, kit: plan.kit }) : str(req.body?.coupon, 30) ? await couponFor(req.body.coupon, listAmount, customer.phone10) : null;
+  const coupon = ticket ? ticketFor(ticket, listAmount, { qty, pack, kit: plan.kit }) : str(req.body?.coupon, 30) ? await couponFor(req.body.coupon, listAmount, customer.phone10, pack, kp) : null;
   if (coupon?.error) return res.status(400).json({ error: `${coupon.error} Remove the coupon and try again.` });
   if (ticket && !(await holdTicket(ticket, customer.phone10)))
     return res.status(409).json({ error: `${(await ticketBusy(ticket, customer.phone10)) || 'This coupon number cannot be used right now.'} Remove the coupon and try again.` });
@@ -1918,7 +1936,8 @@ app.get('/api/admin/coupons', requireAdmin, async (req, res) => {
    off: rupees off · min: smallest order it works on · limit: how many orders may use it · expiresAt: last moment
    it works · once: one order per mobile number · fees: charge delivery and handling with it · show: listed on the
    site as an offer with an Apply button (the home page's price card and the checkout) · pay: the one way of paying
-   it is for (UPI, cards, one bank's cards — see cleanPay) · active: paused or not. */
+   it is for (UPI, cards, one bank's cards — see cleanPay) · packs: the packs and combos it is kept to (see
+   cleanPacks) · active: paused or not. */
 const whole = (v, lo, hi) => (Number.isInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
 // the fields of a coupon from the admin form; `only` (an edit) reads just the fields that were sent
 function cleanCoupon(b = {}, only = false) {
@@ -1945,11 +1964,12 @@ function cleanCoupon(b = {}, only = false) {
   }
   for (const k of ['once', 'fees', 'active', 'show']) if (has(k)) set[k] = b[k] === true;
   if (has('pay')) set.pay = cleanPay(b.pay); // null: any way of paying
+  if (has('packs')) set.packs = cleanPacks(b.packs); // null: any order
   return { set };
 }
 const couponOut = (c, used = {}) => ({
   code: c._id, type: c.percent ? 'percent' : 'off', value: c.percent || c.off || 0, max: c.max || null, min: c.min || null, limit: c.limit || null,
-  expiresAt: c.expiresAt || null, once: c.once === true, fees: c.fees === true, show: c.show === true, pay: cleanPay(c.pay), active: c.active !== false, createdAt: c.createdAt || null,
+  expiresAt: c.expiresAt || null, once: c.once === true, fees: c.fees === true, show: c.show === true, pay: cleanPay(c.pay), packs: cleanPacks(c.packs), active: c.active !== false, createdAt: c.createdAt || null,
   uses: used.uses || 0, given: used.given || 0, sales: used.sales || 0, ...(c.fixed ? { fixed: true } : {}),
 });
 app.get('/api/admin/coupon-codes', requireAdmin, async (_req, res) => {
@@ -1957,13 +1977,16 @@ app.get('/api/admin/coupon-codes', requireAdmin, async (_req, res) => {
   // a code set in COUPONS (the server's settings) is shown too; it can only be changed there
   const fixed = Object.entries(COUPON_LIST)
     .filter(([code]) => !saved.some((c) => c._id === code))
-    .map(([code, r]) => ({ _id: code, percent: r.percent, off: r.off, max: r.max, min: r.min, fees: r.fees !== false, show: r.show === true, pay: r.pay, fixed: true }));
+    .map(([code, r]) => ({ _id: code, percent: r.percent, off: r.off, max: r.max, min: r.min, fees: r.fees !== false, show: r.show === true, pay: r.pay, packs: r.packs, fixed: true }));
   const all = [...saved, ...fixed];
   const used = await Orders.aggregate([
     { $match: { 'coupon.code': { $in: all.map((c) => c._id) }, 'coupon.ticket': { $ne: true }, stage: { $in: STAGES } } },
     { $group: { _id: '$coupon.code', uses: { $sum: 1 }, given: { $sum: '$coupon.discount' }, sales: { $sum: '$amount' } } },
   ]).toArray();
-  res.json({ items: all.map((c) => couponOut(c, used.find((u) => u._id === c._id))), prices: { student: PRICE, other: OTHER_PRICE }, fee: DELIVERY_FEE + HANDLING_FEE });
+  res.json({ items: all.map((c) => couponOut(c, used.find((u) => u._id === c._id))), prices: { student: PRICE, other: OTHER_PRICE }, fee: DELIVERY_FEE + HANDLING_FEE,
+    // the offers a code can be kept to ("Applies to" in the coupon form), at India's prices
+    packs: OFFER_PACKS.map((k) => ({ key: k, name: PACKS[k].name, price: packPrice(PACKS[k], KIT_PRICES.IN) })),
+  });
 });
 app.post('/api/admin/coupon-codes', requireAdmin, async (req, res) => {
   const code = str(req.body?.code, 30).toUpperCase();
