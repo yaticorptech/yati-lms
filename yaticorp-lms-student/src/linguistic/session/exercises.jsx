@@ -275,13 +275,18 @@ export function PassageStep({ step }) {
     const [reading, setReading] = useState(false);
     const [loading, setLoading] = useState(false);
     const stopper = useRef(null);
+    // Why it could not be read (2026-12-23): shown under the button, gone on the next tap.
+    const [voiceError, setVoiceError] = useState('');
     const p = step.passage;
     useEffect(() => () => stopper.current?.(), []);
-    usePrefetch(readingSpeech([p.text]), [p.text]);
+    // In the course's own language (2026-12-23): it was always asked for as English, so a Russian, Spanish or German
+    // passage went to the English voice, which cannot read it. (An Indian course's was put right by its script.)
+    const locale = step.targetLocale || 'en-IN';
+    usePrefetch(readingSpeech([p.text], locale), [p.text, locale]);
     const toggle = () => {
         if (reading) { stopper.current?.(); stopper.current = null; setReading(false); return; }
-        setReading(true);
-        stopper.current = readAloud([p.text], 'en-IN', { onLoading: setLoading, onEnd: () => { stopper.current = null; setReading(false); } });
+        setReading(true); setVoiceError('');
+        stopper.current = readAloud([p.text], locale, { onLoading: setLoading, onError: setVoiceError, onEnd: () => { stopper.current = null; setReading(false); setLoading(false); } });
     };
     return (
         <div className="lingo-in space-y-4">
@@ -292,6 +297,7 @@ export function PassageStep({ step }) {
                     {reading ? <>{loading ? <Loader2 size={15} className="animate-spin" /> : <Square size={15} />} {T('Stop')}</> : <><Headphones size={17} /> {T('Read aloud')}</>}
                 </button>
             </div>
+            {voiceError && <p className="text-sm font-bold" style={{ color: COLORS.red.ink }} role="alert" data-voice-error>{voiceError}</p>}
             <div className="space-y-3 rounded-2xl border-2 border-[#E5E5E5] p-4 text-[17px] font-semibold leading-8 text-[#4b4b4b] sm:p-5" data-passage>
                 {String(p.text).split(/\n+/).map((x, i) => <p key={i}>{x}</p>)}
             </div>
@@ -639,9 +645,14 @@ function Tiles({ words, value, onChange, locked, tone, language, correction = nu
     // word", in every language; it was tap once for the meaning, again to place, 2026-11-06): the tile goes into the answer,
     // is read aloud in its own language, and its meaning shows where it always did — under the tile tapped (the user,
     // the same day: "keep the meaning as before, only the single tap").
+    // The tiles' sounds asked for as the question opens, so a tile tapped is not waited for.
+    usePrefetch(words.map((w) => [w, speak || tileVoice(w, language)]), [words.join('|'), speak, language]);
     const tap = (i, e) => {
         const w = words[i];
-        if (soundOn()) play(null, w, speak || tileVoice(w, language));
+        // `any` (2026-12-26, the owner's picture: Kannada tiles in a Hindi course, "why is the Kannada voice not coming"):
+        // read in the tile's own language whatever the course is — without it only the course's language was read, so
+        // a tile in the student's own language was silent. As the choices and the matching pairs already are.
+        if (soundOn()) play(null, w, speak || tileVoice(w, language), { any: true });
         if (meanings?.[w]) hint.show(`t${i}`, meanings[w], e, meaningLang, { toggle: false }); else hint.close();
         onChange([...placed, i]);
     };

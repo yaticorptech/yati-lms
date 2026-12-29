@@ -5,6 +5,10 @@ node_modules/
 dist/
 build/
 dist-ssr/
+# the combined website (npm run build) and the X3 site's own build folders
+site-dist/
+.next/
+out/
 
 # Environment / secrets — never commit these
 .env

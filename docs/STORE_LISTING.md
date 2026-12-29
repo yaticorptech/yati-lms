@@ -106,7 +106,7 @@ Data types collected: Contact Info (name, email, phone), User Content (photos, d
 
 ## App Store — Review notes (paste into the Notes field)
 
-YATICORPX3 is the mobile app of an institutional learning platform (learn.yaticorp.com). Students sign in with the activation card number their college gives them — use the demo card number below. The mock interview under Interview Prep uses the microphone and on-device speech recognition; tap "Use voice" and allow the microphone and speech recognition to try it, or answer by typing. Staff can open the admin console from the "Admin sign in" link on the sign-in screen (admin login below).
+YATICORPX3 is the mobile app of an institutional learning platform (learn.yaticorp.com). Students sign in with the activation card number their college gives them — use the demo card number below. The mock interview under Interview Prep uses the microphone and on-device speech recognition; tap "Use voice" and allow the microphone and speech recognition to try it, or answer by typing. Staff can open the admin console from the "Admin sign in" link on the sign-in screen (admin login below). Wallet points are reward points, not money: students earn them by learning or receive them from their institution, cannot buy them with money in the app or anywhere else, and cannot withdraw or exchange them for cash. Points are used only to unlock extra practice inside the app.
 
 Demo student card number: ____________
 Admin login: ____________

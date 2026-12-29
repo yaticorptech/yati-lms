@@ -14,3 +14,13 @@ git+https://github.com/huggingface/parler-tts.git
 protobuf==4.25.9
 sentencepiece==0.2.2
 transformers==4.46.1
+# Kokoro (kokoro_engine.py, 2026-12-22). Needs Python 3.10+: left out on 3.9, where the service is Parler alone.
+kokoro==0.9.4; python_version >= "3.10"
+# Kokoro's Japanese and Chinese. Japanese also needs its dictionary once: python -m unidic download (the Dockerfile does it).
+misaki[ja,zh]==0.9.4; python_version >= "3.10"
+# Piper (piper_engine.py, 2026-12-23): German, Russian and Arabic. 1.2.0 is the MIT-licensed line (later ones are
+# GPL); its phonemizer has builds up to Python 3.11 only.
+piper-tts==1.2.0; python_version < "3.12"
+# Intel Macs only: the newest llvmlite (needed by parler-tts through numba) has no build for them.
+numba==0.60.0; sys_platform == "darwin" and platform_machine == "x86_64"
+llvmlite==0.43.0; sys_platform == "darwin" and platform_machine == "x86_64"

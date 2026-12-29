@@ -1643,6 +1643,8 @@ const ACHIEVEMENTS = [
 
 const dashboard = async (user) => {
     const [progress, config] = await Promise.all([progressOf(user._id).then((p) => numberCertificates(user._id, p).catch(() => p)), getConfig()]);
+    // A plan from before the time went by the lessons: given its course's own time, once (sizePlan).
+    if (await sizePlan(progress)) await progress.save().catch((e) => console.error('[linguistic] plan not resized:', e.message));
     const lessons = await lessonsFor(progress);
     const { lessonOpen, levelOpen } = access(lessons, progress);
     const done = (l) => isDone(progress, l._id);
@@ -1993,21 +1995,75 @@ const FULL_PER_DAY = 3;
 const MINUTES_PER_LESSON = 7;
 const EXTRA = ['unit', 'hear', 'words', 'listen', 'sentences'];
 const isExtra = (l) => EXTRA.includes(l.review);
-const planOf = (progress) => (progress?.plans || []).find((p) => inCourse(p, courseOf(progress))) || null;
+// The learning plan can be taken out of Language Learning with LINGUISTIC_PLAN=off (and the student app's
+// parts/plan.js PLAN_ON false): then no student has one, every lesson is on the path and nothing is shared out by
+// days; what students had stays in the database. On unless set so (2026-12-24: taken out, then put back the same day).
+const planOn = () => process.env.LINGUISTIC_PLAN !== 'off';
+const planOf = (progress) => (planOn() ? (progress?.plans || []).find((p) => inCourse(p, courseOf(progress))) || null : null);
 /*
  * The time is set by itself (2026-11-04, "set the time automatically; don't give the learning days to choose"):
  * 90 days from Section 1 for a Beginner; 60 days of the Advanced lessons for one who passed the Advanced entry test.
  * A plan made so is marked `auto`; one a student chose before then keeps its days.
  */
 const AUTO_DAYS = { beginner: 90, advanced: 60 };
+/*
+ * The time by the course's own lessons (2026-12-24, the owner: "for each language, based on the lessons, make the time
+ * period and fix that"): a language with more lessons gets more days, at LESSONS_PER_DAY lessons a day (about twenty
+ * minutes), in whole weeks. It counts every lesson of the plan from where the student starts — Section 1, or the
+ * section their entry test opened — so a course's time is the same for everyone who starts there, and does not move as
+ * lessons are finished. The 90 and 60 days above are only what is used when a course's lessons cannot be counted.
+ */
+const LESSONS_PER_DAY = 3;
+/*
+ * A harder language is learnt more slowly, so the same number of lessons gets more days (2026-12-24, the owner: "why
+ * all other languages only 8 weeks? some languages are tough to learn"). Lessons a day, by the language learnt:
+ *   3     English, Kannada, Hindi — the languages most students here already meet every day
+ *   2.5   Spanish, Portuguese, French, German — a new language in letters the student already reads
+ *   2     the other languages of India, Urdu and Russian — a new script to learn as well
+ *   1.5   Arabic, Chinese, Japanese, Korean — a new script and sounds or grammar far from the student's own
+ * The owner's to change: a language's pace is its line here.
+ */
+const PACE = { en: 3, kn: 3, hi: 3, es: 2.5, pt: 2.5, fr: 2.5, de: 2.5, ar: 1.5, zh: 1.5, ja: 1.5, ko: 1.5 };
+const paceOf = (course) => PACE[course || 'en'] || 2;
+const sizedDays = (count, course) => Math.max(7, Math.ceil(count / (course === undefined ? LESSONS_PER_DAY : paceOf(course)) / 7) * 7);
+/**
+ * A plan made before the time went by the lessons (the 90 days, or a time the student once chose — "2 weeks") is given
+ * its course's own time: its first day stays where it was, so "Day 14" is still Day 14, of the new number. True when
+ * the plan was changed (it is then to be saved).
+ */
+const sizePlan = async (progress) => {
+    const p = planOf(progress);
+    const course = courseOf(progress);
+    // Done already at this language's pace; or a time chosen since (setPlan), which is kept as chosen.
+    if (!p || (p.sized && (!p.auto || (p.pace === paceOf(course) && p.span === PLAN_SPAN)))) return false;
+    const lessons = await allLessonsFor(progress);
+    const walk = walkFrom(lessons, startOf(progress));
+    if (!walk.length) return false;
+    // The lessons stay as they were (2026-12-24, the owner: "don't add the lessons, keep the same as before" — a plan of
+    // the main lessons, given more days, brought the extra practice back: Beginner went from 113 lessons to 151 and a
+    // finished part was "in progress" again). A plan of the main lessons stays one; only its days change, counted from
+    // the lessons it has.
+    const tier = p.tier === 'main' ? 'main' : 'full';
+    p.days = sizedDays((tier === 'main' ? walk.filter((l) => !isExtra(l)) : walk).length, course);
+    p.pace = paceOf(course);
+    p.span = PLAN_SPAN;
+    p.tier = tier;
+    p.auto = true;
+    p.sized = true;
+    progress.markModified('plans');
+    return true;
+};
 /** Where a student's roadmap starts: the section their entry test opened, else Section 1. */
 const startOf = (progress) => { const j = jumpOf(progress); return j?.status === 'passed' ? j.level : START; };
 const autoDaysOf = (progress) => AUTO_DAYS[startOf(progress)] || AUTO_DAYS.beginner;
 
 /** The lessons from a level on, in path order (units.js): the roadmap's order. */
-// The plan covers Sections 1–5 as before; Sections 6–10 (2026-11-17, real-life speaking) follow at the student's own pace,
-// so the 90 days, the tiers and the lessons a day stay as they were.
-const PLAN_LEVELS = ['beginner', 'elementary', 'intermediate', 'advanced', 'professional'];
+// The plan covers every section, 1 to 10 (2026-12-26, the owner: "make the roadmap cover all 10 sections" — its card
+// said 161 / 208 lessons beside section cards that add up to 388). Till then it stopped at Section 5, and Sections
+// 6–10 (2026-11-17, real-life speaking) followed at the student's own pace. `span` on a plan is how many sections it
+// was sized for: one sized for five is given its days again, for ten (sizePlan).
+const PLAN_LEVELS = [...LEVELS];
+const PLAN_SPAN = PLAN_LEVELS.length;
 const walkFrom = (lessons, level) => LEVELS.slice(lvl(level || 'beginner')).filter((l) => PLAN_LEVELS.includes(l)).flatMap((l) => pathOrder(lessons.filter((x) => x.level === l)));
 /** What a plan of `days` would hold, with `left` of every lesson still to do and `leftMain` of the main ones. */
 const planFor = (days, left, leftMain) => {
@@ -2046,6 +2102,7 @@ const retier = async (progress) => {
  * again). A student who never made one is asked (PlanQuestion.jsx).
  */
 const carryPlan = async (progress) => {
+    if (!planOn()) return;
     if (planOf(progress) || !(progress.plans || []).length) return;
     const last = [...progress.plans].sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))[0];
     // A plan set by itself is set by itself again, for where this course starts (2026-11-04).
@@ -2058,12 +2115,17 @@ const carryPlan = async (progress) => {
 
 /** The plan in this course, `days` from today (`auto`: set by itself), with the daily goal to match; not saved here. */
 const makePlan = async (progress, days, { auto = false } = {}) => {
+    if (!planOn()) return; // no plans while the plan is taken out
     const course = courseOf(progress);
     progress.plans = (progress.plans || []).filter((p) => !inCourse(p, course));
     const lessons = await allLessonsFor(progress);
-    const left = walkFrom(lessons, startOf(progress)).filter((l) => !isDone(progress, l._id));
-    const plan = planFor(Number(days), left.length, left.filter((l) => !isExtra(l)).length);
-    progress.plans.push({ course, days: plan.days, tier: plan.tier, startedAt: new Date(), ...(auto ? { auto: true } : {}) });
+    const walk = walkFrom(lessons, startOf(progress));
+    const left = walk.filter((l) => !isDone(progress, l._id));
+    // Set by itself: the course's own time, by its lessons (sizedDays); the days passed in are for a time that was chosen.
+    const length = auto && walk.length ? sizedDays(walk.length, course) : Number(days);
+    const plan = planFor(length, left.length, left.filter((l) => !isExtra(l)).length);
+    progress.plans.push({ course, days: plan.days, tier: plan.tier, startedAt: new Date(), ...(auto ? { auto: true, ...(walk.length ? { sized: true, pace: paceOf(course), span: PLAN_SPAN } : {}) } : { sized: true }) });
+    // (A time chosen from now on — setPlan — is kept as chosen: only plans from before 2026-12-24 are given the course's own.)
     // The daily goal to match: the XP of the day's lessons.
     const xp = Math.ceil(plan.perDay) * ((await require('../rewards/services/configService').xpFor('linguistic_lesson')) || 20);
     progress.dailyGoal = GOALS.find((g) => g >= xp) || GOALS[GOALS.length - 1];
@@ -2143,6 +2205,7 @@ const roadmapOf = (progress, lessons, { summary = false } = {}) => {
 /** The roadmap page: the plan and its days, and the plans to choose from (to make one, or change it). */
 const roadmapView = async (user) => {
     const progress = await progressOf(user._id);
+    if (await sizePlan(progress)) await progress.save();
     const lessons = await lessonsFor(progress);
     return {
         ...courseView(progress), plan: roadmapOf(progress, lessons),
@@ -2247,7 +2310,8 @@ const setAbout = async (user, { reason, know, focus, topics, studyTime, aim, sty
  * ("en,kn,hi", or "all") changes the list; the tests open them all (tests/helpers.js).
  */
 const openCourses = () => {
-    const set = String(process.env.LINGUISTIC_OPEN_COURSES || 'en,kn,hi').trim().toLowerCase();
+    // Tulu too since 2026-12-26 (the owner: "don't lock the Tulu language").
+    const set = String(process.env.LINGUISTIC_OPEN_COURSES || 'en,kn,hi,tcy').trim().toLowerCase();
     return set === 'all' ? null : set.split(',').map((x) => x.trim()).filter(Boolean);
 };
 const allCoursesUsers = new Set();
@@ -2279,7 +2343,9 @@ const courseView = (progress) => ({
     course: { ...courseInfo(courseOf(progress)), full: courseOf(progress) === 'en' },
     // Finished (2026-10-28): every section of the course done — the next language can be chosen.
     courseDone: courseDone(progress),
-    courses: courses().map((c) => ({ ...c, begun: c.code === 'en' ? !!progress.placement?.level : !!progress.courseStart?.[c.code], done: courseDone(progress, c.code), ...(courseLocked(progress, c.code) ? { locked: true, ...(isDemo(progress) ? { soon: true } : {}) } : {}) }))
+    // Then the languages on their way (courses.js COMING — Tulu): shown, "working on it", never to be chosen.
+    courses: [...courses().map((c) => ({ ...c, begun: c.code === 'en' ? !!progress.placement?.level : !!progress.courseStart?.[c.code], done: courseDone(progress, c.code), ...(courseLocked(progress, c.code) ? { locked: true, ...(isDemo(progress) ? { soon: true } : {}) } : {}) })),
+        ...require('./courses').comingCourses().map((c) => ({ ...c, begun: false, done: false }))]
 });
 
 /**
@@ -2335,7 +2401,10 @@ const setKnows = async (user, body = {}) => {
 // For a demo card, every language but its own two is shown locked, as being worked on (demoLangs above).
 const languageView = (progress) => ({
     language: infoOf(languageOf(progress)), languageChosen: !!progress.language,
-    languages: isDemo(progress) ? languages().map((l) => (demoLangs().includes(l.code) ? l : { ...l, locked: true, soon: true })) : languages()
+    // Then the languages on their way (courses.js COMING — Tulu, 2026-12-26: "in both I speak and I want to learn"): shown
+    // as a language spoken too, "working on it", not to be chosen — the lessons' meanings and tips are not written in it.
+    languages: [...(isDemo(progress) ? languages().map((l) => (demoLangs().includes(l.code) ? l : { ...l, locked: true, soon: true })) : languages()),
+        ...require('./courses').comingCourses().map((c) => ({ code: c.code, name: c.name, native: c.native, locale: c.locale, group: c.group, mark: c.mark, locked: true, soon: true }))]
 });
 
 /** Choose the language meanings and translations are shown in. */
@@ -2420,5 +2489,6 @@ module.exports = {
     numberCertificates,
     MODULE_LABEL, LEVEL_LABEL, grammarOf, publishedLessons, progressOf, access, currentLevel, publicLesson, touchLesson, noteMistake, saveAttempt, pay,
     checkPractice, submitQuiz, submitTalk, submitWriting, saveSpeaking, placementPublic, submitPlacement, placementLevel, dailyQuestions, rebuildDaily,
+    sizedDays, paceOf,
     versionOf, changedSince, noteOpenAll, noteAllCourses, noteDemo, presetDemo, opensAll, startJump, jumpOf, entryAllowed, startUnitJump, unitJumpAllowed, rightAnswerOf, dashboard, moduleView, pathView, notesOf, withAnswerSay, setKnows, withSays, soundsIn, openChest, openMistakes, setPlan, autoPlan, AUTO_DAYS, roadmapView, planChoices, PLAN_DAYS, forStudent, lessonsFor, serve, setCourse, courseView, placedLevel, inCourse, checkQuizAnswer, bankFor, bankWords, setLanguage, chooseLevel, setGoal, setAbout, GOALS, REASONS, languageView, localize, languageOf, findQuestion, judge, streakOf, pointsOf, lessonEntry, isDone, publicQuestion, quizOf, certificateNumber, checkLevel
 };

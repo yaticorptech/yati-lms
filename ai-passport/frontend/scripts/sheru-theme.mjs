@@ -1,0 +1,119 @@
+// Writes src/checkout-sheru.css: a copy of the checkout's styles (src/checkout.css) in the Sheru Bhai Club colours,
+// which /sheru-bhai-checkout loads instead of checkout.css. The colours move to the Sheru Bhai palette:
+//   blues → brushed gold · navy → espresso · pale blue tints → porcelain / sand · blue-grey text → warm grey
+// Greens (success), reds (errors) and oranges are left as they are. Run it again after changing checkout.css:
+//   node scripts/sheru-theme.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+const src = fs.readFileSync(path.join(root, 'src/checkout.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+// ---------- colours ----------
+const hex2 = (n) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0');
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hslToRgb(h, s, l) {
+  h /= 360;
+  if (!s) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = (t) => {
+    t = (t + 1) % 1;
+    return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p);
+  };
+  return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+}
+// a blue-family colour → its Sheru Bhai counterpart (null: leave it)
+function remap(r, g, b) {
+  const [h, s, l] = rgbToHsl(r, g, b);
+  if (h < 195 || h > 268 || s < 0.06) return null; // not blue
+  if (l < 0.3) return hslToRgb(28, Math.min(s, 0.34), Math.max(l, 0.08)); // navy ink → espresso
+  if (l > 0.86) return hslToRgb(38, Math.min(0.55, 0.25 + s * 0.3), Math.max(l - 0.01, 0.9)); // pale tint → porcelain / sand
+  if (s < 0.32) return hslToRgb(30, Math.min(s, 0.18), l); // blue-grey text → warm grey
+  return hslToRgb(37, 0.5, Math.min(Math.max(l - 0.06, 0.3), 0.5)); // blue → brushed gold
+}
+const COLOR = /#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*([\d.]+%?))?\s*\)/g;
+let changed = false;
+function recolor(value) {
+  return value.replace(COLOR, (m, hex, R, G, B, A) => {
+    let r, g, b, a = null;
+    if (hex) {
+      const full = hex.length <= 4 ? [...hex].map((c) => c + c).join('') : hex;
+      [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+      if (full.length === 8) a = parseInt(full.slice(6, 8), 16) / 255;
+    } else {
+      [r, g, b] = [R, G, B].map(Number);
+      if (A != null) a = A.endsWith('%') ? parseFloat(A) / 100 : parseFloat(A);
+    }
+    const out = remap(r, g, b);
+    if (!out) return m;
+    changed = true;
+    const [nr, ng, nb] = out.map(Math.round);
+    return a == null ? `#${hex2(nr)}${hex2(ng)}${hex2(nb)}` : `rgba(${nr}, ${ng}, ${nb}, ${+a.toFixed(3)})`;
+  });
+}
+
+// ---------- a small CSS reader: rules, @media / @supports blocks (kept), @keyframes and others (skipped) ----------
+function splitTop(str, sep) {
+  const out = [];
+  let depth = 0, quote = null, cur = '';
+  for (const ch of str) {
+    if (quote) { cur += ch; if (ch === quote) quote = null; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth--;
+    if (ch === sep && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+function blocks(css) {
+  const out = [];
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf('{', i);
+    if (open < 0) break;
+    const head = css.slice(i, open).trim();
+    let depth = 1, j = open + 1;
+    for (; j < css.length && depth; j++) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}') depth--;
+    }
+    out.push({ head, body: css.slice(open + 1, j - 1) });
+    i = j;
+  }
+  return out;
+}
+// Every rule is copied as it is (same selectors, same order, same at-rules), with only the colours changed: the cascade
+// is exactly checkout.css's, so nothing that a later rule turned off comes back.
+function walk(css, indent = '') {
+  let out = '';
+  for (const { head, body } of blocks(css)) {
+    if (head.startsWith('@') && body.includes('{')) {
+      out += `${indent}${head} {\n${walk(body, indent + '  ')}${indent}}\n`;
+      continue;
+    }
+    const decls = splitTop(body, ';').map((d) => d.trim()).filter(Boolean);
+    const kept = decls.map((d) => {
+      const colon = d.indexOf(':');
+      return colon < 0 ? d : `${d.slice(0, colon).trim()}:${recolor(d.slice(colon + 1))}`;
+    });
+    out += `${indent}${head} {\n${kept.map((d) => `${indent}  ${d.trim()};`).join('\n')}\n${indent}}\n`;
+  }
+  return out;
+}
+
+const css = `/* GENERATED by scripts/sheru-theme.mjs from src/checkout.css — do not edit; run the script again instead.
+   src/checkout.css in the Sheru Bhai Club colours, loaded instead of it on /sheru-bhai-checkout. Hand-made theme rules: src/sheru.css. */
+${walk(src)}`;
+fs.writeFileSync(path.join(root, 'src/checkout-sheru.css'), css);
+console.log(`✓ src/checkout-sheru.css — ${(css.match(/\{/g) || []).length} rules`);

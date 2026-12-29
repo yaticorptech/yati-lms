@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import { ADMIN_VIEW_KEY, forgetStudent } from '../utils/sessionExpiry';
+import { HOME_URL } from '../utils/home';
 
 export { ADMIN_VIEW_KEY };
 
@@ -57,7 +58,7 @@ const open = (data) => {
     localStorage.setItem('studentToken', student.token);
     localStorage.setItem('studentData', JSON.stringify(student));
     localStorage.setItem(ADMIN_VIEW_KEY, JSON.stringify({ by: viewedBy || 'Super Admin', name: student.name }));
-    window.location.replace('/');
+    window.location.replace(HOME_URL);
 };
 
 const AdminAccess = () => {
@@ -102,7 +103,7 @@ const AdminAccess = () => {
                             className="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
                             Open {data.name}&apos;s dashboard
                         </button>
-                        <button type="button" onClick={() => window.location.replace('/')}
+                        <button type="button" onClick={() => window.location.replace(HOME_URL)}
                             className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">
                             Keep {current.name || 'them'} signed in
                         </button>

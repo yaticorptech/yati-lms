@@ -33,7 +33,8 @@ const coursesOf = async (s) => (await app.call(s.token)('GET', '/')).body.course
 describe('only English, Kannada and Hindi to learn', () => {
     test('a student: the others shown locked; Spanish refused, Hindi chosen', async () => {
         const list = await coursesOf(plain);
-        assert.deepEqual(list.filter((c) => !c.locked).map((c) => c.code).sort(), ['en', 'hi', 'kn']);
+        // And Tulu, open since 2026-12-26.
+        assert.deepEqual(list.filter((c) => !c.locked).map((c) => c.code).sort(), ['en', 'hi', 'kn', 'tcy']);
         assert.ok(list.filter((c) => c.locked).length >= 18, 'the other languages locked');
         const es = await app.call(plain.token)('POST', '/course', { course: 'es', start: 'beginner' });
         assert.equal(es.status, 400);

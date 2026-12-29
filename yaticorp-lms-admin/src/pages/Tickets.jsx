@@ -163,7 +163,6 @@ const Tickets = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 lg:p-6 rounded-2xl shadow-sm border border-slate-200">
                 <div className="min-w-0">
                     <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Support Tickets</h1>
-                    <p className="text-sm lg:text-base text-slate-500 mt-1">Manage and resolve support requests from students, teachers and organizations</p>
                 </div>
             </div>
 

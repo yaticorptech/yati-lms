@@ -13,6 +13,8 @@ import MascotProvider from './mascot/MascotProvider.jsx'
 import { initNative } from './native/platform'
 import { startLiveUpdates } from './native/liveUpdate'
 import { startScrollCalm } from './utils/scrollCalm'
+import SiteRouter from './site/SiteRouter.jsx'
+import { COMBINED_SITE } from './utils/home'
 
 // In development, no service worker (2026-11-12): one left on localhost by a production build (vite preview) kept
 // serving the old app's files, so code changes never showed. It is removed with its caches, and the page loaded
@@ -52,17 +54,20 @@ startLiveUpdates()
 // Looping decorations hold still while the page scrolls, so it scrolls smoothly on a phone.
 startScrollCalm()
 
+// On the combined website the Dashboard is at /dashboard (utils/home.js); everywhere else, the usual router.
+const AppRouter = COMBINED_SITE ? SiteRouter : BrowserRouter
+
 const root = ReactDOM.createRoot(document.getElementById('root'))
 root.render(
   <React.StrictMode>
     {/* React Router 7's behaviour now, which also silences its two "future flag" console warnings. */}
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <AppRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <MascotProvider>
           <App />
         </MascotProvider>
       </AuthProvider>
-    </BrowserRouter>
+    </AppRouter>
   </React.StrictMode>,
 )
 

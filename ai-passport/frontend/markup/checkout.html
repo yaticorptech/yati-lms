@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <!-- Google Tag Manager and Analytics: loaded by consent.js only after the visitor accepts (DPDP Act, 2023) -->
+    <script src="/consent.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Checkout — Yaticorp X3</title>
+    <meta name="description" content="Order the Yaticorp X3 learning kit: X3 Passport, X3 Card and X3 Badge." />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#f3f6fe" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/checkout.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&family=Montserrat:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="co-body">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="c-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m8.5 12 2.5 2.5 4.5-5" /></symbol>
+      <symbol id="c-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="c-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></symbol>
+      <symbol id="c-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></symbol>
+      <symbol id="c-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></symbol>
+      <symbol id="c-truck" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" /></symbol>
+      <symbol id="c-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></symbol>
+      <symbol id="c-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.120 2.120 0 0 1 3 3L7 19l-4 1 1-4z" /></symbol>
+      <symbol id="c-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></symbol>
+    </svg>
+
+    <header class="co-nav">
+      <div class="co-nav-left">
+        <a class="co-logo" id="coLogo" href="/" aria-label="Yaticorp X3 home"><img src="/yaticorp-x3-logo.svg" alt="Yaticorp X3" width="837" height="115" /><span class="co-sb-title">Sheru Bhai</span></a>
+      </div>
+      <div class="co-nav-right">
+        <div class="nav-ics">
+          <a class="co-home home-ic" id="coBack" href="/" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" /></svg></a>
+        </div>
+        <span class="co-secure"><svg><use href="#c-lock" /></svg>Secure checkout</span>
+      </div>
+    </header>
+
+    <main class="co-main">
+      <div class="co-wrap">
+        <!-- Visitors in Nepal (prices shown in NPR) fill in the same checkout, but no payment is taken online: on the
+             last step their details go to the Nepal office (checkout.js: showNepalDone) and this is shown in place of
+             the form: the details are submitted, and how to reach the Nepal office. -->
+        <section class="np-gate" id="npGate" hidden aria-labelledby="npTitle" tabindex="-1">
+          <div class="np-lead">
+            <p class="np-kicker is-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500" /></svg>Details submitted</p>
+            <h1 id="npTitle">Thank you, <span id="npName">there</span>. Your details are submitted.</h1>
+            <p class="np-text">Online payment is not open for Nepal, so nothing has been charged. Please contact our Nepal office, or call the number below, to confirm your order, the price and delivery.</p>
+            <p class="np-ref" id="npRefRow"><span>Your reference</span><b id="npRef"></b><small>Tell this to the office when you call</small></p>
+            <dl class="np-prices" aria-label="Yaticorp X3 kit prices in Nepal">
+              <div data-np="tier"><dt>For students</dt><dd data-inr="945">₹945</dd></div>
+              <div data-np="tier"><dt>For everyone else</dt><dd data-inr="2598">₹2,598</dd></div>
+              <!-- the home page's Buy now (one price for everyone): ₹5,000, shown here in Nepalese rupees -->
+              <div data-np="single" hidden><dt>Yaticorp X3 kit</dt><dd data-inr="5000">₹5,000</dd></div>
+            </dl>
+            <!-- the numbers to call: add the Nepal office numbers here as more "np-btn" links -->
+            <div class="np-actions">
+              <a class="np-btn" href="tel:+919535440195">Call +91 95354 40195</a>
+              <a class="np-btn is-ghost" href="mailto:contact@yaticorp.com?subject=Yaticorp%20X3%20kit%20order%20from%20Nepal">Email the Nepal team</a>
+            </div>
+            <p class="np-more"><a href="/contact">All contact details</a><span aria-hidden="true">·</span><a href="/">Back to home</a></p>
+          </div>
+          <ul class="np-offices" aria-label="Nepal offices">
+            <li>
+              <span class="np-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg></span>
+              <div><b>Birtamod, Jhapa Office</b><address>Mukti Chowk Tole, Bhadrapur Road, Ward No. 4, Birtamod, Jhapa, Nepal - 57200</address>
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=Mukti%20Chowk%20Tole%2C%20Bhadrapur%20Road%2C%20Birtamod%2C%20Jhapa%2C%20Nepal" target="_blank" rel="noopener">Open in Maps<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg></a></div>
+            </li>
+            <li>
+              <span class="np-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg></span>
+              <div><b>Kathmandu Office</b><address>P86F+G8R, 1 Kamalpokhari St, Kathmandu, Bagmati Province - 44600</address>
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=P86F%2BG8R%20Kamalpokhari%20St%2C%20Kathmandu%2C%20Nepal" target="_blank" rel="noopener">Open in Maps<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg></a></div>
+            </li>
+          </ul>
+        </section>
+        <!-- Choose your offer: two cards side by side. Picking one shows its form right below, on this same page
+             (checkout.js): student → student details first; not a student → delivery PIN first. -->
+<button type="button" class="sto-back co-goback" id="goBack"><svg aria-hidden="true"><use href="#c-back" /></svg>Back</button>
+        <section class="of-choose" id="ofChoose" hidden aria-labelledby="ofTitle">
+          <h1 id="ofTitle">Choose Your Category</h1>
+          <p class="of-sub">Unlock exclusive pricing tailored for you</p>
+          <p class="gift-note" data-gift><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1" /><path d="M5 12.5V20h14v-7.5M12 8.5V20M12 8.5C10.5 5 6.5 4.5 6.5 7c0 1.5 2.5 1.5 5.5 1.5Zm0 0C13.5 5 17.5 4.5 17.5 7c0 1.5-2.5 1.5-5.5 1.5Z" /></svg><span>Order within <b class="gift-clock" role="timer" aria-live="off">4:00:00</b> and get a free <strong>Sheru Bhai Club Card</strong>, printed and delivered with your kit</span></p>
+          <div class="of-opts" id="ofOpts">
+          <a class="of-opt of-opt-student" id="pickStudent" href="/checkout?qty=1&amp;offer=student">
+            <span class="of-head"><span class="of-name">For Students</span><svg class="of-art" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#eef3ff" /><path d="M28 14 10 22.5 28 31l14.5-6.8V34h3V22.5z" fill="#1f5eea" /><path d="M17 27.6v6.6c0 3 4.9 6 11 6s11-3 11-6v-6.6L28 32.8z" fill="#14224f" /><circle cx="44" cy="35.5" r="2.2" fill="#f5a524" /></svg><span class="of-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span></span>
+            <span class="of-body">
+              <span class="of-text">Students get <em>80% off</em> — the Yaticorp X3 Kit for just <span class="of-pr"><b data-inr="945">₹945</b> <s data-inr="4725">₹4,725</s></span></span>
+            </span>
+          </a>
+          <a class="of-opt of-opt-other" id="pickOther" href="/checkout?qty=1&amp;offer=other">
+            <span class="of-head"><span class="of-name">For Others</span><svg class="of-art" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#eef3ff" /><path d="M23 14h10a3 3 0 0 1 3 3v2h-3.2v-1.8h-9.6V19H20v-2a3 3 0 0 1 3-3Z" fill="#14224f" /><rect x="11" y="19" width="34" height="23" rx="4" fill="#1f5eea" /><path d="M11 29h34v2.4H11z" fill="#14224f" opacity="0.35" /><rect x="24.5" y="26.5" width="7" height="7" rx="1.8" fill="#f5a524" /></svg><span class="of-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span></span>
+            <span class="of-body">
+              <span class="of-text">Everyone else gets <em data-off="other">45% off</em> — the Yaticorp X3 Kit for just <span class="of-pr"><b data-inr="2598">₹2,598</b> <s data-inr="4725">₹4,725</s></span></span>
+            </span>
+          </a>
+          </div>
+          <p class="of-pickhint" id="ofPickHint">Select an option to continue.</p>
+        </section>
+
+        <!-- Student offers: opens as its own page after the student details (checkout.js fills the list).
+             Add on an offer goes on to the delivery details. -->
+        <section class="sto" id="pkPage" hidden aria-labelledby="pkTitle">
+          <header class="sto-hero">
+            <p class="sto-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5-10-5Z" fill="currentColor" /><path d="M6 11.6V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>Exclusive student pricing</p>
+            <h1 id="pkTitle">Student Offers</h1>
+            <p class="sto-sub">Choose the offer that fits you — one kit, a pack with friends, or a combo for the family.</p>
+            <p class="gift-note" data-gift><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1" /><path d="M5 12.5V20h14v-7.5M12 8.5V20M12 8.5C10.5 5 6.5 4.5 6.5 7c0 1.5 2.5 1.5 5.5 1.5Zm0 0C13.5 5 17.5 4.5 17.5 7c0 1.5-2.5 1.5-5.5 1.5Z" /></svg><span>Order within <b class="gift-clock" role="timer" aria-live="off">4:00:00</b> and get a free <strong>Sheru Bhai Club Card</strong>, printed and delivered with your kit</span></p>
+          </header>
+          <div class="sto-list" id="pkList" aria-busy="true"><div class="sto-skel-grid" aria-hidden="true"><div class="sto-skel"><i></i><i></i><i></i><b></b></div><div class="sto-skel"><i></i><i></i><i></i><b></b></div><div class="sto-skel"><i></i><i></i><i></i><b></b></div><div class="sto-skel"><i></i><i></i><i></i><b></b></div></div></div>
+        </section>
+
+        <ol class="co-steps" aria-label="Checkout steps">
+          <li class="is-on is-now" id="stepDelivery" aria-current="step"><span>1</span><b>Delivery</b></li>
+          <li id="stepDetails"><span>2</span><b>Your Details</b></li>
+          <li id="stepReview"><span>3</span><b>Review &amp; Payment</b></li>
+          <li id="stepDone"><span>4</span><b>Order Confirmed</b></li>
+        </ol>
+
+        <div class="co-grid" id="coGrid">
+          <!-- Details form -->
+          <form class="co-form" id="coForm" novalidate>
+            <div id="coEdit">
+            <!-- the picked offer card moves in here (checkout.js), so the offer and its form read as one card -->
+            <div class="of-choose of-inform" id="ofInForm" hidden></div>
+            <!-- the student offer picked on the offers page, with a way back to change it -->
+            <div class="sto-chosen" id="pkChosen" hidden><span class="sto-chosen-txt"><small>Your offer</small><b id="pkChosenName"></b></span><strong id="pkChosenPrice"></strong><button type="button" class="rv-edit" id="pkChange">Change</button></div>
+            <h1 id="edTitle">Check delivery</h1>
+            <p class="co-lead" id="edLead">Where should we deliver your order?</p>
+
+            <fieldset class="co-card sv-card" id="fsStudent" hidden>
+              <legend class="sv-legend">
+                <span class="sv-ttl"><b>Student details</b></span>
+              </legend>
+              <div class="co-row co-2">
+                <div class="co-field">
+                  <label for="sFirst">First name</label>
+                  <input id="sFirst" type="text" maxlength="60" autocomplete="given-name" enterkeyhint="next" placeholder="First name" />
+                  <small class="co-err"></small>
+                </div>
+                <div class="co-field">
+                  <label for="sLast">Last name</label>
+                  <input id="sLast" type="text" maxlength="60" autocomplete="family-name" enterkeyhint="next" placeholder="Last name" />
+                  <small class="co-err"></small>
+                </div>
+              </div>
+              <!-- Mobile number: asked once here; the delivery step's number starts filled with it (checkout.js) -->
+              <div class="co-row">
+                <div class="co-field">
+                  <label for="sPhone">Mobile number</label>
+                  <div class="sv-phone"><span class="sv-phone-code" aria-hidden="true">+91</span><input id="sPhone" type="tel" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="tel-national" placeholder="10-digit mobile number" maxlength="10" /></div>
+                  <small class="co-err"></small>
+                </div>
+              </div>
+              <div class="co-row">
+                <div class="co-field">
+                  <label for="sLevelBtn">Current level of education</label>
+                  <div class="sv-combo">
+                    <button type="button" class="sv-select" id="sLevelBtn" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="sLevelList"><span>Select your level</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+                    <ul class="st-suggest" id="sLevelList" role="listbox" aria-label="Level of education" hidden></ul>
+                  </div>
+                  <select id="sLevel" hidden tabindex="-1" aria-hidden="true">
+                    <option value="">Select your level</option>
+                    <option>Primary School (Class 1–5)</option>
+                    <option>Middle School (Class 6–8)</option>
+                    <option>Secondary School (Class 9–10)</option>
+                    <option>Higher Secondary / PUC (Class 11–12)</option>
+                    <option>Diploma / ITI</option>
+                    <option>Undergraduate (Bachelor's degree)</option>
+                    <option>Postgraduate (Master's degree)</option>
+                    <option>Doctorate (PhD)</option>
+                    <option>Other</option>
+                  </select>
+                  <small class="co-err"></small>
+                </div>
+              </div>
+              <div class="co-row">
+                <div class="co-field sv-inst">
+                  <label for="stInst">School / college / university</label>
+                  <input id="stInst" type="text" maxlength="120" autocomplete="off" placeholder="Search your school or college" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stSuggest" aria-describedby="stInstHint" />
+                  <ul class="st-suggest" id="stSuggest" role="listbox" aria-label="Matching schools and colleges" hidden></ul>
+                  <small class="co-hint" id="stInstHint">Pick your institution from the list, or type the full name if it isn’t listed.</small>
+                  <small class="co-err"></small>
+                </div>
+              </div>
+            </fieldset>
+
+
+            <fieldset class="co-card" id="fsDelivery">
+              <legend><svg><use href="#c-pin" /></svg>Delivery area</legend>
+              <div class="co-row">
+                <div class="co-field co-pinfield">
+                  <label for="cPin">PIN code</label>
+                  <div class="co-pinbox">
+                    <input id="cPin" aria-describedby="pinHint" name="pin" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="postal-code" placeholder="6-digit PIN code" maxlength="6" required />
+                    <button type="button" class="co-location" id="useLocation" aria-label="Use my current location" title="Use my current location"><svg aria-hidden="true"><use href="#c-pin" /></svg></button>
+                    <span class="co-pinstate" id="pinState" aria-hidden="true"></span>
+                  </div>
+                  <template id="deliveryBadge"><span class="co-delivery-badge"><svg aria-hidden="true"><use href="#c-truck" /></svg><span>Free delivery to <b></b></span></span></template>
+                  <small class="co-hint" id="pinHint" role="status">Enter your delivery PIN code to check your area.</small>
+                  <small class="co-err"></small>
+                  <div id="pinMatches" hidden>
+                    <label for="pinOffice">Choose your delivery post office</label>
+                    <select id="pinOffice"><option value="">Select your post office</option></select>
+                  </div>
+                  <small class="co-abroad">Delivering outside India? We ship within India from this page — <a href="/contact" target="_blank" rel="noopener">contact us</a> before ordering.</small>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="co-card" id="fsDetails" aria-labelledby="edTitle" hidden>
+              <div class="co-checked-pin"><span id="addressPin"></span><button type="button" class="rv-edit" id="changePin">Change PIN</button></div>
+              <div class="co-row co-2">
+                <div class="co-field">
+                  <label for="cName">Full name</label>
+                  <input id="cName" name="name" type="text" autocomplete="name" placeholder="Your full name" required />
+                  <small class="co-err"></small>
+                </div>
+                <div class="co-field">
+                  <label for="cPhone">Mobile number</label>
+                  <div class="co-prefix co-phone">
+                    <label class="co-dial" for="cDial"><span class="sr-only">Country code</span>
+                      <select id="cDial" name="dial" autocomplete="tel-country-code" aria-label="Country code">
+                      <option value="+91" selected>🇮🇳 +91 India</option>
+                      <option value="+1">🇺🇸 +1 United States</option>
+                      <option value="+1">🇨🇦 +1 Canada</option>
+                      <option value="+44">🇬🇧 +44 United Kingdom</option>
+                      <option value="+971">🇦🇪 +971 UAE</option>
+                      <option value="+966">🇸🇦 +966 Saudi Arabia</option>
+                      <option value="+974">🇶🇦 +974 Qatar</option>
+                      <option value="+965">🇰🇼 +965 Kuwait</option>
+                      <option value="+968">🇴🇲 +968 Oman</option>
+                      <option value="+973">🇧🇭 +973 Bahrain</option>
+                      <option value="+65">🇸🇬 +65 Singapore</option>
+                      <option value="+60">🇲🇾 +60 Malaysia</option>
+                      <option value="+61">🇦🇺 +61 Australia</option>
+                      <option value="+64">🇳🇿 +64 New Zealand</option>
+                      <option value="+49">🇩🇪 +49 Germany</option>
+                      <option value="+33">🇫🇷 +33 France</option>
+                      <option value="+39">🇮🇹 +39 Italy</option>
+                      <option value="+34">🇪🇸 +34 Spain</option>
+                      <option value="+31">🇳🇱 +31 Netherlands</option>
+                      <option value="+353">🇮🇪 +353 Ireland</option>
+                      <option value="+41">🇨🇭 +41 Switzerland</option>
+                      <option value="+46">🇸🇪 +46 Sweden</option>
+                      <option value="+47">🇳🇴 +47 Norway</option>
+                      <option value="+81">🇯🇵 +81 Japan</option>
+                      <option value="+82">🇰🇷 +82 South Korea</option>
+                      <option value="+86">🇨🇳 +86 China</option>
+                      <option value="+852">🇭🇰 +852 Hong Kong</option>
+                      <option value="+66">🇹🇭 +66 Thailand</option>
+                      <option value="+62">🇮🇩 +62 Indonesia</option>
+                      <option value="+63">🇵🇭 +63 Philippines</option>
+                      <option value="+84">🇻🇳 +84 Vietnam</option>
+                      <option value="+977">🇳🇵 +977 Nepal</option>
+                      <option value="+94">🇱🇰 +94 Sri Lanka</option>
+                      <option value="+880">🇧🇩 +880 Bangladesh</option>
+                      <option value="+975">🇧🇹 +975 Bhutan</option>
+                      <option value="+960">🇲🇻 +960 Maldives</option>
+                      <option value="+27">🇿🇦 +27 South Africa</option>
+                      <option value="+254">🇰🇪 +254 Kenya</option>
+                      <option value="+234">🇳🇬 +234 Nigeria</option>
+                      <option value="+20">🇪🇬 +20 Egypt</option>
+                      <option value="+7">🇷🇺 +7 Russia</option>
+                      <option value="+55">🇧🇷 +55 Brazil</option>
+                      <option value="+52">🇲🇽 +52 Mexico</option>
+                      </select>
+                      <b id="cDialShow" aria-hidden="true">+91</b>
+                    </label>
+                    <input id="cPhone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="tel-national" aria-describedby="cPhoneWa" placeholder="10-digit mobile number" maxlength="14" required />
+                  </div>
+                  <small class="co-err"></small>
+                  <small class="co-hint co-wa-hint" id="cPhoneWa">Order updates on <b class="co-wa-name"><svg class="co-wa-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.15a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.24 8.24 0 0 1 8.24 8.24c0 4.55-3.7 8.24-8.25 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></svg><span class="sr-only">WhatsApp</span></b></small>
+                </div>
+              </div>
+              <div class="co-row">
+                <div class="co-field">
+                  <label for="cAddr">House name / flat no., street</label>
+                  <input id="cAddr" name="address" type="text" autocomplete="street-address" enterkeyhint="next" placeholder="House name or flat no., building, street" required />
+                  <small class="co-err"></small>
+                </div>
+              </div>
+              <div class="co-autofill" id="autoFill">
+                <div class="co-row co-2">
+                  <div class="co-field">
+                    <label for="cState">State</label>
+                    <select id="cState" name="state" autocomplete="address-level1" required disabled>
+                      <option value="">Select state</option>
+                    </select>
+                    <small class="co-err"></small>
+                  </div>
+                  <div class="co-field">
+                    <label for="cDist">District</label>
+                    <input id="cDist" name="district" type="text" autocomplete="address-level2" placeholder="District" required disabled />
+                    <small class="co-err"></small>
+                  </div>
+                </div>
+                <div class="co-row co-2">
+                  <div class="co-field">
+                    <label for="cTaluk">Taluk</label>
+                    <input id="cTaluk" name="taluk" type="text" list="talukList" placeholder="Taluk" required disabled />
+                    <datalist id="talukList"></datalist>
+                    <small class="co-err"></small>
+                  </div>
+                  <div class="co-field">
+                    <label for="cArea">Area / post office</label>
+                    <select id="cArea" name="area" required disabled>
+                      <option value="">Select area</option>
+                    </select>
+                    <small class="co-err"></small>
+                  </div>
+                </div>
+              </div>
+              <!-- what the details are used for: said where they are typed, not only in the policy -->
+              <p class="co-privacy"><svg aria-hidden="true"><use href="#c-lock" /></svg><span><b>Your details stay private.</b> We use them to process and deliver your order and to send you order updates. We never share them with third parties for marketing and never sell them. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></span></p>
+            </fieldset>
+
+
+            </div>
+
+            <section class="co-review os" id="coReview" hidden aria-labelledby="rvTitle" tabindex="-1">
+              <h1 id="rvTitle">Order Summary</h1>
+              <p class="co-lead">Check your address and item, then pay securely.</p>
+
+              <div class="os-card os-addr">
+                <div class="os-addr-main">
+                  <p class="os-kicker"><svg aria-hidden="true"><use href="#c-pin" /></svg>Deliver to</p>
+                  <p class="rv-name"><span id="rvName"></span><span class="rv-phone" id="rvPhone"></span></p>
+                  <address class="rv-addr" id="rvAddr"></address>
+                </div>
+                <button type="button" class="rv-edit" id="editDetails" aria-label="Change contact and delivery details">Change</button>
+              </div>
+
+              <div class="os-card os-coupon" id="cpCard">
+                <p class="os-kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.7 7.7a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3 12.2Z" /><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none" /></svg>Coupons</p>
+                <!-- as food apps show an applied coupon: its name and the saving on the left, a tick and "Applied" on the right -->
+                <div class="cp-row cp-on" id="cpStudent" hidden><span class="cp-txt"><b>Student coupon</b><small>You save <span id="cpStudentOff"></span></small></span><span class="cp-done"><svg aria-hidden="true"><use href="#c-check" /></svg>Applied</span></div>
+                <div class="cp-row cp-on" id="cpApplied" hidden><span class="cp-txt"><b id="cpCode"></b><small>You save <span id="cpOff"></span></small></span><span class="cp-done"><svg aria-hidden="true"><use href="#c-check" /></svg>Applied</span><button type="button" class="cp-remove" id="cpRemove">Remove</button></div>
+                <div class="cp-form" id="cpForm">
+                  <label class="sr-only" for="cpInput">Coupon code or number</label>
+                  <input id="cpInput" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Coupon code or number" aria-describedby="cpMsg" />
+                  <button type="button" class="cp-apply" id="cpApply">Apply</button>
+                </div>
+                <p class="cp-msg" id="cpMsg" role="status" aria-live="polite"></p>
+                <!-- Offers, as shopping apps list them: the coupon codes shown on the site (/api/offers), each with what it
+                     saves on this order and an Apply button (checkout.js: renderOffers). Hidden while there are none. -->
+                <div class="cpo" id="cpOffers" hidden>
+                  <p class="cpo-title" id="cpoTitle">Available offers</p>
+                  <ul class="cpo-list" id="cpoList" aria-labelledby="cpoTitle"></ul>
+                </div>
+                <!-- EMI and pay later for the amount to pay: Razorpay's Affordability widget draws itself in here (src/affordability.js) -->
+                <div class="aff-wrap" role="group" aria-label="EMI and pay later options"><div class="aff-slot" id="razorpay-affordability-widget"></div></div>
+              </div>
+
+              <div class="os-card os-item">
+                <div class="os-item-left">
+                  <div class="rv-thumb" aria-hidden="true">
+                    <img class="co-open-kit co-closed-kit" src="/kit-box-x3.jpg" alt="" />
+                  </div>
+                  <div class="co-qty">
+                    <span class="sr-only">Quantity</span>
+                    <!-- shown on the review step: "Qty: 1 ▾" opens a list of quantities (the stepper below stays for the logic) -->
+                    <div class="sv-combo co-qtypick-wrap">
+                      <button type="button" class="co-qtypick" id="qtyBtn" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="qtyList" aria-label="Quantity">Qty: <b id="qtyBtnN">1</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+                      <ul class="st-suggest" id="qtyList" role="listbox" aria-label="Quantity" hidden></ul>
+                    </div>
+                    <div class="co-stepper">
+                  <button type="button" id="qtyMinus" aria-label="Decrease quantity">−</button>
+                  <input id="qty" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="1" autocomplete="off" aria-label="Quantity" />
+                  <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
+                </div>
+                  </div>
+                </div>
+                <div class="os-item-main">
+                  <div class="bp-pax">
+                    <b>Yaticorp X3</b>
+                    <small>X3 Card · X3 Passport · X3 Badge</small>
+                  </div>
+                  <p class="os-qty">Qty <span id="rvQty">1</span></p>
+                  <p class="rv-price"><strong id="rvTotal"></strong><s id="rvMrp"></s><span class="rv-off"></span></p>
+                  <div class="co-qty-note co-stu-offer" id="qtyNote" hidden>
+                <span class="cso-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5-10-5Z" fill="currentColor" /><path d="M6 11.600V16c0 1.400 2.700 2.800 6 2.800s6-1.400 6-2.800v-4.400" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="cso-txt"><b>Exclusive Student Offer applied</b><small>One kit per student</small></span>
+                <span class="cso-off">80% OFF</span>
+              </div>
+                  <!-- a student offer order: one line for each offer in it, then the total (instead of one kit × quantity) -->
+                  <div class="os-lines" id="osLines" hidden></div>
+                  <p class="rv-deliv co-delivery-badge"><svg aria-hidden="true"><use href="#c-truck" /></svg><span>Free delivery to <b id="rvPin"></b></span><!-- expected delivery, as shopping apps show it: always 15 days from the day the order is placed (a second line of the same block, so it always sits right under the free-delivery line) --><span class="rv-eta"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#1a8a4c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="m9.2 14.8 2 2 3.8-3.8" /></svg><span>Expected delivery within 15 days · <b id="rvEta"></b></span></span></p>
+                </div>
+              </div>
+
+              <!-- DPDP Act, 2023: a short notice of what is used and why, and one consent tick that is never ticked for the
+                   customer. checkout.js checks it before payment; the server checks it again. -->
+              <div class="os-card dp-card" id="dpCard">
+                <p class="os-kicker"><svg aria-hidden="true"><use href="#c-shield" /></svg>Your data &amp; consent</p>
+                <p class="dp-notice">We use <span id="dpWhat">your name, mobile number and address</span> only to deliver this order, set up your kit and send order updates on WhatsApp. We never sell them. You can withdraw consent or ask us to delete them at any time. <a href="/data-privacy" target="_blank" rel="noopener">How we handle your data</a></p>
+
+                <label class="dp-check"><input type="checkbox" id="dpAgree" /><span id="dpAgreeText">I agree to Yaticorp using these details for this order, as explained above.</span></label>
+              </div>
+
+              <!-- Coupons: the student coupon (applied by itself on the student route) and a box to apply a code -->
+              <small class="co-err co-agree-err" id="agreeErr"></small>
+              <p class="co-legal">By continuing you agree to our <a href="/terms" target="_blank" rel="noopener">Terms</a>, <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>, <a href="/refund" target="_blank" rel="noopener">Refund &amp; Cancellation</a> and <a href="/shipping" target="_blank" rel="noopener">Shipping</a> policies.</p>
+            </section>
+
+
+            <div class="co-final">
+              <div class="co-final-total"><span>To pay</span><span class="co-final-amt"><s id="payMrp">₹4,725</s><strong id="payAmt">₹2,598</strong></span><button type="button" class="co-viewprice" id="viewPrice">View price details</button></div>
+              <button class="co-pay" type="submit" id="placeBtn" form="coForm">
+              <span class="co-pay-label" id="payLabel">Check delivery</span>
+              <span class="co-spin" aria-hidden="true"></span>
+              </button>
+              <p class="co-fx" id="fxNote" hidden></p>
+              <p class="co-msg" id="coMsg" role="status" aria-live="polite"></p>
+              <button type="button" class="co-backedit" id="backToEdit" hidden>← Back</button>
+              <p class="co-trust" hidden><svg><use href="#c-shield" /></svg><span id="trustText"></span></p>
+            </div>
+          </form>
+
+          <!-- Order summary -->
+          <aside class="co-summary" aria-label="Order summary">
+            <div class="co-sum-card bp">
+              <div class="bp-main">
+                <div class="bp-head">
+                  <span class="bp-brand">YATICORP<b>X3</b></span>
+                  <span class="bp-tag">Order pass</span>
+                </div>
+                <div class="co-kit">
+                  <div class="co-kit-img" aria-hidden="true">
+                    <img class="co-open-kit co-closed-kit" src="/kit-box-x3.jpg" alt="" />
+                  </div>
+                  <div class="bp-pax">
+                    <small class="bp-label">Your learning kit</small>
+                    <b>Yaticorp X3</b>
+                    <small>X3 Card · X3 Passport · X3 Badge</small>
+                  </div>
+                </div>
+                <div class="co-sbitem" data-sb hidden>
+                  <img class="co-sbitem-img" id="sbItemImg" src="/sheru-club-card.webp" alt="" />
+                  <div class="bp-pax">
+                    <small class="bp-label">Included with your kit</small>
+                    <b>Sheru Bhai Club Card</b>
+                    <small>Printed &amp; delivered in the X3 box</small>
+                  </div>
+                  <span class="co-sbitem-tag">Included</span>
+                </div>
+                <h2 class="co-sum-title"><button type="button" class="co-bill-btn" id="billBtn" aria-expanded="true" aria-controls="billLines"><span>Bill details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button></h2>
+                <div class="co-bill" id="billLines">
+                <dl class="co-lines">
+                <div><dt><abbr class="co-sp" title="M.R.P. of the kit, inclusive of all taxes">Selling Price</abbr> <span class="co-lines-qty">(<span id="sumQty">1 item</span>)</span></dt><dd id="mrp">₹4,725</dd></div>
+                <div class="co-sbline" data-sb hidden><dt>Sheru Bhai Club Card <small>Printed &amp; delivered with your kit</small></dt><dd>Included</dd></div>
+                <div class="co-disc"><dt><span class="co-disc-btn" id="discBtn">Discounts</span></dt><dd id="disc">₹0</dd></div>
+              </dl>
+                <dl class="co-lines co-disc-more" id="discMore">
+                <div class="co-disc"><dt id="discOfferLabel">Offer price</dt><dd id="discOffer">−₹0</dd></div>
+                <div class="co-disc" id="discCouponRow" hidden><dt id="discCouponLabel">Coupon</dt><dd id="discCoupon"></dd></div>
+                <div class="co-disc co-waived"><dt>Delivery charge</dt><dd><s id="feeDeliv">₹99</s>Free</dd></div>
+                <div class="co-disc co-waived"><dt>Handling charge</dt><dd><s id="feeHandle">₹49</s>Free</dd></div>
+                <div class="co-disc co-waived co-gift" data-gift><dt>Sheru Bhai Club Card</dt><dd>Free</dd></div>
+              </dl>
+                </div>
+              </div>
+              <div class="bp-stub">
+                <div class="co-total">
+                <span>To pay</span>
+                <strong id="total">₹2,598</strong>
+              </div>
+                <p class="co-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /><path d="m9.2 14.800 5.600-5.600" stroke="#fff" stroke-width="1.700" stroke-linecap="round" /><circle cx="9.300" cy="9.300" r="1.250" fill="#fff" /><circle cx="14.700" cy="14.700" r="1.250" fill="#fff" /></svg><span>You’re saving <b id="saveAmt">₹0</b> on this order</span></p>
+                <div class="bp-code" aria-hidden="true"><i class="bp-bars"></i><span>YATICORPX3 · THINK BEYOND</span></div>
+              </div>
+            </div>
+            <!-- on the review step checkout.js moves the "To pay" block here, under the order pass -->
+          </aside>
+        </div>
+
+        <!-- With the student offer open, the other offer card moves here, under the student form (checkout.js) -->
+        <section class="of-choose of-after" id="ofAfter" hidden aria-label="Other offer"><div class="of-opts" id="ofAfterOpts"></div></section>
+
+        <!-- Confirmation -->
+        <section class="co-done" id="coDone" hidden aria-live="polite">
+          <div class="cd-hero">
+            <span class="cd-burst" aria-hidden="true"></span>
+            <span class="co-done-ic"><svg><use href="#c-check" /></svg></span>
+            <p class="cd-kicker" id="doneKicker">Payment successful</p>
+            <h1 id="doneTitle">Congratulations!</h1>
+            <p class="co-done-text" id="doneText"></p>
+          </div>
+          <div class="cd-id">
+            <div>
+              <span>Your order ID</span>
+              <b id="doneId">X3-00-0000</b>
+            </div>
+            <button type="button" class="cd-copy" id="doneCopy" aria-label="Copy order ID">Copy</button>
+          </div>
+          <!-- the free Sheru Bhai Club Card: name, then photo, then the card itself to download / share (checkout.js) -->
+          <section class="cc" id="clubCard" hidden aria-labelledby="ccTitle">
+            <header class="cc-head">
+              <img class="cc-thumb" src="/sheru-club-card.webp" alt="" width="480" height="300" decoding="async" />
+              <div class="cc-head-t">
+                <p class="cc-kicker">Your free gift</p>
+                <h2 id="ccTitle">Sheru Bhai Club Card</h2>
+              </div>
+              <span class="cc-prog" id="ccProg" aria-live="polite">Step 1 of 2</span>
+            </header>
+            <!-- a pack: one card for each member — pick whose card to make or see -->
+            <div class="cc-members" id="ccMembers" role="group" aria-label="Whose card" hidden></div>
+            <form class="cc-step" id="ccStepName" novalidate>
+              <label class="cc-label" for="ccNameIn" id="ccNameLabel">Name on the card</label>
+              <input class="cc-input" id="ccNameIn" type="text" maxlength="26" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="ccNameHint ccNameErr" />
+              <p class="cc-hint" id="ccNameHint">Printed on your card exactly like this.</p>
+              <p class="cc-err" id="ccNameErr" role="alert"></p>
+              <div class="cc-actions"><button type="submit" class="co-pay co-btn cc-go">Continue</button></div>
+            </form>
+            <form class="cc-step" id="ccStepPhoto" hidden novalidate>
+              <p class="cc-label" id="ccPhotoLabel">Photo for the card</p>
+              <label class="cc-drop" for="ccFile" aria-describedby="ccPhotoHint">
+                <img class="cc-prev" id="ccPrev" alt="Your photo for the card" hidden />
+                <span class="cc-drop-t" id="ccDropT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" /><circle cx="12" cy="12.5" r="3.4" /></svg><b>Add a photo</b><small>Take one or pick from your gallery</small></span>
+              </label>
+              <input class="sr-only" id="ccFile" type="file" accept="image/*" aria-labelledby="ccPhotoLabel" />
+              <p class="cc-hint" id="ccPhotoHint">A clear photo of the face, looking at the camera.</p>
+              <p class="cc-err" id="ccPhotoErr" role="alert"></p>
+              <div class="cc-actions">
+                <button type="button" class="co-btn-out" id="ccBack">Back</button>
+                <button type="submit" class="co-pay co-btn cc-go" id="ccMake">Create my card</button>
+              </div>
+            </form>
+            <div class="cc-step cc-ready" id="ccStepReady" hidden>
+              <img class="cc-card" id="ccCard" alt="Your Sheru Bhai Club Card" width="1536" height="960" />
+              <p class="cc-note">We'll print your physical card and deliver it in the box with your X3 kit.</p>
+              <div class="cc-actions">
+                <a class="co-btn-out" id="ccDownload" href="#" download="sheru-bhai-club-card.jpg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14" /></svg>Download</a>
+                <button type="button" class="cc-wa" id="ccShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5z" /></svg>Share on WhatsApp</button>
+              </div>
+              <button type="button" class="co-pay co-btn cc-next" id="ccNext" hidden></button>
+              <button type="button" class="cc-edit" id="ccEdit">Change name or photo</button>
+            </div>
+          </section>
+          <div class="co-done-sum">
+            <div id="donePayRow"><span>Payment ID</span><b id="donePay">—</b></div>
+            <div><span>Amount paid</span><b id="doneTotal">₹2,598</b></div>
+            <div><span>Items</span><b id="doneItems">Yaticorp X3 × 1</b></div>
+            <div><span>Deliver to</span><b id="doneAddr">—</b></div>
+          </div>
+          <div class="co-done-actions">
+            <a class="co-btn-out" id="doneTrack" href="/track"><svg><use href="#c-box" /></svg>Track order</a>
+            <a class="co-pay co-btn" id="doneHome" href="/">Back to home</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <dialog class="co-leave" id="leaveDlg" aria-labelledby="leaveTitle" aria-describedby="leaveText">
+      <button type="button" class="sto-pop-x" id="leaveX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      <span class="co-leave-ic" aria-hidden="true">!</span>
+      <h3 id="leaveTitle">Cancel checkout?</h3>
+      <p id="leaveText">Your Yaticorp X3 order hasn't been placed yet.</p>
+      <div class="co-leave-actions">
+        <button type="button" class="co-pay" id="leaveStay">Continue checkout</button>
+        <button type="button" class="co-leave-go" id="leaveGo">Yes, cancel</button>
+      </div>
+    </dialog>
+
+    <!-- After Add on the student offers page: that offer in full — its kits, three points, the price and the saving —
+         with Continue (on to the delivery details) and a close button -->
+    <dialog class="sto-pop" id="stoPop" aria-labelledby="stoPopName">
+      <button type="button" class="sto-pop-x" id="stoPopClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      <div class="sto-pic sto-pop-kits" id="stoPopKits"></div>
+      <div class="sto-pop-info">
+        <h3 id="stoPopName"></h3>
+        <p class="sto-in" id="stoPopWho"></p>
+        <ul class="sto-pts" id="stoPopPts"></ul>
+        <div class="sto-pop-buy">
+          <p class="sto-price"><b id="stoPopPrice"></b><s id="stoPopWas"></s></p>
+          <p class="sto-save" id="stoPopSave"></p>
+          <div class="sto-qty">
+            <button type="button" class="sto-top-add" id="stoPopAdd" hidden>Add</button>
+          </div>
+        </div>
+      </div>
+      <!-- one kit on top: the pack that holds it and costs less (Student Kit → Duo Pack, Parent Kit → Family Essential) -->
+      <div class="sto-up" id="stoPopUp" hidden></div>
+      <!-- the "Quantity & more offers" drop-down is switched off (hidden): the pop-up shows the offer and, for a single
+           kit, the pack suggested above. checkout.js still fills it, so it can be switched back on by removing hidden. -->
+      <div class="sto-pop-more" hidden>
+        <!-- the other offers, in a drop-down: its button opens the list (checkout.js fills it) -->
+        <button type="button" class="sto-more-btn" id="stoMoreBtn" aria-expanded="false" aria-controls="stoPopMore">
+          <span class="sto-more-t"><b>Quantity &amp; more offers</b><small id="stoMoreSub">Packs and family combos</small></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <div class="sto-rows" id="stoPopMore" hidden></div>
+      </div>
+      <div class="sto-pop-foot">
+        <ul class="sto-cart" id="stoPopCart" aria-label="In your order"></ul>
+        <button type="button" class="co-pay" id="stoPopGo">Continue</button>
+      </div>
+    </dialog>
+
+    <canvas class="cd-confetti" id="confetti" aria-hidden="true"></canvas>
+
+    <footer class="co-foot">
+      <nav class="co-foot-nav" aria-label="Policies"><a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a><a href="/refund" target="_blank" rel="noopener">Refund &amp; Cancellation</a><a href="/shipping" target="_blank" rel="noopener">Shipping &amp; Delivery</a><a href="/contact" target="_blank" rel="noopener">Contact Us</a></nav>
+      <p>© <span id="coYear">2026</span> Yaticorp India Pvt Ltd. All rights reserved. · <a href="mailto:contact@yaticorp.com">contact@yaticorp.com</a> · <a href="tel:+919535440195">+91 9535440195</a></p>
+    </footer>
+
+    <script type="module" src="/src/checkout.js"></script>
+    <script type="module" src="/src/salesiq.js"></script>
+  </body>
+</html>

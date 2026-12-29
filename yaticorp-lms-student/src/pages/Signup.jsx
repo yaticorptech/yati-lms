@@ -476,7 +476,7 @@ const Signup = () => {
     const handleRegistrationSubmit = async (e) => {
         e.preventDefault();
         setError(null);
-        if (!agreed) return setError('Please agree to the Terms and Conditions and Privacy Policy to continue.');
+        if (!agreed) return setError('Please agree to the Terms and Conditions and Privacy Policy to continue. If you are under 18, your parent or guardian must agree too.');
 
         if (formData.password !== formData.confirmPassword) {
             focusField('confirm-password');
@@ -1074,7 +1074,7 @@ const Signup = () => {
 
                                 <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-300">
                                     <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(null); }} className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600" />
-                                    <span>I agree to the <LegalLink doc="terms" className="font-bold text-indigo-300 hover:underline">Terms and Conditions</LegalLink> and the <LegalLink doc="privacy" className="font-bold text-indigo-300 hover:underline">Privacy Policy</LegalLink>.</span>
+                                    <span>I agree to the <LegalLink doc="terms" className="font-bold text-indigo-300 hover:underline">Terms and Conditions</LegalLink> and the <LegalLink doc="privacy" className="font-bold text-indigo-300 hover:underline">Privacy Policy</LegalLink>. If I am under 18, my parent or guardian has read them and agrees. (Under 13? Ask your parent to sign up with you.)</span>
                                 </label>
 
                                 <div className="flex gap-3">

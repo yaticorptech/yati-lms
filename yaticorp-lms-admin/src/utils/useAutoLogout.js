@@ -2,6 +2,7 @@
  * @description Hook that auto-logs out admin after inactivity timeout
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { endOrdersSession } from './site';
 
 const SESSION_TIMEOUT = 10 * 60 * 1000;
 
@@ -67,6 +68,7 @@ const useAutoLogout = () => {
 
     const confirmLogout = () => {
         localStorage.removeItem("adminToken");
+        endOrdersSession();
         window.location.replace(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`);
     };
 

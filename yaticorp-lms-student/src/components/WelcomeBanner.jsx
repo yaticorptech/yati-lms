@@ -176,9 +176,6 @@ export default function WelcomeBanner({
                         <h1 className="wb-in mt-1.5 break-words text-[clamp(1.4rem,6.5vw,1.875rem)] leading-tight sm:mt-2 font-black tracking-tight text-slate-900 sm:text-4xl" style={{ animationDelay: '0.08s' }}>
                             Hello, <span className="text-indigo-600">{firstName}</span> <span className="wb-wave inline-block" aria-hidden="true">👋</span>
                         </h1>
-                        <p className="wb-in mt-1 max-w-md text-[13px] leading-snug text-slate-500 sm:mt-1.5 sm:text-base" style={{ animationDelay: '0.12s' }}>
-                            Keep learning and make progress today!
-                        </p>
                         {/* Not in an organization yet (2026-11-14): join one from here — the school or college's ID. */}
                         <div className="wb-in mt-3" style={{ animationDelay: '0.16s' }}><OrganizationButton joinOnly /></div>
                     </div>

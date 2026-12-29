@@ -26,6 +26,8 @@ import { SignUpBox, QuizBox, HackathonBox } from './ChallengeBox';
 import PriceTag from '../components/rewards/PriceTag';
 import useGoBack from '../hooks/useGoBack';
 import useLive from '../live/useLive';
+import { cashFree } from './storeSafe';
+import { ContestNote } from './ContestNote';
 
 const Fact = ({ icon: Icon, label, children }) => (
     <div className="flex min-w-0 items-start gap-3 rounded-2xl bg-slate-50 p-3">
@@ -100,7 +102,7 @@ export default function CompetitionDetail() {
             </div>
 
             {/* Its status, game and kind: beside Back, off the picture (asked 2026-10-28). */}
-            <GameHero game={c.game} bannerUrl={c.bannerUrl} title={c.name} subtitle={`Organized by ${c.organizedBy}`} description={c.description}
+            <GameHero game={c.game} bannerUrl={c.bannerUrl} title={c.name} subtitle={`Organized by ${c.organizedBy}`} description={cashFree(c.description)}
                 meta={[[CalendarClock, fmtDateTime(c.startsAt)], [Users, `${c.teamsCount} / ${c.maxTeams} ${solo ? 'students' : own ? 'teams' : 'colleges'}`], challenge ? [Clock, `${c.kind === 'quiz' ? 'Closes' : 'Projects due'} ${fmtDateTime(c.endsAt)}`] : [Swords, `${c.teamsPerMatch} teams a match`]]} />
 
             {/* The entry fee first: until it is paid, no code and no Join. */}
@@ -135,7 +137,7 @@ export default function CompetitionDetail() {
 
             {challenge && (c.kind === 'quiz' ? <QuizBox competition={c} tick={state.tick} /> : <HackathonBox competition={c} tick={state.tick} />)}
 
-            <HowItWorks items={rules} extra={c.rules && <p className="mt-3 whitespace-pre-line rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">{c.rules}</p>} />
+            <HowItWorks items={rules} extra={cashFree(c.rules) && <p className="mt-3 whitespace-pre-line rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">{cashFree(c.rules)}</p>} />
             </>)}
 
             {c.status === 'completed' && c.winners.length > 0 && (
@@ -170,6 +172,7 @@ export default function CompetitionDetail() {
                     empty={solo ? 'Nobody has signed up yet.' : own ? 'Your college is making the teams.' : c.status === 'registration' ? 'Colleges are registering now.' : 'No colleges yet.'}
                     rows={teams.map((t) => ({ key: t.id, title: <>{t.teamName} {t.place && <span className="text-amber-600">· {ORDINAL[t.place]}</span>}</>, sub: own ? '' : `${t.collegeName}${t.coordinator?.name ? ` · coordinator ${t.coordinator.name}` : ''}`, names: t.solo ? '' : t.players.map((p) => p.name).join(', '), mine: t.id === c.myTeam?.id }))} />
             )}
+            <ContestNote organizer={c.organizedBy} />
         </div>
     );
 }

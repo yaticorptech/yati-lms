@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronLeft, Clock, HelpCircle, User, Trophy, Lightbulb, TrendingUp, Target, Mic } from 'lucide-react';
 import { interviewApi, STAGE_LABEL } from './api';
 import { ErrorBox, Analyzing, Btn, Section } from '../learningbio/ui';
+import ReportAiAnswer from '../components/ReportAiAnswer';
 
 /** How long the answer took, from the moment the question was asked. */
 const timeTaken = (turn) => {
@@ -133,6 +134,7 @@ export default function QuestionReview() {
                         <div className="rounded-2xl bg-amber-50 p-5">
                             <p className="flex items-center gap-2 text-sm font-black text-slate-800"><Lightbulb size={19} className="text-amber-500" /> Feedback</p>
                             <p className="mt-1.5 text-[15px] leading-relaxed text-slate-700">{p.feedback || 'No feedback was written for this answer.'}</p>
+                            {p.feedback && <ReportAiAnswer where="Mock interview answer feedback" text={[p.feedback, p.betterAnswer].filter(Boolean).join('\n\n')} className="-ml-1.5 mt-2" />}
                         </div>
                     </div>
 

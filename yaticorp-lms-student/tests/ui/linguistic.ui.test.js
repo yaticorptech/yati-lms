@@ -3627,4 +3627,156 @@ createRoot(document.getElementById('root')).render(<div className="lingo flex ga
         assert.deepEqual(result.sent, ['/linguistic/review/m1', { given: 'an' }]);
         assert.equal(result.title, 'All fixed!'); assert.deepEqual(result.stats, ['FIXED 1/1']);
     });
+
+    // ── 2026-12-21, on a phone: one unit at a time, the part cards, the Voice switch, the Kannada joined letters ──
+    // A student already in: the languages they know said (LingoShell asks first without it).
+    const IN = { ...SHELL_API, '/linguistic/': { ...DASH, knows: { speak: ['kn'], write: ['kn'], read: ['kn'] } } };
+    test('the path on a phone, one unit at a time (2026-12-21): the unit to take next, Back to the one before, Next unit once it is open — one row of buttons, inside the screen', async () => {
+        const { result, errors } = await screen({ entry: app('/linguistic'), api: apiModule(IN), styles: true, device: DEVICES.galaxyA55, script: `
+            await sleep(1300);
+            const units = () => $$('[data-unit]').map((u) => u.dataset.unit);
+            const out = { first: units(), navs: $$('[data-unit-nav]').map((n) => n.dataset.unitNav), back: !!$('[data-unit-back]'), next: !!$('[data-unit-next]'), nextLocked: text($('[data-unit-next-locked]')), wide: (() => { ${WIDE} })() };
+            const row = $('[data-unit-nav]').getBoundingClientRect(), banner = $('[data-unit] [data-unit-title]').getBoundingClientRect();
+            out.above = row.bottom <= banner.top; out.rowHeight = Math.round($('[data-unit-back]').getBoundingClientRect().height);
+            $('[data-unit-back]').click(); await sleep(400);
+            out.before = { units: units(), back: !!$('[data-unit-back]'), next: text($('[data-unit-next]')), nodes: $$('[data-node]').map((b) => b.dataset.node) };
+            $('[data-unit-next]').click(); await sleep(400);
+            out.again = units();
+            out.wideAfter = (() => { ${WIDE} })();
+            return out;` });
+        assert.deepEqual(errors, []);
+        assert.equal(result.__error, undefined, result.__error);
+        assert.deepEqual(result.first, ['beginner-2'], 'only the unit of the lesson to take next');
+        assert.deepEqual(result.navs, ['top'], 'Back and Next once, above the unit');
+        assert.equal(result.above, true, 'the buttons above the unit banner');
+        assert.ok(result.rowHeight <= 40, `the buttons small on a phone (${result.rowHeight}px)`);
+        assert.equal(result.back, true, 'Back in the second unit');
+        assert.equal(result.next, false, 'no Next: the unit after is not open');
+        assert.match(result.nextLocked, /finish this unit/i);
+        assert.deepEqual(result.before.units, ['beginner-1'], 'Back: the unit before, alone');
+        assert.equal(result.before.back, false, 'no Back in the first unit');
+        assert.match(result.before.next, /next unit/i);
+        assert.deepEqual(result.before.nodes, ['v1', 'g1']);
+        assert.deepEqual(result.again, ['beginner-2'], 'Next unit: on to the second');
+        assert.ok(result.wide <= 1 && result.wideAfter <= 1, `nothing wider than the screen (${result.wide}, ${result.wideAfter})`);
+    });
+
+    test('the part cards (2026-12-21): on a phone Beginner alone while in Beginner, Beginner and Advanced once in Advanced; a part with every lesson done says Completed; a laptop shows both', async () => {
+        const done = { ...PATH, level: 'advanced', current: 't1', levels: [
+            { ...PATH.levels[0], total: 4, completed: 4, complete: false, units: PATH.levels[0].units.map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, open: true, status: 'completed', bestScore: 90 })) })) },
+            { ...PATH.levels[1], open: true, total: 2, completed: 1, units: [{ ...PATH.levels[1].units[0], open: true, lessons: [lesson('t0', 'Feelings', { status: 'completed', bestScore: 80 }), lesson('t1', 'Sentences', { module: 'translation', direction: 'kn-en' })] }] }] };
+        const look = `
+            await sleep(1300);
+            const seen = (el) => !!el && getComputedStyle(el).display !== 'none';
+            const cards = () => $$('[data-parts-hero] [data-part]').filter(seen).map((c) => c.dataset.part + (c.dataset.partHere ? '*' : ''));
+            const out = { cards: cards(), unit: $('[data-unit]')?.dataset.unit, said: text($$('[data-parts-hero] [data-part]').filter(seen)[0]), wide: (() => { ${WIDE} })() };
+            out.height = Math.round($$('[data-parts-hero] [data-part]').filter(seen)[0].getBoundingClientRect().height);
+            out.tile = Math.round($('[data-path-shortcuts] a').getBoundingClientRect().height);
+            if ($('[data-unit-back]')) { $('[data-unit-back]').click(); await sleep(400); out.backCards = cards(); out.backSaid = text($$('[data-parts-hero] [data-part]').filter(seen)[0]); }
+            return out;`;
+        const start = await screen({ entry: app('/linguistic'), api: apiModule(IN), styles: true, device: DEVICES.galaxyA55, script: look });
+        assert.deepEqual(start.errors, []);
+        assert.equal(start.result.__error, undefined, start.result.__error);
+        assert.deepEqual(start.result.cards, ['Beginner*'], 'a beginner on a phone: the Beginner card alone');
+        assert.match(start.result.said, /in progress/i);
+        assert.ok(start.result.height <= 100, `the card small on a phone (${start.result.height}px)`);
+        assert.ok(start.result.tile <= 100, `the Roadmap, Sections and Notes tiles small on a phone (${start.result.tile}px)`);
+        assert.ok(start.result.wide <= 1, `nothing wider than the screen (${start.result.wide})`);
+        const later = await screen({ entry: app('/linguistic'), api: apiModule({ ...IN, '/linguistic/path': done }), styles: true, device: DEVICES.galaxyA55, script: look });
+        assert.deepEqual(later.errors, []);
+        assert.equal(later.result.__error, undefined, later.result.__error);
+        assert.equal(later.result.unit, 'advanced-1');
+        assert.deepEqual(later.result.cards, ['Beginner', 'Advanced*'], 'in Advanced on a phone: the Beginner card (completed) and the Advanced card');
+        assert.match(later.result.said, /completed/i, 'every Beginner lesson done: Completed, not In progress');
+        assert.deepEqual(later.result.backCards, ['Beginner*'], 'Back into a Beginner unit: the Beginner card');
+        assert.match(later.result.backSaid, /completed/i, 'every Beginner lesson done: Completed, not In progress');
+        const laptop = await screen({ entry: app('/linguistic'), api: apiModule({ ...IN, '/linguistic/path': done }), styles: true, width: 1366, height: 900, script: look });
+        assert.deepEqual(laptop.errors, []);
+        assert.deepEqual(laptop.result.cards, ['Beginner', 'Advanced*'], 'a laptop: both cards');
+    });
+
+    test('the Voice switch on the path, on a phone (2026-12-21): on at first; off, nothing in the section is spoken — a tapped letter too — and it is remembered; on again, it speaks', async () => {
+        const CHART = { course: { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ' }, locale: 'kn-IN', groups: [{ id: 'vowels', title: 'Vowels', letters: [{ char: 'ಅ', say: 'a' }, { char: 'ಆ', say: 'aa' }] }], table: { columns: [], rows: [] } };
+        const { result, errors } = await screen({ entry: app('/linguistic'), api: apiModule({ '/linguistic/letters': CHART, ...IN }), styles: true, device: DEVICES.galaxyA55, budget: 20000, script: `
+            Object.defineProperty(window.speechSynthesis, 'getVoices', { configurable: true, value: () => [{ lang: 'hi-IN', name: 'Lekha' }] });
+            window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+            window.__spoken = []; window.__played = 0;
+            window.speechSynthesis.speak = (u) => window.__spoken.push(u.text);
+            const playAudio = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__played += 1; return Promise.resolve(); };
+            await sleep(1300);
+            const sw = () => $('[data-voice-switch]');
+            const heard = () => window.__spoken.length + window.__played;
+            const out = { first: [sw()?.dataset.voiceSwitch, sw()?.getAttribute('aria-checked')], right: Math.round(innerWidth - sw().getBoundingClientRect().right), wide: (() => { ${WIDE} })() };
+            sw().click(); await sleep(200);
+            out.off = [sw().dataset.voiceSwitch, localStorage.getItem('lingo:sound')];
+            // The letters chart, voice off: a tapped letter is silent.
+            const tapLetter = async () => { for (let i = 0; i < 20 && !$('[data-letter-tile="ಅ"]'); i++) await sleep(150); const n = heard(); $('[data-letter-tile="ಅ"]').click(); await sleep(1900); return heard() - n; };
+            history.length; $('[data-letters-chart-open]')?.click();
+            return out;` });
+        assert.deepEqual(errors, []);
+        assert.equal(result.__error, undefined, result.__error);
+        assert.deepEqual(result.first, ['on', 'true'], 'on at first');
+        assert.ok(result.right >= 8, `the switch inside the screen (${result.right}px from its edge)`);
+        assert.ok(result.wide <= 1, `nothing wider than the screen (${result.wide})`);
+        assert.deepEqual(result.off, ['off', 'off'], 'switched off, and remembered');
+        // The letters chart itself, with the voice off and then on.
+        const chart = (sound) => screen({ entry: `localStorage.setItem('lingo:sound', '${sound}');\n` + app('/linguistic/letters'), api: apiModule({ '/linguistic/letters': CHART, ...IN }), styles: true, device: DEVICES.galaxyA55, budget: 20000, script: `
+            Object.defineProperty(window.speechSynthesis, 'getVoices', { configurable: true, value: () => [{ lang: 'hi-IN', name: 'Lekha' }] });
+            window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+            window.__spoken = []; window.__played = 0;
+            window.speechSynthesis.speak = (u) => window.__spoken.push(u.text);
+            HTMLMediaElement.prototype.play = function () { window.__played += 1; return Promise.resolve(); };
+            await sleep(1200);
+            $('[data-letter-tile="ಅ"]').click(); await sleep(2200);
+            return { heard: window.__spoken.length + window.__played, tts: window.__calls.filter((c) => String(c[1]).includes('tts')).length };` });
+        const off = await chart('off');
+        assert.deepEqual(off.errors, []);
+        assert.equal(off.result.__error, undefined, off.result.__error);
+        assert.equal(off.result.heard, 0, 'voice off: a tapped letter says nothing');
+        const on = await chart('on');
+        assert.deepEqual(on.errors, []);
+        assert.ok(on.result.heard + on.result.tts > 0, 'voice on: a tapped letter is spoken (or its clip asked for)');
+    });
+
+    test('the Kannada keys on a phone (2026-12-21, "ಧ್ಯ, ರ್ಥಿ, ರ್ತಿ — there is no option"): ಧ ಒತ್ತಕ್ಷರ ಯ = ಧ್ಯ, the keys showing ಧ್ಯ; ಅರ್ಕಾವೊತ್ತು ಥ ಿ = ರ್ಥಿ; ಅರ್ಕಾವೊತ್ತು ತ ಿ = ರ್ತಿ', async () => {
+        const LESSON = { id: 'kp', module: 'translation', moduleLabel: 'Translation Practice', level: 'advanced', title: 'Passages', direction: 'en-kn', passingScore: 60, language: 'kn', languageName: 'Kannada',
+            learn: { intro: 'Translate.' }, progress: { status: 'started', step: 'practice', bestScore: null, attempts: 0 },
+            items: [{ id: 'i5', kind: 'paragraph', topic: 'passage', source: 'Our college organised a blood donation camp last week.', open: true, bank: null }], quiz: [] };
+        const { result, errors } = await screen({ entry: app('/linguistic/translation/kp'), api: apiModule({ '/linguistic/lessons/kp': LESSON }, '(url, body) => ({ step: body.step })'), styles: true, device: DEVICES.galaxyA55, script: `
+            ${DRIVE}
+            await sleep(1000);
+            for (let i = 0; i < 4 && !$('[data-translation="i5"]'); i++) await press();
+            $('[data-letters-toggle]').click(); await sleep(500);
+            const key = (k) => $$('[data-kannada-keys] button').find((b) => b.getAttribute('aria-label') === 'Kannada ' + k);
+            const box = () => $('[data-answer-area] textarea');
+            const out = {};
+            key('ಧ').click(); await sleep(60);
+            $('[data-ottu-key]').click(); await sleep(80);
+            out.shape = text(key('ಯ'));
+            key('ಯ').click(); await sleep(60);
+            out.dhya = box().value;
+            typeIn(''); await sleep(60);
+            $('[data-arka-key]').click(); await sleep(80);
+            out.arkaShape = text(key('ಥ')); out.arkaOn = !!$('[data-kannada-keys][data-arka]');
+            key('ಥ').click(); await sleep(60); key('ಿ').click(); await sleep(60);
+            out.rthi = box().value; out.arkaOff = !$('[data-kannada-keys][data-arka]');
+            typeIn(''); await sleep(60);
+            $('[data-arka-key]').click(); await sleep(80); key('ತ').click(); await sleep(60); key('ಿ').click(); await sleep(60);
+            out.rti = box().value;
+            const bar = $('[data-arka-key]').parentElement.getBoundingClientRect(), keys = [...$('[data-arka-key]').parentElement.children].map((b) => b.getBoundingClientRect());
+            out.oneLine = keys.every((k) => Math.abs(k.top - keys[0].top) < 2) && keys[keys.length - 1].right <= bar.right + 1;
+            out.inView = box().getBoundingClientRect().bottom <= $('[data-keys-popup] > div').getBoundingClientRect().top + 1;
+            out.wide = (() => { ${SESSION_WIDE} })();
+            return out;` });
+        assert.deepEqual(errors, []);
+        assert.equal(result.__error, undefined, result.__error);
+        assert.equal(result.shape, 'ಧ್ಯ', 'ottakshara on after ಧ: the ಯ key shows ಧ್ಯ');
+        assert.equal(result.dhya, 'ಧ್ಯ');
+        assert.equal(result.arkaOn, true); assert.equal(result.arkaShape, 'ರ್ಥ', 'arkavottu on: the keys show ರ್ಕ, ರ್ಥ …');
+        assert.equal(result.rthi, 'ರ್ಥಿ'); assert.equal(result.arkaOff, true, 'off again after one letter');
+        assert.equal(result.rti, 'ರ್ತಿ');
+        assert.equal(result.oneLine, true, 'ಒತ್ತಕ್ಷರ, ಅರ್ಕಾವೊತ್ತು, Space and Delete on one line, inside the keyboard');
+        assert.equal(result.inView, true, 'the answer box still above the keyboard');
+        assert.ok(result.wide <= 1, `nothing wider than the screen (${result.wide})`);
+    });
 });

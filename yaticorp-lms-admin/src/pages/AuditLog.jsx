@@ -92,7 +92,6 @@ export default function AuditLog() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><ScrollText className="text-indigo-600" /> Admin audit log</h1>
-                    <p className="mt-1 text-sm text-slate-500">What every admin of this panel did: each change, each sign-in and what they did to organizations, with who and when. Passwords and other private details are never kept.</p>
                 </div>
                 <button type="button" onClick={load} className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 sm:self-auto"><RefreshCw size={15} /> Refresh</button>
             </div>

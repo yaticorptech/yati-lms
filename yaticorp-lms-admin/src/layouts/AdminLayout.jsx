@@ -7,13 +7,15 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, BookOpen, LogOut, BookOpenCheck,
     Network, Shield, MessageCircleQuestion, RefreshCw,
-    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages } from 'lucide-react';
+    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages, History, GraduationCap, Gamepad2, ArrowLeftRight } from 'lucide-react';
 import api from '../utils/api';
 import useAutoLogout from "../utils/useAutoLogout";
 import useCenterTabs from '../hooks/useCenterTabs';
 import ErrorBoundary from '../components/ErrorBoundary';
 import PageLoading from '../components/PageLoading';
 import PullToRefresh from '../components/PullToRefresh';
+import PanelChooser from '../components/PanelChooser';
+import { ORDERS_CONSOLE_URL, hasBothPanels } from '../utils/site';
 
 // A heading in the sidebar that opens its pages beneath it (2026-10-28: the
 // list had grown too long). It opens by itself while one of its pages is on
@@ -134,6 +136,8 @@ const AdminLayout = () => {
 
     return (
         <div className="flex h-screen bg-gray-50 text-gray-900 font-sans overflow-hidden">
+            {/* Order Details or Platform Admin: asked once per tab on the combined website. */}
+            <PanelChooser />
       {/* ✅ SESSION TIMEOUT MODAL (ADD THIS FIRST) */}
     {showSessionModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
@@ -233,7 +237,7 @@ const AdminLayout = () => {
                         { to: '/ai-passports', label: 'AI Passports', icon: BookMarked, badge: balanceRequests },
                         // Presentation cards: scan to open with no password, reset to a fresh card.
                         { to: '/demo-cards', label: 'Demo cards', icon: Presentation },
-                        { to: '/wallet-recharge', label: 'Wallet recharge', icon: HandCoins }
+                        { to: '/wallet-recharge', label: 'Wallet points', icon: HandCoins }
                     ] : []} />
                     {/* Organizations is a super admin's alone: the server refuses
                         anyone else, so it is not offered (see SuperAdminRoute in App.jsx). */}
@@ -243,12 +247,16 @@ const AdminLayout = () => {
                         ...(superAdmin ? [{ to: '/organizations', label: 'Organizations', icon: Building2 }] : [])
                     ]} />
                     {/* Influencers (2026-11-24): Google sign-ups sent for approval. */}
+                    {/* Dashboard, Creators and Activity log (2026-12-16): the numbers, everyone enrolled, and who used the portal. */}
                     <NavGroup icon={Megaphone} label="Influencers" isActive={isActive} items={[
+                        { to: '/influencers/dashboard', label: 'Dashboard', icon: LayoutDashboard },
                         { to: '/influencers/applications', label: 'Applications', icon: ClipboardCheck, badge: influencerRequests },
+                        { to: '/influencers/creators', label: 'Creators', icon: Users },
                         { to: '/influencers/products', label: 'Products & resources', icon: Package },
                         { to: '/influencers/quotes', label: 'Quotes', icon: FileSignature, badge: campaignWaiting.quotes },
                         { to: '/influencers/scripts', label: 'Script approval', icon: ScrollText, badge: campaignWaiting.scripts },
-                        { to: '/influencers/videos', label: 'Video verify', icon: Film, badge: campaignWaiting.videos }
+                        { to: '/influencers/videos', label: 'Video verify', icon: Film, badge: campaignWaiting.videos },
+                        { to: '/influencers/activity', label: 'Activity log', icon: History }
                     ]} />
                     <NavGroup icon={BookOpen} label="Courses" isActive={isActive} items={[
                         { to: '/courses', label: 'Courses', icon: BookOpen },
@@ -273,9 +281,21 @@ const AdminLayout = () => {
                             <Languages size={20} /> <span className="font-medium">Multilingo</span>
                         </Link>
                     )}
+                    {/* IELTS mock-test reporting (2026-12-22): the super admin's only, right after Multilingo. */}
+                    {superAdmin && (
+                        <Link to="/ielts" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/ielts') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
+                            <GraduationCap size={20} /> <span className="font-medium">IELTS</span>
+                        </Link>
+                    )}
                     <Link to="/jobs" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/jobs') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
                         <Briefcase size={20} /> <span className="font-medium">Jobs</span>
                     </Link>
+                    {/* Brain-games reporting (2026-12-22): the super admin's only, right after Jobs. */}
+                    {superAdmin && (
+                        <Link to="/games" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/games') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
+                            <Gamepad2 size={20} /> <span className="font-medium">Games</span>
+                        </Link>
+                    )}
                     <Link to="/rewards" className={`flex items-center space-x-3 p-3 rounded-xl transition-all duration-200 ${isActive('/rewards') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}>
                         {/* "Reward rules" for the super admin only (asked 2026-11-28); other admins keep "Rewards". */}
                         <Gift size={20} /> <span className="font-medium">{superAdmin ? 'Reward rules' : 'Rewards'}</span>
@@ -322,6 +342,18 @@ const AdminLayout = () => {
                     <div className="hidden lg:block flex-1" />
 
                     <div className="flex items-center gap-3 shrink-0">
+                        {/* The combined website's other panel, Order Details (utils/site.js): a super admin only.
+                            Straight there: the two cards are for when the admin opens, not for switching. */}
+                        {hasBothPanels(admin) && (
+                            <a
+                                href={ORDERS_CONSOLE_URL}
+                                className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                title="Open Order Details" aria-label="Switch to Orders"
+                            >
+                                <ArrowLeftRight size={16} />
+                                <span className="hidden sm:inline">Switch to Orders</span>
+                            </a>
+                        )}
                         {/* Refresh button — not on a phone, where pulling the page down refreshes it. */}
                         <button
                             onClick={() => window.location.reload()}

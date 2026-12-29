@@ -296,13 +296,13 @@ const rechargeWallet = async (req, res) => {
     if (!(await User.exists({ _id: userId }))) return res.status(404).json({ message: 'User not found' });
     const amount = S.wallet.money(req.body.amount);
     if (!(amount > 0)) return res.status(400).json({ message: 'Enter an amount above zero' });
-    const note = String(req.body.note || '').trim().slice(0, 140) || 'Wallet recharge';
+    const note = String(req.body.note || '').trim().slice(0, 140) || 'Points added';
     const key = String(req.body.key || '').replace(/[^\w-]/g, '').slice(0, 64) || String(Date.now());
     const result = await S.wallet.credit({ userId, amount, source: 'wallet_recharge', referenceKey: `recharge:${key}`, description: note, createdBy: `admin:${req.admin._id}` });
     if (result.duplicate) return res.json({ ok: true, duplicate: true, wallet: await Wallet.findOne({ userId }).lean() });
-    const cur = result.wallet.currency;
-    await S.notify.celebrate(userId, 'wallet', `${cur} ${amount} added to your wallet`, note, { amount, source: 'wallet_recharge' });
-    await S.notify.notify(userId, 'Wallet credited', `${cur} ${amount} — ${note}`, S.notify.LINKS.wallet);
+    // Points, not money (2026-12-29, store review): no currency in what the student reads.
+    await S.notify.celebrate(userId, 'wallet', `${amount} points added to your wallet`, note, { amount, source: 'wallet_recharge' });
+    await S.notify.notify(userId, 'Points added', `${amount} points — ${note}`, S.notify.LINKS.wallet);
     res.json({ ok: true, wallet: result.wallet, txn: result.txn });
   } catch (error) { err(res, error); }
 };

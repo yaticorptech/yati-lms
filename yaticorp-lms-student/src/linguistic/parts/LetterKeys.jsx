@@ -25,7 +25,8 @@ const JOIN = { hi: { virama: '्', label: 'आधा अक्षर', example:
  * @param {Function} props.onChange
  */
 export default function LetterKeys({ code, inputRef, value, onChange, disabled = false }) {
-    if (code === 'kn') return <KannadaKeys inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
+    // Tulu is written in Kannada's letters: the same keys (2026-12-26).
+    if (code === 'kn' || code === 'tcy') return <KannadaKeys inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
     if (code === 'ja') return <JapaneseKeys inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
     if (LATIN[code]) return <LatinKeys code={code} inputRef={inputRef} value={value} onChange={onChange} disabled={disabled} />;
     if (!LAYOUTS[code]) return null;

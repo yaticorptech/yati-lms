@@ -9,6 +9,7 @@ import { Section, Btn, ErrorBox, Analyzing } from '../learningbio/ui';
 import { ScoreRing, Celebration } from './ui';
 import { DeliveryCard, RecommendationCard } from './ReportCards';
 import { markReturn } from './scrollMemory';
+import ReportAiAnswer from '../components/ReportAiAnswer';
 
 /**
  * The six dimensions: what to call each one, the colour it wears, and the one
@@ -113,6 +114,7 @@ export default function InterviewReport() {
                         <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-600">{meta.emoji} {meta.label} · {fmtDate(s.completedAt)}</p>
                         <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-[2rem]">Interview Completed!{r.overall >= 75 ? ' 🎉' : ''}</h1>
                         <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-700">{r.feedback}</p>
+                        <ReportAiAnswer where="Mock interview report" text={[r.feedback, ...(r.strengths || []), ...(r.improvements || [])].filter(Boolean).join('\n')} className="-ml-1.5 mt-1" />
                         <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
                             {xpTotal > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-2 text-slate-800 shadow-sm"><Star size={14} className="fill-amber-400 text-amber-500" /> +{xpTotal} XP earned</span>}
                             {r.improvedBy > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-2 text-emerald-700 shadow-sm">▲ {r.improvedBy} points over your best</span>}

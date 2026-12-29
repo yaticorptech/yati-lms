@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Square, Volume2 } from 'lucide-react';
 import { mediaUrl } from '../api';
-import { COLORS, canSpeak, readAloud, usePrefetch } from '../meta';
+import { COLORS, canSpeak, readAloud, usePrefetch, soundOn } from '../meta';
 
 const SPEAKER_COLORS = ['blue', 'orange', 'purple', 'green'];
 
@@ -35,6 +35,7 @@ export default function Dialogue({ dialogue, audio, compact = false }) {
     const playLine = (i) => new Promise((resolve) => {
         const line = lines[i];
         setCurrent(i);
+        if (!soundOn()) { setTimeout(resolve, 0); return; }   // the voice switched off (2026-12-21)
         if (line.audio) {
             const a = new Audio(mediaUrl(line.audio));
             player.current = a;

@@ -46,7 +46,11 @@ test('requests go to the account\'s R2 endpoint, signed for region "auto"', asyn
 test('a clip made once goes into R2; another server with an empty disk gets it from there, not from the voice service', async () => {
     let voiceCalls = 0;
     const realPost = axios.post;
-    axios.post = async () => { voiceCalls += 1; return { data: Buffer.from('RIFF-fake-wav') }; };
+    // A real, playable clip: what the service sends is checked before it is kept (validate.js, 2026-12-23).
+    const { writeWav } = require('../../src/tts/tidy');
+    const tone = new Int16Array(11025).map((_, i) => Math.round(8000 * Math.sin((2 * Math.PI * 220 * i) / 22050)));
+    const sent = writeWav({ rate: 22050, channels: 1, data: tone });
+    axios.post = async () => { voiceCalls += 1; return { data: sent }; };
     try {
         const clip = store.clean('ಅ', 'kn', 'f');
         assert.equal(await store.find(clip), null, 'nowhere yet');
@@ -61,6 +65,12 @@ test('a clip made once goes into R2; another server with an empty disk gets it f
         fs.rmSync(again);
         await store.make(clip);
         assert.equal(voiceCalls, 1, 'the second student: never made again');
+        // A clip that is not playable speech is refused: never kept here, never put in R2.
+        axios.post = async () => { voiceCalls += 1; return { data: Buffer.from('RIFF-fake-wav') }; };
+        const bad = store.clean('ಆ', 'kn', 'f');
+        await assert.rejects(store.make(bad), (e) => e.code === 'TTS_BAD_AUDIO');
+        assert.equal(fs.existsSync(store.fileOf(bad)), false);
+        assert.equal(bucket.has(store.r2Key(bad)), false);
     } finally { axios.post = realPost; }
 });
 

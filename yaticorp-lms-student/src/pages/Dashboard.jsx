@@ -629,11 +629,11 @@ const DashboardCourses = ({ courses, availableCourses, loading, error, buyingCou
                                 <p className="text-sm font-semibold text-slate-600">Order Summary</p>
                                 <div className="flex justify-between text-sm text-slate-700">
                                     <span>{enrollModal.title}</span>
-                                    <span className="font-bold text-emerald-600">{enrollModal.price > 0 ? `₹${enrollModal.price}` : 'Free'}</span>
+                                    <span className="font-bold text-emerald-600">{enrollModal.price > 0 ? money(enrollModal.price) : 'Free'}</span>
                                 </div>
                                 <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-bold text-slate-800">
                                     <span>Total</span>
-                                    <span className="text-emerald-600">{enrollModal.price > 0 ? `₹${enrollModal.price}` : 'Free'}</span>
+                                    <span className="text-emerald-600">{enrollModal.price > 0 ? money(enrollModal.price) : 'Free'}</span>
                                 </div>
                                 {enrollModal.price > 0 && wallet && (
                                     <>

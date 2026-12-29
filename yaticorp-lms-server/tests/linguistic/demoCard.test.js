@@ -64,7 +64,7 @@ test('nothing changes for any other card', async () => {
     const home = (await app.call(plain.token)('GET', '/')).body;
     assert.equal(home.languageChosen, false);
     assert.equal(home.course.code, 'en');
-    assert.deepEqual(home.courses.filter((c) => !c.locked).map((c) => c.code).sort(), ['en', 'hi', 'kn']);
+    assert.deepEqual(home.courses.filter((c) => !c.locked).map((c) => c.code).sort(), ['en', 'hi', 'kn', 'tcy']);
     assert.ok(home.languages.every((l) => !l.locked));
     assert.equal((await app.call(plain.token)('POST', '/language', { language: 'hi' })).status, 200);
 });

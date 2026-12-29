@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
-const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const TYPE_LABEL = { school_student: 'School students', college_student: 'College students', adult: 'Adults', professional: 'Professionals', instructor: 'Instructors' };
 const ROLE_LABEL = { superadmin: 'Super admins', admin: 'Admins', orgadmin: 'Organization admins' };
 const ROLE_ORDER = ['superadmin', 'admin', 'orgadmin'];
@@ -118,7 +117,6 @@ export default function OverallAnalytics() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><ChartNoAxesCombined className="text-indigo-600" /> Overall analytics</h1>
-                    <p className="mt-1 text-sm text-slate-500">Everything happening across the platform: students, learning, every feature, rewards, cards and organizations. Course by course numbers are on <Link to="/analytics" className="font-semibold text-indigo-600 hover:underline">Course analytics</Link>.</p>
                 </div>
                 <button type="button" onClick={load} disabled={loading} className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:self-auto">
                     <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> {data ? `Updated ${new Date(data.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : 'Refresh'}
@@ -192,10 +190,10 @@ export default function OverallAnalytics() {
                             <Figure label="XP all time" value={num(rw.xpTotal)} sub="every student together" />
                             <Figure label="Badges unlocked" value={num(rw.badges)} sub="all time" />
                             <Figure label="Streaks running" value={num(rw.streaks)} sub="two days or more" />
-                            <Figure label="Wallet balances" value={money(rw.walletAvailable)} sub="held by students now" />
-                            <Figure label="Spent in YATICORPX3" value={money(rw.walletSpent)} sub="courses and features" />
-                            <Figure label="Feature charges" value={money(rw.charges30)} sub="in 30 days" />
-                            <Figure label="Wallet recharges" value={money(rw.recharged)} sub="added by admins" />
+                            <Figure label="Wallet balances" value={`${num(rw.walletAvailable)} pts`} sub="held by students now" />
+                            <Figure label="Spent in YATICORPX3" value={`${num(rw.walletSpent)} pts`} sub="courses and features" />
+                            <Figure label="Feature charges" value={`${num(rw.charges30)} pts`} sub="in 30 days" />
+                            <Figure label="Points added" value={`${num(rw.recharged)} pts`} sub="added by admins" />
                         </div>
                     </Section>
 

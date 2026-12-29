@@ -156,9 +156,6 @@ const Jobs = () => {
                         <span className="bg-indigo-100 text-indigo-600 p-2 rounded-lg"><Briefcase size={20} /></span>
                         Jobs
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Local jobs you post, index health, what students are searching for, and provider spend.
-                    </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <button

@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import PronunciationPanel from './linguistic/PronunciationPanel';
 import { Languages, Users, TrendingUp, BookOpenCheck, Award, CalendarCheck, FileCheck2, ClipboardList, RefreshCw, Lock, Globe, MessageSquareText } from 'lucide-react';
 
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
@@ -115,7 +116,6 @@ const Multilingo = () => {
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm"><Languages size={20} /></span>
                         Multilingo
                     </h1>
-                    <p className="mt-1.5 text-sm text-slate-500">Which languages students learn and speak, how active they are, and what they have earned.</p>
                 </div>
                 <button type="button" onClick={load} className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"><RefreshCw size={15} /> Refresh</button>
             </div>
@@ -194,6 +194,9 @@ const Multilingo = () => {
                     </div>
                 )}
             </div>
+
+            {/* The voices and the pronunciation dictionary (2026-12-23). */}
+            <PronunciationPanel />
         </div>
     );
 };

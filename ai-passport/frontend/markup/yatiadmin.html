@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Orders — Yaticorp X3 Admin</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/checkout.css" />
+    <link rel="stylesheet" href="/src/admin.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="co-body ad-body">
+    <!-- login -->
+    <section class="ad-login" id="adLogin">
+      <form class="ad-login-card" id="loginForm" novalidate>
+        <a class="ad-backlink" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Back to site</a>
+        <img src="/yaticorp-x3-logo.svg" alt="Yaticorp X3" width="837" height="115" />
+        <h1>Admin</h1>
+        <p>Sign in to manage Yaticorp X3 orders.</p>
+        <div class="co-field">
+          <label for="adEmail">Email</label>
+          <input id="adEmail" type="email" autocomplete="username" required />
+        </div>
+        <div class="co-field">
+          <label for="adPw">Password</label>
+          <div class="ad-pw">
+            <input id="adPw" type="password" autocomplete="current-password" required />
+            <button type="button" class="ad-eye" id="pwToggle" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          </div>
+        </div>
+        <button class="co-pay" type="submit">Sign in</button>
+        <p class="co-msg" id="loginMsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- dashboard -->
+    <div class="ad-app" id="adApp" hidden>
+      <aside class="ad-side">
+        <button type="button" class="ad-menu" id="adMenu" aria-label="Open menu" aria-expanded="false" aria-controls="adNav"><span></span><span></span><span></span></button>
+        <img class="ad-side-logo" src="/yaticorp-x3-logo.svg" alt="Yaticorp X3" width="837" height="115" />
+        <span class="ad-side-tag">Yaticorp X3 Admin</span>
+        <span class="ad-side-tag ad-side-tag-np">Nepal office</span>
+        <nav class="ad-side-nav" id="adNav" aria-label="Admin">
+          <a href="#overview" data-view="overview" class="is-on"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM13 3v8h8V3zM3 21h8v-6H3z" /></svg>Overview</a>
+          <a href="#orders" data-view="orders"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>Orders</a>
+          <a href="#drafts" data-view="drafts"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h3"/></svg>Incomplete checkouts</a>
+          <a href="#students" data-view="students"><svg viewBox="0 0 24 24"><path d="m12 4 10 5-10 5L2 9z" /><path d="M6 11.500V16c0 1.400 2.700 3 6 3s6-1.600 6-3v-4.500M22 9v5" /></svg>Student details</a>
+          <a href="#nepal" data-view="nepal"><svg viewBox="0 0 24 24"><path d="m2.500 19 6.500-11 3.500 6 2.500-3.500 6.500 8.500z" /><path d="m7.200 11 1.800 1.600L10.800 11" /></svg>Nepal</a>
+          <!-- the Nepal office manager's own menu (shown in place of everything above): the dashboard and the list -->
+          <a href="#overview" data-np-go="overview" class="ad-nav-np"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM13 3v8h8V3zM3 21h8v-6H3z" /></svg>Overview</a>
+          <a href="#registered" data-np-go="registered" class="ad-nav-np"><svg viewBox="0 0 24 24"><path d="M16 20v-1.500a3.500 3.500 0 0 0-3.500-3.500h-5A3.500 3.500 0 0 0 4 18.500V20" /><circle cx="10" cy="8" r="3.500" /><path d="m16 11.500 2 2 3.500-4" /></svg>Registered</a>
+          <a href="#payments" data-view="payments"><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><path d="M2.500 10h19M6.500 15h4" /></svg>Payments</a>
+          <a href="#requests" data-view="requests"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.800 7L4 20l1.100-4.400A8 8 0 1 1 21 12z" /></svg>Requests<b class="ad-nav-count" id="reqCount" hidden>0</b></a>
+          <a href="#coupons" data-view="coupons"><svg viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z" /><path d="M14 5v2M14 11v2M14 17v2" /></svg>Coupons</a>
+          <a href="#reviews" data-view="reviews"><svg viewBox="0 0 24 24"><path d="m12 3 2.700 5.500 6 .9-4.350 4.250 1 6L12 16.800 6.650 19.650l1-6L3.300 9.400l6-.9z" /></svg>Reviews<b class="ad-nav-count" id="revCount" hidden>0</b></a>
+          <a href="#offer" data-view="offer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.500 2.500M9 2h6" /></svg>Offer countdown</a>
+          <a href="#clubcards" data-view="clubcards"><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><circle cx="8.500" cy="11" r="2" /><path d="M5.500 16c.6-1.600 1.700-2.400 3-2.400s2.400.8 3 2.400M14 10h4.500M14 13.500h3" /></svg>Club cards<b class="ad-nav-count" id="clubCount" hidden>0</b></a>
+        </nav>
+        <!-- the one admin's other panel: the LMS platform admin (/admin on this same address). Straight there: with
+             two panels there is nothing to choose, and ?panel=platform tells it not to ask either. -->
+        <a class="ad-side-out ad-side-switch" href="/admin/?panel=platform"><svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></svg>Switch to Platform</a>
+        <button type="button" class="ad-side-out" id="logoutBtn"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>Sign out</button>
+      </aside>
+
+      <div class="ad-body-wrap">
+        <header class="ad-top">
+          <div>
+            <h1 id="viewTitle">Overview</h1>
+            <p class="ad-sub"><span class="ad-live" id="liveBadge"><i></i><span id="liveText">Connecting…</span></span> · updated <span id="updatedAt">just now</span></p>
+            <!-- shown in place of the line above for the Nepal office manager (admin.css) -->
+            <p class="ad-sub ad-sub-np">Everyone from Nepal who entered their details on the Yaticorp X3 website</p>
+          </div>
+          <div class="ad-period" role="tablist" aria-label="Period" id="periodTabs">
+            <button role="tab" data-period="today" aria-selected="false">Today</button>
+            <button role="tab" data-period="yesterday" aria-selected="false">Yesterday</button>
+            <button role="tab" data-period="7d" aria-selected="false">7 days</button>
+            <button role="tab" data-period="30d" aria-selected="false">30 days</button>
+            <button role="tab" data-period="all" aria-selected="true">All time</button>
+          </div>
+          <div class="ad-top-actions">
+            <a class="ad-btn ad-switch" href="/admin/?panel=platform" title="Open Platform Admin"><svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></svg>Switch to Platform</a>
+            <button type="button" class="ad-btn" id="refreshBtn"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg>Refresh</button>
+            <div class="ad-export">
+              <button type="button" class="ad-btn ad-btn-primary" id="exportBtn" aria-expanded="false" aria-controls="exportPanel"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Export CSV</button>
+              <form class="ad-export-panel" id="exportPanel" hidden>
+                <p class="ad-export-title">Export orders</p>
+                <div class="ad-quick">
+                  <button type="button" data-range="today">Today</button>
+                  <button type="button" data-range="7">Last 7 days</button>
+                  <button type="button" data-range="month">This month</button>
+                  <button type="button" data-range="all">All time</button>
+                </div>
+                <div class="ad-dates">
+                  <label>From<input type="date" id="expFrom" /></label>
+                  <label>To<input type="date" id="expTo" /></label>
+                </div>
+                <p class="ad-export-err" id="expErr" role="status"></p>
+                <button type="submit" class="ad-btn ad-btn-primary ad-export-go"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Download CSV</button>
+              </form>
+            </div>
+          </div>
+        </header>
+
+        <section class="ad-an v-overview" aria-labelledby="anTitle">
+          <div class="ad-an-head"><h2 id="anTitle">Performance</h2></div>
+          <div class="ad-an-grid" id="anGrid">
+            <button type="button" class="ad-an-card" data-go="visitors" aria-controls="visitorLog" aria-expanded="false">
+              <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></span><span class="ad-an-label">Total visitors</span></span>
+              <b class="ad-an-val" data-val="visitors">—</b>
+              <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
+            </button>
+            <button type="button" class="ad-an-card" data-go="orders">
+              <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg></span><span class="ad-an-label">Total orders</span></span>
+              <b class="ad-an-val" data-val="orders">—</b>
+              <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
+            </button>
+            <button type="button" class="ad-an-card" data-go="kits">
+              <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></span><span class="ad-an-label">Kits ordered</span></span>
+              <b class="ad-an-val" data-val="kits">—</b>
+              <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
+            </button>
+            <button type="button" class="ad-an-card" data-go="revenue">
+              <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 8h12M6 13h3a5 5 0 0 0 0-10M9 13l7 8" /></svg></span><span class="ad-an-label">Payments received</span></span>
+              <b class="ad-an-val" data-val="revenue">—</b>
+              <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
+            </button>
+          </div>
+          <section id="visitorLog" class="ad-panel" aria-labelledby="visitorLogTitle" hidden>
+            <h3 id="visitorLogTitle">Daily visitor log</h3>
+            <table class="ad-table">
+              <thead><tr><th scope="col">Date (IST)</th><th scope="col">Daily visitors</th><th scope="col">Page views</th></tr></thead>
+              <tbody id="visitorRows"></tbody>
+            </table>
+            <div class="ad-pager" id="visitorPager" hidden>
+              <span id="visitorPageInfo"></span>
+              <div>
+                <button type="button" class="ad-btn" id="visitorPrev">Previous</button>
+                <button type="button" class="ad-btn" id="visitorNext">Next</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ad-cl" id="clarity" aria-labelledby="clTitle">
+            <div class="ad-cl-head">
+              <div>
+                <h3 id="clTitle">Visitor behaviour <span class="ad-cl-src">Microsoft Clarity</span></h3>
+                <p class="ad-cl-note" id="clNote">Loading…</p>
+              </div>
+              <div class="ad-cl-tools">
+                <div class="ad-cl-days" role="group" aria-label="Clarity range">
+                  <button type="button" data-days="1" aria-pressed="false">24 h</button>
+                  <button type="button" data-days="2" aria-pressed="false">2 days</button>
+                  <button type="button" data-days="3" aria-pressed="true">3 days</button>
+                </div>
+                <a class="ad-btn" id="clOpen" href="https://clarity.microsoft.com/projects/view/zswiqqfh02/dashboard" target="_blank" rel="noopener">Recordings &amp; heatmaps<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" /></svg></a>
+              </div>
+            </div>
+            <dl class="ad-cl-grid" id="clGrid">
+              <div><dt>Sessions</dt><dd data-cl="sessions">—</dd></div>
+              <div><dt>Unique users</dt><dd data-cl="users">—</dd></div>
+              <div><dt>Pages / session</dt><dd data-cl="pagesPerSession">—</dd></div>
+              <div><dt>Avg. scroll depth</dt><dd data-cl="scrollDepth">—</dd></div>
+              <div><dt>Active time</dt><dd data-cl="activeTime">—</dd></div>
+              <div class="is-warn"><dt>Rage clicks</dt><dd data-cl="rage">—</dd></div>
+              <div class="is-warn"><dt>Dead clicks</dt><dd data-cl="dead">—</dd></div>
+              <div class="is-warn"><dt>Quick backs</dt><dd data-cl="quickBack">—</dd></div>
+              <div class="is-warn"><dt>Excessive scroll</dt><dd data-cl="excessiveScroll">—</dd></div>
+              <div class="is-warn"><dt>Script errors</dt><dd data-cl="scriptErrors">—</dd></div>
+            </dl>
+          </section>
+        </section>
+
+        <section class="ad-row v-overview">
+          <div class="ad-card ad-chart-card">
+            <div class="ad-card-head ad-chart-head">
+              <div>
+                <h2>Orders</h2>
+                <p class="ad-chart-sum"><b id="chTotal">0</b><span id="chMeta">₹0 received · last 14 days</span></p>
+              </div>
+              <div class="ad-tabs" role="tablist" aria-label="Period" id="chRange">
+                <button role="tab" data-days="7" aria-selected="false">7D</button>
+                <button role="tab" data-days="14" aria-selected="true">14D</button>
+                <button role="tab" data-days="30" aria-selected="false">30D</button>
+              </div>
+            </div>
+            <div class="ad-chart" id="chart">
+              <canvas id="chartCanvas" role="img" aria-label="Orders per day"></canvas>
+              <p class="ad-chart-empty" id="chEmpty" hidden>No orders in this period yet.</p>
+            </div>
+          </div>
+          <div class="ad-card ad-pipe-card">
+            <div class="ad-card-head"><h2>Order pipeline</h2></div>
+            <div class="ad-pipe-bar" id="pipeBar"></div>
+            <ul class="ad-pipe-list" id="sStages"></ul>
+          </div>
+        </section>
+
+        <section class="ad-card ad-chart-card ad-visit-card v-overview">
+          <div class="ad-card-head ad-chart-head">
+            <div>
+              <h2>Visitors</h2>
+              <p class="ad-chart-sum"><b id="vTotal">0</b><span id="vMeta">unique visitors · last 14 days</span></p>
+            </div>
+            <div class="ad-tabs" role="tablist" aria-label="Period" id="vRange">
+              <button role="tab" data-days="7" aria-selected="false">7D</button>
+              <button role="tab" data-days="14" aria-selected="true">14D</button>
+              <button role="tab" data-days="30" aria-selected="false">30D</button>
+            </div>
+          </div>
+          <ul class="ad-visit-stats" id="vStats" aria-label="Visitor figures for the period"></ul>
+          <div class="ad-chart ad-visit-chart">
+            <canvas id="visitCanvas" role="img" aria-label="Visitors per day"></canvas>
+            <p class="ad-chart-empty" id="vEmpty" hidden>No visits recorded in this period yet.</p>
+          </div>
+          <p class="ad-visit-legend" aria-hidden="true"><span class="is-vis">Unique visitors</span><span class="is-views">Page views</span></p>
+        </section>
+
+        <section class="ad-card ad-latest v-overview">
+          <div class="ad-card-head"><h2>Latest orders</h2><a class="ad-link" href="#orders" data-view="orders">View all orders →</a></div>
+          <ul class="ad-latest-list" id="latest"><li class="ad-empty">Loading…</li></ul>
+        </section>
+
+        <section class="ad-card ad-orders v-orders" id="orders">
+          <div class="ad-toolbar">
+            <h2 id="ordersTitle">All orders</h2>
+            <button type="button" class="ad-only-clear" id="onlyClear" hidden>Show all orders</button>
+            <div class="ad-toolbar-r">
+              <div class="ad-tabs" role="tablist" id="stageTabs">
+                <button role="tab" data-stage="all" aria-selected="true">All</button>
+                <button role="tab" data-stage="accepted" aria-selected="false">Accepted</button>
+                <button role="tab" data-stage="packed" aria-selected="false">Packed</button>
+                <button role="tab" data-stage="dispatched" aria-selected="false">Dispatched</button>
+                <button role="tab" data-stage="delivered" aria-selected="false">Delivered</button>
+                <button role="tab" data-stage="returned" aria-selected="false">Returned</button>
+              </div>
+              <input class="ad-search" id="adSearch" type="search" placeholder="Search order ID, mobile, name or email" />
+            </div>
+          </div>
+          <div class="ad-table-wrap">
+            <table class="ad-table">
+              <thead>
+                <tr><th>Order</th><th>Customer</th><th>Mobile</th><th>Deliver to</th><th>Amount</th><th>Payment</th><th>Status</th></tr>
+              </thead>
+              <tbody id="rows"><tr><td colspan="7" class="ad-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="ad-pager">
+            <span id="pageInfo"></span>
+            <div>
+              <button type="button" class="ad-btn" id="prevPage">Previous</button>
+              <button type="button" class="ad-btn" id="nextPage">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="v-drafts" aria-labelledby="viewTitle">
+          <div class="ad-table-wrap" role="region" aria-label="Incomplete checkouts by date" tabindex="0">
+            <table class="ad-table draft-table" aria-labelledby="viewTitle">
+              <thead><tr><th scope="col">Last updated</th><th scope="col">Name</th><th scope="col">Mobile</th><th scope="col">Delivery address</th><th scope="col">Item</th><th scope="col">IP address</th></tr></thead>
+              <tbody id="draftRows"><tr><td colspan="6" class="ad-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="ad-pager">
+            <span id="draftInfo"></span>
+            <div id="draftPageControls" hidden><button type="button" class="ad-btn" id="draftPrev">Previous</button>
+              <button type="button" class="ad-btn" id="draftNext">Next</button></div>
+          </div>
+        </section>
+
+        <!-- Student details typed on the checkout's student step, saved as each box is filled in (with the order number
+             once the order is placed) -->
+        <section class="v-students" aria-labelledby="viewTitle">
+          <div class="ad-table-wrap" role="region" aria-label="Student details by date" tabindex="0">
+            <table class="ad-table draft-table student-table" aria-labelledby="viewTitle">
+              <thead><tr><th scope="col">Last updated</th><th scope="col">Student</th><th scope="col">Mobile</th><th scope="col">Level of education</th><th scope="col">Date of birth</th><th scope="col">School / college</th><th scope="col">Order</th></tr></thead>
+              <tbody id="studentRows"><tr><td colspan="7" class="ad-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="ad-pager">
+            <span id="studentInfo"></span>
+            <div id="studentPageControls" hidden><button type="button" class="ad-btn" id="studentPrev">Previous</button>
+              <button type="button" class="ad-btn" id="studentNext">Next</button></div>
+          </div>
+        </section>
+
+        <!-- Nepal: everyone from Nepal who typed their details at checkout: checkouts not finished and confirmed orders
+             (admin.js → loadNepal). The Nepal office manager — an account made under "Manager access" below, signing
+             in on this same page with their own email and password — sees this view and nothing else of the console. -->
+        <section class="v-nepal ad-np" aria-labelledby="viewTitle">
+          <!-- the three figures are also the filter: pick one to narrow the list to it -->
+          <div class="ad-np-figs" role="group" aria-label="Show">
+            <button type="button" class="ad-np-fig is-all" data-np-show="" aria-pressed="true"><span>Registered</span><b id="npAll">—</b><small>everyone from Nepal who filled in the checkout</small></button>
+            <button type="button" class="ad-np-fig is-ordered" data-np-show="submitted" aria-pressed="false"><span>Details submitted</span><b id="npSubmitted">—</b><small>waiting for a call from the office</small></button>
+            <button type="button" class="ad-np-fig is-entered" data-np-show="unfinished" aria-pressed="false"><span>Not finished</span><b id="npUnfinished">—</b><small>left the checkout midway</small></button>
+          </div>
+          <!-- the charts (admin.js: loadNepalDash): registrations over time, how many finish the form, where and who they
+               are, and the newest few. For the manager this is the Overview page and the full list is "Registered";
+               the super admin sees the charts here above the list. -->
+          <div class="ad-np-dash">
+            <section class="ad-card ad-chart-card ad-np-trend" aria-labelledby="npTrendTitle">
+              <div class="ad-card-head ad-chart-head">
+                <div>
+                  <h2 id="npTrendTitle">Registrations</h2>
+                  <p class="ad-chart-sum"><b id="npTrendTotal">0</b><span id="npTrendMeta">in the last 14 days</span></p>
+                </div>
+                <div class="ad-tabs" role="tablist" aria-label="Period" id="npRange">
+                  <button role="tab" data-days="7" aria-selected="false">7D</button>
+                  <button role="tab" data-days="14" aria-selected="true">14D</button>
+                  <button role="tab" data-days="30" aria-selected="false">30D</button>
+                </div>
+              </div>
+              <div class="ad-chart ad-np-chart">
+                <canvas id="npCanvas" role="img" aria-label="Registrations per day"></canvas>
+                <p class="ad-chart-empty" id="npTrendEmpty" hidden>No one registered in this period yet.</p>
+              </div>
+              <p class="ad-np-legend" aria-hidden="true"><span class="is-sub">Details submitted</span><span class="is-unf">Not finished</span></p>
+            </section>
+
+            <section class="ad-card ad-np-done" aria-labelledby="npDoneTitle">
+              <div class="ad-card-head"><h2 id="npDoneTitle">Form completion</h2></div>
+              <p class="ad-np-rate"><b id="npRate">—</b><span id="npRateText">of the people who started the checkout submitted their details</span></p>
+              <div class="ad-np-split" id="npSplit" role="img" aria-label="Details submitted against not finished"><i class="is-sub"></i><i class="is-unf"></i></div>
+              <ul class="ad-np-key">
+                <li><span class="is-sub">Details submitted</span><b id="npKeySub">0</b></li>
+                <li><span class="is-unf">Not finished</span><b id="npKeyUnf">0</b></li>
+              </ul>
+              <dl class="ad-np-mini">
+                <div><dt>Today</dt><dd id="npToday">0</dd></div>
+                <div><dt>Last 7 days</dt><dd id="npWeek">0</dd><small id="npWeekDelta"></small></div>
+              </dl>
+            </section>
+
+            <section class="ad-card ad-np-break" aria-labelledby="npProvTitle">
+              <div class="ad-card-head"><h2 id="npProvTitle">By province</h2></div>
+              <ol class="ad-np-rank" id="npProvinces"></ol>
+            </section>
+            <section class="ad-card ad-np-break ad-np-levels" aria-labelledby="npLevelTitle">
+              <div class="ad-card-head"><h2 id="npLevelTitle">By class or level</h2></div>
+              <ol class="ad-np-rank" id="npLevels"></ol>
+            </section>
+            <section class="ad-card ad-np-break" aria-labelledby="npDistTitle">
+              <div class="ad-card-head"><h2 id="npDistTitle">Top districts</h2></div>
+              <ol class="ad-np-rank" id="npDistricts"></ol>
+            </section>
+
+            <section class="ad-card ad-np-latest" aria-labelledby="npLatestTitle">
+              <div class="ad-card-head"><h2 id="npLatestTitle">Latest registered</h2><a class="ad-link" href="#registered" data-np-go="registered">View all →</a></div>
+              <ul class="ad-np-recent" id="npRecent"><li class="ad-empty">Loading…</li></ul>
+            </section>
+            <section class="ad-card ad-np-break ad-np-schools" aria-labelledby="npSchoolTitle">
+              <div class="ad-card-head"><h2 id="npSchoolTitle">Top schools and colleges</h2></div>
+              <ol class="ad-np-rank" id="npSchools"></ol>
+            </section>
+          </div>
+          <div class="ad-card ad-np-list">
+            <div class="ad-toolbar">
+              <h2 id="npTitle">Everyone from Nepal</h2>
+              <div class="ad-toolbar-r">
+                <input class="ad-search" id="npSearch" type="search" placeholder="Search name, mobile, school or order ID" aria-label="Search students from Nepal" />
+              </div>
+            </div>
+            <div class="ad-table-wrap" role="region" aria-label="Students from Nepal by date" tabindex="0">
+              <table class="ad-table np-table" aria-labelledby="npTitle">
+                <thead><tr><th scope="col">Entered</th><th scope="col">Student</th><th scope="col">Mobile</th><th scope="col">Contact and address</th><th scope="col">Kit</th><th scope="col">Status</th><th scope="col">Follow-up</th></tr></thead>
+                <tbody id="npRows"><tr><td colspan="7" class="ad-empty">Loading…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="ad-pager">
+              <span id="npInfo"></span>
+              <div id="npPageControls" hidden><button type="button" class="ad-btn" id="npPrev">Previous</button>
+                <button type="button" class="ad-btn" id="npNext">Next</button></div>
+            </div>
+          </div>
+
+          <!-- super admin only (hidden for a manager): who can sign in to the Nepal console -->
+          <section class="ad-card ad-np-access" id="npAccess" aria-labelledby="npAccessTitle">
+            <div class="ad-card-head">
+              <div>
+                <h2 id="npAccessTitle">Manager access</h2>
+                <p class="ad-np-note">A manager signs in on this same page, <a id="npLink" href="/yatiadmin">/yatiadmin</a>, with the email and password you set here, and sees only the Nepal list above: no orders, payments or other pages.</p>
+              </div>
+              <button type="button" class="ad-btn" id="npCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy sign-in link</button>
+            </div>
+            <ul class="ad-np-mgrs" id="npMgrs" aria-label="Nepal office managers"><li class="ad-empty">Loading…</li></ul>
+            <form class="ad-np-add" id="npAddForm" novalidate>
+              <label class="ad-np-field"><span>Manager's email</span><input id="npEmail" type="email" autocomplete="off" placeholder="manager@example.com" required /></label>
+              <label class="ad-np-field"><span>Password to give them</span>
+                <span class="ad-np-pw"><input id="npPw" type="text" autocomplete="off" spellcheck="false" minlength="8" maxlength="200" placeholder="At least 8 characters" required /><button type="button" id="npGen">Suggest</button></span>
+              </label>
+              <button type="submit" class="ad-btn ad-btn-primary" id="npAddBtn">Add manager</button>
+              <p class="ad-np-msg" id="npMsg" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </section>
+
+        <section class="ad-kpis ad-pay-kpis v-payments" aria-label="Payment totals">
+          <div class="ad-kpi ad-kpi-hero"><span>Received · <em data-period-label>Today</em></span><b id="pyPaidAmt">₹0</b><small id="pyPaidN">0 successful payments</small></div>
+          <div class="ad-kpi"><span>Pending · <em data-period-label>Today</em></span><b id="pyPendN">0</b><small id="pyPendAmt">₹0 not completed yet</small></div>
+          <div class="ad-kpi"><span>Failed or cancelled · <em data-period-label>Today</em></span><b id="pyFailN">0</b><small id="pyFailAmt">₹0 not received</small></div>
+          <div class="ad-kpi"><span>Success rate · <em data-period-label>Today</em></span><b id="pyRate">—</b><small>of all payment attempts</small></div>
+        </section>
+
+        <section class="ad-card ad-payments v-payments" id="payments">
+          <div class="ad-toolbar">
+            <h2>All payments</h2>
+            <div class="ad-toolbar-r">
+              <div class="ad-tabs" role="tablist" id="payTabs">
+                <button role="tab" data-status="all" aria-selected="true">All</button>
+                <button role="tab" data-status="paid" aria-selected="false">Paid</button>
+                <button role="tab" data-status="pending" aria-selected="false">Pending</button>
+                <button role="tab" data-status="failed" aria-selected="false">Failed</button>
+              </div>
+              <input class="ad-search" id="paySearch" type="search" placeholder="Search payment ID, order ID, name or mobile" />
+            </div>
+          </div>
+          <div class="ad-table-wrap">
+            <table class="ad-table">
+              <thead>
+                <tr><th>Date</th><th>Payment</th><th>Customer</th><th>Order</th><th>Amount</th><th>Method</th><th>Status</th><th aria-label="Details"></th></tr>
+              </thead>
+              <tbody id="payRows"><tr><td colspan="8" class="ad-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="ad-pager">
+            <span id="payInfo"></span>
+            <div>
+              <button type="button" class="ad-btn" id="payPrev">Previous</button>
+              <button type="button" class="ad-btn" id="payNext">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ad-card ad-requests v-requests" id="requests">
+          <div class="ad-toolbar">
+            <h2>Questions from the site</h2>
+            <div class="ad-tabs" role="tablist" id="reqTabs">
+              <button role="tab" data-status="open" aria-selected="true">Open</button>
+              <button role="tab" data-status="done" aria-selected="false">Done</button>
+              <button role="tab" data-status="all" aria-selected="false">All</button>
+            </div>
+          </div>
+          <ul class="ad-req-list" id="reqRows"><li class="ad-empty">Loading…</li></ul>
+          <div class="ad-pager">
+            <span id="reqInfo"></span>
+            <div>
+              <button type="button" class="ad-btn" id="reqPrev">Previous</button>
+              <button type="button" class="ad-btn" id="reqNext">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Coupon codes: made here, typed by a buyer on the order summary ("Apply coupon") -->
+        <section class="ad-card ad-cc v-coupons" id="couponCodes" aria-labelledby="ccTitle">
+          <div class="ad-toolbar">
+            <h2 id="ccTitle">Coupon codes <small class="ad-cp-sum" id="ccSum"></small></h2>
+            <button type="button" class="ad-btn ad-btn-primary" id="ccNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New coupon</button>
+          </div>
+          <ul class="ad-cc-list" id="ccRows"><li class="ad-empty">Loading…</li></ul>
+        </section>
+
+        <section class="ad-card ad-payments v-coupons" id="coupons">
+          <div class="ad-toolbar">
+            <h2>Coupon numbers <small class="ad-cp-sum" id="cpSum"></small></h2>
+            <div class="ad-toolbar-r">
+              <div class="ad-tabs" role="tablist" id="cpTabs">
+                <button role="tab" data-status="paid" aria-selected="true">Used</button>
+                <button role="tab" data-status="held" aria-selected="false">In checkout</button>
+                <button role="tab" data-status="all" aria-selected="false">All</button>
+              </div>
+              <input class="ad-search" id="cpSearch" type="search" placeholder="Search number, order ID or mobile" />
+            </div>
+          </div>
+          <p class="ad-cp-warn" id="cpWarn" hidden></p>
+          <div class="ad-table-wrap">
+            <table class="ad-table">
+              <thead>
+                <tr><th>Number</th><th>Status</th><th>Customer</th><th>Mobile</th><th>Order</th><th>Paid</th><th>When</th></tr>
+              </thead>
+              <tbody id="cpRows"><tr><td colspan="7" class="ad-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="ad-pager">
+            <span id="cpInfo"></span>
+            <div>
+              <button type="button" class="ad-btn" id="cpPrev">Previous</button>
+              <button type="button" class="ad-btn" id="cpNext">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ad-card ad-requests v-reviews" id="reviews">
+          <div class="ad-toolbar">
+            <h2>Customer reviews</h2>
+            <div class="ad-tabs" role="tablist" id="revTabs">
+              <button role="tab" data-status="pending" aria-selected="true">To check</button>
+              <button role="tab" data-status="approved" aria-selected="false">On the site</button>
+              <button role="tab" data-status="rejected" aria-selected="false">Rejected</button>
+              <button role="tab" data-status="all" aria-selected="false">All</button>
+            </div>
+          </div>
+          <ul class="ad-req-list" id="revRows"><li class="ad-empty">Loading…</li></ul>
+          <div class="ad-pager">
+            <span id="revInfo"></span>
+            <div>
+              <button type="button" class="ad-btn" id="revPrev">Previous</button>
+              <button type="button" class="ad-btn" id="revNext">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sheru Bhai Club Cards made after payment: the member's name and photo, to print and send (admin.js) -->
+        <section class="ad-card v-clubcards ad-club" id="clubcards" aria-labelledby="clubTitle">
+          <div class="ad-toolbar">
+            <h2 id="clubTitle">Sheru Bhai Club Cards</h2>
+            <div class="ad-tabs" role="tablist" id="clubTabs">
+              <button type="button" role="tab" data-status="new" aria-selected="true">To print</button>
+              <button type="button" role="tab" data-status="printed" aria-selected="false">Printed</button>
+              <button type="button" role="tab" data-status="all" aria-selected="false">All</button>
+            </div>
+          </div>
+          <ul class="ad-club-list" id="clubRows"><li class="ad-empty">Loading…</li></ul>
+        </section>
+        <section class="ad-card v-offer ad-offer" id="offer" aria-labelledby="ofTitle">
+          <div class="ad-toolbar"><h2 id="ofTitle">Club-card offer countdown</h2></div>
+          <form class="ad-of-form" id="ofForm" novalidate>
+            <label class="ad-of-switch"><input type="checkbox" id="ofOn" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Show the offer</b><small>The "Get Sheru Bhai Club Card FREE" tag and its countdown on the home page and checkout.</small></span></label>
+            <fieldset class="ad-of-row" id="ofModeRow">
+              <legend>Countdown</legend>
+              <div class="ad-tabs" role="radiogroup" id="ofMode">
+                <button type="button" role="radio" data-mode="visitor" aria-checked="true">Per visitor</button>
+                <button type="button" role="radio" data-mode="date" aria-checked="false">Fixed end date</button>
+              </div>
+              <p class="ad-of-help" id="ofModeHelp"></p>
+            </fieldset>
+            <div class="ad-of-row" id="ofHoursRow">
+              <label for="ofHours">Each visitor gets</label>
+              <div class="ad-of-hours">
+                <div class="ad-tabs" id="ofPresets"><button type="button" data-h="2">2 h</button><button type="button" data-h="4">4 h</button><button type="button" data-h="12">12 h</button><button type="button" data-h="24">24 h</button><button type="button" data-h="48">48 h</button></div>
+                <span class="ad-of-num"><input id="ofHours" type="number" min="0.25" max="720" step="0.25" inputmode="decimal" /> hours</span>
+              </div>
+              <div class="ad-of-restart">
+                <span><b>Restart the countdown</b><small id="ofRestartInfo">Every visitor gets the full time again, starting now. Visitors whose time ran out see the offer again.</small></span>
+                <button type="button" class="ad-btn" id="ofRestart">Restart for everyone</button>
+              </div>
+            </div>
+            <div class="ad-of-row" id="ofDateRow" hidden>
+              <label for="ofEnds">Offer ends on</label>
+              <input id="ofEnds" type="datetime-local" />
+            </div>
+            <p class="ad-of-preview" id="ofPreview" aria-live="polite"></p>
+            <p class="ad-of-msg" id="ofMsg" role="status"></p>
+            <div class="ad-of-actions">
+              <button type="button" class="ad-btn" id="ofCancel">Cancel</button>
+              <button type="submit" class="ad-btn ad-btn-primary" id="ofSave">Save</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+    <dialog class="ad-dlg ad-pay-dlg" id="payDlg" aria-labelledby="payDlgTitle">
+      <header class="ad-pay-dlg-head">
+        <h3 id="payDlgTitle">Payment details</h3>
+        <button type="button" class="ad-pay-close" id="payClose" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>
+      </header>
+      <div class="ad-pay-body" id="payBody"></div>
+    </dialog>
+    <dialog class="ad-dlg" id="returnDlg" aria-labelledby="retTitle">
+      <form id="returnForm" method="dialog" novalidate>
+        <h3 id="retTitle">Mark order as returned</h3>
+        <p class="ad-dlg-sub">Order <b id="retId">#</b> · this closes the order.</p>
+        <label for="retReason">Reason for return</label>
+        <textarea id="retReason" rows="4" maxlength="300" required></textarea>
+        <p class="ad-dlg-err" id="retErr" role="status"></p>
+        <div class="ad-dlg-actions">
+          <button type="button" class="ad-btn" id="retCancel">Cancel</button>
+          <button type="submit" class="ad-btn ad-btn-danger">Mark returned</button>
+        </div>
+      </form>
+    </dialog>
+    <!-- New coupon: one small question per step. Editing a coupon shows its limits on one page instead. -->
+    <dialog class="ad-dlg ad-cc-dlg" id="ccDlg" aria-labelledby="ccDlgTitle">
+      <form id="ccForm" novalidate>
+        <header class="ad-pay-dlg-head">
+          <div>
+            <p class="ad-cc-stepno" id="ccStepNo">Step 1 of 4</p>
+            <h3 id="ccDlgTitle">New coupon</h3>
+          </div>
+          <button type="button" class="ad-pay-close" id="ccClose" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>
+        </header>
+        <div class="ad-cc-prog" id="ccProg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="ad-cc-body">
+          <!-- the coupon as it is so far -->
+          <div class="ad-cc-preview" id="ccPreview" aria-live="polite"></div>
+
+          <fieldset class="ad-cc-step" data-step="1">
+            <legend>How much does it take off?</legend>
+            <div class="ad-tabs" role="radiogroup" aria-label="Kind of discount" id="ccType">
+              <button type="button" role="radio" data-type="percent" aria-checked="true">Per cent</button>
+              <button type="button" role="radio" data-type="off" aria-checked="false">Rupees</button>
+            </div>
+            <div class="ad-cc-chips" id="ccValues"></div>
+            <label class="ad-cc-field"><span>Or type it</span><span class="ad-cc-in"><input id="ccValue" type="number" inputmode="numeric" min="1" step="1" /><em id="ccUnit">%</em></span></label>
+          </fieldset>
+
+          <fieldset class="ad-cc-step" data-step="2" hidden>
+            <legend>What do buyers type?</legend>
+            <div class="ad-cc-codebox">
+              <input id="ccCode" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Coupon code" aria-describedby="ccCodeHelp" />
+              <button type="button" class="ad-btn" id="ccShuffle">Suggest another</button>
+            </div>
+            <p class="ad-of-help" id="ccCodeHelp">3 to 20 letters and digits. Short codes are easier to type.</p>
+          </fieldset>
+
+          <fieldset class="ad-cc-step" data-step="3" hidden>
+            <legend>Any limits?</legend>
+            <div class="ad-cc-row">
+              <span class="ad-cc-lab">Ends</span>
+              <div class="ad-cc-chips" id="ccEnds">
+                <button type="button" data-days="0">No end date</button><button type="button" data-days="7">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="90">90 days</button>
+              </div>
+              <input id="ccEndDate" type="date" aria-label="Or pick the last day it works" />
+            </div>
+            <div class="ad-cc-row">
+              <span class="ad-cc-lab">Total uses</span>
+              <div class="ad-cc-chips" id="ccLimits">
+                <button type="button" data-n="">No limit</button><button type="button" data-n="50">50</button><button type="button" data-n="100">100</button><button type="button" data-n="500">500</button>
+              </div>
+              <input id="ccLimit" type="number" inputmode="numeric" min="1" step="1" placeholder="Other" aria-label="Or type how many orders may use it" />
+            </div>
+            <!-- a bank or UPI offer: the one way of paying the code is for (checkout then opens Razorpay on that way alone) -->
+            <div class="ad-cc-row">
+              <span class="ad-cc-lab">Works with</span>
+              <div class="ad-cc-chips" id="ccPay">
+                <button type="button" data-pay="">Any payment</button><button type="button" data-pay="upi">UPI only</button><button type="button" data-pay="card">Cards only</button>
+              </div>
+            </div>
+            <div class="ad-cc-row" id="ccBankRow" hidden>
+              <span class="ad-cc-lab">Card&rsquo;s bank</span>
+              <div class="ad-cc-chips" id="ccBanks"></div>
+            </div>
+            <!-- lists the code on the site as an offer with an Apply button: the home page's price card and the checkout -->
+            <label class="ad-of-switch ad-cc-show"><input type="checkbox" id="ccShow" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Show on the website</b><small>Lists this code as an offer with an Apply button on the home page price card and at checkout. Off: only people you give the code to can use it.</small></span></label>
+            <details class="ad-cc-more" id="ccMore">
+              <summary>More options</summary>
+              <div class="ad-cc-more-in">
+                <label class="ad-cc-field"><span>Smallest order it works on</span><span class="ad-cc-in"><em>₹</em><input id="ccMin" type="number" inputmode="numeric" min="1" step="1" placeholder="Any order" /></span></label>
+                <label class="ad-cc-field" id="ccMaxRow"><span>Most it can take off</span><span class="ad-cc-in"><em>₹</em><input id="ccMax" type="number" inputmode="numeric" min="1" step="1" placeholder="No cap" /></span></label>
+                <label class="ad-of-switch"><input type="checkbox" id="ccOnce" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>One use per customer</b><small>Each mobile number can use the code on one order.</small></span></label>
+                <label class="ad-of-switch"><input type="checkbox" id="ccFees" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Charge delivery and handling</b><small id="ccFeesHelp">Adds the delivery and handling charges to kit orders that use this code. Off: they stay free.</small></span></label>
+              </div>
+            </details>
+          </fieldset>
+
+          <div class="ad-cc-step" data-step="4" hidden>
+            <p class="ad-cc-q">What a buyer pays with it</p>
+            <ul class="ad-cc-check" id="ccCheck"></ul>
+            <p class="ad-of-help">The code works as soon as you create it. You can pause it or change its limits at any time.</p>
+          </div>
+        </div>
+        <p class="ad-dlg-err" id="ccErr" role="alert"></p>
+        <footer class="ad-cc-foot">
+          <button type="button" class="ad-btn" id="ccBack">Back</button>
+          <button type="submit" class="ad-btn ad-btn-primary" id="ccNext">Continue</button>
+        </footer>
+      </form>
+    </dialog>
+    <div class="ad-toasts" id="toasts" aria-live="polite"></div>
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

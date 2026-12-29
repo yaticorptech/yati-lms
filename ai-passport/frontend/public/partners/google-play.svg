@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 72" width="248" height="72">
+  <title>Google Play</title>
+  <g transform="translate(2 4) scale(.64)">
+    <path fill="#4285F4" d="M8 6 L52 50 L8 94 Q4 90 4 84 L4 16 Q4 10 8 6 Z"/>
+    <path fill="#34A853" d="M8 6 Q12 2 18 5 L68 41 L52 50 Z"/>
+    <path fill="#FBBC04" d="M68 41 L81 47.5 Q85 50 81 52.5 L68 59 L52 50 Z"/>
+    <path fill="#EA4335" d="M8 94 L52 50 L68 59 L18 95 Q12 98 8 94 Z"/>
+  </g>
+  <text x="80" y="48" textLength="158" lengthAdjust="spacingAndGlyphs" font-family="'Google Sans', 'Product Sans', Arial, Helvetica, sans-serif" font-size="30" font-weight="500" letter-spacing="-.3" fill="#5F6368"><tspan fill="#4285F4">G</tspan><tspan fill="#EA4335">o</tspan><tspan fill="#FBBC04">o</tspan><tspan fill="#4285F4">g</tspan><tspan fill="#34A853">l</tspan><tspan fill="#EA4335">e</tspan> Play</text>
+</svg>
