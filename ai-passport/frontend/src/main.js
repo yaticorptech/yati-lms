@@ -2472,9 +2472,9 @@ $$('.v3-card').forEach((card) => {
 }
 
 /* ---------- Hero ---------- */
-// Hero kit card: the kit and Buy now, with no price on it (the price is in the pricing section alone); its Buy now
-// link is written in the page (/checkout?plan=kit-single).
-// Under the price, the offers (coupon codes shown on the site — see coupon-offers.js), as shopping apps list them:
+// Hero kit card: the kit and "Check price", with no price and no offers on it (both are in the pricing section alone);
+// its button is a link to that section, written in the page (#pricing).
+// Under the pricing section's price, the offers (coupon codes shown on the site — see coupon-offers.js), as shopping apps list them:
 // one ticket per offer with what it takes off and its code (or, for a bank or UPI offer, the way of paying it is
 // for) — no description line and no prices here. Apply is a link to checkout
 // with that code already applied (/checkout?plan=kit-single&coupon=CODE). The strip stays hidden while there are none.
@@ -2485,7 +2485,6 @@ $$('.v3-card').forEach((card) => {
   // them). Set to true to show them again.
   const OFFERS_ON_HOME = true;
   const strips = [
-    { box: $('#hxOffers'), list: $('#hxoList'), count: $('#hxoCount'), buy: $('#hxpBuy') },
     { box: $('#kopOffers'), list: $('#kopOffersList'), count: $('#kopOffersCount'), buy: $('#pricing .kit-offer-order'), onView: true },
   ].filter((s) => OFFERS_ON_HOME && s.box && s.list && s.buy);
   const price = Number($('#pricing .kop-one [data-inr]')?.dataset.inr) || 5000; // the kit's price, as the pricing section has it
@@ -5184,6 +5183,7 @@ document.getElementById('toTop')?.addEventListener('click', () => {
 // Order Now buttons: on click the arrow shoots forward, then the page moves on to checkout
 document.addEventListener('click', (e) => {
   const a = e.target instanceof Element && e.target.closest('a.hxp-buy');
+  if (a?.getAttribute('href')?.startsWith('#')) return; // (the hero's "Check price" stays on the page: it scrolls to the pricing section)
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   if (a.classList.contains('is-going')) return e.preventDefault();
   e.preventDefault();
@@ -5284,7 +5284,7 @@ runGiftCountdown(document.querySelectorAll('.urg2-tag, .urg2-timer, .bb-bonus'),
           <div class="sbc-segs" aria-hidden="true"><span class="sbc-tile" data-k="d" hidden><b data-u="d">00</b><small>Days</small></span><span class="sbc-tile"><b data-u="h">04</b><small>Hours</small></span><span class="sbc-tile"><b data-u="m">00</b><small>Minutes</small></span><span class="sbc-tile"><b data-u="s">00</b><small>Seconds</small></span></div>
           <span class="sbc-clock sr-only">4:00:00</span>
         </div>
-        <a class="sbc-buy" href="${document.querySelector('#hxpBuy')?.getAttribute('href') || '/checkout?offer=student'}">Order Yaticorp X3 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>`;
+        <a class="sbc-buy" href="${document.querySelector('#pricing .kit-offer-order')?.getAttribute('href') || '/checkout?plan=kit-single'}">Order Yaticorp X3 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>`;
       document.body.append(dlg);
       paintPrices(dlg); // the worth in the visitor's currency
       runGiftCountdown([dlg.querySelector('.sbc-time')], [dlg.querySelector('.sbc-clock')]); // the same countdown as the box
