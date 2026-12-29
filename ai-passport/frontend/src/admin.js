@@ -1676,9 +1676,7 @@ function ccPaint() {
   document.querySelectorAll('#ccEnds button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) ? d.ends === istDay(Date.now() + b.dataset.days * 86400e3) : !d.ends)));
   document.querySelectorAll('#ccLimits button').forEach((b) => b.setAttribute('aria-pressed', String(String(d.limit) === b.dataset.n)));
   $('#ccMaxRow').hidden = d.type !== 'percent';
-  document.querySelectorAll('#ccPay button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pay === d.pay)));
-  $('#ccBankRow').hidden = d.pay !== 'card';
-  $('#ccBanks').innerHTML = [['', 'Any bank'], ...Object.entries(BANKS)].map(([k, name]) => `<button type="button" data-bank="${k}" aria-pressed="${k === d.bank}">${esc(name)}</button>`).join('');
+  // (the form no longer asks for a way of paying — "Works with", "Card's bank"; a code made with one keeps it: d.pay, d.bank)
   $('#ccPackRow').hidden = !cc.packs.length;
   $('#ccPacks').innerHTML = [['', 'Any order'], ...cc.packs.map((p) => [p.key, p.name])].map(([k, name]) => `<button type="button" data-pack="${esc(k)}" aria-pressed="${k ? d.packs.includes(k) : !d.packs.length}">${esc(name)}</button>`).join('');
   $('#ccPackHelp').hidden = !d.packs.length;
@@ -1753,8 +1751,6 @@ $('#ccForm').addEventListener('click', (e) => {
   else if (b.dataset.v) $('#ccValue').value = b.dataset.v;
   else if (b.dataset.days != null) $('#ccEndDate').value = Number(b.dataset.days) ? istDay(Date.now() + b.dataset.days * 86400e3) : '';
   else if (b.dataset.n != null) $('#ccLimit').value = b.dataset.n;
-  else if (b.dataset.pay != null) Object.assign(d, { pay: b.dataset.pay, bank: b.dataset.pay === 'card' ? d.bank : '' });
-  else if (b.dataset.bank != null) d.bank = b.dataset.bank;
   // (several can be picked: a press adds or takes away that one; "Any order" clears them)
   else if (b.dataset.pack != null) d.packs = !b.dataset.pack ? [] : d.packs.includes(b.dataset.pack) ? d.packs.filter((k) => k !== b.dataset.pack) : [...d.packs, b.dataset.pack];
   else if (b.id === 'ccShuffle') (cc.typed = false), cc.pick++;

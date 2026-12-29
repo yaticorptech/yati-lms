@@ -30040,6 +30040,38 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
 .kop-offers .hxo-stub { background: linear-gradient(160deg, #ffe6ad, #f1b84c 78%); color: #0b1e38; }
 .kop-offers .hxo-stub small { color: #6a4d0c; }
 .kop-offers .hxo-stub::before, .kop-offers .hxo-stub::after { background: #0f2444; box-shadow: none; }
+/* A typed coupon code, under the tickets (on the navy panel): one field and Apply; below them what happened — the
+   code that is applied with Remove, or why it cannot be used. */
+.kop-code { display: grid; gap: 9px; margin: 16px 0 0; }
+.kop-code-lab { font: 800 11px / 1 var(--f-sans); letter-spacing: 0.14em; text-transform: uppercase; color: #f8fbff; }
+.kop-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.kop-code-row input {
+  min-width: 0; height: 48px; padding: 0 15px; border: 1px solid #ffffff38; border-radius: 13px; background: #ffffff12; color: #fff;
+  font: 800 15px / 1 var(--f-sans); letter-spacing: 0.09em; text-transform: uppercase; outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.kop-code-row input::placeholder { color: #a9b8d6; font-weight: 600; letter-spacing: 0.01em; text-transform: none; }
+.kop-code-row input:hover { border-color: #ffffff66; }
+.kop-code-row input:focus-visible { border-color: #ffd27a; background: #ffffff1c; box-shadow: 0 0 0 3px #ffd27a40; }
+.kop-code-btn {
+  height: 48px; padding: 0 20px; border: 0; border-radius: 13px; background: linear-gradient(160deg, #ffe6ad, #f1b84c 78%); color: #0b1e38;
+  font: 800 14px / 1 var(--f-sans); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s ease;
+}
+.kop-code-btn:active { transform: scale(0.97); }
+.kop-code-btn:focus-visible { outline: 3px solid #ff8a1e; outline-offset: 2px; }
+.kop-code-btn:disabled { cursor: progress; filter: saturate(0.5) brightness(0.9); }
+@media (hover: hover) { .kop-code-btn:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); } }
+.kop-code-msg { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; min-height: 0; font: 600 13px / 1.35 var(--f-sans); color: #c9d6ee; }
+.kop-code-msg:empty { display: none; }
+.kop-code-msg.is-bad { color: #ffb4ba; }
+.kop-code-msg.is-ok { color: #9be7bd; }
+.kop-code-msg span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.kop-code-msg svg { width: 15px; height: 15px; flex: none; }
+.kop-code-msg b { font-weight: 800; letter-spacing: 0.06em; color: #fff; }
+.kop-code-x { flex: none; min-height: 32px; padding: 0 4px; border: 0; background: none; color: #ffd27a; font: 800 13px / 1 var(--f-sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.kop-code-x:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .kop-code-row input, .kop-code-btn { transition: none; } }
 /* Apply is a button here: it shows the offer's price in the price card above (main.js). The applied ticket is
    marked in green, and the price card strikes the old price off beside what is saved. */
 button.hxo-apply { border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
