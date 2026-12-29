@@ -60,7 +60,7 @@
             <p class="np-text">Online payment is not open for Nepal, so nothing has been charged. Please contact our Nepal office, or call the number below, to confirm your order, the price and delivery.</p>
             <p class="np-ref" id="npRefRow"><span>Your reference</span><b id="npRef"></b><small>Tell this to the office when you call</small></p>
             <dl class="np-prices" aria-label="Yaticorp X3 kit prices in Nepal">
-              <div data-np="tier"><dt>For students</dt><dd data-inr="945">₹945</dd></div>
+              <div data-np="tier"><dt>For students</dt><dd data-inr="2149">₹2,149</dd></div>
               <div data-np="tier"><dt>For everyone else</dt><dd data-inr="2598">₹2,598</dd></div>
               <!-- the home page's Buy now (one price for everyone): ₹5,000, shown here in Nepalese rupees -->
               <div data-np="single" hidden><dt>Yaticorp X3 kit</dt><dd data-inr="5000">₹5,000</dd></div>
@@ -95,11 +95,9 @@
           <div class="of-opts" id="ofOpts">
           <a class="of-opt of-opt-student" id="pickStudent" href="/checkout?qty=1&amp;offer=student">
             <span class="of-head"><span class="of-name">For Students</span><svg class="of-art" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#eef3ff" /><path d="M28 14 10 22.5 28 31l14.5-6.8V34h3V22.5z" fill="#1f5eea" /><path d="M17 27.6v6.6c0 3 4.9 6 11 6s11-3 11-6v-6.6L28 32.8z" fill="#14224f" /><circle cx="44" cy="35.5" r="2.2" fill="#f5a524" /></svg><span class="of-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span></span>
-            <span class="of-body">
-              <span class="of-text">Students get <em>80% off</em> — the Yaticorp X3 Kit for just <span class="of-pr"><b data-inr="945">₹945</b> <s data-inr="4725">₹4,725</s></span></span>
-            </span>
           </a>
-          <a class="of-opt of-opt-other" id="pickOther" href="/checkout?qty=1&amp;offer=other">
+          <!-- (checkout is for students now: the "For Others" card is kept out of sight — an old /checkout?offer=other link still opens its form) -->
+          <a class="of-opt of-opt-other" id="pickOther" href="/checkout?qty=1&amp;offer=other" hidden>
             <span class="of-head"><span class="of-name">For Others</span><svg class="of-art" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#eef3ff" /><path d="M23 14h10a3 3 0 0 1 3 3v2h-3.2v-1.8h-9.6V19H20v-2a3 3 0 0 1 3-3Z" fill="#14224f" /><rect x="11" y="19" width="34" height="23" rx="4" fill="#1f5eea" /><path d="M11 29h34v2.4H11z" fill="#14224f" opacity="0.35" /><rect x="24.5" y="26.5" width="7" height="7" rx="1.8" fill="#f5a524" /></svg><span class="of-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span></span>
             <span class="of-body">
               <span class="of-text">Everyone else gets <em data-off="other">45% off</em> — the Yaticorp X3 Kit for just <span class="of-pr"><b data-inr="2598">₹2,598</b> <s data-inr="4725">₹4,725</s></span></span>
@@ -345,7 +343,7 @@
               <div class="os-card os-coupon" id="cpCard">
                 <p class="os-kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.7 7.7a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3 12.2Z" /><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none" /></svg>Coupons</p>
                 <!-- as food apps show an applied coupon: its name and the saving on the left, a tick and "Applied" on the right -->
-                <div class="cp-row cp-on" id="cpStudent" hidden><span class="cp-txt"><b>Student coupon</b><small>You save <span id="cpStudentOff"></span></small></span><span class="cp-done"><svg aria-hidden="true"><use href="#c-check" /></svg>Applied</span></div>
+                <div class="cp-row cp-on" id="cpStudent" hidden><span class="cp-txt"><b>Student offer price</b><small>You save <span id="cpStudentOff"></span> on the M.R.P. · not a coupon code</small></span><span class="cp-done"><svg aria-hidden="true"><use href="#c-check" /></svg>Included</span></div>
                 <div class="cp-row cp-on" id="cpApplied" hidden><span class="cp-txt"><b id="cpCode"></b><small>You save <span id="cpOff"></span></small></span><span class="cp-done"><svg aria-hidden="true"><use href="#c-check" /></svg>Applied</span><button type="button" class="cp-remove" id="cpRemove">Remove</button></div>
                 <div class="cp-form" id="cpForm">
                   <label class="sr-only" for="cpInput">Coupon code or number</label>
@@ -392,7 +390,7 @@
                   <div class="co-qty-note co-stu-offer" id="qtyNote" hidden>
                 <span class="cso-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5-10-5Z" fill="currentColor" /><path d="M6 11.600V16c0 1.400 2.700 2.800 6 2.800s6-1.400 6-2.800v-4.400" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                 <span class="cso-txt"><b>Exclusive Student Offer applied</b><small>One kit per student</small></span>
-                <span class="cso-off">80% OFF</span>
+                <span class="cso-off">54% OFF</span>
               </div>
                   <!-- a student offer order: one line for each offer in it, then the total (instead of one kit × quantity) -->
                   <div class="os-lines" id="osLines" hidden></div>

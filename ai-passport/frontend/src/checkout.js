@@ -33,7 +33,7 @@ function sbCard() {
 // What is being bought: the Yaticorp X3 kit (default), or a plan from the pricing section (?plan=teacher-pro …).
 // Prices here are only for display — the server charges its own price for the plan (see PLANS in server.js).
 const PLANS = {
-  kit: { name: 'Yaticorp X3', label: 'Your learning kit', sub: 'X3 Card · X3 Passport · X3 Badge', price: 945, other: 2598, mrp: 4725, kit: true },
+  kit: { name: 'Yaticorp X3', label: 'Your learning kit', sub: 'X3 Card · X3 Passport · X3 Badge', price: 2149, other: 2598, mrp: 4725, kit: true },
   // the home page's Buy now: the same kit at one price for everyone (no student / others choice, no discount shown)
   'kit-single': { name: 'Yaticorp X3', label: 'Your learning kit', sub: 'X3 Card · X3 Passport · X3 Badge', price: 5000, other: 5000, mrp: 5000, kit: true, single: true },
   'teacher-pro': { name: 'Teachers Pro', label: 'Your plan', sub: 'Research methodology · Thesis writing · Plagiarism check', price: 999, icon: 'Pro' },
@@ -49,28 +49,33 @@ let MRP = PLAN.mrp || PLAN.price;
 // The kit's M.R.P. is MRP; everyone pays the regular offer price (PLAN.other). A student — someone who chose
 // "For Students" on the offer page (?offer=student) — pays PRICE, and fills in a student verification step first:
 // name, level of education and school / college. The server checks the same details.
-const OFFER = new URLSearchParams(location.search).get('offer'); // 'student', 'other', or nothing yet
+// (checkout is for students: a link with no offer named — /checkout, as the navbar's Buy now has it — opens the
+// student offers, not the category cards. ONE_OFFER: with one category there is nothing to go back and choose.)
+const ONE_OFFER = PLAN.kit && !PLAN.single;
+const OFFER = new URLSearchParams(location.search).get('offer') || (ONE_OFFER ? 'student' : null); // 'student', 'other', or nothing yet
 let STUDENT = PLAN.kit && !PLAN.single && OFFER === 'student';
 // Student offers: after the student details a student picks one of these on the offers page (single kits, student
 // packs, family combos). Prices here are only for display — the server charges its own price for the offer (see PACKS
 // in backend/server.js). A student kit is the whole kit (X3 Passport, X3 Card, X3 Badge); a parent kit is the X3 Card.
 const PACK_MRP = 4725; // M.R.P. of one kit in these offers
 const PACK_GROUPS = [
-  { title: 'Single kits', lead: 'One kit, for you or for a parent.', packs: [
-    { key: 'student', name: 'X3 Student Kit', students: 1, parents: 0, price: 945, img: '/kit-box-open-gold.webp', has: 'X3 Card · X3 Passport · X3 Badge' },
-    { key: 'parent', name: 'X3 Parent Kit', students: 0, parents: 1, price: 2598, img: '/ai-card.jpg', card: true, has: 'X3 Card' },
+  // (hidden: true keeps an offer off the page — not listed, not suggested, not added; the server still knows it)
+  { title: 'Single kits', lead: 'One complete kit, for you.', packs: [
+    { key: 'student', name: 'X3 Student Kit', students: 1, parents: 0, price: 2149, img: '/kit-box-open-gold.webp', has: 'X3 Card · X3 Passport · X3 Badge' },
+    { key: 'parent', name: 'X3 Parent Kit', students: 0, parents: 1, price: 2598, img: '/ai-card.jpg', card: true, has: 'X3 Card', hidden: true },
   ] },
   { title: 'Packs with friends', lead: 'One order for you and your classmates.', packs: [
     // (less: the pack's own extra discount in rupees, off the kits added up; the server takes the same off)
-    { key: 'duo', name: 'Duo Pack', students: 2, parents: 0, price: 1790, less: 100 },
-    { key: 'squad', name: 'Squad Pack', students: 4, parents: 0, price: 3570, less: 210, tag: 'Most Popular' },
-    { key: 'batch', name: 'Batch Pack', students: 10, parents: 0, price: 8505, less: 945, hi: true, tag: 'Exclusive Offer' },
+    { key: 'duo', name: 'Duo Pack', students: 2, parents: 0, price: 4198, less: 100 },
+    { key: 'squad', name: 'Squad Pack', students: 4, parents: 0, price: 8386, less: 210, tag: 'Most Popular' },
+    { key: 'crew', name: 'Crew Pack', students: 5, parents: 0, price: 10420, less: 325 },
+    { key: 'batch', name: 'Batch Pack', students: 10, parents: 0, price: 20545, less: 945, hi: true, tag: 'Exclusive Offer' },
   ] },
-  { title: 'Family combos', lead: 'Students and parents together, in one order.', packs: [
-    { key: 'family-1-1', name: 'Family Essential', students: 1, parents: 1, price: 3443, less: 100 },
-    { key: 'family-1-2', name: 'Family Select', students: 1, parents: 2, price: 5841, less: 300 },
-    { key: 'family-2-1', name: 'Family Premium', students: 2, parents: 1, price: 3999, less: 489 },
-    { key: 'family-2-2', name: 'Family Elite', students: 2, parents: 2, price: 5999, less: 1087, hi: true, tag: 'Exclusive Offer' },
+  { title: 'Family combos', lead: 'Students and parents together, in one order.', hidden: true, packs: [
+    { key: 'family-1-1', name: 'Family Essential', students: 1, parents: 1, price: 4647, less: 100, hidden: true },
+    { key: 'family-1-2', name: 'Family Select', students: 1, parents: 2, price: 7045, less: 300, hidden: true },
+    { key: 'family-2-1', name: 'Family Premium', students: 2, parents: 1, price: 6407, less: 489, hidden: true },
+    { key: 'family-2-2', name: 'Family Elite', students: 2, parents: 2, price: 8407, less: 1087, hi: true, tag: 'Exclusive Offer', hidden: true },
   ] },
 ];
 // `was` (the price shown struck off, and what the saving is counted from) is the original price of every kit in the
@@ -117,12 +122,12 @@ let CHOOSING = CHOOSER && OFFER !== 'student' && OFFER !== 'other';
 let PICKING = false;
 // "Buy now" on the home page opens the student offers first (/checkout?offer=student&start=offers): the page opens on
 // them, and the order then goes offers → student details → delivery details. stDone: the student details were filled in.
-const PICK_FIRST = CHOOSER && STUDENT && new URLSearchParams(location.search).get('start') === 'offers';
+const PICK_FIRST = CHOOSER && STUDENT && (new URLSearchParams(location.search).get('start') === 'offers' || !new URLSearchParams(location.search).has('offer'));
 let stDone = false;
 // the address for where the visitor is now: the category cards, the student offers page, or a form
 const routeUrl = () => `${location.pathname}?qty=${qty}${CHOOSING ? '' : STUDENT ? `&offer=student${PICK_FIRST ? '&start=offers' : ''}` : '&offer=other'}`;
 if (CHOOSER) {
-  $('#ofChoose').hidden = false;
+  $('#ofChoose').hidden = ONE_OFFER; // (one category: no "Choose Your Category" heading or card — the step has its own title)
   document.body.classList.add('has-chooser');
   document.body.classList.toggle('is-choosing', CHOOSING);
   document.querySelectorAll('.of-opt').forEach((card) =>
@@ -130,7 +135,7 @@ if (CHOOSER) {
       e.preventDefault();
       if (placeBtn.disabled) return;
       // like a dropdown: clicking the open card again closes it
-      if (card.classList.contains('is-picked')) return step === 0 && closeOffer();
+      if (card.classList.contains('is-picked')) return step === 0 && !ONE_OFFER && closeOffer();
       STUDENT = card.id === 'pickStudent';
       PACK = null;
       PICKING = false;
@@ -157,7 +162,7 @@ function closeOffer() {
 function openPacks() {
   STUDENT = true;
   PACK = null;
-  CART = [];
+  CART = lockKeys() ? CART.filter(canAdd) : []; // (a coupon kept to some offers: what it is for stays in the order)
   qty = 1; // (a picked offer had set the number of kits)
   PICKING = true;
   CHOOSING = false;
@@ -202,14 +207,14 @@ const TAG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.2V4
 // family combos (a picture of every kit, name, who it is for, price, what is saved, Add). The three points about an
 // offer show in the pop-up that Add opens.
 // the picture of an offer: every kit in it as its own closed box, standing apart side by side (never stacked) —
-// 2 kits are 2 boxes in a row, 3 or 4 are two rows, 10 are two rows of five. The student boxes come first; a
+// 2 kits are 2 boxes in a row, 3 or 4 are two rows, 5 are three and two, 10 are two rows of five. The student boxes come first; a
 // parent's box has "Parent" written on it.
 const kitBox = (parent) => `<span class="sto-bx"><img src="/kit-box-x3.jpg" alt="" loading="lazy" /><i>${parent ? 'Parent' : 'Student'}</i></span>`;
 // (the group carries how many boxes stand in a row and how many rows there are, so the boxes can be sized to fit
 // their frame whatever the offer)
 const kitsHtml = (p) => {
   const kits = p.students + p.parents;
-  const cols = kits <= 2 ? kits : kits <= 4 ? 2 : 5;
+  const cols = kits <= 2 ? kits : kits <= 4 ? 2 : kits <= 6 ? 3 : 5;
   return `<span class="sto-sep" style="--c:${cols};--r:${Math.ceil(kits / cols)}">${kitBox(false).repeat(p.students)}${kitBox(true).repeat(p.parents)}</span>`;
 };
 const stackCount = () => 1; // (one group of boxes in the frame)
@@ -226,7 +231,7 @@ const SLIDE_MS = 3200;
 let slideAt = 0;
 let slideTimer = 0;
 const popSlides = (p) => {
-  const cols = p.kits <= 1 ? 1 : p.kits <= 4 ? 2 : 5;
+  const cols = p.kits <= 1 ? 1 : p.kits <= 4 ? 2 : p.kits <= 6 ? 3 : 5;
   const boxes = `<div class="sto-slide is-boxes"><div class="sto-boxgrid" style="--c:${cols};--r:${Math.ceil(p.kits / cols)}">${kitBox(false).repeat(p.students)}${kitBox(true).repeat(p.parents)}</div></div>`;
   // more than one kit: one box by itself first, then the whole set
   const first = p.kits > 1 ? [`<div class="sto-slide is-boxes"><div class="sto-boxgrid" style="--c:1;--r:1">${kitBox(!p.students)}</div></div>`] : [];
@@ -281,9 +286,9 @@ function renderPop() {
   // (every other offer, single kits included; only the same kit as the one on top is left out: no Solo Pack under
   // the Student Kit)
   // (more than one of the offer on top: the pack that holds just that many is marked in green — 2 Student Kits → Duo Pack)
-  const match = popN > 1 ? Object.values(PACKS).find((o) => o.key !== popFor && o.students === p.students * popN && o.parents === p.parents * popN) : null;
+  const match = popN > 1 ? Object.values(PACKS).find((o) => o.key !== popFor && canAdd(o.key) && o.students === p.students * popN && o.parents === p.parents * popN) : null;
   // (one list for everything: the offer on top comes first, so its quantity is set here too — there is no Qty box)
-  const moreList = [p, ...Object.values(PACKS).filter((o) => !o.hidden && o.key !== popFor)];
+  const moreList = [p, ...Object.values(PACKS).filter((o) => !o.hidden && o.key !== popFor && canAdd(o.key))];
   // (under the name: what comes, as "Qty: 1 Parent Kit")
   const qtyText = (o) => [o.students && `${o.students} Student Kit${o.students > 1 ? 's' : ''}`, o.parents && `${o.parents} Parent Kit${o.parents > 1 ? 's' : ''}`].filter(Boolean).join(' + ');
   // under each: − Add + (the word gives way to the number once the offer is in the order)
@@ -310,7 +315,7 @@ function renderPop() {
     const box = $('#stoPopUp');
     const up = PACKS[UPSELL[p.key]];
     const singles = up ? up.students * PACKS.student.price + up.parents * PACKS.parent.price : 0;
-    box.hidden = !(up && singles > up.price);
+    box.hidden = !(up && singles > up.price && canAdd(up.key));
     if (!box.hidden) box.innerHTML = `<p class="sto-up-h">Save ${moneyLess(singles, up.price)} more with the ${up.name}</p><div class="sto-rows">${rowHtml(up)}</div>`;
   }
   // under the button's title: what was added from the list, or the pack that fits, or what the list holds
@@ -332,7 +337,7 @@ function setMore(open) {
   if (open) $('#stoPopMore').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function openPackPop(key) {
-  if (!PACKS[key] || placeBtn.disabled) return;
+  if (!PACKS[key] || placeBtn.disabled || !canAdd(key)) return;
   popFor = key;
   popSeen = null;
   CART = [key];
@@ -346,7 +351,7 @@ function openPackPop(key) {
 // the discount shown in red at the top of an offer card: whole per cent off the original price, rounded down (never overstated)
 const offPct = (p) => Math.floor(((p.was - p.price) * 100) / p.was + 0.01); // (+0.01: Nepal's rupee prices are a paisa off a round %)
 // a family combo, kit by kit at the single-kit prices (the two cards at the top of the offers page):
-// "1 Student Kit ₹945 + 1 Parent Kit ₹2,598", then "Total ₹3,543" — a combo costs exactly its kits added up
+// "1 Student Kit ₹2,149 + 1 Parent Kit ₹2,598", then "Total ₹4,747" — a combo costs exactly its kits added up
 function splitParts(p) {
   if (!p.students || !p.parents || !PACKS.student || !PACKS.parent) return null;
   const kit = (n, who) => `${n} ${who} Kit${n > 1 ? 's' : ''}`;
@@ -389,7 +394,11 @@ function renderPacks() {
       </div>
     </article>`;
   };
-  $('#pkList').innerHTML = PACK_GROUPS.filter((g) => !g.hidden).map((g) => `<section class="sto-group">
+  // (with a coupon kept to some offers applied, only those are listed, under a line that says so)
+  const only = lockKeys();
+  const groups = PACK_GROUPS.filter((g) => !g.hidden).map((g) => ({ ...g, packs: g.packs.filter((p) => canAdd(p.key)) })).filter((g) => g.packs.length);
+  $('#pkList').innerHTML = (only ? `<p class="sto-lock" role="status">${TAG_ICON}<span>Coupon <b>${escOffer(coupon.code)}</b> works only on ${only.length > 1 ? 'these offers' : 'this offer'}. Remove the coupon to choose another.</span></p>` : '')
+    + groups.map((g) => `<section class="sto-group">
       <div class="sto-group-head"><h2>${g.title}</h2><p>${g.lead}</p></div>
       <div class="sto-grid">${g.packs.map((p) => card(PACKS[p.key])).join('')}</div>
     </section>`).join('');
@@ -421,6 +430,7 @@ if (CHOOSER) {
     if (e.target === pop) return pop.close(); // a click outside closes it
     if (e.target.closest('#stoMoreBtn')) return void setMore($('#stoPopMore').hidden);
     if (e.target.closest('#stoPopAdd')) { // the offer on top, when it was only being looked at
+      if (!canAdd(popFor)) return;
       CART = [...CART, popFor];
       return void renderPop();
     }
@@ -431,6 +441,7 @@ if (CHOOSER) {
     const view = !more && !drop && e.target.closest('[data-view]');
     if (view) { // the rest of a card: that offer goes on top, with its pictures and details
       const key = view.dataset.view;
+      if (!canAdd(key)) return;
       // (looking only: nothing is added to the order until Add, + or the Qty list is used)
       popFor = key;
       setMore(false); // picked from the list: the list shuts, like any drop-down
@@ -441,7 +452,7 @@ if (CHOOSER) {
     if (!more && !drop) return;
     const key = more ? more.dataset.more : drop.dataset.drop;
     if (drop) CART = CART.filter((k) => k !== key); // × takes all of that offer out
-    else if (more.dataset.by === '1') CART = [...CART, key];
+    else if (more.dataset.by === '1') CART = canAdd(key) ? [...CART, key] : CART;
     else if (CART.includes(key)) CART.splice(CART.lastIndexOf(key), 1);
     if (key === popSeen) popSeen = null;
     if (!CART.length) return pop.close();
@@ -452,7 +463,7 @@ if (CHOOSER) {
 // like a dropdown: a click anywhere outside the open card and its form closes it (first step only)
 if (CHOOSER) {
   document.addEventListener('pointerdown', (e) => {
-    if (CHOOSING || PICKING || step !== 0 || placeBtn.disabled || !e.isPrimary) return;
+    if (ONE_OFFER || CHOOSING || PICKING || step !== 0 || placeBtn.disabled || !e.isPrimary) return;
     const t = e.target;
     if (!(t instanceof Element) || !t.closest('.co-main')) return; // header, dialogs and pop-ups don't count
     if (t.closest('#coGrid, .of-opt, #ofAfter, .st-suggest, dialog, [role="dialog"]')) return;
@@ -481,6 +492,11 @@ let offers = null; // { items, fee } once the server has answered
 let offerBusy = ''; // the code an Apply button is waiting on
 let coupon = null; // { code, discount, fees, pay, key } — fees: delivery and handling are charged with it · pay: the one way of paying it is for (a bank or UPI offer) · key: the order it was worked out for
 const orderKey = () => `${PLAN_KEY}|${STUDENT ? 'student' : 'other'}|${PACK ? PACK.key : ''}|${qty}`;
+// A coupon kept to some offers (coupon.packs: their keys — "works only on the Batch Pack") ties the order to them
+// while it is applied: applyCoupon puts that offer in the order by itself, and no other offer can be added or
+// swapped in. Removing the coupon frees the choice again.
+function lockKeys() { return coupon?.packs?.length ? coupon.packs : null; }
+function canAdd(key) { const only = lockKeys(); return !PACKS[key]?.hidden && (!only || only.includes(key)); }
 const couponOff = () => (coupon && coupon.key === orderKey() ? Math.min(coupon.discount, listTotal() - 1) : 0);
 // delivery and handling are free, except with a coupon that charges them (a coupon number does; a coupon code only
 // when it is set to): then both are added. The server says which, and charges the same.
@@ -537,6 +553,9 @@ function renderTotals() {
   if (PICKING) renderPacks(); // (prices follow the visitor's currency)
   $('#pkChosenName').textContent = PACK ? `${PACK.name} (${PACK.note})` : '';
   $('#pkChosenPrice').textContent = PACK ? money(PACK.price) : '';
+  // a coupon kept to one offer: that offer stays (no Change); kept to several: Change lists only those
+  $('#pkChange').hidden = lockKeys()?.length === 1;
+  $('#pkChosen .sto-chosen-txt small').textContent = lockKeys() ? `Your offer · with coupon ${coupon.code}` : 'Your offer';
   $('#qty').value = qty;
   $('#qty').readOnly = studentOn();
   $('.co-qty').classList.toggle('is-locked', studentOn());
@@ -568,7 +587,7 @@ function renderTotals() {
   $('#discOffer').textContent = '−' + moneyLess(mrpTotal(), listTotal());
   // coupons card on the order summary: the student coupon (always on for a student) and a typed code
   $('#cpStudent').hidden = !STUDENT;
-  $('#cpStudentOff').textContent = moneyLess(mrpTotal(), listTotal());
+  $('#cpStudentOff').textContent = moneyLess(mrpTotal(), listTotal()) + (PLAN.kit && qty > 1 ? ` (${moneyExact((mrpTotal() - listTotal()) / qty)} on each kit)` : '');
   $('#cpApplied').hidden = !couponOff();
   $('#cpForm').hidden = !!couponOff();
   $('#cpCode').textContent = coupon ? (coupon.ticket ? `Coupon no. ${coupon.code} · ${money(payTotal())} price` : coupon.code) : '';
@@ -576,9 +595,23 @@ function renderTotals() {
   $('#discCouponRow').hidden = !couponOff();
   $('#discCouponLabel').textContent = `Coupon (${coupon?.code || ''})`;
   $('#discCoupon').textContent = '−' + money(couponOff());
+  // more than one kit: what one kit comes to, under each line of the bill (price, what is saved, what is paid)
+  {
+    const many = PLAN.kit && qty > 1;
+    const note = (host, text) => {
+      host.querySelector('.co-each')?.remove();
+      if (many && text) host.insertAdjacentHTML('beforeend', `<small class="co-each">${text}</small>`);
+    };
+    // (this line is the M.R.P.: the note says so, and gives the price a kit is sold at beside it)
+    note($('#mrp').previousElementSibling, `M.R.P. ${moneyExact(mrpTotal() / qty)} per kit · ${STUDENT ? 'student' : 'offer'} price ${money(unit())} per kit`);
+    note($('#discOfferLabel'), `You save ${moneyExact((mrpTotal() - listTotal()) / qty)} on each kit`);
+    note($('#discCouponLabel'), couponOff() ? `${moneyExact(couponOff() / qty)} more off each kit` : '');
+    note($('#total').previousElementSibling, `${moneyExact(payTotal() / qty)} per kit`);
+  }
   renderOffers();
   // the order changed after a code was applied (another quantity or offer): the discount is worked out again
-  if (coupon && coupon.key !== orderKey() && !coupon.busy) applyCoupon(coupon.code, true);
+  // (not while the offers are being picked under a coupon kept to some of them: it is asked again once one is picked)
+  if (coupon && coupon.key !== orderKey() && !coupon.busy && !(PICKING && lockKeys())) applyCoupon(coupon.code, true);
   $('#saveAmt').textContent = saved;
   $('#payMrp').textContent = money(mrpTotal());
   // free (struck off) without a coupon; with one, both are charged and added to the total
@@ -648,7 +681,7 @@ initCurrency(() => (applyKitPrices(), renderTotals(), nepalSoon())); // repaint 
 
 /* ---------- coupons (order summary) ---------- */
 // The server says what a code takes off this order; the same code is sent with the order and priced there again.
-async function applyCoupon(code, quiet = false) {
+async function applyCoupon(code, quiet = false, again = false) {
   const note = $('#cpMsg');
   const say = (text, kind = '') => {
     note.textContent = text;
@@ -666,11 +699,44 @@ async function applyCoupon(code, quiet = false) {
       if (coupon) coupon.busy = false;
       return; // the order changed meanwhile: renderTotals (below) asks again
     }
+    // A code kept to some offers (the server names them: d.packs): the order is made that offer by itself — whatever
+    // else was in it goes — and the code is asked again for the new order. (Student offers only; with nothing
+    // chosen yet the student route opens.)
+    const only = !again && CHOOSER && (STUDENT || CHOOSING) && Array.isArray(d.packs) ? d.packs.filter((k) => PACKS[k] && !PACKS[k].hidden) : [];
+    if (only.length) {
+      const kept = CART.filter((k) => only.includes(k));
+      const next = kept.length ? kept : [only[0]];
+      if (!PACK || next.length !== CART.length) {
+        const before = PACK && !PICKING ? { cart: CART, pack: PACK, qty } : null;
+        const names = only.map((k) => PACKS[k].name).join(', ');
+        const wasPicking = PICKING || CHOOSING;
+        CART = next;
+        PACK = cartPack(CART);
+        qty = PACK.kits;
+        if (wasPicking) { // the offers page (or the category cards) was showing: on to the details, as Continue there does
+          STUDENT = true;
+          PICKING = false;
+          CHOOSING = false;
+          document.body.classList.remove('is-choosing');
+          history.replaceState(null, '', routeUrl());
+          applyRoute();
+          setStep(PICK_FIRST && !stDone ? 0 : step > 0 ? step : stDone ? 1 : 0);
+        }
+        await applyCoupon(code, quiet, true);
+        if (coupon?.packs) say(`${coupon.code} works only on ${names}, so your order is now the ${PACK.name}.`, 'ok');
+        else if (before) { // the code did not work on that offer either: the order is as it was
+          CART = before.cart;
+          PACK = before.pack;
+          qty = before.qty;
+        }
+        return;
+      }
+    }
     if (!r.ok || !d.discount) {
       coupon = null;
       say(quiet ? `Coupon ${code} was removed: ${d.error || 'it cannot be used on this order.'}` : d.error || `Could not check this coupon${r.ok ? '' : ` (error ${r.status})`}. Please try again.`, 'bad');
     } else {
-      coupon = { code: d.code, discount: d.discount, ticket: !!d.ticket, fees: d.fees > 0, pay: d.pay || null, key };
+      coupon = { code: d.code, discount: d.discount, ticket: !!d.ticket, fees: d.fees > 0, pay: d.pay || null, packs: CHOOSER && STUDENT && Array.isArray(d.packs) ? d.packs.filter((k) => PACKS[k] && !PACKS[k].hidden) : null, key };
       $('#cpInput').value = '';
       say(''); // the applied row itself says what is saved
     }
@@ -689,12 +755,14 @@ async function applyCoupon(code, quiet = false) {
 function renderOffers() {
   const box = $('#cpOffers');
   if (!box) return;
-  if (!offers?.items.length) return void (box.hidden = true);
+  // (on the student price only a code kept to some student offers can be used — the server refuses the others)
+  const items = (offers?.items || []).filter((o) => !STUDENT || o.packs?.some((k) => PACKS[k] && !PACKS[k].hidden));
+  if (!items.length) return void (box.hidden = true);
   const amount = listTotal();
   const applied = couponOff() ? coupon.code : '';
   box.hidden = false;
   const cart = CART.map((k) => ({ key: k, price: PACKS[k].price })); // (a code can be kept to some packs and combos)
-  $('#cpoList').innerHTML = rankOffers(offers.items, amount, cart)
+  $('#cpoList').innerHTML = rankOffers(items, amount, cart)
     .map((o) => {
       const on = o.code === applied;
       const only = o.packs?.length ? `Only on ${o.packs.map((k) => PACKS[k]?.name).filter(Boolean).join(', ')}` : '';
@@ -702,14 +770,16 @@ function renderOffers() {
       const what = o.type === 'percent' ? `${o.value}% off${o.max ? `, up to ${money(o.max)}` : ''}` : `Flat ${money(o.value)} off`;
       const terms = [lacks ? '' : only, o.pay ? payNeed(o.pay) : '', what, o.fees && PLAN.kit && offers.fee ? `${money(offers.fee)} delivery and handling apply` : '', o.once ? 'One use per customer' : '', offerEnds(o)].filter(Boolean).join(' · ');
       const head = on ? `You save ${money(couponOff())}` : o.saving ? (o.pay ? `Save ${money(o.saving)} · ${payTitle(o.pay)}` : `Save ${money(o.saving)} on this order`) : lacks ? only : `Add ${money(o.min - amount)} more to use this`;
+      const swaps = lacks && CHOOSER && STUDENT; // Apply puts its offer in the order (see applyCoupon)
+      const shut = applied && !on; // one coupon to an order: with one applied, the others wait until it is removed
       const act = on
         ? '<span class="cpo-on"><svg aria-hidden="true"><use href="#c-check" /></svg>Applied</span>'
-        : o.saving
+        : (o.saving || swaps) && !shut
           ? `<button type="button" class="cpo-apply" data-code="${escOffer(o.code)}"${offerBusy ? ' disabled' : ''} aria-label="Apply ${escOffer(o.code)}">${offerBusy === o.code ? 'Applying…' : 'Apply'}</button>`
           : '';
-      return `<li class="cpo-it${on ? ' is-on' : o.saving ? '' : ' is-no'}">
+      return `<li class="cpo-it${on ? ' is-on' : (o.saving || swaps) && !shut ? '' : ' is-no'}">
         <span class="cpo-code${o.pay ? ' is-pay' : ''}">${o.pay ? payIcon(o.pay) : ''}${escOffer(o.code)}</span>
-        <span class="cpo-txt"><b>${escOffer(head)}</b><small>${escOffer(terms)}</small></span>
+        <span class="cpo-txt"><b>${escOffer(shut ? what : head)}</b><small>${escOffer(shut ? `Remove ${applied} to use this offer` : terms)}</small></span>
         ${act}
       </li>`;
     })
@@ -1462,8 +1532,8 @@ function applyRoute() {
     if (CHOOSING) $('#ofOpts').append(stu, other);
     else if (STUDENT) { $('#ofInForm').append(stu); $('#ofAfterOpts').append(other); }
     else { $('#ofOpts').append(stu); $('#ofInForm').append(other); }
-    $('#ofInForm').hidden = CHOOSING || step > 0;
-    $('#ofAfter').hidden = CHOOSING || !STUDENT || step > 0;
+    $('#ofInForm').hidden = ONE_OFFER || CHOOSING || step > 0;
+    $('#ofAfter').hidden = true; // (it held the "For Others" card under the student form: that card no longer shows)
   }
 }
 // "Delivering outside India?" sits at the end, under the button, on the step that asks for the PIN (n = -1: review)
@@ -1627,7 +1697,7 @@ function setStep(n) {
   msg.className = 'co-msg';
   // the offer cards stay above the first step only; from the next step on the page is the form alone
   if (CHOOSER) {
-    $('#ofChoose').hidden = n > 0;
+    $('#ofChoose').hidden = ONE_OFFER || n > 0;
     $('#ofAfter').hidden = n > 0 || CHOOSING || !STUDENT;
     $('#ofInForm').hidden = n > 0 || CHOOSING;
   }
@@ -1648,7 +1718,7 @@ function goBack() {
   if (CHOOSER && PICKING) return closePacks();
   if (CHOOSER && STUDENT && step === 1) return openPacks();
   if (step > 0) return setStep(step - 1);
-  if (CHOOSER && !CHOOSING) return closeOffer();
+  if (CHOOSER && !CHOOSING && !ONE_OFFER) return closeOffer();
   askLeave(cameFrom() || '/#pricing');
 }
 $('#goBack').addEventListener('click', goBack);
@@ -2481,16 +2551,17 @@ function setCartOpen(open) {
 }
 // "Save more": a single kit in the cart → its better-value pack (Student Kit → Duo Pack, Parent Kit → Family
 // Essential), with what it adds and what it saves; one tap swaps it in
-// the cart's "Save more" ladder: each offer steps up to the next bigger one (Duo → Squad of 4 → Batch of 10)
+// the cart's "Save more" ladder: each offer steps up to the next bigger one (Duo → Squad of 4 → Crew of 5 → Batch of 10)
 const CART_UP = {
-  student: 'duo', duo: 'squad', squad: 'batch',
+  student: 'duo', duo: 'squad', squad: 'crew', crew: 'batch',
   parent: 'family-1-1', 'family-1-1': 'family-2-1', 'family-1-2': 'family-2-2', 'family-2-1': 'family-2-2',
 };
 // a light-hearted nudge above each suggestion, keyed by what is in the cart now
 const CART_UP_LINE = {
   student: 'Going solo? Your best friend will never forgive you 😏',
   duo: 'Only two of you? The rest of the gang has noticed 👀',
-  squad: 'Why stop at 4? Make the whole class jealous 😎',
+  squad: 'Four is nice. Five is a crew 🖐️',
+  crew: 'Why stop at 5? Make the whole class jealous 😎',
   parent: 'A card for you and none for your child? Bold move 😅',
   'family-1-1': 'One child got it. The other one is taking notes 📝',
   'family-1-2': 'Both parents in, one child left out? Fix that 🙃',
@@ -2507,7 +2578,7 @@ function cartUpsell() {
   const counts = cartCount(CART);
   for (const [k, n] of counts) {
     const up = PACKS[CART_UP[k]];
-    if (n !== 1 || !up || counts.has(up.key)) continue;
+    if (n !== 1 || !up || counts.has(up.key) || !canAdd(up.key)) continue;
     const from = PACKS[k];
     const ds = up.students - from.students, dp = up.parents - from.parents;
     if (ds < 0 || dp < 0) continue;
@@ -2617,14 +2688,14 @@ function flyToCart(pic) {
   ], { duration: 720, easing: 'cubic-bezier(.45,.05,.55,.95)' }).finished.finally(() => { ghost.remove(); bump(); });
 }
 function addToCart(key, pic) {
-  if (!PACKS[key] || placeBtn.disabled) return;
+  if (!PACKS[key] || placeBtn.disabled || !canAdd(key)) return;
   CART = [...CART, key];
   syncCart();
   flyToCart(pic);
 }
 function stepCart(key, by) {
   if (by > 0) {
-    if (cartCount(CART).get(key) >= MAX_EACH) return;
+    if (cartCount(CART).get(key) >= MAX_EACH || !canAdd(key)) return;
     CART = [...CART, key];
   } else if (CART.includes(key)) {
     CART = CART.filter((_, i) => i !== CART.lastIndexOf(key));
