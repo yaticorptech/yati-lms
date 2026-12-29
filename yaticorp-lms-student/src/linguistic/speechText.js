@@ -8,8 +8,10 @@
  * session can fetch a screen's clips before the student reaches it.
  */
 /** A text to read aloud cut into sentences (each one clip: the first plays while the rest are made), none over ~280 characters. */
-export const sentencesOf = (text) => String(text || '').split(/(?<=[.!?।॥])\s+|\n+/).map((x) => x.trim()).filter(Boolean)
-    .flatMap((x) => (x.length <= 280 ? [x] : x.split(/(?<=[,;:])\s+/).reduce((out, part) => {
+// Also Urdu's and Arabic's ends (۔ ؟) and Chinese's and Japanese's, which have no space after them (。！？) — 2026-12-23:
+// a whole Urdu, Chinese or Japanese passage was one "sentence", too long for the voice to read in one go.
+export const sentencesOf = (text) => String(text || '').split(/(?<=[.!?।॥۔؟])\s+|(?<=[。！？])\s*|\n+/).map((x) => x.trim()).filter(Boolean)
+    .flatMap((x) => (x.length <= 280 ? [x] : x.split(/(?<=[,;:،؛])\s+|(?<=[，、；])\s*/).reduce((out, part) => {
         if (out.length && (out[out.length - 1] + ' ' + part).length <= 280) out[out.length - 1] += ` ${part}`; else out.push(part);
         return out;
     }, [])));
@@ -69,7 +71,7 @@ export const readingSpeech = (texts, lang = 'en-IN') => texts.flatMap(sentencesO
  * English words inside one are left out. Every text is read in the course's own voice.
  */
 const SCRIPT_OF = {
-    kn: /[\u0C80-\u0CFF]/, te: /[\u0C00-\u0C7F]/, ta: /[\u0B80-\u0BFF]/, ml: /[\u0D00-\u0D7F]/,
+    kn: /[\u0C80-\u0CFF]/, tcy: /[\u0C80-\u0CFF]/, te: /[\u0C00-\u0C7F]/, ta: /[\u0B80-\u0BFF]/, ml: /[\u0D00-\u0D7F]/,
     hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, ne: /[\u0900-\u097F]/, sa: /[\u0900-\u097F]/,
     bn: /[\u0980-\u09FF]/, as: /[\u0980-\u09FF]/, gu: /[\u0A80-\u0AFF]/, pa: /[\u0A00-\u0A7F]/,
     or: /[\u0B00-\u0B7F]/, ur: /[\u0600-\u06FF]/
@@ -81,17 +83,30 @@ const SCRIPT_OF = {
  */
 export const spokenForm = (text) => (/^[A-HJ-Z]$/.test(String(text || '').trim()) ? String(text).trim().toLowerCase() : text);
 /** [text, lang] as a course reads it, or null when it is not read. Courses not listed read everything as given. */
+/** A course read by another language's voice: Tulu, in Kannada's letters, by Kannada's (2026-12-26; no engine has a Tulu voice). */
+const VOICE_OF = { tcy: 'kn' };
+/** The voice's language for the courses read by `courseSpeech` without a script check. */
+const COURSE_LOCALE = { pt: 'pt-BR', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', ru: 'ru-RU', ar: 'ar-SA', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' };
 export const courseSpeech = (text, lang, target) => {
     const t = String(spokenForm(text) || '').trim();
     const script = SCRIPT_OF[String(target || '').split('-')[0]];
     if (!t) return null;
-    if (!script) return [t, lang];
+    // A course whose language has no script of its own here (Portuguese, Spanish, French, German: English's letters;
+    // Russian, Arabic, Chinese, Japanese, Korean): its text cannot be told from English by its letters, and most of a
+    // lesson's lines come with no language at all, so they were read as English — a Portuguese sentence in the English
+    // voice (2026-12-24, the owner: "it does not pronounce the words and sentences properly"). In such a course, a text
+    // asked for as English is the course's own.
+    if (!script) {
+        const course = String(target || '').split('-')[0];
+        const own = COURSE_LOCALE[course];
+        return [t, own && /^en(-|$)/i.test(String(lang || 'en')) ? own : lang];
+    }
     if (!script.test(t)) return null;
     const only = t.replace(/[A-Za-z][A-Za-z'’-]*/g, ' ')
         .replace(/\(\s*[^\p{L}]*\)|“\s*[^\p{L}]*”|"\s*[^\p{L}]*"/gu, ' ') // brackets and quotes left empty
         .replace(/\s+([,.;:!?।])/g, '$1').replace(/([,;:])(\s*[,;:])+/g, '$1')
         .replace(/^[\s,.;:\-–—=]+|[\s,;:\-–—=]+$/g, '').replace(/\s{2,}/g, ' ').trim();
-    return only && script.test(only) ? [only, `${String(target).split('-')[0]}-IN`] : null;
+    return only && script.test(only) ? [only, `${VOICE_OF[String(target).split('-')[0]] || String(target).split('-')[0]}-IN`] : null;
 };
 
 export const stepSpeech = (step) => {
@@ -108,7 +123,7 @@ export const stepSpeech = (step) => {
             (step.dialogue?.lines || []).filter((l) => !l.audio).forEach((l) => put(l.text));
             (step.phrases || []).forEach((p) => put(p));
             break;
-        case 'passage': out.push(...readingSpeech([step.passage?.text])); break;
+        case 'passage': out.push(...readingSpeech([step.passage?.text], step.targetLocale || 'en-IN')); break;
         case 'comic':
             // A story film (2026-11-12): each line whole, as StoryFilm.jsx asks the AI voice for it, and the moral.
             if (step.comic?.film) {

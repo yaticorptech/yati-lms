@@ -241,7 +241,7 @@ const build = (stub, helper) => {
         out.words = (k.list || []).map((w) => {
             // Its meaning in the student's language; one learning English in English gets it explained in English.
             const meaning = code === 'en' ? (Y.code === 'en' ? w.def : w[Y.code] || w.def) : w[Y.code] || w.en;
-            return { word: nfc(w[X.code]), kannada: nfc(meaning), pos: '', example: '', synonyms: [], antonyms: [], audio: null, lang: Y.name, target: X.name, locale: X.locale || 'en-IN', course: !!stub.course, en: w.en, pic: w.pic,
+            return { word: nfc(w[X.code]), kannada: nfc(meaning), pos: '', example: '', synonyms: [], antonyms: [], audio: null, lang: Y.name, target: X.name, code: X.code, locale: X.locale || 'en-IN', course: !!stub.course, en: w.en, pic: w.pic,
                 ...(stub.course && w.say?.[X.code] ? { say: w.say[X.code] } : {}) };
         }).filter((w) => w.word && w.kannada);
         out.learn = { intro: NOTES[Y.code]?.vocab || `New ${X.name} words on this topic, with their meanings. Tap a card to see the meaning, and the speaker to hear the word.` };
@@ -319,7 +319,7 @@ const unitMaterial = (stub, helper) => {
         if (kind === 'words') {
             for (const w of k.list || []) {
                 const meaning = code === 'en' ? (Y.code === 'en' ? w.def : w[Y.code] || w.def) : w[Y.code] || w.en;
-                if (w[X.code] && meaning) words.push({ word: nfc(w[X.code]), kannada: nfc(meaning), pos: '', example: '', synonyms: [], antonyms: [], audio: null, lang: Y.name, target: X.name, locale: X.locale || 'en-IN', course: !!stub.course, en: w.en, pic: w.pic });
+                if (w[X.code] && meaning) words.push({ word: nfc(w[X.code]), kannada: nfc(meaning), pos: '', example: '', synonyms: [], antonyms: [], audio: null, lang: Y.name, target: X.name, code: X.code, locale: X.locale || 'en-IN', course: !!stub.course, en: w.en, pic: w.pic });
             }
         }
         if (kind === 'phrases') (k.list || []).forEach((p, i) => { if (p[X.code]) sentences.push({ id: `u${sentences.length + 1}`, learnt: nfc(p[X.code]), helper: nfc(p[Y.code] || '') }); });

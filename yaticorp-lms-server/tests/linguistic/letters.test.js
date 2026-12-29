@@ -27,7 +27,7 @@ describe('the Letters unit', () => {
                 assert.ok(g.letters.every((l) => l.char && l.say), `${code} ${g.id}: each letter and its sound`);
             }
         }
-        assert.deepEqual(groupsOf('kn')[0].letters.slice(0, 4).map((l) => `${l.char} ${l.say}`), ['ಅ a', 'ಆ aa', 'ಇ i', 'ಈ ii'], 'Kannada vowels');
+        assert.deepEqual(groupsOf('kn')[0].letters.slice(0, 4).map((l) => `${l.char} ${l.say}`), ['ಅ a', 'ಆ ā', 'ಇ i', 'ಈ ī'], 'Kannada vowels');
         assert.deepEqual(groupsOf('hi')[3].letters.slice(0, 3).map((l) => `${l.char} ${l.say}`), ['का kaa', 'कि ki', 'की kii'], 'the barakhadi');
         assert.equal(groupsOf('en')[0].letters[0].example, 'A is for apple.');
         assert.deepEqual(groupsOf('ja')[0].letters.slice(0, 6).map((l) => l.say), ['a', 'i', 'u', 'e', 'o', 'ka']);
@@ -176,7 +176,8 @@ describe('A for apple in every language (2026-11-02, "make the last changes to a
         return c >= 0 && c < 11172 && (INI[Math.floor(c / 588)] === ch || MED[Math.floor((c % 588) / 28)] === ch);
     };
     const LATIN = ['es', 'fr', 'de', 'pt'];
-    for (const code of require('../../src/linguistic/courses').courseCodes().filter((c) => c !== 'en')) {
+    // Not a draft language (Tulu, 2026-12-26): its letters have no words of their own yet.
+    for (const code of require('../../src/linguistic/courses').courseCodes().filter((c) => c !== 'en' && !require('../../src/linguistic/languages').isDraft(c))) {
         test(`${code}: its letters with a word, a picture and a sentence using it`, () => {
             // Chinese: its numbers and first characters (its pinyin and tones are learnt by their sound).
             // The vowel-sign lessons (ಕ ಖ, ಗ ಘ… 2026-11-13): words where an everyday one starts with the syllable, tested below.

@@ -22,7 +22,8 @@ const CONFIG = { passingScore: { beginner: 60, intermediate: 60, advanced: 60 } 
 
 describe('write the word', () => {
     test('every course\'s Words lessons, in all 20 languages: the word to write, in its letters or its sound; its picture; a wrong word is wrong', async () => {
-        for (const code of languages().map((l) => l.code).filter((c) => c !== 'en')) {
+        // Not a draft language (Tulu, 2026-12-26: in Kannada's letters, its words are tagged Kannada's).
+        for (const code of languages().map((l) => l.code).filter((c) => c !== 'en' && !require('../../src/linguistic/languages').isDraft(c))) {
             const helper = code === 'kn' ? 'hi' : 'kn';
             const docs = await LinguisticLesson.find({ course: code, module: 'vocabulary', review: null, status: 'published', deletedAt: null }).lean();
             let asked = 0, pictured = 0;

@@ -12,6 +12,8 @@
 const express = require('express');
 const { protectUser } = require('../middleware/authMiddleware');
 const store = require('./store');
+// Which engine reads which language, and the next one when it fails (router.js, 2026-12-22).
+const voices = require('./router');
 
 // Said once at start (2026-12-18), so the host's log shows whether the stored clips in R2 are in use.
 {
@@ -22,21 +24,27 @@ const store = require('./store');
 }
 
 const router = express.Router();
+// Administrators: the pronunciation dictionary, the capability report, each language's review (adminRoutes.js).
+router.use('/admin', require('./adminRoutes'));
 router.use(protectUser);
+// The pronunciation stages (router.js ready): loaded once, before the first clip is looked for or made.
+router.use((req, res, next) => { voices.ready().then(() => next(), () => next()); });
 
-router.get('/status', (req, res) => res.json({ enabled: !!store.URL_BASE(), languages: store.URL_BASE() ? store.LANGUAGES : [] }));
+// `engines`: each language's voice engines that are set up, in order — a language not there is the device's to read.
+router.get('/status', (req, res) => { const engines = voices.table(); res.json({ enabled: voices.on(), languages: Object.keys(engines), engines }); });
 
 router.get('/', async (req, res) => {
-    const clip = store.clean(req.query.text, req.query.lang, req.query.voice);
+    const clip = voices.clean(req.query.text, req.query.lang, req.query.voice);
     if (clip.error) return res.status(clip.status).json({ message: clip.error, ...(clip.code ? { code: clip.code } : {}) });
     // Made already: on this server, or kept in R2 (store.js find, 2026-12-16).
-    const ready = await store.find(clip);
+    const ready = await voices.find(clip);
     // ?cached=1 (the audio pack): only a clip already made; 204 at once rather than waiting minutes for the model.
     if (req.query.cached === '1' && !ready) return res.status(204).end();
     // A clip already made is served even with the voice service off.
-    if (!ready && !store.URL_BASE()) return res.status(503).json({ message: 'Indic speech is not set up on this server.', code: 'TTS_OFF' });
+    if (!ready && !voices.on(clip.lang)) return res.status(503).json({ message: 'Indic speech is not set up on this server.', code: 'TTS_OFF' });
     try {
-        const file = ready || await store.make(clip);
+        const { file, engine } = ready || await voices.make(clip);
+        res.set('X-TTS-Engine', engine);
         res.set('Cache-Control', 'private, max-age=31536000, immutable');
         res.type('audio/wav').sendFile(file);
     } catch (e) {
@@ -53,14 +61,15 @@ router.get('/', async (req, res) => {
  */
 router.post('/prepare', (req, res) => {
     const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 80) : [];
-    if (!store.URL_BASE()) return res.status(503).json({ message: 'Indic speech is not set up on this server.', code: 'TTS_OFF' });
+    if (!voices.on()) return res.status(503).json({ message: 'Indic speech is not set up on this server.', code: 'TTS_OFF' });
     let ready = 0, queued = 0;
     for (const it of items) {
-        const clip = store.clean(it?.text, it?.lang, it?.voice);
+        const clip = voices.clean(it?.text, it?.lang, it?.voice);
         if (clip.error) continue;
-        if (store.has(clip)) { ready += 1; continue; }
+        if (voices.has(clip)) { ready += 1; continue; }
+        if (!voices.on(clip.lang)) continue;
         queued += 1;
-        store.make(clip).catch((e) => console.error('[tts prepare]', e.code || e.response?.status || '', e.message));
+        voices.make(clip).catch((e) => console.error('[tts prepare]', e.code || e.response?.status || '', e.message));
     }
     res.json({ ready, queued });
 });

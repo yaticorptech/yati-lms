@@ -10,12 +10,12 @@
  * keeps its days. Without a plan, one is made by itself here.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, Navigate, useOutletContext } from 'react-router-dom';
 import { Check, Lock, ChevronDown, Target, Clock, Info, Zap, AlarmClock, CircleCheck } from 'lucide-react';
 import { linguisticApi } from './api';
 import { COLORS } from './meta';
 import { Bar, Loading, Panel, Problem } from './ui';
-import { planLabel, planStatus } from './parts/plan';
+import { planLabel, planStatus, PLAN_ON } from './parts/plan';
 import RoadmapNotBuilt from './parts/RoadmapNotBuilt';
 import { isWalletCancel } from '../utils/walletCharge';
 
@@ -56,7 +56,10 @@ function DayRing({ day, days }) {
     );
 }
 
-export default function Roadmap() {
+/** With the plan taken out (parts/plan.js PLAN_ON), its page goes to the lessons. */
+export default function Roadmap() { return PLAN_ON ? <RoadmapPage /> : <Navigate to="/linguistic" replace />; }
+
+function RoadmapPage() {
     const { reload } = useOutletContext();
     const [data, setData] = useState(undefined);
     const [error, setError] = useState(null);
