@@ -139,10 +139,12 @@ router.delete('/products/:id/resources/:rid', async (req, res, next) => {
 const populateQuote = (q) => q.populate('influencer', 'name email phone profile.channelName profile.logo profile.socials profile.audienceSize verification.totalFollowers payoutDetails');
 /** Bank details in full for super admins (they pay); the rest see only the last digits. */
 const maskPayout = (admin, row) => {
-    const d = row?.influencer?.payoutDetails;
-    if (!d || admin?.role === 'superadmin') return row;
+    if (admin?.role === 'superadmin') return row;
     const tail = (x) => (x ? `••••${String(x).slice(-4)}` : '');
-    row.influencer.payoutDetails = { method: d.method, upi: d.upi ? `${d.upi[0]}•••@${d.upi.split('@')[1] || ''}` : '', accountName: d.accountName, accountNumber: tail(d.accountNumber), ifsc: d.ifsc };
+    const masked = (d) => ({ method: d.method, upi: d.upi ? `${d.upi[0]}•••@${d.upi.split('@')[1] || ''}` : '', accountName: d.accountName, accountNumber: tail(d.accountNumber), ifsc: d.ifsc });
+    if (row?.influencer?.payoutDetails) row.influencer.payoutDetails = masked(row.influencer.payoutDetails);
+    // The copy a quote keeps when its creator deleted their account while it was still owed (deletion.js).
+    if (row?.payout?.to) row.payout.to = masked(row.payout.to);
     return row;
 };
 
@@ -335,8 +337,10 @@ router.post('/quotes/:id/payment', superAdminOnly, async (req, res, next) => {
         const action = req.body?.action;
         if (action === 'paid') {
             if (q.stage !== 'payment_pending') return res.status(409).json({ message: 'This quote is not waiting for payment.' });
-            const pd = (await require('./model').findById(q.influencer).select('payoutDetails').lean())?.payoutDetails;
-            if (!pd?.method) return res.status(409).json({ code: 'NO_PAYOUT_DETAILS', message: 'The influencer has not added their UPI or bank details yet.' });
+            // A creator who deleted their account left the details on the quote (payout.to, deletion.js).
+            const owner = await require('./model').findById(q.influencer).select('payoutDetails').lean();
+            const pd = owner ? owner.payoutDetails : q.payout?.to;
+            if (!pd?.method) return res.status(409).json({ code: 'NO_PAYOUT_DETAILS', message: owner ? 'The influencer has not added their UPI or bank details yet.' : 'This creator deleted their account without adding UPI or bank details, so there is nowhere to send this payment.' });
             q.set({ 'payout.status': 'paid', 'payout.paidAt': new Date(), 'payout.reference': str(req.body?.reference, 120), 'payout.note': str(req.body?.note, 500), 'payout.byName': req.admin.name || 'Admin' });
             q.stage = 'paid';
             q.timeline.push({ who: req.admin.name, text: `Marked paid${q.payout.reference ? ` · ref ${q.payout.reference}` : ''}` });

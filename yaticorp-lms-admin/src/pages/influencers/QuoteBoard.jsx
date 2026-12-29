@@ -348,7 +348,8 @@ function PaymentPanel({ q, onChanged }) {
     const p = q.payout || {};
     const from = p.at ? addDays(p.at, PAY_MIN_DAYS) : null, to = p.at ? addDays(p.at, PAY_MAX_DAYS) : null;
     const overdue = q.stage === 'payment_pending' && to && Date.now() > to.getTime();
-    const pd = q.influencer?.payoutDetails;
+    // A creator who deleted their account left the details on the quote itself (payout.to).
+    const pd = q.influencer?.payoutDetails || q.payout?.to;
     const send = async (action) => {
         setBusy(true); setError('');
         try { onChanged((await api.post(`/admin/influencer-campaigns/quotes/${q._id}/payment`, { action, reference: ref.trim(), note: note.trim() })).data); setMode(''); setRef(''); setNote(''); }
@@ -383,7 +384,7 @@ function PaymentPanel({ q, onChanged }) {
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pay to</p>
                 {pd?.method === 'upi' ? <p className="mt-1 font-mono font-semibold text-slate-900">{pd.upi} <span className="font-sans text-xs font-normal text-slate-500">· UPI</span></p>
                     : pd?.method === 'bank' ? <p className="mt-1 text-slate-800"><b>{pd.accountName}</b> · <span className="font-mono">{pd.accountNumber}</span> · <span className="font-mono">{pd.ifsc}</span></p>
-                    : <p className="mt-1 font-medium text-rose-600">No UPI or bank details yet. The influencer must add them in their Profile before you can mark this paid.</p>}
+                    : <p className="mt-1 font-medium text-rose-600">{q.influencer ? 'No UPI or bank details yet. The influencer must add them in their Profile before you can mark this paid.' : 'This creator deleted their account without adding UPI or bank details, so there is nowhere to send this payment.'}</p>}
             </div>
             {mode === 'paid' ? (
                 <div className="mt-4 space-y-2.5 rounded-xl bg-white p-3 ring-1 ring-slate-200">
