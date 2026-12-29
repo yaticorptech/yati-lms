@@ -572,10 +572,14 @@ const CSP = [
   "frame-ancestors 'none'",
   ...(PROD ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
+// The orders console is the one page another page may frame, and only a page of this same address: the LMS admin's
+// Order Details page (/admin/orders) shows it inside the one admin panel.
+const CSP_CONSOLE = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 app.use((req, res, next) => {
-  res.setHeader('Content-Security-Policy', CSP);
+  const consolePage = req.path === ADMIN_PAGE || req.path === `${ADMIN_PAGE}.html`;
+  res.setHeader('Content-Security-Policy', consolePage ? CSP_CONSOLE : CSP);
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Frame-Options', consolePage ? 'SAMEORIGIN' : 'DENY');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self "https://checkout.razorpay.com" "https://api.razorpay.com")');

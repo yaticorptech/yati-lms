@@ -1,12 +1,13 @@
 /**
  * @description The two-card choice a super admin gets when the admin opens on the combined website
- *              (utils/site.js): Order Details — the Yaticorp X3 orders console — or Platform Admin, this panel.
- *              Shown once per tab and after each sign-in. Switching afterwards is the top bar's link, with no popup.
+ *              (utils/site.js): the one admin's two pages, Order Details (pages/Orders.jsx) or Platform Admin.
+ *              Shown once per tab and after each sign-in. Switching afterwards is the top bar's tabs, with no popup.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, LayoutDashboard, Loader2, PackageSearch, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, LayoutDashboard, PackageSearch, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { ORDERS_CONSOLE_URL, hasBothPanels, panelChosen, rememberPanel } from '../utils/site';
+import { ORDERS_PATH, hasBothPanels, panelChosen, rememberPanel } from '../utils/site';
 
 const ORDERS = ['Orders', 'Payments', 'Coupons', 'Nepal office', 'Club cards'];
 const PLATFORM = ['Students', 'Courses', 'Organizations', 'Competitions', 'Tickets'];
@@ -25,10 +26,10 @@ const PanelChooser = () => {
     const { admin } = useAuth();
     const both = hasBothPanels(admin);
     const [open, setOpen] = useState(() => both && !answeredInAddress() && !panelChosen());
-    const [leaving, setLeaving] = useState(false);
     const dialogRef = useRef(null);
     const firstRef = useRef(null);
 
+    // Either card answers the question: the choice is remembered and the popup closes.
     const stay = () => { rememberPanel(); setOpen(false); };
 
     useEffect(() => {
@@ -84,8 +85,8 @@ const PanelChooser = () => {
 
                 <div className="grid gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-6 sm:pt-7">
                     {/* Order Details: the store side, in the ink and brass of a ledger. */}
-                    <a
-                        ref={firstRef} href={ORDERS_CONSOLE_URL} onClick={() => setLeaving(true)} aria-busy={leaving}
+                    <Link
+                        ref={firstRef} to={ORDERS_PATH} onClick={stay}
                         className="group relative flex min-h-[248px] flex-col overflow-hidden rounded-3xl bg-slate-900 p-6 text-left text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_60px_-18px_rgba(180,83,9,0.55)] focus:outline-none focus-visible:ring-4 focus-visible:ring-brass-500/60 motion-reduce:transform-none"
                     >
                         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brass-500/20 blur-3xl transition-opacity duration-300 group-hover:opacity-90" />
@@ -99,9 +100,9 @@ const PanelChooser = () => {
                             {ORDERS.map((t) => <span key={t} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 ring-1 ring-white/10">{t}</span>)}
                         </span>
                         <span className="relative mt-auto flex items-center gap-2 pt-6 text-sm font-bold text-brass-500">
-                            {leaving ? <><Loader2 size={16} className="animate-spin" /> Opening orders…</> : <>Open orders <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" /></>}
+                            Open orders <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
                         </span>
-                    </a>
+                    </Link>
 
                     {/* Platform Admin: this panel. */}
                     <button

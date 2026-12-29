@@ -7,6 +7,7 @@ import { Routes, Route, Navigate, Link, useLocation, useOutletContext } from 're
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { getViewedOrganization } from './utils/viewOrganization';
+import { ORDERS_PATH, hasBothPanels } from './utils/site';
 import AdminLayout from './layouts/AdminLayout';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
@@ -76,6 +77,13 @@ const OrgRoute = ({ children }) => {
 // Every page but sign-in and the dashboard loads when it is first opened (found
 // in QA, 2026-10-16): the panel shipped as one 1.8 MB script, every page in it,
 // before the sign-in screen could show. The layouts hold the loading state.
+// Order Details: the one admin's second page on the combined website (utils/site.js); a super admin only. Anywhere
+// else, and for anyone else, its address is the dashboard's.
+const Orders = React.lazy(() => import('./pages/Orders'));
+const OrdersRoute = ({ children }) => {
+  const { admin } = useAuth();
+  return hasBothPanels(admin) ? children : <Navigate to="/" replace />;
+};
 const Users = React.lazy(() => import('./pages/Users'));
 const Teachers = React.lazy(() => import('./pages/Teachers'));
 const VerifyCards = React.lazy(() => import('./pages/VerifyCards'));
@@ -231,6 +239,8 @@ function App() {
         {/* Any other address in here: said inside the shell, menu and all. */}
         <Route path="*" element={<OrgNotFound />} />
       </Route>
+
+      <Route path={ORDERS_PATH} element={<PlatformRoute><OrdersRoute><Orders /></OrdersRoute></PlatformRoute>} />
 
       <Route path="/" element={<PlatformRoute><AdminLayout /></PlatformRoute>}>
         <Route index element={<Dashboard />} />

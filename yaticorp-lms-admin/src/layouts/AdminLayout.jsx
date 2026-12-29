@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, BookOpen, LogOut, BookOpenCheck,
     Network, Shield, MessageCircleQuestion, RefreshCw,
-    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages, History, GraduationCap, Gamepad2, ArrowLeftRight } from 'lucide-react';
+    Menu, X, BarChart2, Megaphone, Settings, User, Compass, Briefcase, Gift, Globe, Building2, Trophy, CreditCard, HandCoins, ChevronDown, ChartNoAxesCombined, ScrollText, Presentation, Lock, BookMarked, ClipboardCheck, Package, FileSignature, Film, Languages, History, GraduationCap, Gamepad2 } from 'lucide-react';
 import api from '../utils/api';
 import useAutoLogout from "../utils/useAutoLogout";
 import useCenterTabs from '../hooks/useCenterTabs';
@@ -15,7 +15,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import PageLoading from '../components/PageLoading';
 import PullToRefresh from '../components/PullToRefresh';
 import PanelChooser from '../components/PanelChooser';
-import { ORDERS_CONSOLE_URL, hasBothPanels } from '../utils/site';
+import PanelTabs from '../components/PanelTabs';
 
 // A heading in the sidebar that opens its pages beneath it (2026-10-28: the
 // list had grown too long). It opens by itself while one of its pages is on
@@ -342,18 +342,8 @@ const AdminLayout = () => {
                     <div className="hidden lg:block flex-1" />
 
                     <div className="flex items-center gap-3 shrink-0">
-                        {/* The combined website's other panel, Order Details (utils/site.js): a super admin only.
-                            Straight there: the two cards are for when the admin opens, not for switching. */}
-                        {hasBothPanels(admin) && (
-                            <a
-                                href={ORDERS_CONSOLE_URL}
-                                className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                title="Open Order Details" aria-label="Switch to Orders"
-                            >
-                                <ArrowLeftRight size={16} />
-                                <span className="hidden sm:inline">Switch to Orders</span>
-                            </a>
-                        )}
+                        {/* The one admin's two pages on the combined website: Platform Admin (here) and Order Details. */}
+                        <PanelTabs current="platform" />
                         {/* Refresh button — not on a phone, where pulling the page down refreshes it. */}
                         <button
                             onClick={() => window.location.reload()}

@@ -41,6 +41,17 @@
         <button class="co-pay" type="submit">Sign in</button>
         <p class="co-msg" id="loginMsg" role="status" aria-live="polite"></p>
       </form>
+      <!-- Shown in place of the form when this page is the Order Details page of the one admin (/admin/orders, which
+           frames it): the admin is already signed in there, so there is nothing to type — only a state to show. -->
+      <div class="ad-login-card ad-connect" id="adConnect" hidden role="status" aria-live="polite">
+        <span class="ad-connect-spin" id="connectSpin" aria-hidden="true"></span>
+        <h1 id="connectTitle">Opening Order Details…</h1>
+        <p id="connectText">Checking your admin sign-in.</p>
+        <div class="ad-connect-actions" id="connectActions" hidden>
+          <button type="button" class="co-pay" id="connectRetry">Try again</button>
+          <button type="button" class="ad-connect-alt" id="connectForm">Sign in with the orders password instead</button>
+        </div>
+      </div>
     </section>
 
     <!-- dashboard -->
