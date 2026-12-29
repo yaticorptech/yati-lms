@@ -132,7 +132,7 @@
     {
       "source": "/api/:path*",
       "has": [{ "type": "host", "value": "yati-lms-student-test.*\\.vercel\\.app" }],
-      "destination": "https://x3-orders-testing-testing.up.railway.app/api/:path*"
+      "destination": "https://x3-test.up.railway.app/api/:path*"
     },
     {
       "source": "/api/:path*",
