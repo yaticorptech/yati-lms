@@ -93,13 +93,11 @@ const Dialog = ({ label, onClose, children, footer, wide }) => (
    The win score, the XP a win and a finish pay, and the price to start. Kept in the rewards rulebook; set only here. */
 function QuizRules({ onClose, onSaved }) {
     const [form, setForm] = useState(null);
-    const [currency, setCurrency] = useState('INR');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     useEffect(() => {
         api.get('/rewards/admin/config').then((r) => {
             const c = r.data;
-            setCurrency(c.conversion?.currency || 'INR');
             setForm({
                 winScore: String(c.globalQuiz?.winScore ?? 60),
                 win: String(c.xpRules?.global_quiz_win ?? 0),
@@ -128,7 +126,7 @@ function QuizRules({ onClose, onSaved }) {
         <label className="block">
             <span className={LABEL}>{label}</span>
             <div className="relative">
-                <input type="text" inputMode="numeric" pattern="[0-9]*" value={form[k]} onChange={set(k)} className={`${INPUT} pr-14`} placeholder="0" />
+                <input type="text" inputMode="numeric" pattern="[0-9]*" value={form[k]} onChange={set(k)} className={`${INPUT} pr-16`} placeholder="0" />
                 <span className="pointer-events-none absolute right-4 top-1/2 mt-0.5 -translate-y-1/2 text-sm font-semibold text-slate-400">{unit}</span>
             </div>
             <span className="mt-1 block text-[11px] text-slate-500">{hint}</span>
@@ -146,7 +144,7 @@ function QuizRules({ onClose, onSaved }) {
                     {field('winScore', 'Win score', 'A student who finishes with at least this score has won.', '%')}
                     {field('win', 'XP for a win', 'Once per quiz, for a score at or above the win score.', 'XP')}
                     {field('finish', 'XP for finishing', 'Once a day, whatever the score.', 'XP')}
-                    {field('start', 'Price to start', 'From the wallet, once per quiz, when the attempt opens. 0 = free.', currency === 'INR' ? '₹' : currency)}
+                    {field('start', 'Price to start', 'From the wallet, once per quiz, when the attempt opens. 0 = free.', 'points')}
                 </div>
             )}
         </Dialog>

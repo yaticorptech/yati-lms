@@ -300,7 +300,7 @@ const Users = () => {
             const { data } = removing
                 ? await api.delete(`/admin/users/${bonusFor._id}/welcome-bonus`)
                 : await api.post(`/admin/users/${bonusFor._id}/welcome-bonus`);
-            const amt = `₹${Number((removing ? data.amount : data.reward?.amount) || 0).toLocaleString('en-IN')}`;
+            const amt = `${Number((removing ? data.amount : data.reward?.amount) || 0).toLocaleString('en-IN')} points`; // points, not ₹ (2026-12-29)
             setAlertType('success');
             setAlertMessage(removing ? `${amt} removed from ${bonusFor.name}'s wallet — now not claimed.` : `${amt} added to ${bonusFor.name}'s wallet balance.`);
             setBonusFor(null);
@@ -1669,7 +1669,7 @@ const Users = () => {
                                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700"><Gift size={22} aria-hidden /></span>
                                 <h2 id="bonus-title" className="mt-4 text-lg font-black text-slate-900">Add wallet balance?</h2>
                                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                                    Adds the starting balance (Wallet recharge → Wallet rules) to <span className="font-bold text-slate-800">{bonusFor.name}</span>'s wallet without an AI Passport. They see it on their screen right away.
+                                    Adds the starting balance (Wallet points → Wallet rules) to <span className="font-bold text-slate-800">{bonusFor.name}</span>'s wallet without an AI Passport. They see it on their screen right away.
                                 </p>
                                 {bonusFor.bonusRequested && <p className="mt-2 text-xs font-semibold text-amber-700">This student asked for it — their request will be marked approved.</p>}
                             </div>

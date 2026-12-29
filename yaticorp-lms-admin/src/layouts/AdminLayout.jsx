@@ -233,7 +233,7 @@ const AdminLayout = () => {
                         { to: '/ai-passports', label: 'AI Passports', icon: BookMarked, badge: balanceRequests },
                         // Presentation cards: scan to open with no password, reset to a fresh card.
                         { to: '/demo-cards', label: 'Demo cards', icon: Presentation },
-                        { to: '/wallet-recharge', label: 'Wallet recharge', icon: HandCoins }
+                        { to: '/wallet-recharge', label: 'Wallet points', icon: HandCoins }
                     ] : []} />
                     {/* Organizations is a super admin's alone: the server refuses
                         anyone else, so it is not offered (see SuperAdminRoute in App.jsx). */}

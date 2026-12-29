@@ -30,7 +30,8 @@ const TABS = [
     { id: 'audit', label: 'Fraud checks', icon: ShieldCheck }
 ];
 
-const money = (n, c = 'INR') => `${c === 'INR' ? '₹' : `${c} `}${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+// Wallet amounts are points, not money (2026-12-29, the user: "its not rupees ...just points").
+const money = (n) => `${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })} points`;
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
 const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const STATUS = { completed: 'bg-emerald-100 text-emerald-700', pending: 'bg-amber-100 text-amber-700', approved: 'bg-sky-100 text-sky-700', paid: 'bg-emerald-100 text-emerald-700', failed: 'bg-red-100 text-red-700', cancelled: 'bg-slate-100 text-slate-600', rejected: 'bg-red-100 text-red-700', reversed: 'bg-slate-100 text-slate-600' };
@@ -146,7 +147,7 @@ function Overview() {
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-                <Stat icon={Wallet} label="Wallet liability" value={money(d.wallets.available + d.wallets.pending)} sub={`${money(d.wallets.pending)} on hold · ${num(d.wallets.count)} wallets`} tone="emerald" />
+                <Stat icon={Wallet} label="Points held" value={money(d.wallets.available + d.wallets.pending)} sub={`${money(d.wallets.pending)} on hold · ${num(d.wallets.count)} wallets`} tone="emerald" />
                 <Stat icon={ReceiptText} label="Spent in YATICORPX3" value={money(d.wallets.spent)} sub="Courses and wallet-rule features" tone="amber" />
                 <Stat icon={Coins} label="Reward points held" value={num(d.wallets.points)} sub="A score that unlocks badges — never wallet points" tone="rose" />
                 <Stat icon={Flame} label="Active streaks" value={num(d.activeStreaks)} sub={`${num(d.badgesUnlocked)} badges unlocked · ${num(d.xpLast7Days.xp)} XP this week`} tone="indigo" />
@@ -688,7 +689,7 @@ function Transactions({ onOpenUser }) {
 const Who = ({ u, name, onOpenUser }) => (
     <button onClick={() => u && onOpenUser(String(u))} className="font-semibold text-indigo-600 hover:underline text-left">{name || 'Unknown student'}</button>
 );
-/** Only the figures that disagree, in words: "available ₹50 (ledger says ₹40)". */
+/** Only the figures that disagree, in words: "available 50 points (ledger says 40 points)". */
 const mismatchText = (r) => {
     if (!r.stored) return 'has ledger entries but no wallet';
     const parts = [];

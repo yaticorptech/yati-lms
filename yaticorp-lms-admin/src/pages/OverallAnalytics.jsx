@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
-const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const TYPE_LABEL = { school_student: 'School students', college_student: 'College students', adult: 'Adults', professional: 'Professionals', instructor: 'Instructors' };
 const ROLE_LABEL = { superadmin: 'Super admins', admin: 'Admins', orgadmin: 'Organization admins' };
 const ROLE_ORDER = ['superadmin', 'admin', 'orgadmin'];
@@ -191,10 +190,10 @@ export default function OverallAnalytics() {
                             <Figure label="XP all time" value={num(rw.xpTotal)} sub="every student together" />
                             <Figure label="Badges unlocked" value={num(rw.badges)} sub="all time" />
                             <Figure label="Streaks running" value={num(rw.streaks)} sub="two days or more" />
-                            <Figure label="Wallet balances" value={money(rw.walletAvailable)} sub="held by students now" />
-                            <Figure label="Spent in YATICORPX3" value={money(rw.walletSpent)} sub="courses and features" />
-                            <Figure label="Feature charges" value={money(rw.charges30)} sub="in 30 days" />
-                            <Figure label="Wallet recharges" value={money(rw.recharged)} sub="added by admins" />
+                            <Figure label="Wallet balances" value={`${num(rw.walletAvailable)} pts`} sub="held by students now" />
+                            <Figure label="Spent in YATICORPX3" value={`${num(rw.walletSpent)} pts`} sub="courses and features" />
+                            <Figure label="Feature charges" value={`${num(rw.charges30)} pts`} sub="in 30 days" />
+                            <Figure label="Points added" value={`${num(rw.recharged)} pts`} sub="added by admins" />
                         </div>
                     </Section>
 

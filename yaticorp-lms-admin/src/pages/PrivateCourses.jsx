@@ -70,7 +70,7 @@ function PrivateEditor({ create = false, course, courses, students, onClose, onS
                             <input id="private-title" className={INPUT} value={title} onChange={(e) => { setTitle(e.target.value); setError(''); }} placeholder="e.g. Placement training: batch A" maxLength={120} autoFocus />
                         </div>
                         <div>
-                            <label className={LABEL} htmlFor="private-price">Price (₹)</label>
+                            <label className={LABEL} htmlFor="private-price">Price (points)</label>
                             <input id="private-price" className={INPUT} type="number" min="0" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0 = free" />
                         </div>
                         <div className="sm:col-span-2">

@@ -1,8 +1,8 @@
 /**
- * Wallet recharge (super admins): find a student and add money to their
- * wallet. It lands on their statement as "Wallet recharge" with the note
- * typed here, and they get a notification. Beside the form, the latest
- * recharges across every student.
+ * Add points (super admins): find a student and add wallet points. Points are
+ * not money (2026-12-29, store review: no ₹ and no "recharge" wording). It lands
+ * on their statement as "Points added" with the note typed here, and they get a
+ * notification. Beside the form, the latest additions across every student.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../utils/api';
@@ -14,7 +14,8 @@ const LABEL = 'mb-1 block text-[11px] font-bold uppercase tracking-wider text-sl
 const BTN = 'inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition-colors hover:bg-indigo-700 disabled:opacity-50';
 const BTN2 = 'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50';
 
-const money = (n, c = 'INR') => `${c === 'INR' ? '₹' : `${c} `}${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+// Wallet amounts are points, never shown as money (the currency argument is kept so calls stay the same).
+const money = (n) => `${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })} points`;
 const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const newKey = () => (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -23,7 +24,7 @@ function Recharge() {
     const [found, setFound] = useState(null);
     const [student, setStudent] = useState(null);
     const [amount, setAmount] = useState('');
-    const [note, setNote] = useState('Wallet recharge');
+    const [note, setNote] = useState('Points added');
     // Set when the confirm step opens: the server books the recharge under
     // its key, so a retried or double-clicked one is credited once.
     const [pending, setPending] = useState(null);
@@ -42,7 +43,7 @@ function Recharge() {
     const value = Math.round(Number(amount) * 100) / 100;
     const ready = !!student && value > 0;
     const pick = (u) => { setStudent(u); setQ(''); setFound(null); setMsg(null); };
-    const review = (e) => { e.preventDefault(); if (ready) setPending({ key: newKey(), amount: value, note: note.trim() || 'Wallet recharge' }); };
+    const review = (e) => { e.preventDefault(); if (ready) setPending({ key: newKey(), amount: value, note: note.trim() || 'Points added' }); };
     const apply = async () => {
         setBusy(true);
         try {
@@ -53,7 +54,7 @@ function Recharge() {
             setAmount('');
             loadRecent();
         } catch (err) {
-            setMsg({ kind: 'error', text: err.response?.data?.message || 'The recharge did not go through. Nothing was added.' });
+            setMsg({ kind: 'error', text: err.response?.data?.message || 'The points were not added. Nothing changed.' });
         } finally { setBusy(false); setPending(null); }
     };
 
@@ -110,8 +111,8 @@ function Recharge() {
 
                     <div className="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
                         <div>
-                            <label className={LABEL} htmlFor="recharge-amount">Amount ({student?.currency || 'INR'})</label>
-                            <input id="recharge-amount" type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={`${INPUT} tabular-nums`} required />
+                            <label className={LABEL} htmlFor="recharge-amount">Points</label>
+                            <input id="recharge-amount" type="number" min="1" step="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={`${INPUT} tabular-nums`} required />
                         </div>
                         <div>
                             <label className={LABEL} htmlFor="recharge-note">Note on the student's statement</label>
@@ -119,18 +120,18 @@ function Recharge() {
                         </div>
                     </div>
 
-                    <button type="submit" disabled={!ready} className={`${BTN} w-full`}><Plus size={15} /> {value > 0 ? `Recharge ${money(value, student?.currency)}` : 'Recharge'}</button>
+                    <button type="submit" disabled={!ready} className={`${BTN} w-full`}><Plus size={15} /> {value > 0 ? `Add ${money(value, student?.currency)}` : 'Add points'}</button>
                     {!student && <p className="-mt-2 text-center text-xs text-slate-400">Choose a student first.</p>}
                 </form>
 
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
-                        <p className="font-bold text-slate-800">Recent recharges</p>
+                        <p className="font-bold text-slate-800">Recently added</p>
                         <button type="button" onClick={loadRecent} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Refresh"><RefreshCw size={15} /></button>
                     </div>
                     <ul className="max-h-[32rem] divide-y divide-slate-100 overflow-y-auto">
                         {!recent && <li className="p-8 text-center text-slate-500">Loading…</li>}
-                        {recent?.length === 0 && <li className="px-6 py-12 text-center italic text-slate-400">No recharges yet.</li>}
+                        {recent?.length === 0 && <li className="px-6 py-12 text-center italic text-slate-400">No points added yet.</li>}
                         {recent?.map((t) => (
                             <li key={t._id} className="flex items-start gap-3 px-4 py-3 sm:px-6">
                                 <div className="min-w-0 flex-1">
@@ -147,13 +148,13 @@ function Recharge() {
 
             {pending && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onClick={() => !busy && setPending(null)}>
-                    <div role="dialog" aria-modal="true" aria-label="Confirm recharge" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl sm:p-6" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" aria-label="Confirm adding points" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl sm:p-6" onClick={(e) => e.stopPropagation()}>
                         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><HandCoins size={20} /></span>
                         <p className="mt-3 text-lg font-bold text-slate-900 break-words">Add {money(pending.amount, student.currency)} to {student.name}'s wallet?</p>
                         <p className="mt-1 text-sm text-slate-500">Their balance goes from {money(student.available, student.currency)} to <span className="font-semibold text-slate-700">{money(student.available + pending.amount, student.currency)}</span>. It shows on their statement as “{pending.note}”.</p>
                         <div className="mt-5 grid grid-cols-2 gap-2">
                             <button type="button" onClick={() => setPending(null)} disabled={busy} className={BTN2}>Cancel</button>
-                            <button type="button" onClick={apply} disabled={busy} className={BTN}>{busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Recharge</button>
+                            <button type="button" onClick={apply} disabled={busy} className={BTN}>{busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Add points</button>
                         </div>
                     </div>
                 </div>
@@ -163,17 +164,17 @@ function Recharge() {
 }
 
 const TABS = [
-    { id: 'recharge', label: 'Recharge', icon: HandCoins },
+    { id: 'recharge', label: 'Add points', icon: HandCoins },
     { id: 'rules', label: 'Wallet rules', icon: Wallet }
 ];
 
-// Wallet recharge and, since 2026-12-22, the wallet rules (moved here from Rewards → Reward rules).
+// Add points (was Wallet recharge) and, since 2026-12-22, the wallet rules (moved here from Rewards → Reward rules).
 export default function WalletRecharge() {
     const [tab, setTab] = useState('recharge');
     return (
         <div className="mx-auto max-w-6xl space-y-6">
             <div>
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><HandCoins className="text-indigo-600" /> Wallet recharge</h1>
+                <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><HandCoins className="text-indigo-600" /> Wallet points</h1>
             </div>
             <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
                 {TABS.map((t) => (
