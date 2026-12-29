@@ -2477,66 +2477,130 @@ $$('.v3-card').forEach((card) => {
 // Under the pricing section's price, the offers (coupon codes shown on the site — see coupon-offers.js), as shopping apps list them:
 // one ticket per offer with what it takes off and its code (or, for a bank or UPI offer, the way of paying it is
 // for) — no description line and no prices here. Apply shows that offer's price in the price card above, and
-// Buy now then opens checkout with the code already applied (/checkout?plan=kit-single&coupon=CODE). Only the codes
-// switched to "Show on the website" in the admin console are listed; the strip stays hidden while there are none.
-// The tickets arrive when the strip (#kopOffers) scrolls into view.
+// Buy now then opens checkout with the code already applied (…&coupon=CODE). Only the codes switched to "Show on the
+// website" in the admin console are listed; the strip stays hidden while there are none. The tickets arrive when the
+// strip (#kopOffers) scrolls into view. Under them a code can be typed (#kopCode): it does the same.
 {
-  // Switched off for now: no offers in the hero or the pricing section (both strips stay hidden; checkout still lists
-  // them). Set to true to show them again.
+  // Set to false to hide the offer tickets on the home page (checkout still lists them; a typed code still works here).
   const OFFERS_ON_HOME = true;
-  const strips = [
-    { box: $('#kopOffers'), list: $('#kopOffersList'), count: $('#kopOffersCount'), buy: $('#pricing .kit-offer-order'), onView: true },
-  ].filter((s) => OFFERS_ON_HOME && s.box && s.list && s.buy);
+  const box = $('#kopOffers');
+  const list = $('#kopOffersList');
+  const count = $('#kopOffersCount');
+  const buy = $('#pricing .kit-offer-order');
+  const card = $('#pricing .kop-one');
   const price = Number($('#pricing .kop-one [data-inr]')?.dataset.inr) || 5000; // the kit's price, as the pricing section has it
   affordability({ amount: () => price })(); // EMI and pay later for that price, inside the price card (Razorpay's widget; rupee prices only)
-  if (strips.length) {
-    Promise.all([loadOffers(), loadCurrency()]).then(([{ items, fee }]) => {
-      const offers = rankOffers(items, price).filter((o) => o.saving > 0).slice(0, 6);
-      if (!offers.length) return;
-      for (const { box, list, count, buy, onView } of strips) {
-        // Apply on a ticket does not leave the page: the price card above shows the offer price (the price it was,
-        // struck off, with what is saved beside it) and Buy now opens checkout with that code already applied.
-        // Pressing the applied ticket again takes the offer off.
-        const plainHref = buy.getAttribute('href');
-        const card = $('#pricing .kop-one');
-        const priceEl = card?.querySelector('.kop-price > b');
-        const wasEl = card?.querySelector('.kop-was');
-        const saveEl = card?.querySelector('.kop-save');
-        const fxNote = $('#pricing [data-fx-note]');
-        const plain = { was: wasEl?.innerHTML, save: saveEl?.textContent };
-        const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>';
-        const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.600 4.600 4.600L19 7.400" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
-        const offText = (o) => (o.type === 'percent' ? `${o.value}%` : money(o.value));
-        const nameOf = (o) => (o.pay ? payTitle(o.pay) : o.code);
-        let applied = '';
-        const paintOffer = () => {
-          const o = offers.find((x) => x.code === applied);
-          list.querySelectorAll('.hxo-tk').forEach((tk) => {
-            const on = tk.dataset.code === applied;
-            const b = tk.querySelector('.hxo-apply');
-            tk.classList.toggle('is-on', on);
-            b.setAttribute('aria-pressed', String(on));
-            b.innerHTML = on ? `${TICK}Applied` : `Apply${ARROW}`;
-          });
-          const to = new URL(plainHref, location.origin);
-          if (o) to.searchParams.set('coupon', o.code);
-          buy.setAttribute('href', to.pathname + to.search);
-          if (!priceEl || !wasEl) return;
-          // (a code set to charge delivery and handling adds them, as checkout does)
-          const pay = o ? price - o.saving + (o.fees ? fee : 0) : price;
-          priceEl.dataset.inr = pay;
-          priceEl.textContent = money(pay);
-          wasEl.innerHTML = o ? `<s>${escOffer(money(price))}</s><em>${escOffer(money(o.saving))} off</em>` : plain.was;
-          if (saveEl) saveEl.textContent = o ? `${nameOf(o)} applied${o.pay ? ` · ${payNeed(o.pay)}` : ''}${o.fees && fee ? ` · incl. ${money(fee)} delivery and handling` : ''}` : plain.save;
-          if (fxNote) (fxNote.dataset.fxNote = pay), paintPrices(fxNote.parentElement);
-          card.classList.toggle('has-offer', !!o);
-          if (o) {
-            // the new price lands with a small pop (not with "reduce motion": the stylesheet leaves it still)
-            priceEl.classList.remove('is-new');
-            void priceEl.offsetWidth;
-            priceEl.classList.add('is-new');
-          }
-        };
+  if (buy && card) {
+    // An offer — Apply on a ticket, or a code typed under them — does not leave the page: the price card shows the
+    // offer price (the price it was, struck off, with what is saved beside it) and Buy now opens checkout with that
+    // code already applied. Pressing the applied ticket again, or Remove, takes it off.
+    const plainHref = buy.getAttribute('href');
+    const priceEl = card.querySelector('.kop-price > b');
+    const wasEl = card.querySelector('.kop-was');
+    const saveEl = card.querySelector('.kop-save');
+    const fxNote = $('#pricing [data-fx-note]');
+    const plain = { was: wasEl?.innerHTML, save: saveEl?.textContent };
+    const form = $('#kopCode');
+    const input = $('#kopCodeInput');
+    const codeBtn = $('#kopCodeBtn');
+    const codeMsg = $('#kopCodeMsg');
+    const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.600 4.600 4.600L19 7.400" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    const offText = (o) => (o.type === 'percent' ? `${o.value}%` : money(o.value));
+    const nameOf = (o) => (o.pay ? payTitle(o.pay) : o.code);
+    let applied = null; // the offer in the price card: { code, saving, fee (delivery and handling charged with it, rupees), pay }
+    const say = (text, kind = '') => {
+      if (!codeMsg) return;
+      codeMsg.textContent = text;
+      codeMsg.className = `kop-code-msg${kind ? ` is-${kind}` : ''}`;
+    };
+    const paint = () => {
+      const o = applied;
+      list?.querySelectorAll('.hxo-tk').forEach((tk) => {
+        const on = tk.dataset.code === o?.code;
+        const b = tk.querySelector('.hxo-apply');
+        tk.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+        b.innerHTML = on ? `${TICK}Applied` : `Apply${ARROW}`;
+      });
+      const to = new URL(plainHref, location.origin);
+      if (o) to.searchParams.set('coupon', o.code);
+      buy.setAttribute('href', to.pathname + to.search);
+      // under the code box: what is applied, with Remove
+      if (codeMsg && o) {
+        codeMsg.className = 'kop-code-msg is-ok';
+        codeMsg.innerHTML = `<span>${TICK}<b>${escOffer(nameOf(o))}</b> applied · you save ${escOffer(money(o.saving))}</span><button type="button" class="kop-code-x" data-remove>Remove</button>`;
+      }
+      if (!priceEl || !wasEl) return;
+      // (a code set to charge delivery and handling adds them, as checkout does)
+      const pay = o ? price - o.saving + o.fee : price;
+      priceEl.dataset.inr = pay;
+      priceEl.textContent = money(pay);
+      wasEl.innerHTML = o ? `<s>${escOffer(money(price))}</s><em>${escOffer(money(o.saving))} off</em>` : plain.was;
+      if (saveEl) saveEl.textContent = o ? `${nameOf(o)} applied${o.pay ? ` · ${payNeed(o.pay)}` : ''}${o.fee ? ` · incl. ${money(o.fee)} delivery and handling` : ''}` : plain.save;
+      if (fxNote) (fxNote.dataset.fxNote = pay), paintPrices(fxNote.parentElement);
+      card.classList.toggle('has-offer', !!o);
+      if (o) {
+        // the new price lands with a small pop (not with "reduce motion": the stylesheet leaves it still)
+        priceEl.classList.remove('is-new');
+        void priceEl.offsetWidth;
+        priceEl.classList.add('is-new');
+      }
+    };
+    const setOffer = (o) => {
+      applied = o;
+      if (!o) say('');
+      paint();
+    };
+    priceEl?.parentElement.setAttribute('aria-live', 'polite'); // (the new price is read out)
+
+    // A typed code: the server says what it takes off this kit (/api/coupons/check — the same check checkout makes),
+    // so a code that is not listed on the site works too.
+    let asking = 0;
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = input.value.trim().toUpperCase();
+      if (!code) {
+        say('Enter a coupon code.', 'bad');
+        return input.focus();
+      }
+      const mine = ++asking;
+      codeBtn.disabled = true;
+      codeBtn.textContent = 'Checking…';
+      try {
+        await loadCurrency(); // (the saving is shown in the visitor's currency)
+        const r = await fetch('/api/coupons/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, plan: 'kit-single' }) });
+        const d = await r.json().catch(() => ({}));
+        if (mine !== asking) return;
+        if (!r.ok || !d.discount) {
+          if (applied) setOffer(null);
+          say(d.error || (r.status === 429 ? 'Too many tries. Please wait a few minutes and try again.' : 'Could not check this coupon. Please try again.'), 'bad');
+          input.select();
+        } else {
+          input.value = '';
+          setOffer({ code: d.code, saving: d.discount, fee: Number(d.fees) || 0, pay: d.pay || null });
+        }
+      } catch {
+        if (mine === asking) say('Could not check this coupon. Check your connection and try again.', 'bad');
+      } finally {
+        if (mine === asking) {
+          codeBtn.disabled = false;
+          codeBtn.textContent = 'Apply';
+        }
+      }
+    });
+    input?.addEventListener('input', () => !applied && say(''));
+    form?.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-remove]')) return;
+      setOffer(null);
+      input.focus();
+    });
+
+    // The tickets: only the codes switched to "Show on the website" in the admin console.
+    if (OFFERS_ON_HOME && box && list) {
+      Promise.all([loadOffers(), loadCurrency()]).then(([{ items, fee }]) => {
+        const offers = rankOffers(items, price).filter((o) => o.saving > 0).slice(0, 6);
+        if (!offers.length) return;
         list.innerHTML = offers
           .map((o, i) => `<li class="hxo-tk" style="--i:${i}" data-code="${escOffer(o.code)}">
             <span class="hxo-stub"><b>${escOffer(offText(o))}</b><small>OFF</small></span>
@@ -2547,15 +2611,17 @@ $$('.v3-card').forEach((card) => {
         list.addEventListener('click', (e) => {
           const b = e.target.closest('.hxo-apply');
           if (!b) return;
-          applied = applied === b.dataset.code ? '' : b.dataset.code;
-          paintOffer();
+          const o = offers.find((x) => x.code === b.dataset.code);
+          ++asking; // (a typed code still being checked no longer counts)
+          if (input) input.value = '';
+          setOffer(!o || applied?.code === o.code ? null : { code: o.code, saving: o.saving, fee: o.fees ? fee : 0, pay: o.pay || null });
         });
-        if (priceEl) priceEl.parentElement.setAttribute('aria-live', 'polite'); // (the new price is read out)
+        if (applied) paint(); // (a code typed before the tickets arrived)
         if (count) count.textContent = offers.length > 1 ? `${offers.length} offers · swipe` : '';
         box.classList.toggle('is-many', offers.length > 1);
         box.hidden = false;
         const show = () => requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('is-in'))); // opens, then the tickets arrive in turn
-        if (onView && 'IntersectionObserver' in window) {
+        if ('IntersectionObserver' in window) {
           const io = new IntersectionObserver((seen) => {
             if (!seen.some((e) => e.isIntersecting)) return;
             io.disconnect();
@@ -2563,8 +2629,8 @@ $$('.v3-card').forEach((card) => {
           }, { threshold: 0.25 });
           io.observe(box);
         } else show();
-      }
-    });
+      });
+    }
   }
 }
 // Hero eyebrow: the live number of users — the number of kits in paid orders, from the server (/api/enrolled). The box is on the

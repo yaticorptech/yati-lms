@@ -129,10 +129,10 @@ const cleanPay = (pay) => {
   if (method === 'card') return { method, ...(OFFER_BANKS.includes(pay.bank) ? { bank: pay.bank } : {}) };
   return null;
 };
-// A code can be kept to some of the student offers with more than one kit (packs and family combos): packs =
-// ['squad', 'batch']. It then works only on an order that has one of them, and counts on those offers alone — not on
-// what else is in the order. null: any order.
-const OFFER_PACKS = Object.keys(PACKS).filter((k) => PACKS[k].students + PACKS[k].parents > 1);
+// A code can be kept to some of the student offers (the single kits, the packs and the family combos, in the order
+// the offers page has them): packs = ['squad', 'batch']. It then works only on an order that has one of them, and
+// counts on those offers alone — not on what else is in the order. null: any order.
+const OFFER_PACKS = ['student', 'parent', 'duo', 'squad', 'batch', 'family-1-1', 'family-1-2', 'family-2-1', 'family-2-2'].filter((k) => Object.hasOwn(PACKS, k));
 const cleanPacks = (list) => {
   const keys = Array.isArray(list) ? [...new Set(list.filter((k) => OFFER_PACKS.includes(k)))] : [];
   return keys.length ? keys : null;

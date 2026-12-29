@@ -2612,6 +2612,16 @@
                 <ul class="hxo-list" id="kopOffersList"></ul>
               </div>
             </div>
+            <!-- A coupon code typed here: the server says what it takes off (/api/coupons/check), then the price card
+                 above shows the offer price and Buy now carries the code, as Apply on a ticket does (main.js). -->
+            <form class="kop-code" id="kopCode" novalidate>
+              <label class="kop-code-lab" for="kopCodeInput">Have a coupon code?</label>
+              <div class="kop-code-row">
+                <input id="kopCodeInput" name="coupon" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Enter coupon code" />
+                <button type="submit" class="kop-code-btn" id="kopCodeBtn">Apply</button>
+              </div>
+              <p class="kop-code-msg" id="kopCodeMsg" role="status" aria-live="polite"></p>
+            </form>
             <!-- Four assurance points, marketplace style (what you get, delivery, access, price), titles only. -->
             <ul class="kit-offer-benefits" aria-label="What you get and our guarantees">
               <li><svg aria-hidden="true"><use href="#i-cap" /></svg><div><b>Every kit includes ₹1.5 lakh of learning access</b></div></li>
