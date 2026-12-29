@@ -8,7 +8,7 @@ export const dynamic = 'force-static';
 
 const text = `# Yaticorp X3
 
-> Yaticorp X3 is an AI learning kit for students and professionals in India, made by Yaticorp India Pvt Ltd (Bengaluru). One kit holds three things: the Global X3 Card, the X3 Passport and the X3 Badge. A one-time payment gives lifetime access to AI courses, 50+ AI tools, 20+ languages, a career roadmap and job preparation. Students pay ₹2,149; others pay ₹2,598. Free delivery across India, no hidden charges.
+> Yaticorp X3 is an AI learning kit for students and professionals in India, made by Yaticorp India Pvt Ltd (Bengaluru). One kit holds three things: the Global X3 Card, the X3 Passport and the X3 Badge. A one-time payment gives lifetime access to AI courses, 50+ AI tools, 20+ languages, a career roadmap and job preparation. A kit costs ₹5,000 (the MRP); coupon codes take their discount off each kit. Free delivery across India, no hidden charges.
 
 ## Prices
 

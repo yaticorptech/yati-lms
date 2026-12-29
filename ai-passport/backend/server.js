@@ -61,19 +61,17 @@ const PLANS = {
 };
 // Student offers (the offers page a student sees before the student details): single kits, family combos and
 // student packs, each with one price for all its kits. Keep in step with PACK_GROUPS in frontend/src/checkout.js.
-// Kit prices by the visitor's country (₹, what is charged). Nepal has its own: NPR 2,499 for students (80% off) and
-// NPR 4,499 for everyone else (64% off), both off one M.R.P. of NPR 12,495, charged in rupees at the fixed peg of 1 ₹ = 1.6 NPR.
-// Every student offer costs its kits added up (a student kit at the student price, a parent kit at the other price).
-// Every other country outside India pays in US dollars' worth: $30 for students (80% off) and $40 for everyone else,
-// off an M.R.P. of $150 (five times the student price, as in Nepal), charged in rupees at a fixed ₹93.50 to the dollar
-// (₹2,805 and ₹3,740). To follow the dollar, change INR_PER_USD here and in frontend/src/currency.js together.
+// Kit prices by the visitor's country (₹, what is charged). Every country has the one price, the ₹5,000 M.R.P., for
+// a student's kit and anyone else's: a coupon is what takes money off. Nepal sees it in Nepalese rupees at the fixed
+// peg of 1 ₹ = 1.6 NPR (NPR 8,000), every other country in US dollars at a fixed ₹93.50 to the dollar (about $53.48).
+// Every student offer costs its kits added up.
 // Keep in step with KIT_PRICES in frontend/src/currency.js.
 const NPR_PER_INR = 1.6;
 const INR_PER_USD = 93.5;
 const KIT_PRICES = {
   IN: { student: PRICE, other: OTHER_PRICE, mrp: MRP },
-  NP: { student: 1562, other: 2812, mrp: 12495 / NPR_PER_INR },
-  WORLD: { student: 30 * INR_PER_USD, other: 40 * INR_PER_USD, mrp: 150 * INR_PER_USD },
+  NP: { student: PRICE, other: OTHER_PRICE, mrp: MRP },
+  WORLD: { student: PRICE, other: OTHER_PRICE, mrp: MRP },
 };
 const SINGLE_PRICES = { student: PLANS['kit-single'].price, other: PLANS['kit-single'].price, mrp: PLANS['kit-single'].mrp };
 const kitPricesFor = (country) => (country === 'IN' ? KIT_PRICES.IN : country === 'NP' ? KIT_PRICES.NP : KIT_PRICES.WORLD);

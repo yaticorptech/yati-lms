@@ -30067,7 +30067,7 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
 .kop-offers .hxo-stub small { font-size: 8.5px; }
 .kop-offers .hxo-main { gap: 3px; padding: 6px 14px 6px 12px; border-left-color: #dcc07c; }
 .kop-offers .hxo-main:has(> .hxo-code:not(.is-pay))::before {
-  content: 'Use code'; font: 800 8.5px / 1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7b2c;
+  content: 'Coupon code'; font: 800 8.5px / 1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7b2c;
 }
 .kop-offers .hxo-code { font-size: 13px; letter-spacing: 0.1em; }
 /* a coupon's own description ("Student offer") takes the caption's place, in the same small capitals */
@@ -30091,6 +30091,47 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
   .kop-offers .hxo-tk.is-on .hxo-apply:hover { background: #0e6b3d; }
 }
 @media (prefers-reduced-motion: reduce) { .kop-offers .hxo-stub { transition: none; } }
+/* A pricing ticket is a coupon. The code sits in its own dashed slip, set in a monospaced face the way a code is
+   typed, and pressing the slip copies it ("Copied" takes the caption's place for a moment). A small pair of scissors
+   rides the tear line between the saving and the code. */
+.kop-offers .hxo-main { position: relative; justify-items: start; padding: 7px 12px 7px 14px; }
+.kop-offers .hxo-cut {
+  position: absolute; left: -9px; top: 50%; display: grid; place-items: center; width: 16px; height: 16px; margin-top: -8px;
+  border-radius: 50%; background: #fff7df; box-shadow: 0 0 0 1px #e3c77f; color: #9a7417; transform: rotate(90deg); pointer-events: none;
+}
+.kop-offers .hxo-cut svg { width: 10px; height: 10px; }
+.kop-offers button.hxo-code {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 5px 8px 5px 9px;
+  border: 1.5px dashed #b78a25; border-radius: 7px; background: #fffbee; color: #0b1e38; cursor: copy;
+  font: 700 13px / 1 ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; letter-spacing: 0.12em;
+  -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.kop-offers button.hxo-code::after { content: ''; position: absolute; inset: -10px -5px; } /* a full-size place to press */
+.kop-offers button.hxo-code svg { width: 12px; height: 12px; flex: none; color: #9a7b2c; }
+.kop-offers button.hxo-code .hxo-ok { display: none; }
+.kop-offers button.hxo-code:active { transform: scale(0.97); }
+.kop-offers button.hxo-code:focus-visible { outline: 3px solid #ff8a1e; outline-offset: 2px; }
+.kop-offers button.hxo-code.is-copied { border-style: solid; border-color: #2aa466; background: #effbf3; color: #0c5c36; }
+.kop-offers button.hxo-code.is-copied .hxo-cp { display: none; }
+.kop-offers button.hxo-code.is-copied .hxo-ok { display: block; color: #12804a; }
+/* (a coupon's own description stands in for the caption; "Copied" stands in for either) */
+.kop-offers .hxo-main:has(> .hxo-note):has(> .hxo-code)::before { content: none; }
+.kop-offers .hxo-main.is-copied:has(> .hxo-code)::before {
+  content: 'Copied'; font: 800 8.5px / 1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #12804a;
+}
+.kop-offers .hxo-main.is-copied .hxo-note { display: none; }
+.kop-offers .hxo-tk.is-on .hxo-cut { background: #eafaf0; box-shadow: 0 0 0 1px #8fd8b0; color: #12804a; }
+.kop-offers .hxo-tk.is-on button.hxo-code:not(.is-copied) { border-color: #58c58b; background: #f6fff9; }
+@media (hover: hover) {
+  .kop-offers button.hxo-code:hover { border-color: #8f6a14; background: #fff; }
+  .kop-offers button.hxo-code:hover svg { color: #0b1e38; }
+}
+@media (max-width: 420px) {
+  .kop-offers .hxo-main { padding: 7px 9px 7px 12px; }
+  .kop-offers button.hxo-code { gap: 0; padding: 5px 7px; letter-spacing: 0.08em; }
+  .kop-offers button.hxo-code .hxo-cp { display: none; } /* narrow phones: the slip alone (it still copies) */
+}
+@media (prefers-reduced-motion: reduce) { .kop-offers button.hxo-code { transition: none; } .kop-offers button.hxo-code:active { transform: none; } }
 /* A typed coupon code, under the tickets (on the navy panel): one field and Apply; below them what happened — the
    code that is applied with Remove, or why it cannot be used. */
 .kop-code { display: grid; gap: 9px; margin: 16px 0 0; }
