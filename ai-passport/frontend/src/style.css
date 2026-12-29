@@ -30018,10 +30018,16 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
 .kop-one { cursor: default; }
 .kop-one:active { transform: none; }
 .kop-one .kop-thumb { display: block; width: clamp(58px, 5.4vw, 78px); height: auto; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(11, 23, 48, 0.28)); }
+/* a coupon kept to one offer is applied: the card shows that offer's boxes (--c in a row) in place of the one kit */
+.kop-one .kop-thumb[hidden] { display: none; }
+.kop-one .kop-kits { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 3px; width: clamp(74px, 7.4vw, 108px); filter: drop-shadow(0 8px 8px rgba(11, 23, 48, 0.24)); }
+.kop-one .kop-kits img { display: block; flex: none; width: calc((100% - (var(--c) - 1) * 3px) / var(--c) - 0.5px); height: auto; }
 .kop-one .kop-price > b { font-size: clamp(32px, 3.3vw, 46px); }
 .kop-one .kop-was { font-weight: 700; }
 @media (max-width: 640px) {
   .kop-one .kop-thumb { width: 52px; }
+  .kop-one .kop-kits { width: 68px; gap: 2px; }
+  .kop-one .kop-kits img { width: calc((100% - (var(--c) - 1) * 2px) / var(--c) - 0.5px); }
   .kop-one .kop-price > b { font-size: 30px; }
 }
 @media (max-width: 359.98px) { .kop-one .kop-thumb { display: none; } }
@@ -30040,6 +30046,44 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
 .kop-offers .hxo-stub { background: linear-gradient(160deg, #ffe6ad, #f1b84c 78%); color: #0b1e38; }
 .kop-offers .hxo-stub small { color: #6a4d0c; }
 .kop-offers .hxo-stub::before, .kop-offers .hxo-stub::after { background: #0f2444; box-shadow: none; }
+/* The pricing tickets are compact: each is only as wide as its own stub, code and Apply (no stretched middle), with a
+   brushed-gold stub that catches the light when the ticket is pointed at, and a small "Use code" caption. */
+.kop-offers .hxo-tk {
+  --notch: 6px; min-width: 0; min-height: 46px; border-radius: 12px;
+  background: linear-gradient(100deg, #fffdf6, #fff2d2);
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 #fff, 0 14px 22px -18px #000000d9;
+}
+.kop-offers.is-many .hxo-tk { min-width: 0; }
+.kop-offers .hxo-list { gap: 9px; }
+.kop-offers .hxo-stub {
+  gap: 2px; min-width: 58px; padding: 0 10px;
+  background:
+    linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.6) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat,
+    linear-gradient(160deg, #ffebbd, #f4c05a 58%, #e0a236);
+  transition: background-position 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.kop-offers .hxo-stub b { font-size: 15.5px; }
+.kop-offers .hxo-stub small { font-size: 8.5px; }
+.kop-offers .hxo-main { gap: 3px; padding: 6px 14px 6px 12px; border-left-color: #dcc07c; }
+.kop-offers .hxo-main:has(> .hxo-code:not(.is-pay))::before {
+  content: 'Use code'; font: 800 8.5px / 1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7b2c;
+}
+.kop-offers .hxo-code { font-size: 13px; letter-spacing: 0.1em; }
+.kop-offers .hxo-code.is-pay { font-size: 13px; }
+.kop-offers .hxo-apply {
+  height: 34px; margin-right: 6px; padding: 0 10px 0 13px; font-size: 12.5px;
+  background: linear-gradient(180deg, #17365f, #0b1e38); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 16px -12px rgba(11, 30, 56, 0.95);
+}
+.kop-offers .hxo-apply svg { width: 12px; height: 12px; }
+.kop-offers .hxo-tk.is-on { background: linear-gradient(100deg, #f5fff9, #e2f7eb); }
+.kop-offers .hxo-tk.is-on .hxo-apply { padding: 0 12px 0 10px; background: #12804a; box-shadow: 0 10px 16px -12px rgba(18, 128, 74, 0.9); }
+@media (hover: hover) {
+  .kop-offers .hxo-tk:hover { box-shadow: inset 0 0 0 1.5px var(--edge), inset 0 1px 0 #fff, 0 18px 26px -18px #000000e6; }
+  .kop-offers .hxo-tk:hover .hxo-stub { background-position: -70% 0, 0 0; }
+  .kop-offers .hxo-apply:hover { background: linear-gradient(180deg, #1d4273, #10294a); }
+  .kop-offers .hxo-tk.is-on .hxo-apply:hover { background: #0e6b3d; }
+}
+@media (prefers-reduced-motion: reduce) { .kop-offers .hxo-stub { transition: none; } }
 /* A typed coupon code, under the tickets (on the navy panel): one field and Apply; below them what happened — the
    code that is applied with Remove, or why it cannot be used. */
 .kop-code { display: grid; gap: 9px; margin: 16px 0 0; }
@@ -30082,6 +30126,9 @@ button.hxo-apply { border: 0; cursor: pointer; -webkit-tap-highlight-color: tran
   .hxo-tk.is-on .hxo-apply:hover svg { transform: none; }
 }
 .kop-one.has-offer .kop-was s { font-size: 1.15em; font-weight: 700; }
+/* a pack with a coupon applied: what one kit comes to, under the pack's price */
+.kop-one .kop-each { padding: 5px 10px; border-radius: 999px; background: #e9f0ff; font: 700 12px / 1 var(--f-sans); color: #33456b; white-space: nowrap; }
+.kop-one .kop-each b { font-weight: 800; color: #0c203a; font-variant-numeric: tabular-nums; }
 .kop-one.has-offer .kop-save { color: #12804a; font-weight: 800; }
 .kop-one .kop-price > b.is-new { animation: kopNew 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes kopNew { from { opacity: 0; transform: translateY(8px) scale(0.96); } }

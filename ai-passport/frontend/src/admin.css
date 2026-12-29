@@ -1879,6 +1879,91 @@ body[data-view='orders'] .ad-orders {
   color: var(--ad-ink);
 }
 
+/* copy buttons after the order number, name, phone and address */
+.ad-cpy-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ad-cpy-line > :first-child {
+  min-width: 0;
+}
+.ad-table td .ad-cpy-line > small {
+  margin-top: 3px;
+}
+.ad-cpy {
+  flex: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ad-muted);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.15s, color 0.15s, background-color 0.15s;
+}
+.ad-cpy svg {
+  grid-area: 1 / 1;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.ad-cpy-ok {
+  opacity: 0;
+  transform: scale(0.6);
+}
+tr:hover .ad-cpy,
+.ad-cpy:focus-visible {
+  opacity: 1;
+}
+.ad-cpy:hover {
+  opacity: 1;
+  color: var(--ad-accent);
+  background: var(--ad-accent-soft);
+}
+.ad-cpy:focus-visible {
+  outline: 2px solid var(--ad-accent);
+  outline-offset: 1px;
+}
+.ad-cpy.is-copied {
+  opacity: 1;
+  color: var(--ad-ok);
+  background: #e8f6ef;
+}
+.ad-cpy.is-copied .ad-cpy-i {
+  opacity: 0;
+  transform: scale(0.6);
+}
+.ad-cpy.is-copied .ad-cpy-ok {
+  opacity: 1;
+  transform: none;
+}
+@media (pointer: coarse) {
+  .ad-cpy {
+    width: 32px;
+    height: 32px;
+    margin: -6px 0;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-cpy,
+  .ad-cpy svg {
+    transition: none;
+  }
+}
+
 /* statuses: small tags with a colour dot */
 .ad-pill,
 .ad-stage-pill {
@@ -3495,6 +3580,7 @@ li.ad-cc-tk:hover { border-color: #cbd3e1; box-shadow: 0 10px 24px -18px rgba(16
 .ad-cc-codebox input { flex: 1; min-height: 52px; font: 800 20px / 1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 .ad-cc-codebox .ad-btn { flex: none; min-height: 52px; }
 .ad-cc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; }
+.ad-cc-row[hidden] { display: none; }
 .ad-cc-lab { grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: var(--ad-ink); }
 .ad-cc-row input { width: 148px; }
 .ad-cc-more { border-top: 1px solid var(--ad-line-soft); }

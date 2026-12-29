@@ -8,12 +8,12 @@ export const dynamic = 'force-static';
 
 const text = `# Yaticorp X3
 
-> Yaticorp X3 is an AI learning kit for students and professionals in India, made by Yaticorp India Pvt Ltd (Bengaluru). One kit holds three things: the Global X3 Card, the X3 Passport and the X3 Badge. A one-time payment gives lifetime access to AI courses, 50+ AI tools, 20+ languages, a career roadmap and job preparation. Students pay ₹945; others pay ₹2,598. Free delivery across India, no hidden charges.
+> Yaticorp X3 is an AI learning kit for students and professionals in India, made by Yaticorp India Pvt Ltd (Bengaluru). One kit holds three things: the Global X3 Card, the X3 Passport and the X3 Badge. A one-time payment gives lifetime access to AI courses, 50+ AI tools, 20+ languages, a career roadmap and job preparation. Students pay ₹2,149; others pay ₹2,598. Free delivery across India, no hidden charges.
 
 ## Prices
 
-- For students: ₹945 (80% off the MRP of ₹4,725), lifetime validity
-- For others (working professionals, teachers, parents): ₹2,598 (45% off the MRP of ₹4,725), lifetime validity
+- For students: ₹2,149 (54% off the MRP of ₹4,725), 100 years validity
+- For others (working professionals, teachers, parents): ₹2,598 (45% off the MRP of ₹4,725), 100 years validity
 - One-time payment, no subscription and no hidden charges
 - Free delivery anywhere in India
 - Pay by UPI (Google Pay, PhonePe, Paytm), cards or net banking through Razorpay
@@ -56,7 +56,7 @@ Learners who complete the eligible learning requirements and the exam become eli
 ## FAQ
 
 - What is in Yaticorp X3? The X3 Passport, the X3 Card and the X3 Badge.
-- How much does it cost? ₹945 for students and ₹2,598 for others, once, with lifetime validity.
+- How much does it cost? ₹2,149 for students and ₹2,598 for others, once, with 100 years validity.
 - Is delivery free? Yes, across India.
 - What if my kit arrives damaged or incomplete? Report it within 7 days and it is replaced or refunded. See the refund policy: ${SITE}/refund
 - Is the X3 Passport a real passport? No. It is a learning and achievement record, not a government-issued passport, travel document or proof of nationality.

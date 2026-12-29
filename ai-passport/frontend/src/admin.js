@@ -1168,15 +1168,21 @@ function consentTag(o) {
     ? `<small class="ad-consent is-minor" title="Under 18: consent given by a parent or guardian">Guardian consent · ${esc(guardianText(k.guardian))}</small>`
     : '<small class="ad-consent is-ok">Consent given · 18+</small>';
 }
+// A small button after a value: one click puts the value on the clipboard (the #rows click handler does the copying).
+const copyBtn = (value, what) =>
+  value
+    ? `<button type="button" class="ad-cpy" data-copy="${esc(value)}" title="Copy ${what}" aria-label="Copy ${what}"><svg class="ad-cpy-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5" /></svg><svg class="ad-cpy-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg></button>`
+    : '';
 function row(o) {
   const idx = STAGES.indexOf(o.stage);
   const next = idx >= 0 ? STAGES[idx + 1] : undefined;
   const c = o.customer || {};
+  const addr = [c.address, c.area, c.taluk, c.district, [c.state, c.pin].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   return `<tr data-id="${esc(o.orderId)}">
-    <td><b class="ad-oid">#${esc(o.orderId)}</b><small>${timeOnly(o.paidAt || o.createdAt)}</small></td>
-    <td><b>${esc(c.name)}</b><small>${esc(c.email)}</small></td>
-    <td class="ad-phone"><a href="tel:${esc(c.phone)}">${esc(c.phone).replace(/^\+91/, '+91 ')}</a></td>
-    <td><small class="ad-addr">${esc(c.address)}, ${esc(c.area)}, ${esc(c.taluk)}, ${esc(c.district)}, ${esc(c.state)} ${esc(c.pin)}</small></td>
+    <td><span class="ad-cpy-line"><b class="ad-oid">#${esc(o.orderId)}</b>${copyBtn(o.orderId, 'order number')}</span><small>${timeOnly(o.paidAt || o.createdAt)}</small></td>
+    <td><span class="ad-cpy-line"><b>${esc(c.name)}</b>${copyBtn(c.name, 'name')}</span>${c.email ? `<span class="ad-cpy-line"><small>${esc(c.email)}</small>${copyBtn(c.email, 'email')}</span>` : ''}</td>
+    <td class="ad-phone"><span class="ad-cpy-line"><a href="tel:${esc(c.phone)}">${esc(c.phone).replace(/^\+91/, '+91 ')}</a>${copyBtn(c.phone, 'phone number')}</span></td>
+    <td><span class="ad-cpy-line"><small class="ad-addr">${esc(addr)}</small>${copyBtn(addr, 'address')}</span></td>
     <td><b>${inr(o.amount)}</b><small>${esc(itemOf(o))}</small>${
       o.student
         ? `<small class="ad-student">Student offer · ${esc([[o.student.firstName, o.student.lastName].filter(Boolean).join(' '), o.student.phone, o.student.level, o.student.dob && `DOB ${o.student.dob}`, o.student.institution, o.student.course, o.student.idNumber && `ID ${o.student.idNumber}`].filter(Boolean).join(' · '))}${o.student.photoId ? ` · <a href="/api/admin/student-photo/${esc(o.student.photoId)}" target="_blank" rel="noopener">ID photo</a>` : ''}</small>`
@@ -1550,7 +1556,7 @@ $('#cpNext').addEventListener('click', () => {
 // d: the coupon being made or edited — { type: 'percent' | 'off', value, code, ends: 'YYYY-MM-DD' | '', limit, min, max, once, fees, show, pay: '' | 'upi' | 'card', bank: '' | a key of BANKS,
 //    packs: the packs and combos it is kept to (keys of cc.packs; none: any order) }
 // cc.packs: the offers a code can be kept to, from the server — [{ key, name, price }]
-const cc = { items: [], prices: { student: 945, other: 2598 }, fee: 148, packs: [], mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
+const cc = { items: [], prices: { student: 2149, other: 2598 }, fee: 148, packs: [], mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
 const CC_STEPS = 4;
 const CC_PRESETS = { percent: [5, 10, 15, 20, 25, 50], off: [50, 100, 200, 300, 500] };
 const CC_CODE = /^(?=.*[A-Z])[A-Z0-9]{3,20}$/; // keep in step with CODE_RE in backend/server.js
@@ -1703,6 +1709,16 @@ function ccOpen(coupon) {
     ? { type: coupon.type, value: coupon.value, code: coupon.code, ends: coupon.expiresAt ? istDay(coupon.expiresAt) : '', limit: coupon.limit || '', min: coupon.min || '', max: coupon.max || '', once: coupon.once, fees: coupon.fees, show: coupon.show === true, pay: coupon.pay?.method || '', bank: coupon.pay?.bank || '', packs: [...(coupon.packs || [])] }
     : { type: 'percent', value: 10, code: '', ends: '', limit: '', min: '', max: '', once: false, fees: false, show: false, pay: '', bank: '', packs: [] };
   const d = cc.d;
+  // "Applies to" lists the offers the server sent with the coupon list. Opened without them (the list had not loaded,
+  // or the server was restarting): they are asked for again, and the form is drawn again when they come.
+  if (!cc.packs.length)
+    api('/api/admin/coupon-codes')
+      .then((r) => {
+        if (!Array.isArray(r.packs) || !r.packs.length) return;
+        Object.assign(cc, { packs: r.packs, prices: r.prices || cc.prices });
+        if (cc.d === d) ccPaint();
+      })
+      .catch(() => {});
   $('#ccValue').value = d.value;
   $('#ccCode').value = d.code;
   $('#ccEndDate').value = d.ends;

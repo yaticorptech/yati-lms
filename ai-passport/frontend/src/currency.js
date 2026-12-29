@@ -39,7 +39,7 @@ export const isForeign = () => fx.currency !== 'INR';
 // Keep in step with KIT_PRICES and INR_PER_USD in backend/server.js.
 const INR_PER_USD = 93.5;
 const KIT_PRICES = {
-  IN: { student: 945, other: 2598, mrp: 4725 },
+  IN: { student: 2149, other: 2598, mrp: 4725 },
   NP: { student: 1562, other: 2812, mrp: 12495 / 1.6 },
   WORLD: { student: 30 * INR_PER_USD, other: 40 * INR_PER_USD, mrp: 150 * INR_PER_USD },
 };
@@ -49,11 +49,11 @@ export const offPercent = (who) => {
   const k = kitPrices();
   return Math.round((1 - (who === 'other' ? k.other : k.student) / k.mrp) * 100);
 };
-// The pages are written with India's kit prices (data-inr="945" …): elsewhere they stand for that country's own.
+// The pages are written with India's kit prices (data-inr="2149" …): elsewhere they stand for that country's own.
 function local(n) {
   const k = kitPrices();
   if (k === KIT_PRICES.IN) return n;
-  return n === 945 ? k.student : n === 2598 ? k.other : n === 4725 ? k.mrp : n;
+  return n === 2149 ? k.student : n === 2598 ? k.other : n === 4725 ? k.mrp : n;
 }
 export const currencyCode = () => fx.currency;
 export const inr = (n) => '₹' + n.toLocaleString('en-IN');

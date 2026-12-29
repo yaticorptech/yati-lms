@@ -5,7 +5,7 @@ import { linkGlide } from './smooth-scroll.js';
 import { createPassport, pageUrl } from './passport.js';
 import { qrSvg } from './qr.js';
 import { initPullToRefresh } from './pull-refresh.js';
-import { initCurrency, paintPrices, loadCurrency, money } from './currency.js';
+import { initCurrency, paintPrices, loadCurrency, money, isForeign } from './currency.js';
 import { loadOffers, rankOffers, payTitle, payNeed, payIcon, esc as escOffer } from './coupon-offers.js';
 import { runGiftCountdown } from './offer.js';
 import { affordability } from './affordability.js';
@@ -2499,7 +2499,17 @@ $$('.v3-card').forEach((card) => {
     const wasEl = card.querySelector('.kop-was');
     const saveEl = card.querySelector('.kop-save');
     const fxNote = $('#pricing [data-fx-note]');
-    const plain = { was: wasEl?.innerHTML, save: saveEl?.textContent };
+    const thumb = card.querySelector('img.kop-thumb');
+    const whoB = card.querySelector('.kop-who b');
+    const whoS = card.querySelector('.kop-who small');
+    const plain = { was: wasEl?.innerHTML, save: saveEl?.textContent, name: whoB?.textContent, has: whoS?.textContent };
+    // a code kept to one offer (a pack or a family combo): the card becomes that offer — its boxes, name and price
+    const kitsPic = (it) => {
+      const n = Math.min(12, it.students + it.parents);
+      const cols = n <= 2 ? n : n <= 4 ? 2 : n <= 6 ? 3 : 5;
+      return `<span class="kop-thumb kop-kits" style="--c:${cols}" aria-hidden="true">${'<img src="/kit-box-closed-x3.webp" alt="" width="400" height="311" decoding="async" />'.repeat(n)}</span>`;
+    };
+    const whoOf = (it) => [it.students && `${it.students} Student${it.students > 1 ? 's' : ''}`, it.parents && `${it.parents} Parent${it.parents > 1 ? 's' : ''}`].filter(Boolean).join(' + ');
     const form = $('#kopCode');
     const input = $('#kopCodeInput');
     const codeBtn = $('#kopCodeBtn');
@@ -2508,7 +2518,7 @@ $$('.v3-card').forEach((card) => {
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.600 4.600 4.600L19 7.400" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
     const offText = (o) => (o.type === 'percent' ? `${o.value}%` : money(o.value));
     const nameOf = (o) => (o.pay ? payTitle(o.pay) : o.code);
-    let applied = null; // the offer in the price card: { code, saving, fee (delivery and handling charged with it, rupees), pay }
+    let applied = null; // the offer in the price card: { code, saving, fee (delivery and handling charged with it, rupees), pay, base and item (a code kept to one offer: that offer's price, and its name and kits) }
     const say = (text, kind = '') => {
       if (!codeMsg) return;
       codeMsg.textContent = text;
@@ -2523,7 +2533,9 @@ $$('.v3-card').forEach((card) => {
         b.setAttribute('aria-pressed', String(on));
         b.innerHTML = on ? `${TICK}Applied` : `Apply${ARROW}`;
       });
-      const to = new URL(plainHref, location.origin);
+      // (a code for any order is used on the kit at this card's price — the student price takes no code on top; a
+      // code kept to an offer opens the student offers, with that offer already in the order)
+      const to = new URL(o && !o.item ? '/checkout?plan=kit-single' : plainHref, location.origin);
       if (o) to.searchParams.set('coupon', o.code);
       buy.setAttribute('href', to.pathname + to.search);
       // under the code box: what is applied, with Remove
@@ -2533,10 +2545,26 @@ $$('.v3-card').forEach((card) => {
       }
       if (!priceEl || !wasEl) return;
       // (a code set to charge delivery and handling adds them, as checkout does)
-      const pay = o ? price - o.saving + o.fee : price;
+      const base = o?.base ?? price;
+      const pay = o ? base - o.saving + o.fee : price;
       priceEl.dataset.inr = pay;
       priceEl.textContent = money(pay);
-      wasEl.innerHTML = o ? `<s>${escOffer(money(price))}</s><em>${escOffer(money(o.saving))} off</em>` : plain.was;
+      wasEl.innerHTML = o ? `<s>${escOffer(money(base))}</s><em>${escOffer(money(o.saving))} off</em>` : plain.was;
+      // a pack: what one kit comes to after the coupon, under the pack's price ("₹1,846.50 per kit · 4 kits")
+      card.querySelector('.kop-each')?.remove();
+      const kits = o?.item ? o.item.students + o.item.parents : 0;
+      if (kits > 1) {
+        const each = pay / kits;
+        // (paise only when a kit does not come to whole rupees; other currencies are rounded as all prices are)
+        const eachText = isForeign() || Number.isInteger(each) ? money(Math.round(each)) : '₹' + each.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        wasEl.insertAdjacentHTML('afterend', `<span class="kop-each"><b>${escOffer(eachText)}</b> per kit · ${kits} kits</span>`);
+      }
+      // the picture and the name: the offer the code is for, or the kit again
+      card.querySelector('.kop-kits')?.remove();
+      if (thumb) thumb.hidden = !!o?.item;
+      if (o?.item && thumb) thumb.insertAdjacentHTML('afterend', kitsPic(o.item));
+      if (whoB) whoB.textContent = o?.item ? o.item.name : plain.name;
+      if (whoS) whoS.textContent = o?.item ? `${whoOf(o.item)} · ${o.item.students ? 'X3 Card · X3 Passport · X3 Badge' : 'X3 Card'}` : plain.has;
       if (saveEl) saveEl.textContent = o ? `${nameOf(o)} applied${o.pay ? ` · ${payNeed(o.pay)}` : ''}${o.fee ? ` · incl. ${money(o.fee)} delivery and handling` : ''}` : plain.save;
       if (fxNote) (fxNote.dataset.fxNote = pay), paintPrices(fxNote.parentElement);
       card.classList.toggle('has-offer', !!o);
@@ -2556,38 +2584,41 @@ $$('.v3-card').forEach((card) => {
 
     // A typed code: the server says what it takes off this kit (/api/coupons/check — the same check checkout makes),
     // so a code that is not listed on the site works too.
+    // A code kept to one offer (the server names it: packs) is not an error here: it is asked again for that offer,
+    // and the card shows that offer at its final price. Checkout then opens with that offer already in the order.
     let asking = 0;
-    form?.addEventListener('submit', async (e) => {
+    const ask = (body) => fetch('/api/coupons/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ r, d: await r.json().catch(() => ({})) }));
+    async function tryCode(code) {
+      const mine = ++asking;
+      if (codeBtn) (codeBtn.disabled = true), (codeBtn.textContent = 'Checking…');
+      try {
+        await loadCurrency(); // (the saving is shown in the visitor's currency)
+        let { r, d } = await ask({ code, plan: 'kit-single' });
+        if (!r.ok && Array.isArray(d.packs) && d.packs.length) ({ r, d } = await ask({ code, plan: 'kit', student: true, pack: d.packs[0] }));
+        if (mine !== asking) return;
+        if (!r.ok || !d.discount) {
+          if (applied) setOffer(null);
+          say(d.error || (r.status === 429 ? 'Too many tries. Please wait a few minutes and try again.' : 'Could not check this coupon. Please try again.'), 'bad');
+          input?.select();
+        } else {
+          if (input) input.value = '';
+          const fee = Number(d.fees) || 0;
+          setOffer({ code: d.code, saving: d.discount, fee, pay: d.pay || null, ...(d.item ? { base: d.amount + d.discount - fee, item: d.item } : {}) });
+        }
+      } catch {
+        if (mine === asking) say('Could not check this coupon. Check your connection and try again.', 'bad');
+      } finally {
+        if (mine === asking && codeBtn) (codeBtn.disabled = false), (codeBtn.textContent = 'Apply');
+      }
+    }
+    form?.addEventListener('submit', (e) => {
       e.preventDefault();
       const code = input.value.trim().toUpperCase();
       if (!code) {
         say('Enter a coupon code.', 'bad');
         return input.focus();
       }
-      const mine = ++asking;
-      codeBtn.disabled = true;
-      codeBtn.textContent = 'Checking…';
-      try {
-        await loadCurrency(); // (the saving is shown in the visitor's currency)
-        const r = await fetch('/api/coupons/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, plan: 'kit-single' }) });
-        const d = await r.json().catch(() => ({}));
-        if (mine !== asking) return;
-        if (!r.ok || !d.discount) {
-          if (applied) setOffer(null);
-          say(d.error || (r.status === 429 ? 'Too many tries. Please wait a few minutes and try again.' : 'Could not check this coupon. Please try again.'), 'bad');
-          input.select();
-        } else {
-          input.value = '';
-          setOffer({ code: d.code, saving: d.discount, fee: Number(d.fees) || 0, pay: d.pay || null });
-        }
-      } catch {
-        if (mine === asking) say('Could not check this coupon. Check your connection and try again.', 'bad');
-      } finally {
-        if (mine === asking) {
-          codeBtn.disabled = false;
-          codeBtn.textContent = 'Apply';
-        }
-      }
+      tryCode(code);
     });
     input?.addEventListener('input', () => !applied && say(''));
     form?.addEventListener('click', (e) => {
@@ -2599,7 +2630,7 @@ $$('.v3-card').forEach((card) => {
     // The tickets: only the codes switched to "Show on the website" in the admin console.
     if (OFFERS_ON_HOME && box && list) {
       Promise.all([loadOffers(), loadCurrency()]).then(([{ items, fee }]) => {
-        const offers = rankOffers(items, price).filter((o) => o.saving > 0).slice(0, 6);
+        const offers = rankOffers(items, price).filter((o) => o.saving > 0 || o.packs?.length).slice(0, 6); // (a code kept to an offer: its saving is asked for on Apply)
         if (!offers.length) return;
         list.innerHTML = offers
           .map((o, i) => `<li class="hxo-tk" style="--i:${i}" data-code="${escOffer(o.code)}">
@@ -2614,7 +2645,9 @@ $$('.v3-card').forEach((card) => {
           const o = offers.find((x) => x.code === b.dataset.code);
           ++asking; // (a typed code still being checked no longer counts)
           if (input) input.value = '';
-          setOffer(!o || applied?.code === o.code ? null : { code: o.code, saving: o.saving, fee: o.fees ? fee : 0, pay: o.pay || null });
+          if (!o || applied?.code === o.code) return setOffer(null);
+          if (o.packs?.length) return void tryCode(o.code);
+          setOffer({ code: o.code, saving: o.saving, fee: o.fees ? fee : 0, pay: o.pay || null });
         });
         if (applied) paint(); // (a code typed before the tickets arrived)
         if (count) count.textContent = offers.length > 1 ? `${offers.length} offers · swipe` : '';
