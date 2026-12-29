@@ -10,6 +10,7 @@
  * answer {error}; the rest of YATICORPX3 answers {message}; both are checked so a
  * failure reads as a sentence rather than "Request failed".
  */
+import { isNative } from '../native/platform';
 import client from '../utils/api';
 
 const unwrap = (err) => {
@@ -203,6 +204,9 @@ export function detectLocation() {
  * worked out — callers treat that as a non-event.
  */
 export async function autoDetectLocation() {
+    // The phone app guesses no location at all (2026-12-23): it is used by children too, and the store rules for
+    // children's apps forbid collecting location without a clear ask. The student types a city instead.
+    if (isNative()) return { label: null };
     try {
         const status = await navigator.permissions?.query({ name: 'geolocation' });
         if (status?.state === 'granted') return await detectLocation();

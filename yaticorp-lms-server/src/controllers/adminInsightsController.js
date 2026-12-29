@@ -225,7 +225,9 @@ const getAdminHome = async (req, res) => {
     try {
         const superAdmin = req.admin?.role === 'superadmin';
         const key = superAdmin ? 'super' : 'admin';
-        if (homeCache && homeCache.key === key && !req.query.fresh && Date.now() - homeCache.at < 30000) return res.json(homeCache.data);
+        // `me`: the signed-in admin's name as saved now (2026-12-29: a renamed admin still saw the name saved at sign-in). Not cached.
+        const me = { name: req.admin?.name || '' };
+        if (homeCache && homeCache.key === key && !req.query.fresh && Date.now() - homeCache.at < 30000) return res.json({ ...homeCache.data, me });
         const db = mongoose.connection.db;
         const c = (name) => db.collection(name);
         const count = (name, q = {}) => c(name).countDocuments(q).catch(() => 0);
@@ -277,7 +279,7 @@ const getAdminHome = async (req, res) => {
             topCourses: topCourseRows.filter((r) => courseNames[String(r._id)]).map((r) => ({ _id: r._id, title: courseNames[String(r._id)], enrolled: r.n }))
         };
         homeCache = { at: Date.now(), key, data };
-        res.json(data);
+        res.json({ ...data, me });
     } catch (error) {
         console.error('Admin home error:', error);
         res.status(500).json({ message: 'The dashboard could not be loaded just now.' });

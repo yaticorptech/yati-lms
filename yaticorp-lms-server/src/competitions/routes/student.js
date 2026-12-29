@@ -74,7 +74,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
  * before 13 Oct 2026, when college competitions became college-only.
  * `teams`: teams of the competition, or the student's own.
  */
-const seenBy = (user, c, teams) => !c.hostOrganizationId
+const seenBy = (user, c, teams) => !c.hostOrganizationId || c.interCollege
     || String(c.hostOrganizationId) === String(user.organizationId || '')
     || teams.some((t) => String(t.competitionId) === String(c._id) && t.status !== 'withdrawn' && t.players.some((p) => String(p.userId) === String(user._id)));
 
@@ -418,7 +418,7 @@ router.post('/play/:gameId/action', wrap(async (req, res) => res.json(await game
  */
 const visible = async (id, user, { cancelled = false } = {}) => {
     if (!require('mongoose').isValidObjectId(id)) return null;
-    const c = await Competition.findById(id).select('status hostOrganizationId').lean();
+    const c = await Competition.findById(id).select('status hostOrganizationId interCollege').lean();
     // A student who paid its entry fee always reaches its page (2026-11-06): if they no longer play — team turned
     // down, taken back or removed, or the competition cancelled — it says whom to contact about the fee.
     const paid = async () => !!(await fees.EntryPayment.exists({ userId: user._id, kind: 'competition', competitionId: c._id, status: 'paid' }));
@@ -426,7 +426,7 @@ const visible = async (id, user, { cancelled = false } = {}) => {
         return (await Team.exists({ competitionId: c._id, 'players.userId': user._id, status: { $ne: 'withdrawn' } })) || await paid() ? c : null;
     }
     if (!c || !VISIBLE.includes(c.status)) return null;
-    if (!c.hostOrganizationId) return c;
+    if (!c.hostOrganizationId || c.interCollege) return c;
     return seenBy(user, c, await Team.find({ competitionId: c._id, 'players.userId': user._id }).lean()) || await paid() ? c : null;
 };
 

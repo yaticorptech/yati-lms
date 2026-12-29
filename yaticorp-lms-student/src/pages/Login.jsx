@@ -12,6 +12,7 @@ import { startCardCamera, cameraTrouble } from '../utils/cardCamera';
 import SupportDialog from '../components/SupportDialog';
 import AuthBrandPanel from '../components/AuthBrandPanel';
 import { isNative } from '../native/platform';
+import { COMBINED_SITE } from '../utils/home';
 import useBackClose from '../native/useBackClose';
 import { SESSION_ENDED_KEY } from '../utils/sessionExpiry';
 import teacherApi, { enterTeacher, hasTeacherSession, TEACHER_SESSION_ENDED } from '../teacher/teacherSession';
@@ -635,10 +636,11 @@ const Login = () => {
                             <Link to="/terms" className="hover:text-indigo-200 hover:underline">Terms and Conditions</Link> · <Link to="/privacy" className="hover:text-indigo-200 hover:underline">Privacy Policy</Link>
                         </p>
                         {/* Inside the app the admin console travels in the same bundle, under
-                            /admin/. On the website it is its own site, so no link here. */}
-                        {isNative() && (
+                            /admin/; on the combined website (utils/home.js) it is the same address's
+                            /admin. Only where the admin is a site of its own is there no link here. */}
+                        {(isNative() || COMBINED_SITE) && (
                             <p className="mt-3 text-center text-xs text-slate-400">
-                                Staff? <a href="/admin/index.html" className="font-bold text-indigo-300 hover:underline">Admin sign in</a>
+                                Staff? <a href={isNative() ? '/admin/index.html' : '/admin/login'} className="font-bold text-indigo-300 hover:underline">Admin sign in</a>
                             </p>
                         )}
                     </div>

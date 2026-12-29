@@ -1,0 +1,168 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "out",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "aipassport.yaticorp.com"
+        }
+      ],
+      "destination": "/ai-passport",
+      "permanent": true
+    },
+    {
+      "source": "/ai-passport",
+      "missing": [
+        {
+          "type": "host",
+          "value": "aipassport.yaticorp.com"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "aicard.yaticorp.com"
+        }
+      ],
+      "destination": "/ai-card",
+      "permanent": true
+    },
+    {
+      "source": "/ai-card",
+      "missing": [
+        {
+          "type": "host",
+          "value": "aicard.yaticorp.com"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "aibadge.yaticorp.com"
+        }
+      ],
+      "destination": "/ai-badge",
+      "permanent": true
+    },
+    {
+      "source": "/ai-badge",
+      "missing": [
+        {
+          "type": "host",
+          "value": "aibadge.yaticorp.com"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "yaticorpaipassport.yaticorp.com"
+        }
+      ],
+      "destination": "/yaticorp-ai-passport",
+      "permanent": true
+    },
+    {
+      "source": "/yaticorp-ai-passport",
+      "missing": [
+        {
+          "type": "host",
+          "value": "yaticorpaipassport.yaticorp.com"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "yaticorpx3.yaticorp.com"
+        }
+      ],
+      "destination": "/yaticorp-x3",
+      "permanent": true
+    },
+    {
+      "source": "/yaticorp-x3",
+      "missing": [
+        {
+          "type": "host",
+          "value": "yaticorpx3.yaticorp.com"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/:page(checkout|sheru-bhai|sheru-bhai-checkout|offer|track|gallery|terms|privacy|data-privacy|refund|shipping|contact|yatiadmin)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(aipassport|aicard|aibadge|yaticorpaipassport|yaticorpx3)\\.yaticorp\\.com"
+        }
+      ],
+      "destination": "https://x3.yaticorp.com/:page",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://x3-production.up.railway.app/api/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/yatiadmin(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ]
+}

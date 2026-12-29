@@ -18,3 +18,13 @@ export const dismissPassportPopup = () => { try { localStorage.setItem(DISMISS_K
 export const popupDismissedRecently = () => {
     try { const m = sessionMark(); return Boolean(m) && localStorage.getItem(DISMISS_KEY) === m; } catch { return false; }
 };
+
+// Whether the claim popup is on screen (2026-12-22): the Google Drive prompt waits until it closes, so a student who
+// just signed in never gets two popups stacked. Closing it announces 'yati:passport-popup-closed'.
+let popupOpen = false;
+export const isPassportPopupOpen = () => popupOpen;
+export const setPassportPopupOpen = (open) => {
+    const was = popupOpen;
+    popupOpen = Boolean(open);
+    if (was && !popupOpen) window.dispatchEvent(new Event('yati:passport-popup-closed'));
+};

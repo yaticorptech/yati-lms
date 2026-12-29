@@ -31,7 +31,21 @@ const objectiveFor = (config, young) => {
   return `Pair all ${config.pairs} in ${config.moveBudget} moves or fewer.`;
 };
 
+/** True on a phone-width screen, kept up to date as the window turns or resizes. */
+const PHONE = '(max-width: 639px)';
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(PHONE);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 function Round({ progress, onExit }) {
+  const narrow = useNarrow();
   const [started, setStarted] = useState(false);
   const [config] = useState(() =>
     memoryMatchConfig({ ageBand: progress.ageBand, difficulty: progress.difficulty, levelNo: progress.levelNo, tier: progress.tier })
@@ -111,6 +125,9 @@ function Round({ progress, onExit }) {
   };
 
   const cardRem = young ? 6.5 : 5.5;
+  // Phones (2026-12-23, the user: cards too small on mobile): at most 4 cards a row, so each card is bigger; the
+  // same cards, just more rows.
+  const cols = narrow ? Math.min(config.cols, 4) : config.cols;
 
   return (
     <GameShell
@@ -178,8 +195,8 @@ function Round({ progress, onExit }) {
 
       {started && (
       <div
-        className="mx-auto grid gap-2 sm:gap-3"
-        style={{ gridTemplateColumns: `repeat(${config.cols}, minmax(0, 1fr))`, maxWidth: `${config.cols * cardRem + (config.cols - 1) * 0.75}rem` }}
+        className="mx-auto grid w-full gap-2.5 sm:gap-3"
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, maxWidth: `${cols * cardRem + (cols - 1) * 0.75}rem` }}
       >
         {deck.map((card, index) => {
           const solved = matched.includes(card.id);
@@ -192,7 +209,7 @@ function Round({ progress, onExit }) {
               aria-label={faceUp ? `Card showing ${card.face}` : `Face-down card ${index + 1}`}
               disabled={solved || previewing}
               className={`mm-shine fp-press relative flex aspect-square min-h-11 items-center justify-center overflow-hidden rounded-2xl transition-all duration-200 ${
-                young ? 'text-4xl sm:text-5xl' : config.kind === 'emoji' ? 'text-3xl sm:text-4xl' : 'text-3xl font-black text-ink-900 sm:text-4xl'
+                young ? 'text-5xl' : config.kind === 'emoji' ? 'text-4xl' : 'text-4xl font-black text-ink-900'
               } ${
                 solved
                   ? 'scale-95 bg-emerald-50 ring-2 ring-emerald-200 ring-inset'

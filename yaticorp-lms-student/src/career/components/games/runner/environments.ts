@@ -12,7 +12,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
  * (./world.js); this file places the scenery and recycles it round the camera.
  */
 export type EnvId = 'jungle' | 'desert' | 'frost';
-export const KIT_URL = '/games/runner/kit.glb';
+export const KIT_URL = '/games/runner/kit.glb?v=6e7b5eff';
 
 /** One kind of scenery in a world: which model, how many, and where it may stand. */
 interface Spec {
@@ -24,27 +24,17 @@ interface Spec {
   tint?: number;
   face?: boolean;             // turn to face the path (cliffs) instead of any way round
   every?: number;             // evenly spaced along the road (metres) rather than scattered
+  paired?: boolean;           // repeat both sides at the same depth
   centre?: boolean;           // stands over the path itself (the arch)
   near?: boolean;             // close to the runner: casts a shadow on High
   with?: string[];            // more models at the very same spots (a cliff's waterfall and foam)
   zones?: [number, number][]; // only on these stretches of the 300 m loop (see ZONE)
 }
 
-/**
- * The road is a corridor that changes every few seconds (2026-12-19): the 300 m loop is cut into short chunks,
- * each with its own tall, close scenery — walls, a tunnel, a row of towers, an open stretch, a row of big trees.
- */
-const ZONE = {
-  walls: [[0, 60], [205, 250]], tunnel: [[90, 108], [250, 268]], towers: [[108, 160]], open: [[60, 90], [160, 205]], grove: [[268, 300]]
-} as Record<string, [number, number][]>;
-/** The corridor pieces every world shares, in that world's two colours. */
-const corridor = (wall: number, tower: number, tunnel: number, tree: string, treeSize: [number, number], treeTint?: number): Spec[] => [
-  { model: 'c_wall', count: 0, every: 8, x: [6.4, 6.4], s: [0.9, 1.25], y: -0.8, tint: wall, zones: ZONE.walls },
-  { model: 'c_tunnel', count: 0, every: 6, x: [0, 0], s: [1, 1], y: -0.6, tint: tunnel, centre: true, zones: ZONE.tunnel },
-  { model: 'c_tower', count: 0, every: 10, x: [6.6, 6.6], s: [0.85, 1.3], y: -0.8, tint: tower, zones: ZONE.towers },
-  { model: tree, count: 0, every: 5, x: [7.2, 7.2], s: treeSize, tint: treeTint, near: true, zones: ZONE.grove },
-  { model: tree, count: 0, every: 10, x: [7.4, 7.4], s: treeSize, tint: treeTint, near: true, zones: ZONE.open }
-];
+// Openings along the 300 m scenery loop.
+const ZONE: Record<string, [number, number][]> = {
+  open: [[60, 90], [160, 205]], grove: [[268, 300]]
+};
 
 export interface EnvLook {
   id: EnvId;
@@ -67,57 +57,58 @@ export interface EnvLook {
 export const ENVS: Record<EnvId, EnvLook> = {
   jungle: {
     id: 'jungle', name: 'Jungle Falls', tagline: 'A stone causeway through the waterfalls',
-    sky: [0x1f86ff, 0x6fcbff, 0xc9f4ff], background: 0xa9e4ff, fog: [0xa4e6ee, 95, 380], hemi: [0xffffff, 0x7fcf8a, 1.15], sun: [0xfff1cf, 2.6], rim: 0xcffff0,
+    sky: [0x0099f8, 0x55c9ff, 0xd8f6ff], background: 0xa9e4ff, fog: [0xb2e4ff, 17, 138], hemi: [0xfffbf0, 0xffd4ab, 1.38], sun: [0xfff1cf, 2.6], rim: 0xffe8bd,
     ground: 0x3fcf4c, water: 0x14b4f5, waterRough: 0.18, path: 0xffffff, cloud: 0xffffff,
     scenery: [
       { model: 'wall', count: 0, every: 4, x: [4.42, 4.42], s: [1, 1], near: true },
-      { model: 'torch', count: 0, every: 24, x: [5.2, 5.2], s: [1, 1], y: -0.3, near: true },
-      ...corridor(0x52d273, 0xffb347, 0x38cfc0, 'palm', [1.5, 2.1]),
+      { model: 'shrine', count: 0, every: 30, x: [0, 0], s: [1, 1], centre: true, near: true },
+      { model: 'torch', count: 0, every: 15, x: [4.7, 4.7], s: [1, 1], paired: true, near: true },
+      { model: 'garden', count: 0, every: 7, x: [5.63, 5.63], s: [1, 1] },
+      { model: 'palm', count: 0, every: 10, x: [6.45, 6.45], s: [1.05, 1.35], near: true },
+      { model: 'tree', count: 0, every: 9, x: [12, 12], s: [1.1, 1.7], y: -.34 },
       { model: 'palm', count: 30, x: [15, 30], s: [0.9, 1.5], near: true },
       { model: 'tree', count: 34, x: [20, 70], s: [1.1, 2.2] },
       { model: 'fern', count: 46, x: [13.5, 32], s: [0.9, 1.8] },
-      { model: 'bush', count: 26, x: [13.5, 26], s: [0.9, 1.5] },
+      { model: 'bush', count: 0, every: 5, x: [8.8, 8.8], s: [1.6, 2.4], y: -.32 },
       { model: 'rock', count: 22, x: [6.5, 13], s: [1.0, 2.2], y: -0.75, zones: [...ZONE.open, ...ZONE.grove] },
       { model: 'pillar', count: 8, x: [6.5, 9], s: [1.2, 1.7], y: -0.7, zones: ZONE.open },
-      { model: 'cliff', count: 5, x: [44, 58], s: [1.5, 2.1], face: true, with: ['waterfall', 'foam'] },
-      { model: 'arch', count: 0, every: 150, x: [0, 0], s: [1, 1], y: -0.4, centre: true },
+      { model: 'cliff', count: 7, x: [27, 38], s: [1.5, 2.1], face: true, with: ['waterfall', 'foam'] },
+      { model: 'arch', count: 0, every: 68, x: [0, 0], s: [1, 1], y: -0.4, centre: true },
       { model: 'pyramid', count: 2, x: [110, 150], s: [1.1, 1.6], tint: 0xb9c7a6 },
       { model: 'mountain', count: 12, x: [210, 300], s: [80, 140] }
     ]
   },
   desert: {
     id: 'desert', name: 'Desert Ruins', tagline: 'Lost pyramids under a golden sky',
-    sky: [0x2496ff, 0xffc978, 0xffe9b8], background: 0xffdc9c, fog: [0xffd592, 95, 370], hemi: [0xfff4dc, 0xe6b877, 1.2], sun: [0xffe2a8, 2.8], rim: 0xffe0b0,
-    ground: 0xf7b93e, water: null, waterRough: 0.3, path: 0xffe9c4, cloud: 0xfff1dc,
+    sky: [0x2496ff, 0xffae80, 0xffe6aa], background: 0xffdc9c, fog: [0xffd592, 18, 165], hemi: [0xfff4dc, 0xe6b877, 1.2], sun: [0xffe2a8, 2.8], rim: 0xffe0b0,
+    ground: 0xf7b93e, water: null, waterRough: 0.3, path: 0xfff5e0, cloud: 0xfff1dc,
     scenery: [
       { model: 'wall', count: 0, every: 4, x: [4.42, 4.42], s: [1, 1], tint: 0xf1d5a0, near: true },
-      { model: 'torch', count: 0, every: 24, x: [5.2, 5.2], s: [1, 1], tint: 0xf1d5a0, near: true },
-      ...corridor(0xff9a3c, 0xff6f61, 0xffd166, 'cactus', [2.2, 3.2]),
-      { model: 'cactus', count: 46, x: [12, 60], s: [0.9, 1.8], near: true },
-      { model: 'palm', count: 14, x: [12, 30], s: [1.0, 1.5], near: true },
+      { model: 'torch', count: 0, every: 15, x: [4.7, 4.7], s: [1, 1], paired: true, near: true },
+      { model: 'sun_gate', count: 0, every: 42, x: [0, 0], s: [1, 1], centre: true, near: true },
+      { model: 'cactus', count: 0, every: 12, x: [7, 7], s: [0.8, 1.5], near: true },
+      { model: 'palm', count: 0, every: 22, x: [10, 10], s: [1, 1.45], near: true },
+      { model: 'dunes', count: 0, every: 20, x: [23, 23], s: [0.75, 1.08] },
+      { model: 'pyramid', count: 0, every: 52, x: [34, 34], s: [0.68, 1] },
       { model: 'rock', count: 44, x: [11, 70], s: [0.9, 2.8], tint: 0xf0a85a },
       { model: 'pillar', count: 20, x: [11, 34], s: [1.0, 1.8], tint: 0xffd08a },
-      { model: 'pillar', count: 8, x: [6.5, 9], s: [1.3, 1.8], tint: 0xffd08a, zones: ZONE.open },
-      { model: 'bush', count: 16, x: [11, 26], s: [0.7, 1.2], tint: 0xd8d27a },
-      { model: 'arch', count: 0, every: 150, x: [0, 0], s: [1, 1], y: -0.4, tint: 0xf0d19a, centre: true },
-      { model: 'pyramid', count: 6, x: [60, 130], s: [0.8, 1.7] },
-      { model: 'mountain', count: 12, x: [210, 300], s: [80, 140], tint: 0xf0a868 }
+      { model: 'bush', count: 16, x: [11, 26], s: [0.7, 1.2], tint: 0xd8d27a }
     ]
   },
   frost: {
     id: 'frost', name: 'Frost Peaks', tagline: 'Across the frozen river',
-    sky: [0x2f6dff, 0x9cc8ff, 0xe4f3ff], background: 0xcfe4ff, fog: [0xcfe5ff, 85, 350], hemi: [0xffffff, 0xcfe3ff, 1.25], sun: [0xffffff, 2.3], rim: 0xbfe0ff,
-    ground: 0xf3f8ff, water: 0x6fcfff, waterRough: 0.08, path: 0xdfeaf7, cloud: 0xffffff,
+    sky: [0x324ad9, 0x80ccff, 0xffdcf4], background: 0xcfe4ff, fog: [0xcde3ff, 20, 175], hemi: [0xffffff, 0xcfe3ff, 1.25], sun: [0xffffff, 2.3], rim: 0xbfe0ff,
+    ground: 0xf3f8ff, water: 0x6fcfff, waterRough: 0.08, path: 0xffffff, cloud: 0xffffff,
     scenery: [
       { model: 'wall', count: 0, every: 4, x: [4.42, 4.42], s: [1, 1], tint: 0xd6e6f7, near: true },
-      { model: 'torch', count: 0, every: 24, x: [5.2, 5.2], s: [1, 1], y: -0.3, near: true },
-      ...corridor(0x5fc2ff, 0xb39dfa, 0x3f9bff, 'pine', [1.6, 2.2]),
+      { model: 'torch', count: 0, every: 15, x: [4.7, 4.7], s: [1, 1], paired: true, near: true },
+      { model: 'frost_gate', count: 0, every: 42, x: [0, 0], s: [1, 1], centre: true, near: true },
+      { model: 'crystal_bank', count: 0, every: 6, x: [6, 6], s: [0.85, 1.08], near: true },
+      { model: 'pine', count: 0, every: 7, x: [9.3, 9.3], s: [1.1, 1.55], near: true },
+      { model: 'mountain', count: 0, every: 40, x: [61, 61], s: [36, 55] },
       { model: 'pine', count: 80, x: [14, 75], s: [0.9, 2.0], near: true },
       { model: 'rock', count: 40, x: [11, 50], s: [0.9, 2.4], y: -0.6, tint: 0xa9d2f5 },
-      { model: 'pillar', count: 8, x: [6.5, 9], s: [1.2, 1.6], y: -0.7, tint: 0xa9d2f5, zones: ZONE.open },
-      { model: 'cliff', count: 4, x: [46, 60], s: [1.5, 2.0], face: true, tint: 0xb9cfe6, with: ['waterfall', 'foam'] },
-      { model: 'arch', count: 0, every: 150, x: [0, 0], s: [1, 1], y: -0.4, tint: 0xc6dcf2, centre: true },
-      { model: 'mountain', count: 18, x: [210, 300], s: [80, 140] }
+      { model: 'cliff', count: 4, x: [46, 60], s: [1.5, 2.0], face: true, tint: 0xb9cfe6, with: ['waterfall', 'foam'] }
     ]
   }
 };
@@ -202,17 +193,35 @@ export class Scenery {
   kit: Kit | null = null;
   current: EnvId = 'jungle';
   t = 0;
+  flameGeo = new THREE.PlaneGeometry(2.05, 2.05);
+  flameMat: THREE.MeshBasicMaterial;
 
   constructor(private scene: THREE.Scene, private detail: number, private shadows = false) {
+    // One additive instanced layer for all torches, without per-light shadow maps.
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext('2d')!;
+    const halo = ctx.createRadialGradient(48, 48, 1, 48, 48, 48);
+    halo.addColorStop(0, '#fffcd9');
+    halo.addColorStop(.16, '#ffb50aff');
+    halo.addColorStop(.37, '#ff5100aa');
+    halo.addColorStop(1, '#ff3c0000');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 96, 96);
+    const glow = new THREE.CanvasTexture(canvas);
+    this.flameMat = new THREE.MeshBasicMaterial({ map: glow, transparent: true, blending: THREE.AdditiveBlending,
+      depthWrite: false, toneMapped: false, fog: false });
+    this.trash.push(this.flameGeo, this.flameMat, glow);
     // Clouds drifting high: there from the first frame, before the kit has loaded.
     const cloudGeo = new THREE.SphereGeometry(1, 12, 8);
     cloudGeo.scale(1, 0.36, 0.7);
-    this.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, fog: false });
+    this.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.85, fog: false });
     this.trash.push(cloudGeo, this.cloudMat);
     const n = Math.max(8, Math.round(30 * detail));
-    const clouds = Array.from({ length: n }, () => ({ x: rand(-260, 260), y: rand(70, 130), z: -rand(0, SPAN * 1.5), s: rand(14, 34), r: 0 }));
+    const clouds = Array.from({ length: n }, () => ({ x: rand(-260, 260), y: rand(53, 90), z: -rand(0, SPAN * 1.5), s: rand(11, 24), r: 0 }));
     const puffs = clouds.map((c) => ({ ...c, x: c.x + c.s * 0.7, y: c.y - c.s * 0.08, s: c.s * 0.7 }));
-    this.clouds = [new Band(scene, cloudGeo, this.cloudMat, clouds, SPAN * 1.5), new Band(scene, cloudGeo, this.cloudMat, puffs, SPAN * 1.5)];
+    const crowns = clouds.map(c => ({ ...c, x: c.x + c.s * .26, y: c.y + c.s * .2, s: c.s * .76 }));
+    this.clouds = [clouds, puffs, crowns].map(items => new Band(scene, cloudGeo, this.cloudMat, items, SPAN * 1.5));
   }
 
   /** The kit has loaded: build the current world from it. */
@@ -242,10 +251,12 @@ export class Scenery {
         }
       } else if (spec.every) {
         // Evenly spaced: both sides of the path, or over the middle of it.
-        span = Math.ceil(SPAN / spec.every) * spec.every;
+        // Dense rows need only extend from the recycle point to the fog limit.
+        const distance = Math.min(SPAN, look.fog[2] + BEHIND + 10);
+        span = Math.ceil(distance / spec.every) * spec.every;
         for (let z = 0; z < span; z += spec.every) {
           if (spec.centre) items.push({ x: 0, y: spec.y ?? 0, z: -z - spec.every / 2, s: 1, r: 0 });
-          else for (const side of [-1, 1]) items.push({ x: side * spec.x[0], y: spec.y ?? 0, z: -z - (side > 0 ? spec.every / 2 : 0), s: 1, r: side > 0 ? 0 : Math.PI });
+          else for (const side of [-1, 1]) items.push({ x: side * spec.x[0], y: spec.y ?? 0, z: -z - (side > 0 || spec.paired ? spec.every / 2 : 0), s: rand(...spec.s), r: side > 0 ? 0 : Math.PI });
         }
       } else {
         const count = spec.count <= 8 ? spec.count : Math.max(6, Math.round(spec.count * this.detail));
@@ -257,6 +268,10 @@ export class Scenery {
           items.push({ x: side * rand(spec.x[0], spec.x[1]), y: spec.y ?? 0, z, s: rand(spec.s[0], spec.s[1]), r: spec.face ? -side * Math.PI / 2 : rand(0, 6.28) });
         }
       }
+      if (spec.model === 'torch') {
+        const lights = items.map(p => ({ ...p, r: 0, y: p.y + 2.51, z: p.z + .29 }));
+        this.bands.push(new Band(this.scene, this.flameGeo, this.flameMat, lights, span));
+      }
       for (const name of [spec.model, ...(spec.with || [])]) {
         const g = kit.geo[name];
         if (!g) continue;
@@ -267,6 +282,7 @@ export class Scenery {
   }
 
   update(dt: number, camZ: number, reduced = false) {
+    this.flameMat.opacity = reduced ? .76 : .76 + .09 * Math.sin(this.t * 12);
     for (const b of this.bands) b.update(camZ);
     for (const b of this.clouds) b.update(camZ);
     if (this.kit && !reduced) { this.t += dt; this.kit.fallTex.offset.y = (this.t * 0.9) % 1; }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 26" role="img" aria-label="UPI">
+  <text x="2" y="20" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="900" font-style="italic" fill="#5f6368" letter-spacing="-0.5">UPI</text>
+  <path d="M44 3 L52 13 L44 23 Z" fill="#f47920"/>
+  <path d="M51 3 L59 13 L51 23 Z" fill="#0c8b43"/>
+</svg>

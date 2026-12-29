@@ -10,6 +10,8 @@ const { protectAdmin, superAdminOnly } = require('../middleware/authMiddleware')
 
 const router = express.Router();
 router.use(protectAdmin);
+// Dashboard, Creators and Activity log (2026-12-16).
+router.use(require('./insights'));
 
 const STATUSES = ['incomplete', 'pending', 'approved', 'rejected'];
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,7 +51,7 @@ router.get('/', async (req, res, next) => {
             filter.$or = [{ name: rx }, { email: rx }, { phone: rx }, { 'profile.channelName': rx }];
         }
         const [list, grouped] = await Promise.all([
-            Influencer.find(filter).select('-password -googleId -payoutDetails.accountNumber -payoutDetails.upi').populate('decidedBy', 'name').sort({ submittedAt: -1, createdAt: -1 }).skip(skip).limit(PAGE + 1).lean(),
+            Influencer.find(filter).select('-password -googleId -appleId -payoutDetails.accountNumber -payoutDetails.upi').populate('decidedBy', 'name').sort({ submittedAt: -1, createdAt: -1 }).skip(skip).limit(PAGE + 1).lean(),
             Influencer.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }])
         ]);
         const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));

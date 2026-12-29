@@ -141,7 +141,6 @@ export default function CompetitionDashboard() {
                 <div>
                     <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-indigo-600"><LayoutDashboard size={14} aria-hidden /> Platform admin</p>
                     <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">Competition Dashboard</h1>
-                    <p className="mt-1 text-sm text-slate-500">Inter-college competitions and Quiz Arena: what is on, and what needs you.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={refresh} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">

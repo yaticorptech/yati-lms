@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import influencerApi from './influencerSession';
+import influencerApi, { loadAuthConfig } from './influencerSession';
 import { isNative } from '../native/platform';
 import { APP_RETURN_URL, RETURN_PAGE } from '../native/googleReturn';
 
@@ -25,14 +25,7 @@ const loadGis = () => {
     return gisPromise;
 };
 
-let clientIdPromise = null;
-const loadClientId = () => {
-    if (!clientIdPromise) {
-        clientIdPromise = influencerApi.get('/auth/config').then((r) => r.data.googleClientId || '')
-            .catch((e) => { clientIdPromise = null; throw e; });
-    }
-    return clientIdPromise;
-};
+const loadClientId = () => loadAuthConfig().then((c) => c.googleClientId || '');
 
 /** Opens Google's account chooser → a Google access token (openid email profile). */
 export const googleAccessToken = async () => {

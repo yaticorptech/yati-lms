@@ -67,15 +67,15 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The mock interview listens to your spoken answers.</string>
+	<string>To hear your spoken answers in mock interviews, IELTS Speaking and Multilingo speaking practice. It listens only after you tap to answer.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan QR codes and take a profile photo.</string>
+	<string>To scan the QR code on your card, and to take a photo for your profile or as proof for a 360 activity when you choose to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a profile photo or a document to upload.</string>
+	<string>To choose a photo or document you want to upload, such as your profile photo or proof for a 360 activity. Only the files you pick are used.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save badges and certificates you download.</string>
+	<string>To save the badges and certificates you download to your photos.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>The mock interview turns your spoken answers into text.</string>
+	<string>To turn your spoken answers into text so they can be marked, in mock interviews and speaking practice. It works only while you are answering.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

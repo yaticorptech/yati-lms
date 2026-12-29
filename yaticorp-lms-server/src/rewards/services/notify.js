@@ -69,10 +69,9 @@ const celebrate = async (userId, kind, title, message, payload = {}) => {
   try { return await RewardEvent.create({ userId, kind, title, message, payload }); } catch (e) { console.error('[rewards] event failed:', e.message); return null; }
 };
 
-/** An amount as the student reads it: "₹1,500" for rupees, "USD 20" otherwise. */
-const formatMoney = (amount, currency = 'INR') => {
-  const n = Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-  return (currency || 'INR') === 'INR' ? `₹${n}` : `${currency} ${n}`;
-};
+/** An amount as the student reads it: "1,500" — wallet points, no ₹ (2026-12-23: the wallet is points, and a ₹
+ *  made store reviewers read it as money). `currency` is kept for the callers. */
+// eslint-disable-next-line no-unused-vars
+const formatMoney = (amount, currency = 'INR') => Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 module.exports = { notify, celebrate, linkFor, noticeLink, LINKS, formatMoney };

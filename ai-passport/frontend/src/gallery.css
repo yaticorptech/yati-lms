@@ -1,0 +1,594 @@
+/* Gallery page — the site's navy / blue / gold theme on a soft cream background. */
+.gl-body { background: #f7f8fc; overflow-x: hidden; }
+.gl-lock, .gl-lock body { overflow: hidden; }
+.gl-main { --navy: #0f1d4a; --blue: #2447d6; --gold: #f5a524; font-family: 'Manrope', system-ui, sans-serif; color: #0f1d4a; }
+
+/* ---------- top: what the page and the platform are ---------- */
+.gl-hero {
+  position: relative;
+  isolation: isolate;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(6px, 1vw, 12px) 20px 16px;
+  text-align: center;
+}
+.gl-orb {
+  position: absolute;
+  z-index: -1;
+  width: 340px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.5;
+  animation: gl-drift 14s ease-in-out infinite alternate;
+}
+.gl-orb-a { left: -12%; top: -10%; background: #b9c8ff; }
+.gl-orb-b { right: -14%; top: 22%; background: #ffe2a8; animation-delay: -6s; }
+@keyframes gl-drift {
+  to { transform: translate(40px, 30px) scale(1.15); }
+}
+.gl-title {
+  margin: 0;
+  font: 800 clamp(30px, 5.4vw, 56px) / 1.08 'Bricolage Grotesque', 'Manrope', sans-serif;
+  letter-spacing: -0.02em;
+}
+.gl-title span { display: inline-block; animation: gl-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.gl-title span:nth-child(1) { animation-delay: 0.08s; }
+.gl-title span:nth-child(2) { animation-delay: 0.18s; }
+.gl-title em {
+  font-style: normal;
+  background: linear-gradient(100deg, #2447d6, #6d5bff 55%, #f5a524);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.gl-about {
+  max-width: 960px;
+  margin: 18px auto 0;
+  font: 500 clamp(14.5px, 1.5vw, 17px) / 1.65 'Manrope', sans-serif;
+  color: #4a5675;
+  animation: gl-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
+}
+/* two short paragraphs */
+.gl-about span { display: block; text-wrap: balance; }
+@media (min-width: 1040px) { .gl-about span:first-child { white-space: nowrap; } }
+.gl-about span + span { margin-top: 8px; }
+@keyframes gl-rise {
+  from { opacity: 0; transform: translateY(22px); }
+}
+
+/* ---------- the photo wall ---------- */
+.gl-wall { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; }
+/* The globe. gallery.js wraps the photos around a sphere in bands and turns it (class "is-3d" once it has).
+   Without scripts the photos are a plain grid. */
+.gl-globe {
+  position: relative;
+  width: min(100%, 880px);
+  margin: 0 auto;
+}
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.gl-tile { aspect-ratio: 4 / 3; }
+.gl-shade { display: none; }
+.gl-globe.is-3d { aspect-ratio: 1; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.gl-globe.is-3d.is-drag { cursor: grabbing; }
+/* soft shadow on the ground under the globe */
+.gl-globe.is-3d::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(15, 29, 74, 0.34), transparent);
+  filter: blur(6px);
+}
+/* the round window the sphere is seen through: deep navy inside, so the gaps between photos read as the globe's lines */
+.is-3d .gl-stage {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(44.5% at 50% 50%);
+  background: radial-gradient(circle at 50% 50%, #1b2f7a 0%, #0c1640 62%, #070d28 100%);
+}
+.is-3d .gl-grid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  display: block;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.is-3d .gl-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  aspect-ratio: auto;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.is-3d .gl-open { cursor: inherit; }
+.is-3d .gl-open img { object-position: 50% 22%; -webkit-user-drag: none; pointer-events: none; }
+/* On the globe the photos are small and in a bright, crisp black and white. The filter is applied once, to the whole
+   globe — not to each of its 200+ photos, which made parts of it drop out while the page was scrolled. */
+.is-3d .gl-open img, .is-3d .gl-open:hover img, .is-3d .gl-open:focus-visible img { filter: none; transform: none; transition: none; }
+.is-3d .gl-cap, .is-3d .gl-open::after { display: none; }
+.is-3d .gl-tile { border-radius: 2px; }
+/* the photo passing the centre: it grows out of its place on the globe, in full colour, with its caption */
+.gl-pop {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  display: block;
+  padding: 5px 5px 0;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 26px 50px -18px rgba(8, 13, 40, 0.75), 0 0 0 1px rgba(15, 29, 74, 0.08);
+  font: inherit;
+  text-align: center;
+  cursor: zoom-in;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.35s ease;
+}
+.gl-pop[hidden] { display: none; }
+.gl-pop.is-on { opacity: 1; }
+.gl-pop img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 22%; border-radius: 10px; filter: brightness(1.06) saturate(1.08); }
+.gl-pop-cap { display: grid; gap: 2px; padding: 8px 6px 10px; }
+.gl-pop-cap small { font: 800 12px / 1 'Manrope', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #c98a06; }
+.gl-pop-cap b { font: 800 14px / 1.2 'Bricolage Grotesque', 'Manrope', sans-serif; color: #0f1d4a; }
+@media (max-width: 640px) {
+  .gl-pop { padding: 4px 4px 0; border-radius: 11px; }
+  .gl-pop img { border-radius: 8px; }
+  .gl-pop-cap { padding: 6px 4px 8px; }
+  .gl-pop-cap b { font-size: 12px; }
+}
+/* light and shade over the sphere: a highlight at the upper left, darker towards the edge, a thin bright rim */
+.is-3d .gl-shade {
+  display: block;
+  position: absolute;
+  inset: 5.5%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 34%),
+    radial-gradient(circle at 50% 50%, rgba(7, 13, 40, 0) 76%, rgba(7, 13, 40, 0.14) 92%, rgba(7, 13, 40, 0.42) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(160, 185, 255, 0.5), 0 0 46px 6px rgba(72, 110, 255, 0.28);
+}
+.gl-hint { margin: 34px 0 0; text-align: center; font: 600 13px / 1.4 'Manrope', sans-serif; color: #6b7691; }
+.gl-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #fff;
+  cursor: zoom-in;
+}
+/* soft black and white until the pointer (or a finger, or the keyboard) is on the photo: then full colour */
+.gl-open img { width: 100%; height: 100%; object-fit: cover; filter: url(#glSoft); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.5s; }
+.gl-open { background: #fff; }
+.gl-open:hover img, .gl-open:active img, .gl-open:focus-visible img { filter: none; }
+.gl-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(10, 18, 48, 0.82));
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.gl-cap {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
+  display: grid;
+  gap: 3px;
+  text-align: center;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.gl-cap small { font: 800 12px / 1 'Manrope', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd27a; }
+.gl-cap b { font: 700 13px / 1.2 'Bricolage Grotesque', 'Manrope', sans-serif; }
+.gl-zoom { display: none; }
+.gl-open:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+.gl-open:not(:disabled):hover img, .gl-open:focus-visible img { transform: scale(1.1); }
+.gl-open:not(:disabled):hover::after, .gl-open:focus-visible::after { opacity: 1; }
+.gl-open:not(:disabled):hover .gl-cap, .gl-open:focus-visible .gl-cap { opacity: 1; transform: none; }
+
+/* ---------- closing call ---------- */
+.gl-cta {
+  max-width: 1200px;
+  margin: 0 20px 56px;
+  padding: clamp(20px, 2.6vw, 30px) 24px;
+  border-radius: 28px;
+  background: radial-gradient(120% 140% at 0% 0%, #2a4bd8, #0f1d4a 62%);
+  color: #fff;
+  text-align: center;
+}
+@media (min-width: 1240px) { .gl-cta { margin-inline: auto; } }
+.gl-cta h2 { margin: 0 0 4px; font: 800 clamp(22px, 2.8vw, 32px) / 1.15 'Bricolage Grotesque', 'Manrope', sans-serif; color: #fff; }
+.gl-cta p { margin: 0 0 14px; color: #c9d4ff; font-size: 16px; }
+.gl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #ffd45a, #f59a2a);
+  color: #2a1a00;
+  font: 800 15.5px / 1 'Manrope', sans-serif;
+  text-decoration: none;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.gl-btn svg { width: 18px; height: 18px; transition: transform 0.25s; }
+.gl-btn:hover { transform: translateY(-3px); box-shadow: 0 16px 30px -12px rgba(245, 154, 42, 0.8); }
+.gl-btn:hover svg { transform: translateX(4px); }
+@media (max-width: 640px) { .gl-cta { margin-inline: 14px; } }
+
+/* ---------- photo viewer ---------- */
+.gl-box {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: rgba(8, 13, 34, 0.92);
+  backdrop-filter: blur(8px);
+  animation: gl-fade 0.25s both;
+}
+.gl-box[hidden] { display: none; }
+.gl-box figure { margin: 0; display: grid; justify-items: center; gap: 12px; }
+.gl-box img { max-width: 100%; max-height: 78vh; border-radius: 18px; animation: gl-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.gl-box figcaption { color: #dfe6ff; font: 600 14px / 1.3 'Manrope', sans-serif; }
+.gl-box button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.gl-box button:hover { background: rgba(255, 255, 255, 0.28); transform: scale(1.08); }
+.gl-box button svg { width: 20px; height: 20px; }
+.gl-box-x { position: absolute; top: 16px; right: 16px; }
+@keyframes gl-fade { from { opacity: 0; } }
+@keyframes gl-pop { from { opacity: 0; transform: scale(0.92); } }
+
+/* ---------- tablets and phones ---------- */
+@media (max-width: 640px) {
+  .is-3d .gl-tile { border-radius: 2px; }
+  .gl-cap { display: none; } /* photos are small on a phone: the name shows in the viewer */
+  .gl-wall { padding-inline: 14px; }
+  .gl-orb { width: 220px; }
+  .gl-box { grid-template-columns: minmax(0, 1fr); }
+  .gl-box-nav { position: absolute; bottom: 22px; }
+  .gl-box-nav.is-prev { left: calc(50% - 56px); }
+  .gl-box-nav.is-next { right: calc(50% - 56px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-main *, .gl-box, .gl-box img { animation: none !important; transition: none !important; }
+}
+
+/* less empty space above the globe: the sphere is a little smaller than its box, so the box is pulled up by that margin */
+.gl-hero { padding-bottom: 4px; }
+.gl-globe.is-3d { margin-top: clamp(-46px, -4.4vw, -14px); }
+
+/* a photo under the pointer shows in colour (gallery.js swaps in the colour file) with a bright outline */
+.is-3d .gl-tile.is-hot { outline: 2px solid #ffd36b; outline-offset: -2px; }
+
+/* brighter, cleaner photos on the globe: one light lift for the whole globe (not per photo), sharper image scaling,
+   and only a thin shade at the very edge so no face is dimmed */
+.is-3d .gl-stage { filter: brightness(1.12) contrast(1.06); }
+.is-3d .gl-open img { image-rendering: -webkit-optimize-contrast; image-rendering: high-quality; object-position: 50% 18%; }
+.is-3d .gl-tile { border-radius: 6px; }
+.is-3d .gl-tile.is-hot { outline-width: 4px; outline-offset: -4px; }
+.is-3d .gl-shade {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 30%),
+    radial-gradient(circle at 50% 50%, rgba(7, 13, 40, 0) 86%, rgba(7, 13, 40, 0.12) 95%, rgba(7, 13, 40, 0.34) 100%);
+}
+
+/* until every photo has loaded, the globe is a soft glowing ball with a "Loading photos…" note; then the photos fade in together */
+.is-3d .gl-stage { opacity: 0; transition: opacity 0.45s ease; }
+.is-3d.is-ready .gl-stage { opacity: 1; }
+.gl-globe.is-3d::before,
+.gl-globe.is-boot::before {
+  content: 'Loading photos…';
+  position: absolute;
+  inset: 5.5%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #ffffff 0%, #e6ecff 55%, #c9d6ff 100%);
+  color: #5b6a94;
+  font: 700 14px / 1 'Manrope', sans-serif;
+  letter-spacing: 0.04em;
+  animation: gl-wait 1.4s ease-in-out infinite alternate;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+.gl-globe.is-3d.is-ready::before { opacity: 0; animation: none; }
+@keyframes gl-wait { from { filter: brightness(1); } to { filter: brightness(0.94); } }
+
+/* desktop: four photos at a time fly from the globe to the four corners of the section (the flight itself is animated
+   in gallery.js), rest there with a slow float, and fly back */
+.gl-pop.is-corner { transition: none; will-change: transform, opacity; }
+.gl-pop.is-corner.is-on { box-shadow: 0 30px 56px -22px rgba(8, 13, 40, 0.6), 0 0 0 1px rgba(15, 29, 74, 0.08); }
+/* resting: a gentle float, each card a little out of step with the others */
+.gl-pop.is-corner.is-rest { animation: gl-float 3.2s ease-in-out calc(var(--n, 0) * -0.7s) infinite; }
+@keyframes gl-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+/* the photo eases in from a slight zoom and the caption rises in once the card has landed */
+.gl-pop.is-corner.is-on img { animation: gl-pop-zoom 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--n, 0) * 0.17s) both; }
+.gl-pop.is-corner.is-on .gl-pop-cap { animation: gl-pop-cap 0.6s ease calc(1.05s + var(--n, 0) * 0.17s) both; }
+@keyframes gl-pop-zoom { from { scale: 1.16; } to { scale: 1; } }
+@keyframes gl-pop-cap { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+.gl-pop.is-corner { overflow: hidden; }
+
+/* the photo globe in full colour: a little brighter and richer */
+.is-3d .gl-stage { filter: brightness(1.06) contrast(1.04) saturate(1.1); }
+
+/* photos on the globe are not opened: no zoom cursor, no hover outline */
+.is-3d .gl-open, .gl-globe.is-3d { cursor: grab; }
+.gl-globe.is-3d.is-drag, .gl-globe.is-3d.is-drag .gl-open { cursor: grabbing; }
+.is-3d .gl-tile.is-hot { outline: none; }
+
+/* Smooth turning. The brightness lift is baked into the photo files (scripts/gallery-photos.mjs) instead of a filter
+   on the whole globe, which had the browser redraw and re-filter the entire 3D scene on every frame. The photos'
+   rounded corners went with it: each one needed its own mask. Far-side photos are hidden by gallery.js. */
+.is-3d .gl-stage { filter: none; }
+.is-3d .gl-tile { border-radius: 0; overflow: visible; }
+.is-3d .gl-tile[hidden] { display: none; }
+.is-3d .gl-open { background: #0c1640; }
+/* the two soft colour glows behind the title no longer drift: a blurred shape that moves is costly on phones */
+.gl-orb { animation: none; }
+
+/* The globe drawn on one surface by the graphics card (gallery.js): the photo tiles in the page are only its source */
+.is-gl .gl-grid { display: none; }
+.gl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- The gallery on black: a globe of photos in a regular grid, standing on a mirror floor ---------- */
+.gl-body { background: #000; }
+.gl-orb { display: none; }
+.gl-main .gl-title { color: #fff; }
+.gl-main .gl-about { color: #c3c8d6; }
+.gl-main .gl-hint { color: #8d93a6; }
+/* the photos sit on black; the round window and its navy inside are not needed (the far side is simply not drawn) */
+.is-gl .gl-stage { clip-path: none; background: none; }
+.gl-globe.is-gl::after { display: none; }
+/* the canvas runs below the globe's box: that is where the reflection is drawn (TALL in gallery.js) */
+.is-gl .gl-canvas { inset: 0 auto auto 0; width: 100%; height: 142%; pointer-events: none; }
+.gl-globe.is-gl + .gl-hint { margin-top: calc(min(100vw - 40px, 880px) * 0.38); position: relative; }
+/* only a soft darkening towards the globe's edge: no rim, no glow */
+.is-gl .gl-shade {
+  inset: 5.4%;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 78%, rgba(0, 0, 0, 0.16) 93%, rgba(0, 0, 0, 0.4) 100%);
+  box-shadow: none;
+}
+.gl-globe.is-gl::before,
+.gl-globe.is-boot::before { background: radial-gradient(circle at 36% 30%, #2a2c33 0%, #15161b 60%, #0a0a0d 100%); color: #9aa0b2; }
+/* the page header stays a clean white bar on the black page (it is see-through on the light pages) */
+.gl-body .co-nav { background: #fff; }
+/* the header stays at the top while the gallery scrolls: "clip" stops sideways overflow like "hidden" did, but
+   without breaking the header's sticky position */
+.gl-body { overflow-x: clip; }
+html:has(.gl-body) { overflow-x: clip; }
+.gl-body .co-nav { position: sticky; top: 0; z-index: 50; }
+/* no "Drag to spin the globe" line; the black space under the globe stays as it was */
+.gl-hint { visibility: hidden; }
+/* heading on two lines: "A Global Journey of Learning & Achievement" / "with Yaticorp X3" */
+.gl-title span { display: block; }
+@media (min-width: 700px) {
+  .gl-hero { max-width: 1240px; }
+  .gl-title { font-size: clamp(28px, 3.9vw, 56px); }
+  .gl-title span:first-child { white-space: nowrap; }
+}
+/* phones: the line "Every picture captures a moment…" is left out (desktop keeps it) */
+@media (max-width: 699.98px) {
+  .gl-about span:first-child { display: none; }
+}
+
+/* Before gallery.js has started, the page's own HTML already shows the globe as the dark "Loading photos…" ball, at the
+   globe's exact size and place, so it is on screen the moment the gallery opens (the script arrives a little later,
+   after the rest of the page's code). The flat photo grid stays out of sight until the script wraps it into the globe. */
+.gl-globe.is-boot { aspect-ratio: 1; margin-top: clamp(-46px, -4.4vw, -14px); }
+.gl-globe.is-boot .gl-stage { display: none; }
+.gl-globe.is-boot + .gl-hint { margin-top: calc(min(100vw - 40px, 880px) * 0.38); position: relative; }
+
+/* Place / event badge: on photos that show where they were taken or the event's name. A dark glass pill with a gold
+   edge and a gold icon (a pin for a place, a star for an event), a small gold "Venue" / "Event" line and the name.
+   On the card that pops out of the globe it sits over the top of the photo; in the viewer, above the caption. */
+.gl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid rgba(255, 211, 107, 0.6);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(10, 17, 46, 0.88), rgba(30, 48, 120, 0.8));
+  box-shadow: 0 10px 22px -10px rgba(4, 8, 26, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  text-align: left;
+}
+.gl-tag[hidden] { display: none; }
+.gl-tag svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ffe39a, #f2a81d);
+  box-shadow: 0 0 0 3px rgba(255, 211, 107, 0.18);
+  fill: none;
+  stroke: #121d48;
+  stroke-width: 2.3;
+  stroke-linejoin: round;
+}
+.gl-tag svg .is-fill { fill: #121d48; stroke: none; }
+.gl-tag > span { display: grid; gap: 2px; min-width: 0; }
+.gl-tag small { font: 800 12px / 1 'Manrope', sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #ffd36b; }
+.gl-tag b { font: 700 12px / 1.15 'Bricolage Grotesque', 'Manrope', sans-serif; letter-spacing: 0.01em; }
+/* on the pop-out card: over the top-left of the photo, sliding in just after the card has grown */
+.gl-pop .gl-tag { position: absolute; top: 12px; left: 12px; max-width: calc(100% - 24px); }
+.gl-pop.is-on .gl-tag { animation: gl-tag-in 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.3s both; }
+@keyframes gl-tag-in { from { opacity: 0; transform: translateY(-6px) scale(0.9); } }
+@media (max-width: 640px) {
+  .gl-pop .gl-tag { top: 8px; left: 8px; max-width: calc(100% - 16px); gap: 6px; padding: 3px 9px 3px 3px; }
+  .gl-pop .gl-tag svg { width: 19px; height: 19px; padding: 3px; }
+  .gl-pop .gl-tag small { font-size: 12px; }
+  .gl-pop .gl-tag b { font-size: 12px; }
+}
+/* in the photo viewer: a little larger, centred above the caption */
+.gl-box figcaption { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.gl-box .gl-tag { gap: 10px; padding: 6px 16px 6px 6px; }
+.gl-box .gl-tag svg { width: 30px; height: 30px; padding: 6px; }
+.gl-box .gl-tag small { font-size: 12px; }
+.gl-box .gl-tag b { font-size: 15px; }
+
+/* The ready-made picture of the finished globe (and its reflection), exactly where the live globe's canvas draws it.
+   It is on screen the moment the page opens; once every photo has loaded the live globe fades in over it, from the
+   same position, and only then starts turning — so the globe with its photos is there from the start, with no
+   "Loading photos…" ball. */
+.gl-still { position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: auto; aspect-ratio: 1 / 1.42; pointer-events: none; user-select: none; -webkit-user-drag: none; transition: opacity 0.4s ease 0.5s; }
+.gl-globe.is-ready .gl-still { opacity: 0; }
+.gl-globe .gl-stage { z-index: 1; }
+.gl-globe.is-boot::before, .gl-globe.is-3d::before { content: none; display: none; }
+/* without the live 3D globe (very old browsers) the photos are a plain grid and the picture is not shown */
+.gl-globe:not(.is-boot):not(.is-gl) .gl-still { display: none; }
+
+/* phones: the blue "Be part of the next picture" card comes up under the globe instead of below the fold. The hidden
+   hint line and the wall's bottom padding go, the reflection is shorter (the canvas is 1.22 box-heights tall here,
+   set in gallery.js), the globe keeps room for the visible part of it, and the card is drawn over its last stretch,
+   which has already faded to black */
+@media (max-width: 699.98px) {
+  .gl-hint { display: none; }
+  .gl-wall { padding-bottom: 0; }
+  .gl-globe.is-gl { margin-bottom: calc((100vw - 28px) * 0.17); }
+  .gl-cta { position: relative; z-index: 1; margin-top: 4px; padding: 16px 18px 18px; }
+  .gl-cta p { margin-bottom: 12px; }
+}
+
+/* ---------- The globe on the home page, above the pricing card: a black band, like the gallery page ---------- */
+.gl-home { position: relative; background: #000; padding: clamp(44px, 6vw, 84px) 0 0; overflow: hidden; }
+.gl-home-head { max-width: 1240px; margin: 0 auto; padding: 0 20px clamp(18px, 3vw, 34px); text-align: center; }
+.gl-home .gl-title { margin: 0; font: 800 clamp(24px, 3.4vw, 46px) / 1.12 'Bricolage Grotesque', 'Manrope', sans-serif; letter-spacing: -0.02em; color: #fff; }
+.gl-home .gl-title em { font-style: normal; color: #f5a524; }
+.gl-home-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 18px; border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 999px; font: 700 14px / 1 'Manrope', sans-serif; color: #fff; text-decoration: none; }
+.gl-home-link:hover { border-color: #fff; background: rgba(255, 255, 255, 0.08); }
+.gl-home-link svg { width: 16px; height: 16px; }
+
+/* the heading and the lines under it are on screen at once: no rise-in on load */
+.gl-title span, .gl-about { animation: none; }
+/* the heading and its lines stay above the globe's first picture (it used to cover the last two lines until the
+   live globe had loaded) */
+.gl-hero { position: relative; z-index: 2; }
+/* home globe: less empty black above the heading and between it and the globe (the "View the gallery" button is gone) */
+.gl-home { padding-top: clamp(22px, 2.6vw, 36px); }
+.gl-home-head { padding-bottom: clamp(6px, 1vw, 12px); }
+.gl-home { scroll-margin-top: 84px; }
+
+/* home globe on desktop: a smaller globe (it was 880px wide and filled the whole screen); the space kept under it
+   for the reflection shrinks with it. Phones keep their size. */
+@media (min-width: 700px) {
+  .gl-home .gl-globe { width: min(100%, 700px); }
+  .gl-home .gl-globe.is-gl + .gl-hint,
+  .gl-home .gl-globe.is-boot + .gl-hint { margin-top: calc(min(100vw - 40px, 700px) * 0.38); }
+  /* the blue card comes up over the faded end of the globe's reflection, so the section is shorter */
+  .gl-home .gl-cta { position: relative; z-index: 1; margin-top: -96px; }
+}
+/* the lines under the heading (the same as on the gallery page): on desktop only, phones keep the heading alone */
+@media (max-width: 699.98px) {
+  .gl-home .gl-about { display: none; }
+}
+
+/* ---------- phones: the home globe section fits one screen ----------
+   Below the fixed header, the heading, the globe with its reflection and the blue "Be a part of the journey" card all
+   show at once, on any phone height, with no empty black gap under the card. The section is one screen tall (less the
+   header); its bottom strip stays free for the floating Book Now row, which sits over the black there. The globe takes
+   the height that is left: the wall is a size container, so the globe sizes itself from the wall's height, never wider
+   than the screen and never under 160px (on a very short phone the section grows a little instead). gallery.js follows
+   the globe's width (ResizeObserver), so the 3D globe and its reflection are drawn at the new size. On short screens
+   (an iPhone SE with Safari's bars is about 550px tall) the heading and the card also get a little smaller (the svh
+   sizes below); from about 670px tall up they keep their usual sizes. */
+@media (max-width: 699.98px) {
+  .gl-home {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--nav-h) - env(safe-area-inset-top));
+    padding-top: clamp(12px, 2.6svh, 22px);
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top));
+  }
+  .gl-home > .gl-home-head { margin-inline: 0; }
+  .gl-home .gl-title { font-size: clamp(19px, 3.6svh, 24px); }
+  .gl-home > .gl-wall {
+    flex: 1 0 0;
+    min-height: 180px; /* 160px globe × 1.12 (the globe, less its pull-up, plus the visible reflection) */
+    margin: 0;
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .gl-home .gl-wall .gl-globe {
+    --gw: max(160px, min(100cqw, 100cqh / 1.12));
+    flex: none;
+    width: var(--gw);
+    margin: calc(var(--gw) * -0.05) auto calc(var(--gw) * 0.17);
+  }
+  .gl-home > .gl-cta { margin: 4px 14px 0; padding: clamp(10px, 2.4svh, 16px) 18px clamp(12px, 2.7svh, 18px); }
+  .gl-home .gl-cta h2 { font-size: clamp(18px, 3.3svh, 22px); }
+  .gl-home .gl-cta p { font-size: clamp(13.5px, 2.3svh, 15.5px); margin-bottom: clamp(8px, 1.8svh, 12px); }
+}
+
+/* home page, phones: the call to order is one sentence, on two lines ("Start learning with Yaticorp X3," / "where
+   dreams become possibilities."), with no line under it; the room that line kept goes under the heading, and the
+   size follows the screen's width so each half stays on its one line. Desktop (and the gallery page) keep the
+   heading with its line under it. */
+.gl-cta-mob { display: none; }
+@media (max-width: 699.98px) {
+  .gl-home .gl-cta .gl-cta-desk { display: none; }
+  .gl-home .gl-cta .gl-cta-mob { display: inline; }
+  .gl-home .gl-cta-mob > span { display: block; white-space: nowrap; }
+  .gl-home .gl-cta h2 { margin-bottom: 14px; font-size: min(22px, 4.9vw); }
+}
+
+/* phones: a smaller blue card (less padding, smaller words and button, a little narrower), and the globe above it
+   bigger: it takes the height the card gives up and may now run out to the screen's edges (centred over the
+   section's sides) instead of stopping at the column's width */
+@media (max-width: 699.98px) {
+  .gl-home > .gl-cta { margin: 2px 26px 0; padding: clamp(9px, 1.8svh, 12px) 14px clamp(10px, 2svh, 14px); border-radius: 22px; }
+  .gl-home .gl-cta h2 { margin-bottom: 9px; font-size: min(18px, 4.3vw); }
+  .gl-home .gl-cta .gl-btn { gap: 8px; padding: 9px 20px; font-size: 14px; }
+  .gl-home .gl-cta .gl-btn svg { width: 16px; height: 16px; }
+  .gl-home .gl-wall .gl-globe { --gw: max(160px, min(100vw, 100cqh / 1.17)); align-self: center; margin-top: 0; }
+  /* the heading always shows whole, above the globe's glow */
+  .gl-home > .gl-home-head { position: relative; z-index: 2; }
+}
+
+/* phones: a clear gap between the blue card and the docked Order bar under it (the bar is about 74px tall, and on
+   phones with larger text the card used to run into it) */
+@media (max-width: 699.98px) {
+  .gl-home { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}

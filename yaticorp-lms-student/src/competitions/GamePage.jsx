@@ -226,6 +226,15 @@ export default function GamePage() {
         if (seenStatus === 'active' && game.status === 'finished') setCheer(true);
         if (seenStatus === 'waiting' && game.status === 'active' && game.online) setMatched(true);
     }
+    // A game with a "get ready" count of its own shows the intro for exactly that count: once round 1 opens the
+    // intro goes, so it never covers the first thing to watch (2026-12-21: it hid the start of Sequence's first
+    // sequence, its 4.5 seconds outlasting the 4-second count).
+    const [seenPhase, setSeenPhase] = useState(null);
+    const phaseNow = game?.status === 'active' ? game.view?.phase ?? null : null;
+    if (phaseNow !== seenPhase) {
+        setSeenPhase(phaseNow);
+        if (seenPhase === 'ready' && matched) setMatched(false);
+    }
     useEffect(() => {
         if (!matched) return undefined;
         const t = setTimeout(() => setMatched(false), 4500);

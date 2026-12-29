@@ -16,7 +16,7 @@ import { RewardsFields, EntryFeeField } from '../competitions/shared';
  * The platform admin's Quiz Arena, or a hosting college's own (its question
  * bank and contests), by the panel it is opened in.
  */
-const inOrg = () => window.location.pathname.startsWith('/organization');
+export const inOrg = () => window.location.pathname.startsWith('/organization');
 export const arenaApi = () => (inOrg() ? '/competitions/org/host/arena' : '/competitions/arena/admin');
 /** A Quiz Arena page's address in this panel. */
 export const arenaPath = (p) => `${inOrg() ? '/organization' : ''}${p}`;

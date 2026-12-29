@@ -202,12 +202,10 @@ const redeem = async (req, res) => {
 };
 
 // @route POST /api/rewards/wallet/withdraw { amount, method }
+// Closed (2026-12-23): wallet balances are points for use inside the platform only and are never cashed out
+// (App Store / Google Play rules on real-money rewards). Old requests stay readable and the admin can still decide them.
 const withdraw = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id).select('accountType walletAccess name').lean();
-    const result = await S.wallet.requestWithdrawal({ user: { ...user, _id: req.user._id }, amount: req.body.amount, method: req.body.method });
-    res.status(201).json(result);
-  } catch (error) { err(res, error); }
+  res.status(403).json({ code: 'WITHDRAW_OFF', message: 'Wallet points can’t be cashed out. Use them to unlock courses and features in YATICORPX3.' });
 };
 
 // @route GET /api/rewards/wallet/withdrawals

@@ -1,0 +1,2343 @@
+import { initPullToRefresh } from './pull-refresh.js';
+import { renderClubCard } from './clubcard.js';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip } from 'chart.js';
+import { BANKS } from './coupon-offers.js';
+// Admin dashboard: totals + paid orders + stage buttons. Talks to /api/admin/* using an HttpOnly session cookie
+// (set by the server at sign-in; scripts can't read it, so nothing secret is stored in the browser).
+const $ = (s) => document.querySelector(s);
+
+// Smooth scroll, as on the rest of the site. Dialogs and inner scroll areas (the side drawer, payment details)
+// keep their own scrolling; people who ask their system for less motion get the normal scroll.
+const lenis = matchMedia('(prefers-reduced-motion: reduce)').matches
+  ? null
+  : new Lenis({
+      lerp: 0.09,
+      autoRaf: true,
+      allowNestedScroll: true,
+      prevent: (node) => !!node.closest?.('dialog, [data-lenis-prevent]'),
+    });
+const STAGES = ['accepted', 'packed', 'dispatched', 'delivered'];
+const LABEL = { accepted: 'Accepted', packed: 'Packed', dispatched: 'Dispatched', delivered: 'Delivered', returned: 'Returned' };
+const ALL_STAGES = [...STAGES, 'returned'];
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
+
+try { sessionStorage.removeItem('x3-admin'); } catch {} // old token-based sessions
+let state = { stage: 'all', q: '', page: 1, pages: 1, only: '', period: 'all' }; // only: '' | 'paid' | 'today'
+let role = 'admin'; // 'admin' (the super admin: every page) or 'nepal' (the Nepal office manager: the Nepal list only)
+let period = 'all'; // the report period shown on Overview and Payments (header switch)
+const PERIOD_LABEL = { today: 'Today', yesterday: 'Yesterday', '7d': 'Last 7 days', '30d': 'Last 30 days', all: 'All time' };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    ...opts,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'x3-admin', ...(opts.headers || {}) },
+  });
+  if (r.status === 401) {
+    signOut();
+    throw new Error('Please sign in again.');
+  }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+
+function signOut(tellServer = false) {
+  if (typeof es !== 'undefined') es?.close();
+  if (tellServer) fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'X-Requested-With': 'x3-admin' } }).catch(() => {}); // keepalive: the page leaves right after
+  $('#adApp').hidden = true;
+  $('#adLogin').hidden = false;
+}
+function signedIn(as) {
+  role = as === 'nepal' ? 'nepal' : 'admin';
+  document.body.dataset.role = role; // admin.css hides everything but the Nepal list for a manager
+  $('#adLogin').hidden = true;
+  $('#adApp').hidden = false;
+  if (role === 'nepal') return setView('nepal'); // opens the manager's Overview or Registered page; no live feed, no other page
+  if (!VIEWS[document.body.dataset.view] || document.body.dataset.view === 'nepal') setView(location.hash.slice(1));
+  loadAll();
+  connectLive();
+  if (document.body.dataset.view === 'offer') loadOffer();
+  loadClubCards(); // also fills the "to print" count in the menu
+}
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('#loginMsg');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('#adEmail').value.trim()) || !$('#adPw').value) {
+    msg.className = 'co-msg is-error';
+    msg.textContent = 'Enter your email and password.';
+    return;
+  }
+  msg.className = 'co-msg';
+  msg.textContent = 'Signing in…';
+  try {
+    const r = await fetch('/api/admin/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'x3-admin' }, body: JSON.stringify({ email: $('#adEmail').value.trim(), password: $('#adPw').value }) });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || d?.ok !== true) {
+      throw new Error(d?.error || 'The sign-in service is unavailable. Please try again shortly.');
+    }
+    $('#adPw').value = '';
+    msg.textContent = '';
+    signedIn(d.role);
+  } catch (err) {
+    msg.className = 'co-msg is-error';
+    msg.textContent = err instanceof TypeError ? 'Couldn’t connect to the sign-in service. Check your connection and try again.' : err.message;
+  }
+});
+/* ---------- phones: the sections live in a side drawer opened from the top bar ---------- */
+{
+  const btn = $('#adMenu');
+  const scrim = document.createElement('div');
+  scrim.className = 'ad-scrim';
+  document.body.append(scrim);
+  const setNav = (open) => {
+    document.body.classList.toggle('ad-nav-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+  btn.addEventListener('click', () => setNav(!document.body.classList.contains('ad-nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && setNav(false));
+  $('#adNav').addEventListener('click', (e) => e.target.closest('a') && setNav(false));
+  window.matchMedia('(min-width: 821px)').addEventListener('change', (e) => e.matches && setNav(false));
+}
+
+$('#logoutBtn').addEventListener('click', () => {
+  signOut(true);
+  // signing out here signs out of the platform admin too, or opening this page again would sign straight back in
+  try { LMS_SIGN_IN.forEach((k) => localStorage.removeItem(k)); } catch {}
+  // signed out → the sign-in page (Back won't reopen the dashboard): the one admin's sign-in at /admin/login, or
+  // for a Nepal office manager, who signs in on this page, this page's own form
+  window.location.replace(role === 'nepal' ? '/yatiadmin' : '/admin/login');
+});
+$('#refreshBtn').addEventListener('click', () => loadAll());
+const ymd = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const panel = $('#exportPanel');
+function setRange(r) {
+  const now = new Date();
+  const from = new Date(now);
+  if (r === 'today') {
+    $('#expFrom').value = $('#expTo').value = ymd(now);
+  } else if (r === '7') {
+    from.setDate(from.getDate() - 6);
+    $('#expFrom').value = ymd(from);
+    $('#expTo').value = ymd(now);
+  } else if (r === 'month') {
+    $('#expFrom').value = ymd(now).slice(0, 8) + '01';
+    $('#expTo').value = ymd(now);
+  } else {
+    $('#expFrom').value = $('#expTo').value = '';
+  }
+  document.querySelectorAll('.ad-quick button').forEach((b) => b.classList.toggle('is-on', b.dataset.range === r));
+  $('#expErr').textContent = '';
+}
+function togglePanel(open) {
+  panel.hidden = !open;
+  $('#exportBtn').setAttribute('aria-expanded', String(open));
+}
+$('#exportBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (panel.hidden && !$('#expFrom').value && !$('#expTo').value) setRange('month');
+  togglePanel(panel.hidden);
+});
+document.querySelectorAll('.ad-quick button').forEach((b) => b.addEventListener('click', () => setRange(b.dataset.range)));
+['expFrom', 'expTo'].forEach((id) =>
+  $('#' + id).addEventListener('input', () => {
+    document.querySelectorAll('.ad-quick button').forEach((b) => b.classList.remove('is-on'));
+    $('#expErr').textContent = '';
+  })
+);
+document.addEventListener('click', (e) => {
+  if (!panel.hidden && !e.target.closest('.ad-export')) togglePanel(false);
+});
+document.addEventListener('keydown', (e) => e.key === 'Escape' && togglePanel(false));
+panel.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const from = $('#expFrom').value;
+  const to = $('#expTo').value;
+  if (from && to && from > to) {
+    $('#expErr').textContent = '“From” must be on or before “To”.';
+    return;
+  }
+  const q = new URLSearchParams();
+  if (from) q.set('from', from);
+  if (to) q.set('to', to);
+  try {
+    const r = await fetch(`/api/admin/orders.csv?${q}`, { credentials: 'same-origin' });
+    if (r.status === 401) return signOut();
+    if (!r.ok) throw new Error();
+    const name = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'x3-orders.csv';
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    togglePanel(false);
+  } catch {
+    $('#expErr').textContent = 'Export failed. Please try again.';
+  }
+});
+// what an order is for: the kit (with how many) or a plan
+const itemOf = (o) => (o.item && o.item !== 'YaticorpX3' ? o.item : `Yaticorp X3 × ${o.qty || 1}${o.pack?.name ? ` · ${o.pack.name}` : ''}${o.coupon?.code ? ` · coupon ${o.coupon.code}${o.coupon.payMismatch ? ' (not paid the way the offer asks)' : ''}` : ''}`); // a student offer is named after the kits
+
+function draftGroups(items) {
+  let previousDay;
+  return items.map((draft) => {
+    const day = dayKey(draft.updatedAt);
+    const heading = day === previousDay ? '' :
+      `<tr class="ad-day"><td colspan="6"><b>${esc(dayLabel(draft.updatedAt))}</b></td></tr>`;
+    previousDay = day;
+    const c = draft.customer;
+    const address = [c.address, c.area, c.taluk, c.district, c.state, c.pin].filter(Boolean).join(', ');
+    const values = [timeOnly(draft.updatedAt), c.name, c.phone, address, itemOf(draft), draft.ipAddress || 'Not recorded'];
+    return heading + '<tr>' + values.map((value) => `<td>${esc(value || '—')}</td>`).join('') + '</tr>';
+  }).join('');
+}
+
+let draftPage = 1;
+let draftLoad = 0;
+async function loadDrafts() {
+  if (document.body.dataset.view !== 'drafts' || !$('#draftRows')) return;
+  const request = ++draftLoad;
+  try {
+    const d = await api(`/api/admin/checkout-drafts?page=${draftPage}`);
+    if (request !== draftLoad) return;
+    if (draftPage > d.pages) {
+      draftPage = d.pages;
+      return loadDrafts();
+    }
+    $('#draftRows').innerHTML = draftGroups(d.items) || '<tr><td colspan="6" class="ad-empty">No incomplete checkouts yet.</td></tr>';
+    const count = `${d.total} incomplete checkout${d.total === 1 ? '' : 's'}`;
+    $('#draftInfo').textContent = d.pages > 1 ? `${count} · page ${d.page} of ${d.pages}` : count;
+    $('#draftPageControls').hidden = d.pages <= 1;
+    $('#draftPrev').disabled = d.page <= 1;
+    $('#draftNext').disabled = d.page >= d.pages;
+  } catch (error) {
+    if (request === draftLoad) $('#draftRows').innerHTML = `<tr><td colspan="6" class="ad-empty">${esc(error.message)}</td></tr>`;
+  }
+}
+$('#draftPrev')?.addEventListener('click', () => { draftPage = Math.max(1, draftPage - 1); loadDrafts(); });
+$('#draftNext')?.addEventListener('click', () => { draftPage++; loadDrafts(); });
+setInterval(() => {
+  if (!document.hidden && !$('#adApp').hidden && document.body.dataset.view === 'drafts') loadDrafts();
+}, 15000);
+
+/* ---------- Student details: what students typed on the checkout's student step, saved as they fill it in ---------- */
+const dobText = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? new Date(`${v}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+function studentGroups(items) {
+  let previousDay;
+  return items.map((entry) => {
+    const day = dayKey(entry.updatedAt);
+    const heading = day === previousDay ? '' :
+      `<tr class="ad-day"><td colspan="7"><b>${esc(dayLabel(entry.updatedAt))}</b></td></tr>`;
+    previousDay = day;
+    const s = entry.student || {};
+    const values = [timeOnly(entry.updatedAt), [s.firstName, s.lastName].filter(Boolean).join(' '), s.phone, s.level, dobText(s.dob), s.institution];
+    const order = entry.ordered ? `<span class="ad-pill is-paid">Ordered${entry.orderId ? ` · ${esc(entry.orderId)}` : ''}</span>` : '<span class="ad-pill">Not ordered</span>';
+    return heading + '<tr>' + values.map((value) => `<td>${esc(value || '—')}</td>`).join('') + `<td>${order}</td></tr>`;
+  }).join('');
+}
+let studentPage = 1;
+let studentLoad = 0;
+async function loadStudents() {
+  if (document.body.dataset.view !== 'students' || !$('#studentRows')) return;
+  const request = ++studentLoad;
+  try {
+    const d = await api(`/api/admin/student-details?page=${studentPage}`);
+    if (request !== studentLoad) return;
+    if (studentPage > d.pages) {
+      studentPage = d.pages;
+      return loadStudents();
+    }
+    $('#studentRows').innerHTML = studentGroups(d.items) || '<tr><td colspan="7" class="ad-empty">No student details yet.</td></tr>';
+    const count = `${d.total} student${d.total === 1 ? '' : 's'}`;
+    $('#studentInfo').textContent = d.pages > 1 ? `${count} · page ${d.page} of ${d.pages}` : count;
+    $('#studentPageControls').hidden = d.pages <= 1;
+    $('#studentPrev').disabled = d.page <= 1;
+    $('#studentNext').disabled = d.page >= d.pages;
+  } catch (error) {
+    if (request === studentLoad) $('#studentRows').innerHTML = `<tr><td colspan="7" class="ad-empty">${esc(error.message)}</td></tr>`;
+  }
+}
+$('#studentPrev')?.addEventListener('click', () => { studentPage = Math.max(1, studentPage - 1); loadStudents(); });
+$('#studentNext')?.addEventListener('click', () => { studentPage++; loadStudents(); });
+setInterval(() => {
+  if (!document.hidden && !$('#adApp').hidden && document.body.dataset.view === 'students') loadStudents();
+}, 15000);
+
+/* ---------- Nepal: everyone from Nepal who typed their details at checkout ----------
+   Details submitted on the last step (no payment is taken online for Nepal) and checkouts not finished — both
+   "entered" — and confirmed orders ("ordered"), newest first. The super admin sees it as the
+   Nepal page, with the manager accounts under it; a Nepal office manager sees this page alone. */
+const np = { show: '', q: '', page: 1, load: 0 };
+const NP_TITLE = { '': 'Everyone from Nepal', submitted: 'Details submitted', unfinished: 'Not finished' };
+const telLink = (n) => `<a class="ad-np-tel" href="tel:${esc(n)}">${esc(n)}</a>`;
+const CALL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.500l1.800 4.500-2.300 1.500a11 11 0 0 0 6 6l1.500-2.300L20 15.500V19a1.500 1.500 0 0 1-1.600 1.500C10.600 20 4 13.400 3.500 5.600A1.500 1.500 0 0 1 5 4z" /></svg>';
+// what the office did about a person: picked from this list, with a note written beside it (saved as soon as either changes)
+const NP_FOLLOW = [['', 'New'], ['called', 'Called'], ['no_answer', 'No answer'], ['callback', 'Call back later'], ['confirmed', 'Order confirmed'], ['delivered', 'Kit delivered'], ['not_interested', 'Not interested']];
+function nepalFollow(e, name) {
+  if (!e.key) return '—';
+  const f = e.followup || {};
+  return `<div class="ad-np-fu" data-key="${esc(e.key)}">
+    <select class="ad-np-fu-s" data-status="${esc(f.status || '')}" aria-label="Follow-up status for ${esc(name)}">${NP_FOLLOW.map(([v, text]) => `<option value="${v}"${v === (f.status || '') ? ' selected' : ''}>${text}</option>`).join('')}</select>
+    <input class="ad-np-fu-n" type="text" maxlength="300" value="${esc(f.note || '')}" placeholder="Write a note" aria-label="Note for ${esc(name)}" />
+    <small class="ad-np-fu-at">${f.updatedAt ? `Updated ${esc(fmt(f.updatedAt))}` : ''}</small>
+  </div>`;
+}
+const nepalStatus = (e) =>
+  e.kind === 'ordered'
+    ? `<span class="ad-pill is-paid">Ordered${e.orderId ? ` · ${esc(e.orderId)}` : ''}</span>${LABEL[e.stage] ? `<small>${LABEL[e.stage]}</small>` : ''}`
+    : e.via === 'form'
+      ? `<span class="ad-pill is-sent">Details submitted</span><small>${e.ref ? `Ref ${esc(e.ref)} · ` : ''}to be called</small>`
+      : '<span class="ad-pill is-wait">Not finished</span><small>left the checkout</small>';
+function paintNepalTotals(t) {
+  $('#npAll').textContent = t.all.toLocaleString('en-IN');
+  $('#npSubmitted').textContent = t.submitted.toLocaleString('en-IN');
+  $('#npUnfinished').textContent = t.unfinished.toLocaleString('en-IN');
+}
+function nepalRows(items) {
+  let previousDay;
+  return items.map((e) => {
+    const day = dayKey(e.at);
+    const heading = day === previousDay ? '' : `<tr class="ad-day"><td colspan="7"><b>${esc(dayLabel(e.at))}</b></td></tr>`;
+    previousDay = day;
+    const s = e.student || {};
+    const c = e.customer || {};
+    const student = [s.firstName, s.lastName].filter(Boolean).join(' ');
+    const phones = [...new Set([c.phone, s.phone].filter(Boolean))];
+    const address = [c.address, c.area, c.taluk, c.district, c.state, c.pin].filter(Boolean).join(', ');
+    // the person to deliver to is named only when it is someone other than the student
+    const contact = c.name && c.name.toLowerCase() !== student.toLowerCase() && student ? `<b>${esc(c.name)}</b>` : '';
+    return `${heading}<tr>
+      <td>${esc(timeOnly(e.at))}</td>
+      <td><b>${esc(student || c.name || '—')}</b>${[s.level, s.institution].filter(Boolean).map((x) => `<small>${esc(x)}</small>`).join('')}</td>
+      <td>${phones.length ? `<div class="ad-np-phone">${phones.map(telLink).join('')}<a class="ad-np-call" href="tel:${esc(phones[0])}" aria-label="Call ${esc(student || c.name || phones[0])}">${CALL_ICON}Call</a></div>` : '—'}</td>
+      <td>${contact}${address ? `<span>${esc(address)}</span>` : contact ? '' : '—'}</td>
+      <td>${esc(itemOf(e))}</td>
+      <td>${nepalStatus(e)}</td>
+      <td>${nepalFollow(e, student || c.name || 'this person')}</td>
+    </tr>`;
+  }).join('');
+}
+// someone is picking a status or writing a note: the list is not redrawn under them
+const nepalEditing = () => $('#npRows')?.contains(document.activeElement) && document.activeElement.matches('select, input');
+// the status list or the note changed: saved at once, and the cell says so
+$('#npRows')?.addEventListener('change', async (e) => {
+  const cell = e.target.closest('.ad-np-fu');
+  if (!cell) return;
+  const said = cell.querySelector('.ad-np-fu-at');
+  const body = e.target.matches('select') ? { status: e.target.value } : { note: e.target.value.trim() };
+  if (e.target.matches('select')) e.target.dataset.status = e.target.value; // its colour follows the status
+  said.className = 'ad-np-fu-at';
+  said.textContent = 'Saving…';
+  try {
+    const d = await api('/api/admin/nepal/followup', { method: 'PATCH', body: JSON.stringify({ key: cell.dataset.key, ...body }) });
+    said.classList.add('is-ok');
+    said.textContent = `Saved · ${fmt(d.updatedAt)}`;
+  } catch (error) {
+    said.classList.add('is-error');
+    said.textContent = error.message;
+  }
+});
+// Enter in the note saves it (the box gives up the cursor, which is what saves)
+$('#npRows')?.addEventListener('keydown', (e) => e.key === 'Enter' && e.target.matches('.ad-np-fu-n') && e.target.blur());
+async function loadNepal(quiet = false) {
+  if (document.body.dataset.view !== 'nepal' || !$('#npRows')) return;
+  if (quiet && nepalEditing()) return; // a refresh nobody asked for waits until the follow-up being typed is saved
+  const request = ++np.load;
+  try {
+    const d = await api(`/api/admin/nepal?page=${np.page}&show=${np.show}&q=${encodeURIComponent(np.q)}`);
+    if (request !== np.load) return;
+    if (np.page > d.pages) {
+      np.page = d.pages;
+      return loadNepal();
+    }
+    const none = np.q ? `No one matches “${esc(np.q)}”.` : np.show === 'submitted' ? 'No one has submitted their details yet.' : np.show === 'unfinished' ? 'No unfinished checkouts: everyone who started has submitted their details.' : 'No one from Nepal has registered yet. They will show here as soon as someone fills in the checkout.';
+    if (quiet && nepalEditing()) return;
+    $('#npRows').innerHTML = nepalRows(d.items) || `<tr><td colspan="7" class="ad-empty">${none}</td></tr>`;
+    paintNepalTotals(d.totals);
+    const count = `${d.total} ${d.total === 1 ? 'person' : 'people'}`;
+    $('#npInfo').textContent = d.pages > 1 ? `${count} · page ${d.page} of ${d.pages}` : count;
+    $('#npPageControls').hidden = d.pages <= 1;
+    $('#npPrev').disabled = d.page <= 1;
+    $('#npNext').disabled = d.page >= d.pages;
+  } catch (error) {
+    if (request === np.load && !quiet) $('#npRows').innerHTML = `<tr><td colspan="7" class="ad-empty">${esc(error.message)}</td></tr>`;
+  }
+}
+// the three figures are the filter
+document.querySelectorAll('[data-np-show]').forEach((btn) =>
+  btn.addEventListener('click', () => {
+    np.show = btn.dataset.npShow;
+    np.page = 1;
+    document.querySelectorAll('[data-np-show]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    $('#npTitle').textContent = NP_TITLE[np.show];
+    // on the manager's Overview a figure opens the list narrowed to it
+    if (role === 'nepal' && document.body.dataset.np === 'overview') setNepalPage('registered', true);
+    else loadNepal();
+  })
+);
+
+/* The Nepal office manager's two pages: Overview (the figures, registrations per day, the newest few) and
+   Registered (the figures as the filter, and the full list). The super admin sees figures, list and manager
+   access together on the one Nepal page. */
+const NP_PAGES = { overview: 'Overview', registered: 'Registered' };
+function setNepalPage(page, push = false) {
+  if (!NP_PAGES[page]) page = 'overview';
+  document.body.dataset.np = page;
+  $('#viewTitle').textContent = NP_PAGES[page];
+  document.querySelectorAll('.ad-side-nav a[data-np-go]').forEach((a) => a.classList.toggle('is-on', a.dataset.npGo === page));
+  if (push && location.hash !== '#' + page) history.pushState(null, '', '#' + page);
+  if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+  else window.scrollTo({ top: 0 });
+  if ($('#adApp').hidden) return;
+  if (page === 'overview') loadNepalDash();
+  else loadNepal();
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-np-go]');
+  if (!a) return;
+  e.preventDefault();
+  // the super admin has it all on one page: "View all" goes down to the list there
+  if (role !== 'nepal') return lenis ? lenis.scrollTo($('.ad-np-list'), { offset: -96 }) : $('.ad-np-list').scrollIntoView({ block: 'start' }); // (-96: clear of the sticky header)
+  setNepalPage(a.dataset.npGo, true);
+});
+let npDashLoad = 0;
+let npDays = []; // the last 30 days: [{ day, submitted, unfinished }]
+let npRange = 14;
+let npChart = null;
+// the chart's two series (checked for colour-blind separation): submitted is the solid line, not finished the dashed one
+const NPC = { sub: '#2453e6', unf: '#c2620a' };
+const npDayText = (day, opts) => new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', opts);
+function renderNepalChart() {
+  const canvas = $('#npCanvas');
+  if (!canvas) return;
+  const days = npDays.slice(-npRange);
+  const both = (d) => d.submitted + d.unfinished;
+  const total = days.reduce((n, d) => n + both(d), 0);
+  // against the same number of days just before (only when those days are loaded: the 30-day view has none)
+  const before = npDays.length >= npRange * 2 ? npDays.slice(-npRange * 2, -npRange).reduce((n, d) => n + both(d), 0) : null;
+  const diff = before == null ? '' : total === before ? ' · same as the period before' : ` · ${Math.abs(total - before).toLocaleString('en-IN')} ${total > before ? 'more' : 'fewer'} than the ${npRange} days before`;
+  $('#npTrendTotal').textContent = total.toLocaleString('en-IN');
+  $('#npTrendMeta').textContent = `in the last ${npRange} days${diff}`;
+  $('#npTrendEmpty').hidden = total > 0;
+  canvas.setAttribute('aria-label', `Registrations per day for the last ${npRange} days: ${days.reduce((n, d) => n + d.submitted, 0)} submitted their details, ${days.reduce((n, d) => n + d.unfinished, 0)} did not finish`);
+  const labels = days.map((d, i) => (i === days.length - 1 ? 'Today' : npDayText(d.day, { day: 'numeric', month: 'short' })));
+  if (npChart) {
+    npChart.$days = days;
+    npChart.data.labels = labels;
+    npChart.data.datasets[0].data = days.map((d) => d.submitted);
+    npChart.data.datasets[1].data = days.map((d) => d.unfinished);
+    npChart.update();
+    return;
+  }
+  const dot = (colour) => ({ pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#fff', pointHoverBorderColor: colour, pointHoverBorderWidth: 2.5, pointHitRadius: 12 });
+  npChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Details submitted',
+          data: days.map((d) => d.submitted),
+          borderColor: NPC.sub,
+          borderWidth: 2,
+          cubicInterpolationMode: 'monotone',
+          fill: true,
+          backgroundColor: (c) => {
+            const area = c.chart.chartArea;
+            if (!area) return 'rgba(36, 83, 230, 0.1)';
+            const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, 'rgba(36, 83, 230, 0.2)');
+            g.addColorStop(1, 'rgba(36, 83, 230, 0)');
+            return g;
+          },
+          ...dot(NPC.sub),
+          order: 1,
+        },
+        { label: 'Not finished', data: days.map((d) => d.unfinished), borderColor: NPC.unf, borderWidth: 2, borderDash: [5, 4], cubicInterpolationMode: 'monotone', fill: false, ...dot(NPC.unf), order: 2 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450 },
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 8, right: 8 } },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { color: CH.axis },
+          ticks: {
+            autoSkip: true, autoSkipPadding: 16, maxRotation: 0, padding: 8,
+            color: (c) => (c.index === c.chart.data.labels.length - 1 ? CH.ink : CH.muted),
+            font: (c) => ({ size: 11, weight: c.index === c.chart.data.labels.length - 1 ? 700 : 500 }),
+          },
+        },
+        y: { beginAtZero: true, suggestedMax: 4, border: { display: false }, grid: { color: CH.grid, drawTicks: false }, ticks: { precision: 0, maxTicksLimit: 5, padding: 12, color: CH.muted, font: { size: 11, weight: 500 } } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff', borderColor: CH.grid, borderWidth: 1, cornerRadius: 10, padding: 12, caretSize: 0, caretPadding: 12,
+          boxWidth: 8, boxHeight: 8, usePointStyle: true,
+          titleColor: CH.ink, titleFont: { size: 12.5, weight: 700 }, titleMarginBottom: 8,
+          bodyColor: CH.text, bodyFont: { size: 12.5, weight: 500 }, bodySpacing: 5,
+          callbacks: {
+            title: (items) => npDayText(items[0].chart.$days[items[0].dataIndex].day, { weekday: 'short', day: 'numeric', month: 'short' }),
+            label: (item) => ` ${Number(item.raw).toLocaleString('en-IN')} ${item.datasetIndex === 0 ? 'submitted their details' : 'did not finish'}`,
+            labelColor: (item) => ({ borderColor: item.datasetIndex === 0 ? NPC.sub : NPC.unf, backgroundColor: item.datasetIndex === 0 ? NPC.sub : NPC.unf }),
+          },
+        },
+      },
+    },
+    plugins: [guide],
+  });
+  npChart.$days = days;
+}
+$('#npRange')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-days]');
+  if (!b) return;
+  npRange = Number(b.dataset.days);
+  document.querySelectorAll('#npRange button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  renderNepalChart();
+});
+// a ranked list of bars (province, class, district, school): the longest bar is the most common
+function nepalRank(id, rows, none) {
+  const most = Math.max(1, ...rows.map((r) => r.n));
+  $(id).innerHTML = rows.length
+    ? rows.map((r) => `<li title="${esc(r.name)}: ${r.n}"><span>${esc(r.name)}</span><b>${r.n.toLocaleString('en-IN')}</b><i><em style="width:${Math.max(2, Math.round((r.n / most) * 100))}%"></em></i></li>`).join('')
+    : `<li class="ad-empty">${none}</li>`;
+}
+async function loadNepalDash() {
+  // the manager's Overview page, or the super admin's Nepal page (which shows the charts above the list)
+  if (document.body.dataset.view !== 'nepal' || (role === 'nepal' && document.body.dataset.np !== 'overview')) return;
+  const request = ++npDashLoad;
+  try {
+    const d = await api('/api/admin/nepal?page=1&stats=1');
+    if (request !== npDashLoad) return;
+    paintNepalTotals(d.totals);
+    npDays = d.stats.days;
+    renderNepalChart();
+    // form completion: of everyone who started, how many sent their details (an old paid order counts as sent)
+    const sent = d.totals.submitted + d.totals.ordered;
+    const left = d.totals.unfinished;
+    const all = sent + left;
+    $('#npRate').textContent = all ? `${Math.round((sent / all) * 100)}%` : '—';
+    $('#npRateText').textContent = all ? 'of the people who started the checkout submitted their details' : 'No one has started the checkout yet';
+    $('#npSplit').style.setProperty('--sub-share', all ? sent / all : 0);
+    $('#npSplit').classList.toggle('is-empty', !all);
+    $('#npSplit').setAttribute('aria-label', `${sent} submitted their details, ${left} did not finish`);
+    $('#npKeySub').textContent = sent.toLocaleString('en-IN');
+    $('#npKeyUnf').textContent = left.toLocaleString('en-IN');
+    const sum = (rows) => rows.reduce((n, x) => n + x.submitted + x.unfinished, 0);
+    const week = sum(npDays.slice(-7));
+    const weekBefore = sum(npDays.slice(-14, -7));
+    $('#npToday').textContent = sum(npDays.slice(-1)).toLocaleString('en-IN');
+    $('#npWeek').textContent = week.toLocaleString('en-IN');
+    $('#npWeekDelta').textContent = week === weekBefore ? 'same as the week before' : `${Math.abs(week - weekBefore)} ${week > weekBefore ? 'more' : 'fewer'} than the week before`;
+    nepalRank('#npProvinces', d.stats.provinces, 'No addresses yet.');
+    nepalRank('#npLevels', d.stats.levels, 'No student details yet.');
+    nepalRank('#npDistricts', d.stats.districts, 'No addresses yet.');
+    nepalRank('#npSchools', d.stats.schools, 'No student details yet.');
+    // class and school are asked only in the student checkout: with none on record, those two cards step aside
+    $('#npLevels').closest('section').hidden = !d.stats.levels.length;
+    $('#npSchools').closest('section').hidden = !d.stats.schools.length;
+    $('#npRecent').innerHTML = d.items.slice(0, 6).map((e) => {
+      const s = e.student || {};
+      const c = e.customer || {};
+      const where = [c.district, s.institution].filter(Boolean).join(' · ');
+      return `<li><span class="ad-np-who"><b>${esc([s.firstName, s.lastName].filter(Boolean).join(' ') || c.name || '—')}</b><small>${esc(where || c.phone || s.phone || '')}</small></span><span class="ad-np-when">${nepalStatus(e).replace(/<small>.*<\/small>/, '')}<small>${esc(fmt(e.at))}</small></span></li>`;
+    }).join('') || '<li class="ad-empty">No one has registered yet. They will show here as soon as someone fills in the checkout.</li>';
+  } catch (error) {
+    if (request === npDashLoad) $('#npRecent').innerHTML = `<li class="ad-empty">${esc(error.message)}</li>`;
+  }
+}
+{
+  let typing;
+  $('#npSearch')?.addEventListener('input', (e) => {
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      np.q = e.target.value.trim();
+      np.page = 1;
+      loadNepal();
+    }, 250);
+  });
+}
+$('#npPrev')?.addEventListener('click', () => { np.page = Math.max(1, np.page - 1); loadNepal(); });
+$('#npNext')?.addEventListener('click', () => { np.page++; loadNepal(); });
+setInterval(() => {
+  if (document.hidden || $('#adApp').hidden || document.body.dataset.view !== 'nepal') return;
+  if (role === 'nepal') return document.body.dataset.np === 'overview' ? loadNepalDash() : loadNepal(true);
+  loadNepal(true); // the super admin's Nepal page shows the charts and the list together
+  loadNepalDash();
+}, 20000);
+
+/* Manager access (super admin only): the accounts that sign in on this same page and see the Nepal list alone */
+const NEPAL_LINK = `${location.origin}/yatiadmin`;
+if ($('#npLink')) $('#npLink').textContent = NEPAL_LINK.replace(/^https?:\/\//, '');
+function npSay(text, kind = '') {
+  $('#npMsg').className = `ad-np-msg${kind ? ` is-${kind}` : ''}`;
+  $('#npMsg').textContent = text;
+}
+async function loadManagers() {
+  if (role !== 'admin' || document.body.dataset.view !== 'nepal' || !$('#npMgrs')) return;
+  try {
+    const d = await api('/api/admin/nepal/managers');
+    $('#npMgrs').innerHTML = d.items.length
+      ? d.items.map((m) => `<li><span class="ad-np-mgr"><b>${esc(m.email)}</b><small>Can sign in · added ${esc(fmt(m.createdAt))}</small></span><button type="button" class="ad-btn" data-np-remove="${esc(m.email)}">Remove</button></li>`).join('')
+      : '<li class="ad-empty">No manager yet. Add one below to give the Nepal office its own sign-in.</li>';
+  } catch (error) {
+    $('#npMgrs').innerHTML = `<li class="ad-empty">${esc(error.message)}</li>`;
+  }
+}
+$('#npCopy')?.addEventListener('click', async () => {
+  const label = $('#npCopy').lastChild;
+  try {
+    await navigator.clipboard.writeText(NEPAL_LINK);
+    label.textContent = 'Copied';
+  } catch {
+    label.textContent = NEPAL_LINK; // no clipboard here: show the link to copy by hand
+  }
+  setTimeout(() => (label.textContent = 'Copy sign-in link'), 2200);
+});
+$('#npGen')?.addEventListener('click', () => {
+  // 12 characters without the look-alikes (0/O, 1/l/I), easy to read out over the phone
+  const set = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  $('#npPw').value = Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => set[n % set.length]).join('');
+  npSay('');
+});
+$('#npAddForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#npEmail').value.trim().toLowerCase();
+  const password = $('#npPw').value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return (npSay('Enter the manager’s email address.', 'error'), $('#npEmail').focus());
+  if (password.length < 8) return (npSay('Use a password of at least 8 characters, or press Suggest.', 'error'), $('#npPw').focus());
+  $('#npAddBtn').disabled = true;
+  npSay('Saving…');
+  try {
+    const d = await api('/api/admin/nepal/managers', { method: 'POST', body: JSON.stringify({ email, password }) });
+    $('#npAddForm').reset();
+    npSay(`${d.updated ? 'Password changed' : 'Manager added'}. Send ${email} the sign-in link and this password: ${password}`, 'ok');
+    await loadManagers();
+  } catch (error) {
+    npSay(error.message, 'error');
+  } finally {
+    $('#npAddBtn').disabled = false;
+  }
+});
+// Remove asks once more on the same button, then takes the manager's access away (and signs them out)
+$('#npMgrs')?.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-np-remove]');
+  if (!btn) return;
+  if (!btn.classList.contains('is-armed')) {
+    btn.classList.add('is-armed');
+    btn.textContent = 'Remove access?';
+    setTimeout(() => btn.isConnected && (btn.classList.remove('is-armed'), (btn.textContent = 'Remove')), 4000);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await api(`/api/admin/nepal/managers/${encodeURIComponent(btn.dataset.npRemove)}`, { method: 'DELETE' });
+    npSay(`${btn.dataset.npRemove} can no longer sign in.`, 'ok');
+  } catch (error) {
+    npSay(error.message, 'error');
+  }
+  loadManagers();
+});
+
+/* ---------- views: Overview / Orders / Requests ---------- */
+const VIEWS = { overview: 'Overview', orders: 'Orders', drafts: 'Incomplete checkouts', students: 'Student details', nepal: 'Nepal students', payments: 'Payments', requests: 'Requests', reviews: 'Reviews', coupons: 'Coupons', offer: 'Offer countdown', clubcards: 'Club cards' };
+function setView(v, push = false) {
+  if (!VIEWS[v]) v = 'overview';
+  if (role === 'nepal') {
+    // a Nepal office manager has the Nepal section alone, as two pages of their own: Overview and Registered
+    document.body.dataset.view = 'nepal';
+    return setNepalPage(location.hash.slice(1));
+  }
+  document.body.dataset.view = v;
+  $('#viewTitle').textContent = VIEWS[v];
+  document.querySelectorAll('.ad-side-nav a[data-view]').forEach((a) => a.classList.toggle('is-on', a.dataset.view === v));
+  if (push && location.hash !== '#' + v) history.pushState(null, '', '#' + v);
+  if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+  else window.scrollTo({ top: 0 });
+  if (v === 'drafts' && !$('#adApp').hidden) loadDrafts();
+  if (v === 'students' && !$('#adApp').hidden) loadStudents();
+  if (v === 'nepal' && !$('#adApp').hidden) (loadNepal(), loadNepalDash(), loadManagers());
+  if (v === 'coupons' && !$('#adApp').hidden) loadCoupons().catch((e) => cpFail(e));
+  if (v === 'coupons' && !$('#adApp').hidden) loadCodes().catch((e) => ccFail(e));
+  if (v === 'offer' && !$('#adApp').hidden) loadOffer();
+  if (v === 'clubcards' && !$('#adApp').hidden) loadClubCards();
+  if (v === 'orders') setTimeout(() => $('#adSearch').focus({ preventScroll: true }), 50);
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-view]');
+  if (!a) return;
+  e.preventDefault();
+  if (a.dataset.view === 'orders' && (state.only || state.period !== 'all')) showOrders(''); // the menu always opens the full list
+  else setView(a.dataset.view, true);
+});
+
+/* ---------- key figures: each one opens the orders it counts ---------- */
+const ONLY_TITLE = { '': 'All orders', kits: 'Kit orders', paid: 'Paid orders', today: "Today's orders" };
+function paintOnly() {
+  const base = ONLY_TITLE[state.only] || ONLY_TITLE[''];
+  $('#ordersTitle').textContent = state.period !== 'all' ? `${base === 'All orders' ? 'Orders' : base} · ${PERIOD_LABEL[state.period]}` : base;
+  $('#onlyClear').hidden = !state.only && state.period === 'all';
+}
+// opens the orders list narrowed the way a dashboard figure counts them
+function showOrders(only, opts = {}) {
+  state = { ...state, only: only === 'all' ? '' : only, period: opts.period || 'all', stage: opts.stage || 'all', q: '', page: 1 };
+  $('#adSearch').value = '';
+  document.querySelectorAll('#stageTabs [data-stage]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.stage === state.stage)));
+  paintOnly();
+  setView('orders', true);
+  loadOrders().catch(() => {});
+}
+$('#onlyClear').addEventListener('click', () => showOrders(''));
+window.addEventListener('popstate', () => setView(location.hash.slice(1)));
+setView(location.hash.slice(1));
+
+/* ---------- Performance: the key figures for the chosen period, each one opens what it counts ---------- */
+const nf = (n) => Number(n || 0).toLocaleString('en-IN');
+async function loadAnalytics() {
+  const a = await api(`/api/admin/analytics?${new URLSearchParams({ period })}`);
+  if (a.period !== period) return;
+  for (const key of ['visitors', 'orders', 'kits', 'revenue']) {
+    $(`[data-val="${key}"]`).textContent = key === 'revenue' ? inr(a[key]) : nf(a[key]);
+  }
+}
+
+/* ---------- Visitor behaviour from Microsoft Clarity (server caches it, the API allows ~10 calls a day) ---------- */
+let clDays = 3;
+const clFmt = {
+  sessions: nf, users: nf,
+  pagesPerSession: (v) => v.toFixed(1),
+  scrollDepth: (v) => `${Math.round(v)}%`,
+  activeTime: (v) => (v >= 60 ? `${Math.floor(v / 60)}m ${Math.round(v % 60)}s` : `${Math.round(v)}s`),
+};
+async function loadClarity() {
+  const note = $('#clNote');
+  const days = clDays;
+  let d;
+  try { d = await api(`/api/admin/clarity?days=${days}`); } catch (e) { note.textContent = e.message; return; }
+  if (days !== clDays) return;
+  if (d.link) $('#clOpen').href = d.link;
+  $('#clarity').classList.toggle('is-off', !d.configured || !!d.error);
+  if (!d.configured) {
+    note.textContent = 'Tracking is live. To show figures here, add CLARITY_API_TOKEN on the server (Clarity → Settings → Data export).';
+    return;
+  }
+  if (d.error) { note.textContent = d.error; return; }
+  for (const el of document.querySelectorAll('[data-cl]')) {
+    const key = el.dataset.cl;
+    const v = d[key];
+    el.textContent = v === null || v === undefined || Number.isNaN(v) ? '—' : (clFmt[key] || ((x) => `${Math.round(x * 10) / 10}%`))(v);
+  }
+  const when = new Date(d.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  note.textContent = `Last ${days === 1 ? '24 hours' : days + ' days'} · updated ${when}${d.stale ? ' (cached)' : ''} · % = share of sessions`;
+}
+document.querySelectorAll('.ad-cl-days button').forEach((b) => b.addEventListener('click', () => {
+  clDays = Number(b.dataset.days);
+  document.querySelectorAll('.ad-cl-days button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  $('#clNote').textContent = 'Loading…';
+  loadClarity();
+}));
+
+const visitorDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+let visitorPage = 1;
+let visitorRequest = 0;
+async function loadVisitorLog() {
+  if ($('#visitorLog').hidden) return;
+  const request = ++visitorRequest;
+  const rows = $('#visitorRows');
+  try {
+    const d = await api(`/api/admin/visitors?${new URLSearchParams({ period, page: visitorPage })}`);
+    if (request !== visitorRequest) return;
+    rows.innerHTML = d.items.length
+      ? d.items.map((day) => `<tr><td>${visitorDate.format(new Date(day._id + 'T00:00:00+05:30'))}</td><td>${nf(day.visitors)}</td><td>${nf(day.views)}</td></tr>`).join('')
+      : '<tr><td colspan="3" class="ad-empty">No visits in this period.</td></tr>';
+    visitorPage = d.page;
+    $('#visitorPager').hidden = d.pages <= 1;
+    $('#visitorPageInfo').textContent = `Page ${d.page} of ${d.pages}`;
+    $('#visitorPrev').disabled = d.page <= 1;
+    $('#visitorNext').disabled = d.page >= d.pages;
+  } catch (err) {
+    if (request !== visitorRequest) return;
+    rows.innerHTML = `<tr><td colspan="3" class="ad-empty">${esc(err.message)}</td></tr>`;
+    $('#visitorPager').hidden = true;
+  }
+}
+function showVisitorPage(page) {
+  visitorPage = page;
+  $('#visitorRows').innerHTML = '<tr><td colspan="3" class="ad-empty">Loading visits…</td></tr>';
+  $('#visitorPrev').disabled = $('#visitorNext').disabled = true;
+  loadVisitorLog();
+}
+$('#visitorPrev').addEventListener('click', () => showVisitorPage(visitorPage - 1));
+$('#visitorNext').addEventListener('click', () => showVisitorPage(visitorPage + 1));
+const GO = {
+  visitors() {
+    const log = $('#visitorLog');
+    log.hidden = !log.hidden;
+    $('[data-go="visitors"]').setAttribute('aria-expanded', String(!log.hidden));
+    if (!log.hidden) showVisitorPage(1);
+  },
+  orders: () => showOrders('', { period }),
+  kits: () => showOrders('kits', { period }),
+  revenue() {
+    clearTimeout(payQt);
+    $('#paySearch').value = '';
+    pay = { ...pay, status: 'paid', q: '', page: 1 };
+    document.querySelectorAll('#payTabs button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.status === 'paid')));
+    setView('payments', true);
+    loadPayments().catch(payFail);
+  },
+};
+$('#anGrid').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-go]');
+  if (c) GO[c.dataset.go]?.();
+});
+// the period switch (Overview and Payments)
+$('#periodTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-period]');
+  if (!b || b.dataset.period === period) return;
+  period = b.dataset.period;
+  if (!$('#visitorLog').hidden) showVisitorPage(1);
+  document.querySelectorAll('#periodTabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  pay.page = 1;
+  loadAnalytics().catch(() => {});
+  loadPayments().catch(payFail);
+});
+
+const STAGE_COLOR = { accepted: '#2350d8', packed: '#0ea5e9', dispatched: '#5b4fd6', delivered: '#1f7a5a', returned: '#b4423c' };
+async function loadStats() {
+  const s = await api('/api/admin/stats');
+  // pipeline
+  const total = ALL_STAGES.reduce((a, k) => a + (s.byStage?.[k] || 0), 0);
+  $('#pipeBar').innerHTML = total
+    ? ALL_STAGES.map((k) => {
+        const n = s.byStage?.[k] || 0;
+        return n ? `<i style="flex:${n};background:${STAGE_COLOR[k]}" title="${LABEL[k]}: ${n}"></i>` : '';
+      }).join('')
+    : '<i style="flex:1;background:#e8edf5"></i>';
+  $('#sStages').innerHTML = ALL_STAGES.map((k) => {
+    const n = s.byStage?.[k] || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    return `<li><i style="background:${STAGE_COLOR[k]}"></i><span>${LABEL[k]}</span><b>${n}</b><small>${pct}%</small></li>`;
+  }).join('');
+  renderChart(s.days || []);
+  renderVisits();
+  $('#updatedAt').textContent = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+}
+
+/* ---------- orders chart (Chart.js): orders per day as a smooth area line ----------
+   Hovering or tapping a day shows its orders and the money received that day. */
+Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip);
+Chart.defaults.font.family = "'Manrope', system-ui, sans-serif";
+const CH = { line: '#2453e6', ink: '#101828', text: '#344054', muted: '#8a94a6', grid: '#e3e6ec', axis: '#cfd5df' };
+let chartDays = [];
+let chartRange = 14;
+let chart = null;
+// a thin dashed vertical guide under the pointer
+const guide = {
+  id: 'guide',
+  beforeDatasetsDraw(c) {
+    const act = c.tooltip?.getActiveElements?.() || [];
+    if (!act.length) return;
+    const { ctx, chartArea } = c;
+    ctx.save();
+    ctx.strokeStyle = CH.axis;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(act[0].element.x, chartArea.top);
+    ctx.lineTo(act[0].element.x, chartArea.bottom);
+    ctx.stroke();
+    ctx.restore();
+  },
+};
+const dayText = (d, o) => new Date(d.date + 'T00:00:00').toLocaleDateString('en-IN', o);
+function renderChart(all) {
+  if (all) chartDays = all;
+  const days = chartDays.slice(-chartRange);
+  const orders = days.reduce((t, d) => t + d.orders, 0);
+  const amount = days.reduce((t, d) => t + d.amount, 0);
+  $('#chTotal').textContent = orders;
+  $('#chMeta').textContent = `${inr(amount)} received · last ${chartRange} days`;
+  $('#chEmpty').hidden = orders > 0;
+  const canvas = $('#chartCanvas');
+  canvas.setAttribute('aria-label', `Orders per day for the last ${chartRange} days: ${orders} order${orders === 1 ? '' : 's'}, ${inr(amount)} received`);
+  const labels = days.map((d, i) => (i === days.length - 1 ? 'Today' : dayText(d, { day: 'numeric', month: 'short' })));
+  const values = days.map((d) => d.orders);
+  if (chart) {
+    chart.$days = days;
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = values;
+    chart.update();
+    return;
+  }
+  chart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          data: values,
+          borderColor: CH.line,
+          borderWidth: 2,
+          cubicInterpolationMode: 'monotone', // smooth, and never dips below zero
+          fill: true,
+          backgroundColor: (c) => {
+            const area = c.chart.chartArea;
+            if (!area) return 'rgba(36, 83, 230, 0.1)';
+            const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, 'rgba(36, 83, 230, 0.22)');
+            g.addColorStop(1, 'rgba(36, 83, 230, 0)');
+            return g;
+          },
+          pointRadius: (c) => (c.raw ? 3 : 0), // a dot only on days that had orders
+          pointBackgroundColor: '#fff',
+          pointBorderColor: CH.line,
+          pointBorderWidth: 2,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: CH.line,
+          pointHoverBorderWidth: 2.5,
+          pointHitRadius: 12,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450 },
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 8, right: 8 } },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { color: CH.axis },
+          ticks: {
+            autoSkip: true,
+            autoSkipPadding: 16,
+            maxRotation: 0,
+            padding: 8,
+            color: (c) => (c.index === c.chart.data.labels.length - 1 ? CH.ink : CH.muted),
+            font: (c) => ({ size: 11, weight: c.index === c.chart.data.labels.length - 1 ? 700 : 500 }),
+          },
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: 4,
+          border: { display: false, dash: [3, 4] },
+          grid: { color: CH.grid, drawTicks: false },
+          ticks: { precision: 0, maxTicksLimit: 5, padding: 12, color: CH.muted, font: { size: 11, weight: 500 } },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: CH.grid,
+          borderWidth: 1,
+          cornerRadius: 10,
+          padding: 12,
+          caretSize: 0,
+          caretPadding: 12,
+          displayColors: false,
+          titleColor: CH.ink,
+          titleFont: { size: 12.5, weight: 700 },
+          titleMarginBottom: 8,
+          bodyColor: CH.text,
+          bodyFont: { size: 12.5, weight: 500 },
+          bodySpacing: 5,
+          callbacks: {
+            title: (items) => dayText(items[0].chart.$days[items[0].dataIndex], { weekday: 'short', day: 'numeric', month: 'short' }),
+            label: (item) => `${item.raw} order${item.raw === 1 ? '' : 's'}`,
+            afterLabel: (item) => `${inr(item.chart.$days[item.dataIndex].amount)} received`,
+          },
+        },
+      },
+    },
+    plugins: [guide],
+  });
+  chart.$days = days;
+}
+/* ---------- visitors chart: unique visitors per day (green area) and page views (dashed line) ----------
+   Uses the same 30 days as the orders chart; hovering a day shows its visitors, page views and orders. */
+const VC = { vis: '#177a55', views: '#98a2b3' };
+let visitRange = 14;
+let visitChart = null;
+function renderVisits() {
+  const days = chartDays.slice(-visitRange);
+  const nf = (n) => Number(n || 0).toLocaleString('en-IN');
+  const visitors = days.reduce((t, d) => t + (d.visitors || 0), 0);
+  const views = days.reduce((t, d) => t + (d.views || 0), 0);
+  const orders = days.reduce((t, d) => t + d.orders, 0);
+  $('#vTotal').textContent = nf(visitors);
+  $('#vMeta').textContent = `unique visitors · last ${visitRange} days`;
+  $('#vStats').innerHTML = [
+    ['Page views', nf(views)],
+    ['Avg. per day', nf(Math.round(visitors / Math.max(1, days.length)))],
+    ['Pages per visitor', visitors ? (views / visitors).toFixed(1) : '—'],
+    ['Ordered', visitors ? `${((orders / visitors) * 100).toFixed(1)}%` : '—'],
+  ]
+    .map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`)
+    .join('');
+  $('#vEmpty').hidden = visitors > 0;
+  const canvas = $('#visitCanvas');
+  canvas.setAttribute('aria-label', `Visitors per day for the last ${visitRange} days: ${visitors} unique visitors, ${views} page views`);
+  const labels = days.map((d, i) => (i === days.length - 1 ? 'Today' : dayText(d, { day: 'numeric', month: 'short' })));
+  if (visitChart) {
+    visitChart.$days = days;
+    visitChart.data.labels = labels;
+    visitChart.data.datasets[0].data = days.map((d) => d.visitors || 0);
+    visitChart.data.datasets[1].data = days.map((d) => d.views || 0);
+    visitChart.update();
+    return;
+  }
+  visitChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Unique visitors',
+          data: days.map((d) => d.visitors || 0),
+          borderColor: VC.vis,
+          borderWidth: 2,
+          cubicInterpolationMode: 'monotone',
+          fill: true,
+          backgroundColor: (c) => {
+            const area = c.chart.chartArea;
+            if (!area) return 'rgba(23, 122, 85, 0.1)';
+            const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, 'rgba(23, 122, 85, 0.2)');
+            g.addColorStop(1, 'rgba(23, 122, 85, 0)');
+            return g;
+          },
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: VC.vis,
+          pointHoverBorderWidth: 2.5,
+          pointHitRadius: 12,
+          order: 1,
+        },
+        {
+          label: 'Page views',
+          data: days.map((d) => d.views || 0),
+          borderColor: VC.views,
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          cubicInterpolationMode: 'monotone',
+          fill: false,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: VC.views,
+          pointHitRadius: 12,
+          order: 2,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450 },
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 8, right: 8 } },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { color: CH.axis },
+          ticks: {
+            autoSkip: true,
+            autoSkipPadding: 16,
+            maxRotation: 0,
+            padding: 8,
+            color: (c) => (c.index === c.chart.data.labels.length - 1 ? CH.ink : CH.muted),
+            font: (c) => ({ size: 11, weight: c.index === c.chart.data.labels.length - 1 ? 700 : 500 }),
+          },
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: 5,
+          border: { display: false },
+          grid: { color: CH.grid, drawTicks: false },
+          ticks: { precision: 0, maxTicksLimit: 5, padding: 12, color: CH.muted, font: { size: 11, weight: 500 } },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: CH.grid,
+          borderWidth: 1,
+          cornerRadius: 10,
+          padding: 12,
+          caretSize: 0,
+          caretPadding: 12,
+          boxWidth: 8,
+          boxHeight: 8,
+          usePointStyle: true,
+          titleColor: CH.ink,
+          titleFont: { size: 12.5, weight: 700 },
+          titleMarginBottom: 8,
+          bodyColor: CH.text,
+          bodyFont: { size: 12.5, weight: 500 },
+          bodySpacing: 5,
+          callbacks: {
+            title: (items) => dayText(items[0].chart.$days[items[0].dataIndex], { weekday: 'short', day: 'numeric', month: 'short' }),
+            label: (item) => ` ${Number(item.raw).toLocaleString('en-IN')} ${item.datasetIndex === 0 ? (item.raw === 1 ? 'visitor' : 'visitors') : item.raw === 1 ? 'page view' : 'page views'}`,
+            labelColor: (item) => ({ borderColor: item.datasetIndex === 0 ? VC.vis : VC.views, backgroundColor: item.datasetIndex === 0 ? VC.vis : VC.views }),
+            afterBody: (items) => {
+              const n = items[0].chart.$days[items[0].dataIndex].orders;
+              return `${n} order${n === 1 ? '' : 's'} that day`;
+            },
+          },
+        },
+      },
+    },
+    plugins: [guide],
+  });
+  visitChart.$days = days;
+}
+$('#vRange').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-days]');
+  if (!b) return;
+  visitRange = Number(b.dataset.days);
+  document.querySelectorAll('#vRange button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  renderVisits();
+});
+$('#chRange').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-days]');
+  if (!b) return;
+  chartRange = Number(b.dataset.days);
+  document.querySelectorAll('#chRange button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  renderChart();
+});
+
+/* ---------- orders list: grouped under Today, Yesterday, then each earlier date ---------- */
+const dayKey = (d) => new Date(d).toLocaleDateString('en-CA'); // YYYY-MM-DD in this computer's time zone
+const timeOnly = (d) => (d ? new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '—');
+function dayLabel(d) {
+  const now = new Date();
+  const key = dayKey(d);
+  if (key === dayKey(now)) return 'Today';
+  if (key === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
+  return new Date(d).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function rowsByDay(items) {
+  const when = (o) => o.paidAt || o.createdAt;
+  const count = {};
+  items.forEach((o) => (count[dayKey(when(o))] = (count[dayKey(when(o))] || 0) + 1));
+  let last = '';
+  return items
+    .map((o) => {
+      const key = dayKey(when(o));
+      const head = key === last ? '' : `<tr class="ad-day"><td colspan="7"><b>${esc(dayLabel(when(o)))}</b><span>${count[key]} order${count[key] === 1 ? '' : 's'}</span></td></tr>`;
+      last = key;
+      return head + row(o);
+    })
+    .join('');
+}
+
+// Whether the customer was told about the order's current status on WhatsApp (nothing shown when no message was due).
+function waNote(o) {
+  const w = o.whatsapp?.[o.stage];
+  if (!w) return '';
+  return w.ok
+    ? `<small class="ad-wa is-ok" title="WhatsApp update sent ${esc(fmtFull(w.at))}">WhatsApp sent</small>`
+    : `<small class="ad-wa is-bad" title="${esc(w.error || 'Not sent')}">WhatsApp not sent</small>`;
+}
+// DPDP consent given on the checkout's order summary (orders placed before that step have none)
+const guardianText = (g) => (g ? `${g.relation ? `${g.relation} · ` : ''}${g.name}${g.phone ? ` · ${g.phone.replace(/^\+91/, '+91 ')}` : ''}` : '');
+function consentTag(o) {
+  const k = o.consent;
+  if (!k?.agreed) return '<small class="ad-consent is-none">Consent not recorded</small>';
+  return k.minor
+    ? `<small class="ad-consent is-minor" title="Under 18: consent given by a parent or guardian">Guardian consent · ${esc(guardianText(k.guardian))}</small>`
+    : '<small class="ad-consent is-ok">Consent given · 18+</small>';
+}
+function row(o) {
+  const idx = STAGES.indexOf(o.stage);
+  const next = idx >= 0 ? STAGES[idx + 1] : undefined;
+  const c = o.customer || {};
+  return `<tr data-id="${esc(o.orderId)}">
+    <td><b class="ad-oid">#${esc(o.orderId)}</b><small>${timeOnly(o.paidAt || o.createdAt)}</small></td>
+    <td><b>${esc(c.name)}</b><small>${esc(c.email)}</small></td>
+    <td class="ad-phone"><a href="tel:${esc(c.phone)}">${esc(c.phone).replace(/^\+91/, '+91 ')}</a></td>
+    <td><small class="ad-addr">${esc(c.address)}, ${esc(c.area)}, ${esc(c.taluk)}, ${esc(c.district)}, ${esc(c.state)} ${esc(c.pin)}</small></td>
+    <td><b>${inr(o.amount)}</b><small>${esc(itemOf(o))}</small>${
+      o.student
+        ? `<small class="ad-student">Student offer · ${esc([[o.student.firstName, o.student.lastName].filter(Boolean).join(' '), o.student.phone, o.student.level, o.student.dob && `DOB ${o.student.dob}`, o.student.institution, o.student.course, o.student.idNumber && `ID ${o.student.idNumber}`].filter(Boolean).join(' · '))}${o.student.photoId ? ` · <a href="/api/admin/student-photo/${esc(o.student.photoId)}" target="_blank" rel="noopener">ID photo</a>` : ''}</small>`
+        : ''
+    }${consentTag(o)}</td>
+    <td class="ad-pay-cell">${
+      o.paymentStatus === 'paid'
+        ? `<span class="ad-pill is-paid">Paid</span>
+           <small class="ad-txn-l">Razorpay txn ID</small>
+           <button type="button" class="ad-txn" data-copy="${esc(o.paymentId)}" title="Copy transaction ID">${esc(o.paymentId)}</button>
+           ${o.razorpayOrderId ? `<small class="ad-txn-o">Order ${esc(o.razorpayOrderId)}</small>` : ''}`
+        : `<span class="ad-pill">Test</span><small class="ad-txn-l">No payment (test order)</small>`
+    }</td>
+    <td class="ad-status-cell">
+      <span class="ad-stage-pill is-${o.stage}">${LABEL[o.stage] || o.stage}</span>
+      ${o.stage === 'returned' ? `<small class="ad-reason" title="${esc(o.returnReason)}">${esc(o.returnReason)}</small>` : ''}
+      ${waNote(o)}
+      ${
+        o.stage === 'dispatched'
+          ? // out for delivery: the order ends one of two ways
+            `<div class="ad-outcome" role="group" aria-label="Delivery outcome for #${esc(o.orderId)}">
+              <small>Outcome</small>
+              <button type="button" class="ad-out is-ok" data-stage="delivered"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>Delivered</button>
+              <button type="button" class="ad-out is-ret" data-return="${esc(o.orderId)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>Returned</button>
+            </div>`
+          : next
+            ? `<div class="ad-actions"><button type="button" class="ad-next" data-stage="${next}">Mark ${LABEL[next]} →</button></div>`
+            : ''
+      }
+    </td>
+  </tr>`;
+}
+
+async function loadOrders() {
+  const p = new URLSearchParams({ stage: state.stage, q: state.q, page: state.page, only: state.only, period: state.period });
+  const d = await api(`/api/admin/orders?${p}`);
+  state.pages = d.pages;
+  $('#rows').innerHTML = d.items.length ? rowsByDay(d.items) : `<tr><td colspan="7" class="ad-empty">${state.only === 'today' ? 'No orders today yet.' : 'No orders yet.'}</td></tr>`;
+  if (highlightId) {
+    document.querySelector(`#rows tr[data-id="${CSS.escape(highlightId)}"]`)?.classList.add('is-new');
+    highlightId = null;
+  }
+  $('#pageInfo').textContent = `${d.total} order${d.total === 1 ? '' : 's'} · page ${d.page} of ${d.pages}`;
+  $('#prevPage').disabled = d.page <= 1;
+  $('#nextPage').disabled = d.page >= d.pages;
+}
+async function loadLatest() {
+  const d = await api('/api/admin/orders?stage=all&page=1');
+  const items = d.items.slice(0, 5);
+  $('#latest').innerHTML = items.length
+    ? items
+        .map(
+          (o) => `<li class="${o.orderId === lastNewId ? 'is-new' : ''}">
+        <div><b>#${esc(o.orderId)}</b><small>${fmt(o.paidAt || o.createdAt)}</small></div>
+        <div><b>${esc(o.customer?.name)}</b><small>${esc(o.customer?.district)}, ${esc(o.customer?.state)}</small></div>
+        <div class="ad-latest-amt"><b>${inr(o.amount)}</b><small>${esc(itemOf(o))}</small></div>
+        <span class="ad-stage-pill is-${o.stage}">${LABEL[o.stage] || o.stage}</span>
+      </li>`
+        )
+        .join('')
+    : '<li class="ad-empty">No orders yet.</li>';
+}
+let lastNewId = null;
+async function loadAll() {
+  if (role === 'nepal') return document.body.dataset.np === 'overview' ? loadNepalDash() : loadNepal();
+  try {
+    await Promise.all([loadDrafts(), loadStudents(), loadNepal(), loadNepalDash(), loadManagers(), loadStats(), loadAnalytics(), loadVisitorLog(), loadOrders(), loadLatest(), loadPayments(), loadRequests(), loadReviews(), loadCoupons(), loadCodes().catch(ccFail), loadClarity()]);
+  } catch (e) {
+    $('#rows').innerHTML = `<tr><td colspan="7" class="ad-empty">${esc(e.message)}</td></tr>`;
+  }
+}
+
+/* ---------- Payments: every attempt that reached Razorpay, with full details on demand ---------- */
+let pay = { status: 'all', q: '', page: 1, pages: 1 };
+const inr2 = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtFull = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '');
+const cap = (v) => String(v || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const PAY_STATUS = {
+  paid: ['Paid', 'ok'],
+  pending: ['Pending', 'wait'],
+  cancelled: ['Cancelled', 'off'],
+  failed: ['Failed', 'bad'],
+  failed_verification: ['Not verified', 'bad'],
+  amount_mismatch: ['Amount mismatch', 'bad'],
+};
+const payTag = (st) => {
+  const [label, cls] = PAY_STATUS[st] || [cap(st), 'off'];
+  return `<span class="ad-stage-pill is-pay-${cls}">${esc(label)}</span>`;
+};
+// "UPI · name@bank", "Card · Visa •••• 1111 (credit)", "Netbanking · HDFC", "Wallet · Paytm"
+function methodText(p) {
+  if (!p || !p.method) return '';
+  if (p.method === 'upi') return `UPI${p.vpa ? ' · ' + p.vpa : ''}`;
+  if (p.method === 'card') return `Card${p.card ? ` · ${p.card.network || ''} •••• ${p.card.last4 || '····'}${p.card.type ? ` (${p.card.type})` : ''}` : ''}`;
+  if (p.method === 'netbanking') return `Netbanking${p.bank ? ' · ' + p.bank : ''}`;
+  if (p.method === 'wallet') return `Wallet${p.wallet ? ' · ' + cap(p.wallet) : ''}`;
+  return cap(p.method);
+}
+function payRow(p) {
+  const m = methodText(p.payment);
+  return `<tr data-rid="${esc(p.razorpayOrderId)}">
+    <td><b>${fmt(p.paidAt || p.createdAt)}</b><small>${p.paidAt ? 'Paid' : 'Started'}</small></td>
+    <td class="ad-pay-cell">${
+      p.paymentId
+        ? `<button type="button" class="ad-txn" data-copy="${esc(p.paymentId)}" title="Copy payment ID">${esc(p.paymentId)}</button>`
+        : '<small>No payment ID — not completed</small>'
+    }<small class="ad-txn-o">Order ${esc(p.razorpayOrderId)}</small></td>
+    <td><b>${esc(p.name)}</b><small>${esc(p.phone).replace(/^\+91/, '+91 ')}</small><small>IP · ${esc(p.ipAddress || 'Not recorded')}</small></td>
+    <td>${p.orderId ? `<b class="ad-oid">#${esc(p.orderId)}</b>` : '<b>—</b>'}<small>${esc(itemOf(p))}</small></td>
+    <td><b>${inr(p.amount)}</b>${p.payment?.fee != null ? `<small>Fee ${inr2(p.payment.fee)}</small>` : ''}</td>
+    <td>${m ? esc(m) : '<small>—</small>'}</td>
+    <td>${payTag(p.paymentStatus)}${p.paidVia ? `<small>via ${p.paidVia === 'webhook' ? 'Razorpay webhook' : 'checkout page'}</small>` : ''}</td>
+    <td><button type="button" class="ad-btn" data-details>Details</button></td>
+  </tr>`;
+}
+async function loadPayments() {
+  const d = await api(`/api/admin/payments?${new URLSearchParams({ status: pay.status, q: pay.q, page: pay.page, period })}`);
+  document.querySelectorAll('.ad-pay-kpis [data-period-label]').forEach((el) => (el.textContent = PERIOD_LABEL[period]));
+  pay.pages = d.pages;
+  const s = d.summary;
+  const tried = s.paid.n + s.failed.n + s.pending.n;
+  $('#pyPaidAmt').textContent = inr(s.paid.amount);
+  $('#pyPaidN').textContent = `${s.paid.n} successful payment${s.paid.n === 1 ? '' : 's'}`;
+  $('#pyPendN').textContent = s.pending.n;
+  $('#pyPendAmt').textContent = `${inr(s.pending.amount)} not completed yet`;
+  $('#pyFailN').textContent = s.failed.n;
+  $('#pyFailAmt').textContent = `${inr(s.failed.amount)} not received`;
+  $('#pyRate').textContent = tried ? `${Math.round((s.paid.n / tried) * 100)}%` : '—';
+  $('#payRows').innerHTML = d.items.length ? d.items.map(payRow).join('') : '<tr><td colspan="8" class="ad-empty">No payments here yet.</td></tr>';
+  $('#payInfo').textContent = `${d.total} payment${d.total === 1 ? '' : 's'} · page ${d.page} of ${d.pages}`;
+  $('#payPrev').disabled = d.page <= 1;
+  $('#payNext').disabled = d.page >= d.pages;
+}
+const payFail = (e) => ($('#payRows').innerHTML = `<tr><td colspan="8" class="ad-empty">${esc(e.message)}</td></tr>`);
+$('#payTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-status]');
+  if (!b) return;
+  pay = { ...pay, status: b.dataset.status, page: 1 };
+  document.querySelectorAll('#payTabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  loadPayments().catch(payFail);
+});
+let payQt = null;
+$('#paySearch').addEventListener('input', (e) => {
+  clearTimeout(payQt);
+  payQt = setTimeout(() => {
+    pay = { ...pay, q: e.target.value.trim().replace(/^#/, ''), page: 1 };
+    loadPayments().catch(payFail);
+  }, 300);
+});
+$('#payPrev').addEventListener('click', () => {
+  pay.page = Math.max(1, pay.page - 1);
+  loadPayments().catch(payFail);
+});
+$('#payNext').addEventListener('click', () => {
+  pay.page = Math.min(pay.pages, pay.page + 1);
+  loadPayments().catch(payFail);
+});
+
+// one payment in full
+const kv = (k, v, mono = false) => (v == null || v === '' ? '' : `<div><dt>${esc(k)}</dt><dd${mono ? ' class="ad-mono"' : ''}>${esc(v)}</dd></div>`);
+const group = (title, rows) => (rows ? `<section class="ad-pay-sec"><h4>${esc(title)}</h4><dl>${rows}</dl></section>` : '');
+function paymentHtml(d) {
+  const o = d.order;
+  const c = o.customer || {};
+  const main = d.attempts.find((p) => p.id === o.paymentId) || d.attempts[0] || null;
+  const ref = main?.ref || {};
+  const where = [c.address, c.area, c.taluk, c.district, c.state, c.pin].filter(Boolean).join(', ');
+  return `${d.note ? `<p class="ad-pay-note">${esc(d.note)}</p>` : ''}
+    <div class="ad-pay-hero">
+      <div><small>Amount</small><b>${inr(o.amount)}</b></div>
+      <div class="ad-pay-hero-r">${payTag(o.paymentStatus)}<small>${d.live ? 'Live from Razorpay' : 'Saved record'}</small></div>
+    </div>
+    ${group(
+      'Payment',
+      kv('Razorpay status', main ? cap(main.status) : '') +
+        kv('Method', methodText(main)) +
+        kv('Card issuer', main?.card?.issuer) +
+        kv('Amount paid', main ? inr2(main.amount) : '') +
+        kv('Razorpay fee (GST included)', main?.fee != null ? inr2(main.fee) : '') +
+        kv('GST in the fee', main?.tax != null ? inr2(main.tax) : '') +
+        kv('You receive', main?.fee != null && main.status === 'captured' ? inr2(main.amount - main.fee - main.refunded) : '') +
+        kv('Refunded', main?.refunded ? `${inr2(main.refunded)}${main.refundStatus ? ` (${main.refundStatus})` : ''}` : '') +
+        kv('International', main ? (main.international ? 'Yes' : 'No') : '') +
+        kv('Time at Razorpay', main ? fmtFull(main.createdAt) : '')
+    )}
+    ${group(
+      'Why it failed',
+      main?.error ? kv('Reason', main.error.description) + kv('Type', cap(main.error.reason)) + kv('Step', cap(main.error.step)) + kv('Source', cap(main.error.source)) + kv('Code', main.error.code, true) : ''
+    )}
+    ${group(
+      'References',
+      kv('Payment ID', o.paymentId || main?.id, true) +
+        kv('Razorpay order ID', o.razorpayOrderId, true) +
+        kv('Bank reference (RRN)', ref.rrn, true) +
+        kv('UPI transaction ID', ref.upi, true) +
+        kv('Bank transaction ID', ref.bank, true) +
+        kv('Authorisation code', ref.auth, true)
+    )}
+    ${group(
+      'Customer',
+      kv('Name', c.name) + kv('Mobile', c.phone) + kv('Checkout IP address', o.ipAddress || 'Not recorded', true) +
+        kv('Mobile given at payment', main?.contact && main.contact !== c.phone ? main.contact : '') + kv('Email given at payment', main?.email) + kv('Deliver to', where)
+    )}
+    ${group(
+      'Data consent (DPDP Act)',
+      o.consent?.agreed
+        ? kv('Consent', o.consent.minor ? 'Given by parent or guardian' : 'Given by the customer') +
+            kv('Given at', fmtFull(o.consent.at)) +
+            kv('Under 18', o.consent.minor ? 'Yes' : 'No') +
+            kv('Parent or guardian', o.consent.guardian ? `${o.consent.guardian.name} (${o.consent.guardian.relation})` : '') +
+            kv('Guardian mobile', o.consent.guardian?.phone, true) +
+            kv('Notice shown', o.consent.notice, true) +
+            kv('IP address at consent', o.consent.ip, true)
+        : kv('Consent', 'Not recorded — order placed before the consent step')
+    )}
+    ${group(
+      'Order',
+      kv('Order ID', o.orderId ? '#' + o.orderId : 'Not created — payment not completed') +
+        kv('Items', itemOf(o)) +
+        kv('Order status', LABEL[o.stage] || cap(o.stage)) +
+        kv('Confirmed by', o.paidVia === 'webhook' ? 'Razorpay webhook' : o.paidVia === 'checkout' ? 'Checkout page' : '') +
+        kv('Started', fmtFull(o.createdAt)) +
+        kv('Paid', fmtFull(o.paidAt))
+    )}
+    ${
+      d.attempts.length > 1
+        ? `<section class="ad-pay-sec"><h4>All ${d.attempts.length} attempts for this order</h4><ul class="ad-pay-tries">${d.attempts
+            .map((p) => `<li><span>${esc(fmtFull(p.createdAt))}</span><span>${esc(methodText(p) || '—')}</span><b class="is-${p.status === 'captured' ? 'ok' : p.status === 'failed' ? 'bad' : 'wait'}">${esc(cap(p.status))}</b><code>${esc(p.id)}</code></li>`)
+            .join('')}</ul></section>`
+        : ''
+    }`;
+}
+const payDlg = $('#payDlg');
+async function openPayment(rid) {
+  $('#payBody').innerHTML = '<p class="ad-pay-loading">Getting the details from Razorpay…</p>';
+  payDlg.showModal();
+  try {
+    $('#payBody').innerHTML = paymentHtml(await api(`/api/admin/payments/${encodeURIComponent(rid)}`));
+    loadPayments().catch(() => {}); // the list now knows the method and fee too
+  } catch (e) {
+    $('#payBody').innerHTML = `<p class="ad-pay-note">${esc(e.message)}</p>`;
+  }
+}
+$('#payRows').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    try {
+      await navigator.clipboard.writeText(c.dataset.copy);
+      c.classList.add('is-copied');
+      setTimeout(() => c.classList.remove('is-copied'), 1200);
+    } catch {}
+    return;
+  }
+  if (e.target.closest('[data-details]')) openPayment(e.target.closest('tr').dataset.rid);
+});
+$('#payClose').addEventListener('click', () => payDlg.close());
+payDlg.addEventListener('click', (e) => e.target === payDlg && payDlg.close()); // click on the backdrop
+
+/* ---------- Requests: questions sent from the site's "Ask us" form ---------- */
+let req = { status: 'open', page: 1, pages: 1 };
+const EMPTY_REQ = { open: 'No open questions. You are all caught up.', done: 'Nothing marked done yet.', all: 'No questions yet.' };
+async function loadRequests() {
+  const d = await api(`/api/admin/requests?${new URLSearchParams({ status: req.status, page: req.page })}`);
+  req.pages = d.pages;
+  const badge = $('#reqCount');
+  badge.textContent = d.open;
+  badge.hidden = !d.open;
+  $('#reqRows').innerHTML = d.items.length
+    ? d.items
+        .map(
+          (r) => `<li class="ad-req${r.done ? ' is-done' : ''}" data-id="${esc(r.id)}">
+        <div class="ad-req-who"><b>${esc(r.name)}</b><a href="mailto:${esc(r.email)}">${esc(r.email)}</a><small>${fmt(r.createdAt)}</small></div>
+        <p class="ad-req-msg">${r.message ? esc(r.message) : '<i>No message — sent before the question box was added.</i>'}</p>
+        <div class="ad-req-act">
+          <a class="ad-btn ad-btn-primary" href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Your question to Yaticorp X3')}">Reply by email</a>
+          <button type="button" class="ad-btn" data-done="${r.done ? '0' : '1'}">${r.done ? 'Reopen' : 'Mark as done'}</button>
+        </div>
+      </li>`
+        )
+        .join('')
+    : `<li class="ad-empty">${EMPTY_REQ[req.status]}</li>`;
+  $('#reqInfo').textContent = `${d.total} question${d.total === 1 ? '' : 's'} · page ${d.page} of ${d.pages}`;
+  $('#reqPrev').disabled = d.page <= 1;
+  $('#reqNext').disabled = d.page >= d.pages;
+}
+const reqFail = (e) => ($('#reqRows').innerHTML = `<li class="ad-empty">${esc(e.message)}</li>`);
+$('#reqTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-status]');
+  if (!b) return;
+  req.status = b.dataset.status;
+  req.page = 1;
+  document.querySelectorAll('#reqTabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  loadRequests().catch(reqFail);
+});
+$('#reqPrev').addEventListener('click', () => {
+  req.page = Math.max(1, req.page - 1);
+  loadRequests().catch(reqFail);
+});
+$('#reqNext').addEventListener('click', () => {
+  req.page = Math.min(req.pages, req.page + 1);
+  loadRequests().catch(reqFail);
+});
+$('#reqRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-done]');
+  if (!b) return;
+  const li = b.closest('.ad-req');
+  b.disabled = true;
+  try {
+    await api(`/api/admin/requests/${encodeURIComponent(li.dataset.id)}`, { method: 'PATCH', body: JSON.stringify({ done: b.dataset.done === '1' }) });
+    await loadRequests();
+  } catch (err) {
+    b.disabled = false;
+    toast('Could not update', err.message, '!');
+  }
+});
+
+/* ---------- Coupons: numbers 0001–7500 sold at ₹599 — used ones and ones held by a checkout in progress ---------- */
+let cps = { status: 'paid', q: '', page: 1, pages: 1 };
+const EMPTY_CP = { paid: 'No coupon numbers used yet.', held: 'No coupon number is in a checkout right now.', all: 'No coupon numbers used yet.' };
+async function loadCoupons() {
+  const d = await api(`/api/admin/coupons?${new URLSearchParams({ status: cps.status, q: cps.q, page: cps.page })}`);
+  cps.pages = d.pages;
+  $('#cpSum').textContent = `${d.used.toLocaleString('en-IN')} used · ${d.left.toLocaleString('en-IN')} of ${d.max.toLocaleString('en-IN')} left${d.held ? ` · ${d.held} in checkout` : ''}`;
+  $('#cpWarn').hidden = !d.conflicts;
+  $('#cpWarn').textContent = `${d.conflicts} paid order${d.conflicts === 1 ? '' : 's'} used a number that was already used. Search orders for them and check.`;
+  $('#cpRows').innerHTML = d.items.length
+    ? d.items
+        .map(
+          (t) => `<tr>
+        <td><span class="ad-cp-num">${esc(t.code)}</span></td>
+        <td>${t.status === 'paid' ? '<span class="ad-pill is-paid">Used</span>' : `<span class="ad-pill">In checkout</span><small class="ad-txn-l">held till ${esc(fmt(t.heldUntil))}</small>`}</td>
+        <td>${esc(t.name || '—')}${t.place ? `<small class="ad-txn-l">${esc(t.place)}</small>` : ''}</td>
+        <td>${esc(t.phone || '—')}</td>
+        <td>${t.orderId ? `<b>${esc(t.orderId)}</b>` : '—'}</td>
+        <td>${t.amount != null && t.status === 'paid' ? inr(t.amount) : '—'}</td>
+        <td>${esc(fmt(t.paidAt || t.updatedAt))}</td>
+      </tr>`
+        )
+        .join('')
+    : `<tr><td colspan="7" class="ad-empty">${cps.q ? 'No coupon number matches that search.' : EMPTY_CP[cps.status]}</td></tr>`;
+  $('#cpInfo').textContent = `${d.total} number${d.total === 1 ? '' : 's'} · page ${d.page} of ${d.pages}`;
+  $('#cpPrev').disabled = d.page <= 1;
+  $('#cpNext').disabled = d.page >= d.pages;
+}
+const cpFail = (e) => ($('#cpRows').innerHTML = `<tr><td colspan="7" class="ad-empty">${esc(e.message)}</td></tr>`);
+$('#cpTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-status]');
+  if (!b) return;
+  cps = { ...cps, status: b.dataset.status, page: 1 };
+  document.querySelectorAll('#cpTabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  loadCoupons().catch(cpFail);
+});
+let cpTimer;
+$('#cpSearch').addEventListener('input', (e) => {
+  clearTimeout(cpTimer);
+  cpTimer = setTimeout(() => {
+    cps = { ...cps, q: e.target.value.trim(), page: 1 };
+    loadCoupons().catch(cpFail);
+  }, 300);
+});
+$('#cpPrev').addEventListener('click', () => {
+  cps.page = Math.max(1, cps.page - 1);
+  loadCoupons().catch(cpFail);
+});
+$('#cpNext').addEventListener('click', () => {
+  cps.page = Math.min(cps.pages, cps.page + 1);
+  loadCoupons().catch(cpFail);
+});
+
+/* ---------- Coupon codes: made here, typed by a buyer on the order summary ---------- */
+// d: the coupon being made or edited — { type: 'percent' | 'off', value, code, ends: 'YYYY-MM-DD' | '', limit, min, max, once, fees, show, pay: '' | 'upi' | 'card', bank: '' | a key of BANKS }
+const cc = { items: [], prices: { student: 945, other: 2598 }, fee: 148, mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
+const CC_STEPS = 4;
+const CC_PRESETS = { percent: [5, 10, 15, 20, 25, 50], off: [50, 100, 200, 300, 500] };
+const CC_CODE = /^(?=.*[A-Z])[A-Z0-9]{3,20}$/; // keep in step with CODE_RE in backend/server.js
+const istDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD, Indian time
+const ccDay = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const ccEndOf = (day) => (day ? new Date(`${day}T23:59:59.999+05:30`) : null); // a coupon works till the end of its last day
+const ccValue = (c) => (c.type === 'percent' ? `${c.value}%` : inr(c.value));
+// what a coupon takes off an order of `amount` rupees (the server works out the real one the same way)
+function ccOff(c, amount) {
+  if (c.min && amount < c.min) return 0;
+  let off = c.type === 'percent' ? Math.floor((amount * c.value) / 100) : Number(c.value) || 0;
+  if (c.max) off = Math.min(off, c.max);
+  return Math.max(0, Math.min(off, amount - 1));
+}
+function ccStatus(c) {
+  if (c.fixed) return ['Server setting', ''];
+  if (!c.active) return ['Paused', 'is-off'];
+  if (c.expiresAt && new Date(c.expiresAt) <= new Date()) return ['Expired', 'is-off'];
+  if (c.limit && c.uses >= c.limit) return ['Used up', 'is-off'];
+  return ['Active', 'is-paid'];
+}
+// the way of paying a coupon being made is for, as the server keeps it (null: any)
+const ccPayOf = (d) => (d.pay === 'upi' ? { method: 'upi' } : d.pay === 'card' ? { method: 'card', ...(d.bank ? { bank: d.bank } : {}) } : null);
+const ccTerms = (c) =>
+  [
+    c.min ? `Orders of ${inr(c.min)} or more` : 'Any order',
+    c.type === 'percent' && c.max ? `up to ${inr(c.max)} off` : '',
+    c.once ? 'one per customer' : '',
+    c.pay ? (c.pay.method === 'upi' ? 'UPI only' : `${c.pay.bank ? `${BANKS[c.pay.bank] || c.pay.bank} cards` : 'cards'} only`) : '',
+    c.fees ? `delivery and handling charged (${inr(cc.fee)})` : 'free delivery',
+  ].filter(Boolean).join(' · ');
+// the two halves every coupon is drawn with: the stub (what it takes off) and its code and terms
+const ccFace = (c, extra = '') => `<div class="ad-cc-stub"><b>${esc(ccValue(c))}</b><span>off</span></div>
+  <div class="ad-cc-main"><p class="ad-cc-code">${extra || `<span>${esc(c.code || 'YOURCODE')}</span>`}</p><p class="ad-cc-terms">${esc(ccTerms(c))}</p></div>`;
+function ccEndsHtml(c) {
+  if (!c.expiresAt) return '<small>Ends</small><b>No end date</b>';
+  const over = new Date(c.expiresAt) <= new Date();
+  const days = Math.round((Date.parse(istDay(c.expiresAt)) - Date.parse(istDay(Date.now()))) / 86400e3); // whole days, Indian time
+  return `<small>${over ? 'Ended' : 'Ends'}</small><b>${esc(ccDay(c.expiresAt))}</b>${over ? '' : `<small>${days < 1 ? 'Last day today' : `${days} day${days === 1 ? '' : 's'} left`}</small>`}`;
+}
+function renderCodes() {
+  const live = cc.items.filter((c) => ccStatus(c)[1] !== 'is-off').length;
+  const uses = cc.items.reduce((n, c) => n + c.uses, 0);
+  const given = cc.items.reduce((n, c) => n + c.given, 0);
+  $('#ccSum').textContent = cc.items.length ? `${live} active · ${uses.toLocaleString('en-IN')} order${uses === 1 ? '' : 's'} · ${inr(given)} in discounts` : '';
+  $('#ccRows').innerHTML = cc.items.length
+    ? cc.items
+        .map((c) => {
+          const [label, kind] = ccStatus(c);
+          const pct = c.limit ? Math.min(100, Math.round((c.uses / c.limit) * 100)) : 0;
+          const copy = `<button type="button" class="ad-cc-copy" data-cc="copy" title="Copy the code"><span>${esc(c.code)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg><i class="sr-only">Copy the code</i></button><span class="ad-pill ${kind}">${label}</span>${c.show ? '<span class="ad-pill ad-cc-site" title="Listed on the website as an offer with an Apply button">On website</span>' : ''}`;
+          return `<li class="ad-cc-tk ${kind === 'is-off' ? 'is-off' : ''}" data-code="${esc(c.code)}">
+        ${ccFace(c, copy)}
+        <div class="ad-cc-use">
+          <p><b>${c.uses.toLocaleString('en-IN')}</b>${c.limit ? ` of ${c.limit.toLocaleString('en-IN')} used` : ` order${c.uses === 1 ? '' : 's'}`}</p>
+          ${c.limit ? `<span class="ad-cc-bar${pct >= 90 ? ' is-full' : ''}" role="img" aria-label="${pct}% of its uses are gone"><i style="width:${pct}%"></i></span>` : ''}
+          <small>${c.uses ? `${inr(c.given)} in discounts · ${inr(c.sales)} in sales` : 'Not used yet'}</small>
+        </div>
+        <div class="ad-cc-end">${ccEndsHtml(c)}</div>
+        <div class="ad-cc-act">${
+          c.fixed
+            ? '<small>Set in the server&rsquo;s COUPONS setting</small>'
+            : `<button type="button" class="ad-btn" data-cc="toggle">${c.active ? 'Pause' : 'Resume'}</button><button type="button" class="ad-btn" data-cc="show" aria-pressed="${c.show}" title="${c.show ? 'Take it off the website’s offers list' : 'List it on the website as an offer with an Apply button'}">${c.show ? 'Hide from website' : 'Show on website'}</button><button type="button" class="ad-btn" data-cc="edit">Edit</button><button type="button" class="ad-btn ad-cc-del" data-cc="del">Delete</button>`
+        }</div>
+      </li>`;
+        })
+        .join('')
+    : `<li class="ad-cc-none"><b>No coupon codes yet</b><span>Make a code, share it, and buyers type it on the order summary to get the discount.</span><button type="button" class="ad-btn ad-btn-primary" data-cc="new">Create the first coupon</button></li>`;
+}
+async function loadCodes() {
+  const d = await api('/api/admin/coupon-codes');
+  Object.assign(cc, { items: d.items, prices: d.prices, fee: d.fee, armed: null });
+  renderCodes();
+}
+const ccFail = (e) => ($('#ccRows').innerHTML = `<li class="ad-empty">${esc(e.message)}</li>`);
+
+// codes to offer for a discount ("SAVE10", "FLAT100"…), leaving out the ones that exist
+function ccIdeas(d) {
+  const v = d.value || '';
+  const list = d.type === 'percent' ? [`SAVE${v}`, `X3SAVE${v}`, `YATI${v}`, `GET${v}OFF`, `LEARN${v}`] : [`FLAT${v}`, `X3FLAT${v}`, `YATI${v}`, `LESS${v}`, `GET${v}OFF`];
+  const free = list.filter((x) => !cc.items.some((c) => c.code === x));
+  return free.length ? free : [`${list[0]}${Math.random().toString(36).slice(2, 5).toUpperCase()}`];
+}
+const ccDlg = $('#ccDlg');
+const ccNum = (sel) => {
+  const v = $(sel).value.trim();
+  return v === '' ? '' : Number(v);
+};
+// take what is typed into the coupon being made
+function ccRead() {
+  const d = cc.d;
+  d.value = ccNum('#ccValue');
+  d.code = $('#ccCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  d.ends = $('#ccEndDate').value;
+  d.limit = ccNum('#ccLimit');
+  d.min = ccNum('#ccMin');
+  d.max = d.type === 'percent' ? ccNum('#ccMax') : '';
+  d.once = $('#ccOnce').checked;
+  d.fees = $('#ccFees').checked;
+  d.show = $('#ccShow').checked;
+}
+// show the step, the picked chips and the coupon as it stands
+function ccPaint() {
+  const d = cc.d;
+  const edit = cc.mode === 'edit';
+  if (!edit && !cc.typed) {
+    const ideas = ccIdeas(d);
+    d.code = ideas[cc.pick % ideas.length];
+    $('#ccCode').value = d.code;
+  }
+  document.querySelectorAll('#ccForm .ad-cc-step').forEach((el) => (el.hidden = edit ? el.dataset.step !== '3' : Number(el.dataset.step) !== cc.step));
+  $('#ccProg').hidden = edit;
+  [...$('#ccProg').children].forEach((el, i) => el.classList.toggle('is-on', i < cc.step));
+  $('#ccStepNo').textContent = edit ? 'Limits' : `Step ${cc.step} of ${CC_STEPS}`;
+  $('#ccDlgTitle').textContent = edit ? `Edit ${d.code}` : 'New coupon';
+  $('#ccBack').textContent = edit || cc.step === 1 ? 'Cancel' : 'Back';
+  $('#ccNext').textContent = edit ? 'Save' : cc.step === CC_STEPS ? 'Create coupon' : 'Continue';
+  document.querySelectorAll('#ccType button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.type === d.type)));
+  $('#ccUnit').textContent = d.type === 'percent' ? '%' : '₹';
+  $('#ccValues').innerHTML = CC_PRESETS[d.type].map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === d.value}">${d.type === 'percent' ? `${v}%` : inr(v)}</button>`).join('');
+  document.querySelectorAll('#ccEnds button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) ? d.ends === istDay(Date.now() + b.dataset.days * 86400e3) : !d.ends)));
+  document.querySelectorAll('#ccLimits button').forEach((b) => b.setAttribute('aria-pressed', String(String(d.limit) === b.dataset.n)));
+  $('#ccMaxRow').hidden = d.type !== 'percent';
+  document.querySelectorAll('#ccPay button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pay === d.pay)));
+  $('#ccBankRow').hidden = d.pay !== 'card';
+  $('#ccBanks').innerHTML = [['', 'Any bank'], ...Object.entries(BANKS)].map(([k, name]) => `<button type="button" data-bank="${k}" aria-pressed="${k === d.bank}">${esc(name)}</button>`).join('');
+  $('#ccFeesHelp').textContent = `Adds ${inr(cc.fee)} for delivery and handling to kit orders that use this code. Off: they stay free.`;
+  const c = { ...d, value: d.value || 0, expiresAt: ccEndOf(d.ends), pay: ccPayOf(d) };
+  $('#ccPreview').innerHTML = `<div class="ad-cc-tk is-preview">${ccFace(c)}<div class="ad-cc-end">${ccEndsHtml(c)}${d.limit ? `<small>${Number(d.limit).toLocaleString('en-IN')} uses</small>` : ''}</div></div>`;
+  // the last step: what two usual orders cost with the code
+  $('#ccCheck').innerHTML = [['Student kit', cc.prices.student], ['Kit at the regular price', cc.prices.other]]
+    .map(([name, price]) => {
+      const off = ccOff(c, price);
+      const pay = price - off + (off && d.fees ? cc.fee : 0);
+      return `<li><span>${name}<small>${off ? `${inr(off)} off${d.fees ? ` + ${inr(cc.fee)} delivery and handling` : ''}` : `The code does not work on this order${d.min ? ` (below ${inr(d.min)})` : ''}`}</small></span><span>${off ? `<s>${inr(price)}</s><b>${inr(pay)}</b>` : `<b>${inr(price)}</b>`}</span></li>`;
+    })
+    .join('');
+}
+function ccOpen(coupon) {
+  cc.mode = coupon ? 'edit' : 'new';
+  cc.step = 1;
+  cc.typed = false;
+  cc.pick = 0;
+  cc.d = coupon
+    ? { type: coupon.type, value: coupon.value, code: coupon.code, ends: coupon.expiresAt ? istDay(coupon.expiresAt) : '', limit: coupon.limit || '', min: coupon.min || '', max: coupon.max || '', once: coupon.once, fees: coupon.fees, show: coupon.show === true, pay: coupon.pay?.method || '', bank: coupon.pay?.bank || '' }
+    : { type: 'percent', value: 10, code: '', ends: '', limit: '', min: '', max: '', once: false, fees: false, show: false, pay: '', bank: '' };
+  const d = cc.d;
+  $('#ccValue').value = d.value;
+  $('#ccCode').value = d.code;
+  $('#ccEndDate').value = d.ends;
+  $('#ccEndDate').min = coupon ? '' : istDay(Date.now());
+  $('#ccLimit').value = d.limit;
+  $('#ccMin').value = d.min;
+  $('#ccMax').value = d.max;
+  $('#ccOnce').checked = d.once;
+  $('#ccFees').checked = d.fees;
+  $('#ccShow').checked = d.show;
+  $('#ccMore').open = !!coupon; // an edit shows every limit on the one page
+  $('#ccErr').textContent = '';
+  ccPaint();
+  ccDlg.showModal();
+}
+// what is wrong with the step being left ('' when it is fine), and the field to go back to
+function ccCheckStep(step) {
+  const d = cc.d;
+  const int = (v, hi) => Number.isInteger(v) && v >= 1 && v <= hi;
+  if (step === 1 && !int(d.value, d.type === 'percent' ? 99 : 100000)) return [d.type === 'percent' ? 'Enter a discount from 1% to 99%.' : 'Enter a discount from ₹1 to ₹1,00,000.', '#ccValue'];
+  if (step === 2 && !CC_CODE.test(d.code)) return ['The code needs 3 to 20 letters and digits, with at least one letter.', '#ccCode'];
+  if (step === 2 && cc.items.some((c) => c.code === d.code)) return [`The code ${d.code} already exists. Choose another code.`, '#ccCode'];
+  if (step === 3) {
+    if (d.ends && cc.mode === 'new' && d.ends < istDay(Date.now())) return ['The end date is in the past.', '#ccEndDate'];
+    if (d.limit !== '' && !int(d.limit, 1000000)) return ['Total uses must be a whole number, 1 or more.', '#ccLimit'];
+    if (d.min !== '' && !int(d.min, 1000000)) return ['The smallest order must be a whole number of rupees.', '#ccMin'];
+    if (d.max !== '' && !int(d.max, 100000)) return ['The most it can take off must be a whole number of rupees.', '#ccMax'];
+  }
+  return ['', ''];
+}
+$('#ccForm').addEventListener('input', (e) => {
+  const code = e.target.id === 'ccCode';
+  const at = code ? [e.target.selectionStart, e.target.selectionEnd] : null; // (the caret stays where it was)
+  if (code) cc.typed = true;
+  ccRead();
+  if (code) e.target.value = cc.d.code;
+  $('#ccErr').textContent = '';
+  ccPaint();
+  if (code) e.target.setSelectionRange(...at);
+});
+$('#ccForm').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || !cc.d) return;
+  const d = cc.d;
+  if (b.dataset.type) Object.assign(d, { type: b.dataset.type, value: b.dataset.type === 'percent' ? 10 : 100, max: '' }), ($('#ccValue').value = d.value), ($('#ccMax').value = '');
+  else if (b.dataset.v) $('#ccValue').value = b.dataset.v;
+  else if (b.dataset.days != null) $('#ccEndDate').value = Number(b.dataset.days) ? istDay(Date.now() + b.dataset.days * 86400e3) : '';
+  else if (b.dataset.n != null) $('#ccLimit').value = b.dataset.n;
+  else if (b.dataset.pay != null) Object.assign(d, { pay: b.dataset.pay, bank: b.dataset.pay === 'card' ? d.bank : '' });
+  else if (b.dataset.bank != null) d.bank = b.dataset.bank;
+  else if (b.id === 'ccShuffle') (cc.typed = false), cc.pick++;
+  else return;
+  ccRead();
+  $('#ccErr').textContent = '';
+  ccPaint();
+});
+const ccClose = () => ccDlg.close();
+$('#ccClose').addEventListener('click', ccClose);
+$('#ccBack').addEventListener('click', () => {
+  if (cc.mode === 'edit' || cc.step === 1) return ccClose();
+  cc.step--;
+  $('#ccErr').textContent = '';
+  ccPaint();
+});
+$('#ccForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  ccRead();
+  const d = cc.d;
+  const edit = cc.mode === 'edit';
+  // (an edit is the limits page alone; before creating, every step is checked once more)
+  const steps = edit ? [3] : cc.step === CC_STEPS ? [1, 2, 3] : [cc.step];
+  for (const step of steps) {
+    const [bad, field] = ccCheckStep(step);
+    if (!bad) continue;
+    if (!edit) cc.step = step;
+    ccPaint();
+    $('#ccErr').textContent = bad;
+    if (['#ccMin', '#ccMax'].includes(field)) $('#ccMore').open = true;
+    return $(field).focus();
+  }
+  if (!edit && cc.step < CC_STEPS) {
+    cc.step++;
+    ccPaint();
+    if (cc.step !== 2) return $('#ccNext').focus(); // (limits are optional: Enter moves on)
+    $('#ccCode').focus();
+    return $('#ccCode').select();
+  }
+  const limits = { ends: d.ends, limit: d.limit, min: d.min, max: d.max, once: d.once, fees: d.fees, show: d.show, pay: ccPayOf(d) };
+  const btn = $('#ccNext');
+  btn.disabled = true;
+  btn.textContent = edit ? 'Saving…' : 'Creating…';
+  try {
+    if (edit) await api(`/api/admin/coupon-codes/${encodeURIComponent(d.code)}`, { method: 'PATCH', body: JSON.stringify(limits) });
+    else await api('/api/admin/coupon-codes', { method: 'POST', body: JSON.stringify({ code: d.code, type: d.type, value: d.value, ...limits }) });
+    ccClose();
+    toast(edit ? `${d.code} saved` : `${d.code} is live`, edit ? 'Its new limits apply from now.' : `${ccValue(d)} off. ${d.show ? 'It is listed on the website as an offer.' : 'Buyers can use it on the order summary.'}`, '%');
+    await loadCodes();
+  } catch (err) {
+    $('#ccErr').textContent = err.message;
+    ccPaint();
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('#ccNew').addEventListener('click', () => ccOpen());
+$('#ccRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-cc]');
+  if (!b) return;
+  if (b.dataset.cc === 'new') return ccOpen();
+  const code = b.closest('[data-code]').dataset.code;
+  const c = cc.items.find((x) => x.code === code);
+  if (!c) return;
+  if (b.dataset.cc === 'edit') return ccOpen(c);
+  if (b.dataset.cc === 'copy') {
+    const ok = await navigator.clipboard?.writeText(code).then(() => true, () => false);
+    return ok ? toast('Code copied', code, '✓') : toast('Could not copy', 'Select the code and copy it yourself.', '!');
+  }
+  // delete asks once more: the first click arms the button
+  if (b.dataset.cc === 'del' && cc.armed !== code) {
+    cc.armed = code;
+    renderCodes();
+    const again = $(`#ccRows [data-code="${code}"] [data-cc="del"]`);
+    again.textContent = 'Delete for good?';
+    again.classList.add('is-armed');
+    again.focus();
+    return setTimeout(() => cc.armed === code && ((cc.armed = null), renderCodes()), 5000);
+  }
+  b.disabled = true;
+  try {
+    const path = `/api/admin/coupon-codes/${encodeURIComponent(code)}`;
+    if (b.dataset.cc === 'del') await api(path, { method: 'DELETE' });
+    else if (b.dataset.cc === 'show') {
+      await api(path, { method: 'PATCH', body: JSON.stringify({ show: !c.show }) });
+      toast(c.show ? `${code} is off the website` : `${code} is on the website`, c.show ? 'The code still works for anyone who types it.' : 'Listed as an offer with an Apply button on the home page and at checkout.', '%');
+      return await loadCodes();
+    } else await api(path, { method: 'PATCH', body: JSON.stringify({ active: !c.active }) });
+    toast(b.dataset.cc === 'del' ? `${code} deleted` : c.active ? `${code} paused` : `${code} is live again`, b.dataset.cc === 'del' ? 'Orders that used it keep their discount.' : c.active ? 'Buyers cannot use it until you resume it.' : 'Buyers can use it again.', '%');
+    await loadCodes();
+  } catch (err) {
+    b.disabled = false;
+    toast('Could not update', err.message, '!');
+  }
+});
+
+/* ---------- Reviews: customers' reviews of the kit, shown on the site once approved ---------- */
+let rev = { status: 'pending', page: 1, pages: 1 };
+const EMPTY_REV = { pending: 'No reviews waiting. You are all caught up.', approved: 'No reviews on the site yet.', rejected: 'Nothing rejected.', all: 'No reviews yet.' };
+const REV_TAG = { pending: 'To check', approved: 'On the site', rejected: 'Rejected' };
+const starText = (n) => '★'.repeat(n) + `<i>${'★'.repeat(5 - n)}</i>`;
+async function loadReviews() {
+  const d = await api(`/api/admin/kit-reviews?${new URLSearchParams({ status: rev.status, page: rev.page })}`);
+  rev.pages = d.pages;
+  const badge = $('#revCount');
+  badge.textContent = d.pending;
+  badge.hidden = !d.pending;
+  $('#revRows').innerHTML = d.items.length
+    ? d.items
+        .map(
+          (r) => `<li class="ad-req${r.status === 'pending' ? '' : ' is-done'}" data-id="${esc(r.id)}">
+        <div class="ad-req-who"><span class="ad-rev-stars" aria-label="${r.rating} out of 5">${starText(r.rating)}</span><b>${esc(r.name)}${r.city ? ` · ${esc(r.city)}` : ''}</b><small>Order #${esc(r.orderId)} · ${fmt(r.createdAt)}</small><span class="ad-rev-tag is-${esc(r.status)}">${REV_TAG[r.status] || esc(r.status)}</span></div>
+        <p class="ad-req-msg">${esc(r.text)}</p>
+        <div class="ad-req-act">
+          ${r.status !== 'approved' ? '<button type="button" class="ad-btn ad-btn-primary" data-rev="approved">Approve</button>' : ''}
+          ${r.status !== 'rejected' ? `<button type="button" class="ad-btn" data-rev="rejected">${r.status === 'approved' ? 'Take down' : 'Reject'}</button>` : ''}
+        </div>
+      </li>`
+        )
+        .join('')
+    : `<li class="ad-empty">${EMPTY_REV[rev.status]}</li>`;
+  $('#revInfo').textContent = `${d.total} review${d.total === 1 ? '' : 's'} · page ${d.page} of ${d.pages}`;
+  $('#revPrev').disabled = d.page <= 1;
+  $('#revNext').disabled = d.page >= d.pages;
+}
+const revFail = (e) => ($('#revRows').innerHTML = `<li class="ad-empty">${esc(e.message)}</li>`);
+$('#revTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-status]');
+  if (!b) return;
+  rev.status = b.dataset.status;
+  rev.page = 1;
+  document.querySelectorAll('#revTabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  loadReviews().catch(revFail);
+});
+$('#revPrev').addEventListener('click', () => {
+  rev.page = Math.max(1, rev.page - 1);
+  loadReviews().catch(revFail);
+});
+$('#revNext').addEventListener('click', () => {
+  rev.page = Math.min(rev.pages, rev.page + 1);
+  loadReviews().catch(revFail);
+});
+$('#revRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-rev]');
+  if (!b) return;
+  const li = b.closest('.ad-req');
+  b.disabled = true;
+  try {
+    await api(`/api/admin/kit-reviews/${encodeURIComponent(li.dataset.id)}`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.rev }) });
+    toast(b.dataset.rev === 'approved' ? 'Review approved' : 'Review hidden', b.dataset.rev === 'approved' ? 'It now shows on the website.' : 'It no longer shows on the website.');
+    await loadReviews();
+  } catch (err) {
+    b.disabled = false;
+    toast('Could not update', err.message, '!');
+  }
+});
+
+$('#rows').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    try {
+      await navigator.clipboard.writeText(c.dataset.copy);
+      c.classList.add('is-copied');
+      setTimeout(() => c.classList.remove('is-copied'), 1200);
+    } catch {}
+    return;
+  }
+  const r = e.target.closest('[data-return]');
+  if (r) {
+    openReturn(r.dataset.return);
+    return;
+  }
+  const b = e.target.closest('[data-stage]');
+  if (!b) return;
+  const tr = b.closest('tr');
+  const id = tr.dataset.id;
+  const stage = b.dataset.stage;
+  if (!confirm(`Mark order #${id} as ${LABEL[stage]}?`)) return;
+  tr.classList.add('is-saving');
+  try {
+    await api(`/api/admin/orders/${encodeURIComponent(id)}/stage`, { method: 'PATCH', body: JSON.stringify({ stage }) });
+    await loadAll();
+  } catch (err) {
+    alert(err.message);
+    tr.classList.remove('is-saving');
+  }
+});
+document.querySelectorAll('#stageTabs [data-stage]').forEach((t) =>
+  t.addEventListener('click', () => {
+    document.querySelectorAll('#stageTabs [data-stage]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    state = { ...state, stage: t.dataset.stage, page: 1 };
+    loadOrders().catch(() => {});
+  })
+);
+let qt = null;
+$('#adSearch').addEventListener('input', (e) => {
+  clearTimeout(qt);
+  qt = setTimeout(() => {
+    state = { ...state, q: e.target.value.trim().replace(/^#/, ''), page: 1 };
+    loadOrders().catch(() => {});
+  }, 300);
+});
+$('#prevPage').addEventListener('click', () => {
+  state.page = Math.max(1, state.page - 1);
+  loadOrders().catch(() => {});
+});
+$('#nextPage').addEventListener('click', () => {
+  state.page = Math.min(state.pages, state.page + 1);
+  loadOrders().catch(() => {});
+});
+/* ---------- live updates ---------- */
+let es = null;
+let reloadT = null;
+const reloadSoon = () => {
+  clearTimeout(reloadT);
+  reloadT = setTimeout(() => loadAll(), 250);
+};
+function toast(title, sub, icon = '₹') {
+  const t = document.createElement('div');
+  t.className = 'ad-toast';
+  t.innerHTML = `<span class="ad-toast-ic">${esc(icon)}</span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
+  $('#toasts').appendChild(t);
+  requestAnimationFrame(() => t.classList.add('is-in'));
+  setTimeout(() => {
+    t.classList.remove('is-in');
+    setTimeout(() => t.remove(), 400);
+  }, 6000);
+}
+function chime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.14);
+      g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i * 0.14 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.14 + 0.35);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.14);
+      o.stop(ctx.currentTime + i * 0.14 + 0.4);
+    });
+  } catch {}
+}
+let highlightId = null;
+function setLive(on) {
+  $('#liveBadge').classList.toggle('is-on', on);
+  $('#liveText').textContent = on ? 'Live' : 'Reconnecting…';
+}
+function connectLive() {
+  es?.close();
+  es = new EventSource('/api/admin/events', { withCredentials: true });
+  es.onopen = () => setLive(true);
+  es.onerror = () => setLive(false);
+  es.addEventListener('order', (e) => {
+    const d = JSON.parse(e.data);
+    highlightId = d.orderId;
+    lastNewId = d.orderId;
+    toast(`New order #${d.orderId}`, `${d.name} · ${inr(d.amount)} · ${itemOf(d)}`);
+    chime();
+    reloadSoon();
+    loadCoupons().catch(() => {}); // a paid order may have used a coupon number (coupon codes reload with the rest)
+  });
+  es.addEventListener('stage', reloadSoon);
+  es.addEventListener('whatsapp', reloadSoon); // the "WhatsApp sent" note under the status
+  es.addEventListener('request', (e) => {
+    toast('New question', `From ${JSON.parse(e.data).name}`, '?');
+    chime();
+    loadRequests().catch(() => {});
+  });
+  es.addEventListener('request-update', () => loadRequests().catch(() => {}));
+  es.addEventListener('review', (e) => {
+    const d = JSON.parse(e.data);
+    toast('New review to check', `${d.name} · ${'★'.repeat(d.rating)}`, '★');
+    chime();
+    loadReviews().catch(() => {});
+  });
+  es.addEventListener('review-update', () => loadReviews().catch(() => {}));
+  es.addEventListener('clubCard', () => loadClubCards()); // a buyer has just made a card
+  es.addEventListener('nepal', (e) => {
+    loadNepalDash();
+    const d = JSON.parse(e.data); // a visitor in Nepal has just filled in the form
+    toast('New from Nepal', `${d.name} · ${d.city} submitted their details`, 'NP');
+    chime();
+    loadNepal(true);
+  });
+}
+// fallback refresh only while the live connection is down
+setInterval(() => !$('#adApp').hidden && !$('#liveBadge').classList.contains('is-on') && loadAll(), 30000);
+
+
+$('#pwToggle').addEventListener('click', () => {
+  const pw = $('#adPw');
+  const show = pw.type === 'password';
+  pw.type = show ? 'text' : 'password';
+  $('#pwToggle').setAttribute('aria-pressed', String(show));
+  $('#pwToggle').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+
+// One admin, one sign-in (the combined website): a platform super admin signed in to the LMS admin, at /admin on
+// this same address, opens this console without a second password. The server checks the sign-in with the LMS
+// itself (/api/admin/sso) and answers 404 where the two are not joined.
+const LMS_SIGN_IN = ['adminToken', 'adminData'];
+async function signInFromPlatform() {
+  let token = '';
+  try { token = localStorage.getItem('adminToken') || ''; } catch {}
+  if (!token) return null;
+  const r = await fetch('/api/admin/sso', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'x3-admin' }, body: JSON.stringify({ token }) });
+  return r.ok ? r.json() : null;
+}
+
+// already signed in? (the session cookie is checked by the server)
+fetch('/api/admin/me', { credentials: 'same-origin' })
+  .then((r) => (r.ok ? r.json() : signInFromPlatform()))
+  .then((d) => d?.ok && signedIn(d.role))
+  .catch(() => {});
+
+/* ---------- returned: reason dialog ---------- */
+const retDlg = $('#returnDlg');
+let retFor = null;
+function openReturn(id) {
+  retFor = id;
+  $('#retId').textContent = '#' + id;
+  $('#retReason').value = '';
+  $('#retErr').textContent = '';
+  retDlg.showModal();
+  setTimeout(() => $('#retReason').focus(), 30);
+}
+$('#retCancel').addEventListener('click', () => retDlg.close());
+retDlg.addEventListener('click', (e) => e.target === retDlg && retDlg.close());
+$('#returnForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const reason = $('#retReason').value.trim();
+  if (reason.length < 3) {
+    $('#retErr').textContent = 'Please enter the reason for the return.';
+    $('#retReason').focus();
+    return;
+  }
+  const btn = e.submitter || $('#returnForm button[type=submit]');
+  btn.disabled = true;
+  try {
+    await api(`/api/admin/orders/${encodeURIComponent(retFor)}/stage`, { method: 'PATCH', body: JSON.stringify({ stage: 'returned', reason }) });
+    retDlg.close();
+    await loadAll();
+  } catch (err) {
+    $('#retErr').textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// swipe down at the top to refresh: reloads the orders when signed in, the page otherwise
+initPullToRefresh({ onRefresh: async () => ($('#adApp').hidden ? location.reload() : loadAll()) });
+
+
+/* ---------- Offer countdown (the Sheru Bhai Club Card tag on the site): on/off, per visitor or a fixed end ---------- */
+const of = { saved: null, mode: 'visitor' };
+const ofLocal = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const ofHoursText = (h) => (h % 24 === 0 && h >= 24 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hour${h === 1 ? '' : 's'}`);
+function ofSetMode(m) {
+  of.mode = m;
+  document.querySelectorAll('#ofMode button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  $('#ofHoursRow').hidden = m !== 'visitor';
+  $('#ofDateRow').hidden = m !== 'date';
+  $('#ofModeHelp').textContent = m === 'visitor'
+    ? 'Each visitor\'s clock starts on their first visit and never restarts for them.'
+    : 'One deadline for everyone. The offer disappears for all visitors at this time.';
+  ofPreview();
+}
+function ofPreview() {
+  const on = $('#ofOn').checked;
+  const h = Number($('#ofHours').value);
+  document.querySelectorAll('#ofPresets button').forEach((b) => b.setAttribute('aria-selected', String(Number(b.dataset.h) === h)));
+  $('#ofModeRow').disabled = !on;
+  $('#ofHoursRow').classList.toggle('is-off', !on);
+  $('#ofDateRow').classList.toggle('is-off', !on);
+  let t;
+  if (!on) t = 'The offer is hidden on the site.';
+  else if (of.mode === 'visitor') t = h > 0 ? `Visitors see "Offer ends in" counting down from ${ofHoursText(h)}.` : 'Enter how many hours each visitor gets.';
+  else {
+    const d = new Date($('#ofEnds').value);
+    t = isNaN(d) ? 'Pick when the offer ends.' : `Everyone sees the same countdown, ending ${d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.`;
+  }
+  $('#ofPreview').textContent = t;
+}
+function ofFill(o) {
+  $('#ofOn').checked = !!o.on;
+  $('#ofHours').value = o.hours ?? 4;
+  $('#ofEnds').value = ofLocal(o.endsAt);
+  ofSetMode(o.mode === 'date' ? 'date' : 'visitor');
+  $('#ofMsg').textContent = '';
+  ofRestartReset();
+  $('#ofRestartInfo').textContent = o.restartedAt
+    ? `Last restarted ${new Date(o.restartedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. Restart again to give every visitor the full time from now.`
+    : 'Every visitor gets the full time again, starting now. Visitors whose time ran out see the offer again.';
+}
+// Restart for everyone: a second tap within 5 seconds confirms it
+let ofRestartArm = 0;
+function ofRestartReset() {
+  clearTimeout(ofRestartArm);
+  ofRestartArm = 0;
+  const b = $('#ofRestart');
+  if (b) { b.textContent = 'Restart for everyone'; b.classList.remove('is-armed'); }
+}
+$('#ofRestart')?.addEventListener('click', async () => {
+  const b = $('#ofRestart');
+  if (!ofRestartArm) {
+    b.textContent = 'Tap again to restart';
+    b.classList.add('is-armed');
+    ofRestartArm = setTimeout(ofRestartReset, 5000);
+    return;
+  }
+  clearTimeout(ofRestartArm);
+  b.disabled = true;
+  b.textContent = 'Restarting…';
+  try {
+    of.saved = await api('/api/admin/offer/restart', { method: 'POST' });
+    ofFill(of.saved);
+    $('#ofMsg').textContent = 'Restarted. Every visitor\'s countdown starts again from now (on their next page load).';
+  } catch (err) {
+    ofRestartReset();
+    $('#ofMsg').textContent = err.message;
+  } finally {
+    b.disabled = false;
+  }
+});
+async function loadOffer() {
+  $('#ofMsg').textContent = 'Loading…';
+  try {
+    of.saved = await api('/api/admin/offer');
+    ofFill(of.saved);
+  } catch (e) {
+    $('#ofMsg').textContent = e.message;
+  }
+}
+$('#ofMode')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]');
+  if (b) ofSetMode(b.dataset.mode);
+});
+$('#ofPresets')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-h]');
+  if (!b) return;
+  $('#ofHours').value = b.dataset.h;
+  ofPreview();
+});
+['#ofOn', '#ofHours', '#ofEnds'].forEach((s) => $(s)?.addEventListener('input', ofPreview));
+$('#ofCancel')?.addEventListener('click', () => { if (of.saved) ofFill(of.saved); });
+$('#ofForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { on: $('#ofOn').checked, mode: of.mode, hours: Number($('#ofHours').value) };
+  if (of.mode === 'date') {
+    const d = new Date($('#ofEnds').value);
+    body.endsAt = isNaN(d) ? '' : d.toISOString();
+  }
+  const btn = $('#ofSave');
+  btn.disabled = true;
+  $('#ofMsg').textContent = 'Saving…';
+  try {
+    of.saved = await api('/api/admin/offer', { method: 'PUT', body: JSON.stringify(body) });
+    ofFill(of.saved);
+    $('#ofMsg').textContent = 'Saved. The site uses it on the next page load.';
+  } catch (err) {
+    $('#ofMsg').textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+
+/* ---------- Sheru Bhai Club Cards: name + photo given after payment → print the physical card ---------- */
+const club = { status: 'new', rows: [] };
+const clubEsc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clubDate = (d) => (d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+async function loadClubCards() {
+  const list = $('#clubRows');
+  try {
+    const [rows, toPrint] = await Promise.all([
+      api(`/api/admin/club-cards${club.status === 'all' ? '' : `?status=${club.status}`}`),
+      club.status === 'new' ? null : api('/api/admin/club-cards?status=new'),
+    ]);
+    club.rows = rows;
+    clubDriveSync();
+    const n = (toPrint || rows).length;
+    $('#clubCount').hidden = !n;
+    $('#clubCount').textContent = n;
+    if (!list) return;
+    if (!rows.length) {
+      list.innerHTML = `<li class="ad-empty">${club.status === 'new' ? 'No cards waiting to be printed.' : club.status === 'printed' ? 'No cards printed yet.' : 'No club cards yet. They appear here once a buyer adds their name and photo after paying.'}</li>`;
+      return;
+    }
+    list.innerHTML = rows.map((c) => `<li class="ad-club-row${c.status === 'printed' ? ' is-printed' : ''}" data-id="${c.id}">
+      <img class="ad-club-photo" src="/api/admin/club-cards/${c.id}/photo" alt="Photo of ${clubEsc(c.name)}" loading="lazy" width="96" height="148" />
+      <div class="ad-club-main">
+        <p class="ad-club-name">${clubEsc(c.name)}${c.of > 1 ? `<small>${clubEsc(c.who)} · card ${c.slot + 1} of ${c.of}</small>` : ''}</p>
+        <p class="ad-club-meta"><b>${clubEsc(c.memberId)}</b><span>Member since ${clubEsc(c.since)}</span><span>Order <a href="#orders" data-view="orders" data-q="${clubEsc(c.orderId)}">${clubEsc(c.orderId)}</a></span></p>
+        <p class="ad-club-to"><span>${clubEsc(c.customer.name)} · ${clubEsc(c.customer.phone)}</span><span>${clubEsc(c.customer.address)}</span></p>
+        <p class="ad-club-when">Made ${clubDate(c.createdAt)}${c.printedAt ? ` · printed ${clubDate(c.printedAt)}` : ''}${c.drive ? ` · ${c.drive.saved ? (c.drive.url ? `<a href="${clubEsc(c.drive.url)}" target="_blank" rel="noopener">Saved in Drive ↗</a>` : 'Saved in Drive') : 'Not in Drive yet'}` : ''}</p>
+      </div>
+      <div class="ad-club-act">
+        <button type="button" class="ad-btn" data-club="download">Download card</button>
+        ${c.drive && !c.drive.saved ? '<button type="button" class="ad-btn" data-club="drive">Save to Drive</button>' : ''}
+        <button type="button" class="ad-btn${c.status === 'printed' ? '' : ' ad-btn-primary'}" data-club="${c.status === 'printed' ? 'unprint' : 'print'}">${c.status === 'printed' ? 'Mark not printed' : 'Mark printed'}</button>
+      </div>
+    </li>`).join('');
+  } catch (e) {
+    if (list) list.innerHTML = `<li class="ad-empty">${clubEsc(e.message)}</li>`;
+  }
+}
+// draw one card (as the buyer sees it) and save it in the Drive folder
+async function clubToDrive(c) {
+  const blob = await renderClubCard({ ...c, photo: `/api/admin/club-cards/${c.id}/photo?v=${encodeURIComponent(c.updatedAt || '')}` });
+  const image = await new Promise((ok, no) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(fr.result);
+    fr.onerror = () => no(new Error('The card could not be prepared.'));
+    fr.readAsDataURL(blob);
+  });
+  return api(`/api/admin/club-cards/${c.id}/drive`, { method: 'POST', body: JSON.stringify({ image }) });
+}
+/* Every card that is not in Drive yet is saved there on its own while the console is open: the cards made before Drive
+   was set up, and any whose save from the buyer's own page did not go through. One at a time, oldest request first. */
+const clubSync = { busy: false, timer: 0 };
+async function clubDriveSync() {
+  if (clubSync.busy) return;
+  clubSync.busy = true;
+  clearTimeout(clubSync.timer);
+  let saved = 0;
+  let later = false;
+  let fails = 0;
+  try {
+    const rows = await api('/api/admin/club-cards?drive=pending');
+    for (const c of rows) {
+      if (!c.drive) break; // Drive is not set up on the server
+      // just made or edited: the buyer's own page is saving it right now
+      if (Date.now() - new Date(c.updatedAt || c.createdAt).getTime() < 90e3) { later = true; continue; }
+      try {
+        await clubToDrive(c);
+        saved += 1;
+        fails = 0;
+      } catch {
+        fails += 1;
+        if (fails >= 3) { later = true; break; } // Drive is not answering: try again in a while
+      }
+    }
+  } catch {}
+  clubSync.busy = false;
+  if (later) clubSync.timer = setTimeout(clubDriveSync, fails ? 10 * 60e3 : 100e3);
+  if (saved) loadClubCards();
+}
+$('#clubTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-status]');
+  if (!b) return;
+  club.status = b.dataset.status;
+  $('#clubTabs').querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  $('#clubRows').innerHTML = '<li class="ad-empty">Loading…</li>';
+  loadClubCards();
+});
+$('#clubRows')?.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-club]');
+  if (!b) return;
+  const c = club.rows.find((r) => r.id === b.closest('[data-id]').dataset.id);
+  if (!c) return;
+  const label = b.textContent;
+  b.disabled = true;
+  try {
+    if (b.dataset.club === 'download') {
+      b.textContent = 'Preparing…';
+      // the same card the buyer sees, full size (1536 × 960) for printing
+      const blob = await renderClubCard({ ...c, photo: `/api/admin/club-cards/${c.id}/photo` });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: `club-card-${c.memberId.replace(/\s+/g, '-')}-${c.orderId}.jpg` });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } else if (b.dataset.club === 'drive') {
+      // a card made before Drive was set up, or whose first save did not go through
+      b.textContent = 'Saving to Drive…';
+      await clubToDrive(c);
+      await loadClubCards();
+      return;
+    } else {
+      b.textContent = 'Saving…';
+      await api(`/api/admin/club-cards/${c.id}`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.club === 'print' ? 'printed' : 'new' }) });
+      await loadClubCards();
+      return;
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+  b.disabled = false;
+  b.textContent = label;
+});

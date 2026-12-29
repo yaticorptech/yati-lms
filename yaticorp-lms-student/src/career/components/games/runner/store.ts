@@ -14,7 +14,7 @@ export interface Stats {
   speed: number; lane: number; y: number; sliding: boolean; gatesDone: number; gatesTotal: number;
   correct?: number; wrong?: number; question: Question | null; shield?: boolean; magnet?: number; boost?: number;
 }
-export type Feedback = null | { id: number; ok: true; points: number; streak: number } | { id: number; ok: false; picked: string; right: string; explain: string };
+export type Feedback = null | { id: number; choice: number; ok: true; points: number; streak: number } | { id: number; choice: number; ok: false; picked: string; right: string; explain: string };
 
 export interface TopicStat { attempted: number; correct: number; accuracy: number | null; avgResponseMs: number | null }
 export interface Report {

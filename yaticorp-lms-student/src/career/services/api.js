@@ -15,6 +15,7 @@ import { expireSessionOn401 } from '../../utils/sessionExpiry';
 import { onSaved } from '../../utils/saveSignal';
 import { flagAiExhausted } from '../../utils/aiExhausted';
 import { deviceHeaders } from '../../utils/deviceId';
+import { HOME_URL } from '../../utils/home';
 
 // VITE_API_URL already carries the /api suffix (see .env.example).
 const lmsBaseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -49,7 +50,7 @@ api.interceptors.response.use(undefined, (error) => {
     !leavingLockedSection
   ) {
     leavingLockedSection = true;
-    window.location.assign('/');
+    window.location.assign(HOME_URL);
   }
   return Promise.reject(error);
 });

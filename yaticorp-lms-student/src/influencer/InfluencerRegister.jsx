@@ -1,6 +1,6 @@
 /**
  * The influencer's account form (2026-11-24), on the influencer page (influencer/InfluencerLogin.jsx) once Google
- * has confirmed an account that is not registered yet. The Google account gives the email; the influencer sets
+ * (or Apple, 2026-12-29) has confirmed an account that is not registered yet. That account gives the email; the influencer sets
  * their name, mobile number and password. Next they set up their creator profile at /influencer and send it for
  * admin approval.
  */
@@ -21,8 +21,13 @@ export function Field({ id, label, icon: Icon, error, hint, children }) {
     );
 }
 
-/** google: the verified Google account { ticket, email, name, picture }. onRestart(message?): start again with Google. */
+/**
+ * google: the verified Google account or Apple ID { provider, ticket, email, name, picture, privateEmail }.
+ * onRestart(message?): start again with Google or Apple.
+ */
 export default function InfluencerRegister({ google, onRestart }) {
+    const viaApple = google.provider === 'apple';
+    const by = viaApple ? 'Apple' : 'Google';
     const [form, setForm] = useState({ name: google.name || '', phone: '', password: '', confirm: '' });
     const [errors, setErrors] = useState({});
     const [error, setError] = useState('');
@@ -61,13 +66,13 @@ export default function InfluencerRegister({ google, onRestart }) {
         <div className="mt-6 space-y-6">
             {error && <div role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-center text-sm font-medium text-red-300">{error}</div>}
             <form onSubmit={submit} noValidate className="space-y-5">
-                {/* The verified Google account: its email is the account's, not editable. */}
+                {/* The verified Google account or Apple ID: its email is the account's, not editable. */}
                 <div className="flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3">
                     {google.picture
                         ? <img src={google.picture} alt="" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white/10" />
                         : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-lg font-bold">{(google.name || google.email)[0]?.toUpperCase()}</span>}
                     <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300"><BadgeCheck size={14} /> Verified with Google</p>
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300"><BadgeCheck size={14} /> Verified with {by}</p>
                         <p className="truncate text-sm font-semibold text-slate-100" title={google.email}>{google.email}</p>
                     </div>
                     <button type="button" onClick={() => onRestart()} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
@@ -81,7 +86,9 @@ export default function InfluencerRegister({ google, onRestart }) {
                 <Field id="inf-phone" label="Mobile number" icon={Phone} error={errors.phone}>
                     <input id="inf-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} aria-invalid={!!errors.phone} className={input + (errors.phone ? bad : '')} placeholder="+91 98765 43210" />
                 </Field>
-                <Field id="inf-email" label="Email" icon={AtSign} hint="From your Google account. You can sign in with Google or this email.">
+                <Field id="inf-email" label="Email" icon={AtSign} hint={viaApple && google.privateEmail
+                    ? 'Apple keeps your own email private and gave us this one instead. Keep signing in with Apple.'
+                    : `From your ${viaApple ? 'Apple ID' : 'Google account'}. You can sign in with ${by} or this email.`}>
                     <input id="inf-email" value={google.email} readOnly className={`${input} cursor-not-allowed opacity-70`} />
                 </Field>
                 <Field id="inf-password" label="Password" icon={Lock} error={errors.password} hint="At least 8 characters, with upper and lower case, a number and a symbol.">

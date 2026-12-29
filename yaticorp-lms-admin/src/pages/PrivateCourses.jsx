@@ -70,7 +70,7 @@ function PrivateEditor({ create = false, course, courses, students, onClose, onS
                             <input id="private-title" className={INPUT} value={title} onChange={(e) => { setTitle(e.target.value); setError(''); }} placeholder="e.g. Placement training: batch A" maxLength={120} autoFocus />
                         </div>
                         <div>
-                            <label className={LABEL} htmlFor="private-price">Price (₹)</label>
+                            <label className={LABEL} htmlFor="private-price">Price (points)</label>
                             <input id="private-price" className={INPUT} type="number" min="0" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0 = free" />
                         </div>
                         <div className="sm:col-span-2">
@@ -177,7 +177,7 @@ export default function PrivateCourses() {
 
     return (
         <div className="space-y-5 animate-fade-in">
-            <PageHeader icon={Lock} title="Private courses" subtitle="Courses only the students you choose can see. They show in those students' Available courses.">
+            <PageHeader icon={Lock} title="Private courses">
                 <button type="button" onClick={() => setEditing('existing')} disabled={!data} className={BTN2} data-make-private><FolderLock size={18} /> Make an existing course private</button>
                 <button type="button" onClick={() => setEditing('create')} disabled={!data} className={BTN} data-create-private><Plus size={18} /> Create private course</button>
             </PageHeader>

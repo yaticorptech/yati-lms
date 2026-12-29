@@ -14,7 +14,7 @@ const KINDS = {
     lesson: { Icon: BookOpen, label: 'Lesson', many: 'lessons', tone: 'text-slate-500 bg-slate-100' }
 };
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const price = (p) => (p > 0 ? `₹${p}` : 'Free');
+const price = (p) => (p > 0 ? Number(p).toLocaleString('en-IN') : 'Free'); // wallet points, no ₹ (2026-12-23)
 
 /**
  * A course's Preview: what is inside it, for a student deciding whether to

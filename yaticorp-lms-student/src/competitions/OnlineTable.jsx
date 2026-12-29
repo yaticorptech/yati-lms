@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Globe, Loader2, X, LogOut } from 'lucide-react';
 import { roomsApi, GROUP_GAMES } from './api';
@@ -154,10 +154,11 @@ export function OnlineSearch({ game, onLeft }) {
     const cropBottom = S.cards[0][1] - 6;
     const me = game.you ?? 0;
     const filled = game.seats.length;
-    // On a phone, the search fills the screen (2026-11-05).
+    // On a phone, the search fills the screen (2026-11-05), its heading at the top where a page's heading is
+    // and the table in the middle of the screen (2026-12-21, the user).
     return (
-        <PhoneStage on={narrow} tone="#0b0e2a" back={false} center>
-        <section className="relative mx-auto select-none" style={{ width: narrow ? '100%' : `min(100%, 860px, max(320px, calc((100dvh - ${n > 6 ? 21 : 17}rem) * ${S.w} / ${S.h})))`, containerType: 'inline-size' }} data-online-search data-scene={n >= 6 ? 6 : 4}>
+        <PhoneStage on={narrow} tone="#0b0e2a" back={false}>
+        <section className={`relative mx-auto select-none ${narrow ? 'flex min-h-[calc(100dvh-2.5rem)] flex-col pt-5' : ''}`} style={{ width: narrow ? '100%' : `min(100%, 860px, max(320px, calc((100dvh - ${n > 6 ? 21 : 17}rem) * ${S.w} / ${S.h})))`, containerType: 'inline-size' }} data-online-search data-scene={n >= 6 ? 6 : 4}>
             {narrow && (
                 <div className="mb-2 text-center text-white">
                     <p className="flex items-center justify-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] uppercase">
@@ -170,6 +171,8 @@ export function OnlineSearch({ game, onLeft }) {
                     </p>
                 </div>
             )}
+            {/* On a phone: the heading above, and the table with its cards in the middle of what is left (2026-12-21, the user). */}
+            <div className={narrow ? 'my-auto w-full pb-6' : 'contents'} data-online-middle>
             <div className={narrow ? 'relative w-full overflow-hidden' : 'contents'} style={narrow ? { aspectRatio: `${S.w} / ${cropBottom - cropTop}`, borderRadius: 16 } : undefined}>
             <div className={`${narrow ? 'absolute inset-x-0' : 'relative'} w-full overflow-hidden text-white`} style={{ aspectRatio: `${S.w} / ${S.h}`, background: `url(${LOBBY}/${S.img}) center / 100% 100% no-repeat`, borderRadius: narrow ? 0 : cq(3), ...(narrow ? { top: `${(-cropTop / (cropBottom - cropTop)) * 100}%` } : {}) }}>
                 <style>{SEARCH_CSS}</style>
@@ -269,6 +272,7 @@ export function OnlineSearch({ game, onLeft }) {
                 </ul>
             )}
             {error && <p role="alert" className="mx-auto mt-3 max-w-md rounded-xl bg-rose-500/90 px-3 py-2 text-center text-sm font-semibold text-white">{error}</p>}
+            </div>
         </section>
         </PhoneStage>
     );
@@ -293,9 +297,30 @@ export function MatchIntro({ game, view }) {
     const info = GROUP_GAMES[game.game] || {};
     const seats = game.seats || [];
     const fee = game.online?.fee || 0;
-    // Many at the table (8 to 20): smaller cards, no VS between them, and they come in quicker.
+    // Many at the table (8 to 20): each player a short row, not a card, and they come in quicker.
     const many = seats.length > 6;
     const step = Math.min(0.45, 3 / Math.max(1, seats.length));
+    // Two sides and one VS between them (asked 2026-12-21): a team game's own teams, each under its name;
+    // any other group game, the table in two halves.
+    const all = seats.map((_, i) => i);
+    const teams = view?.teams?.length === 2 && view.teams.every((t) => Array.isArray(t.members)) ? view.teams : null;
+    const half = Math.ceil(seats.length / 2);
+    const groups = teams ? teams.map((t) => ({ name: t.name, color: t.color, members: t.members })) : [{ members: all.slice(0, half) }, { members: all.slice(half) }];
+    const card = (i) => {
+        const s = seats[i];
+        if (!s) return null;
+        const color = view?.seats?.[i]?.color || PALETTE[i % PALETTE.length];
+        const you = game.you === i;
+        return (
+            <li key={i} className={`flex max-w-full items-center rounded-3xl bg-white/10 ring-2 backdrop-blur ${many ? 'w-full gap-2 rounded-full py-1 pr-3 pl-1' : 'w-28 flex-col gap-2 px-2 py-4 sm:w-32'}`} style={{ '--tw-ring-color': color, animation: `ot-in .55s cubic-bezier(.2,1.3,.4,1) ${i * step}s both` }} data-intro-seat={i}>
+                <Face src={game.avatars?.[i]} name={s.name} color={color} className={many ? 'h-8 w-8 shrink-0 text-sm' : 'h-16 w-16 text-2xl'} />
+                <span className={`max-w-full min-w-0 truncate text-sm font-black ${many ? 'flex-1 text-left' : ''}`}>{s.name}</span>
+                {you
+                    ? <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black text-white" style={{ background: color }}>YOU</span>
+                    : !many && <span className="text-[10px] font-bold tracking-wider text-white/60 uppercase">Player {i + 1}</span>}
+            </li>
+        );
+    };
     return createPortal(
         <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#4c1d95,#1e1b4b_60%,#0b0a1f)] p-4 text-white" role="dialog" aria-modal="true" aria-label="Match found" data-match-intro>
             <style>{SEARCH_CSS}</style>
@@ -306,23 +331,17 @@ export function MatchIntro({ game, view }) {
                 <p className="text-xs font-black text-emerald-300 uppercase" style={{ animation: 'ot-title .7s ease-out both' }}>Match found</p>
                 <h2 className="mt-1 text-3xl font-black sm:text-4xl">{info.emoji} {info.label || game.label}</h2>
                 <p className="mt-1 text-sm text-white/70">{seats.length} players{zoneNameOf(game) ? ` · ${zoneNameOf(game)}` : ''} · {fee ? `${fee} XP entry · winner gets ${game.online.prize} XP` : 'Free table'}</p>
-                <ul className={`mt-8 flex flex-wrap items-center justify-center ${many ? 'gap-2' : 'gap-3 sm:gap-4'}`}>
-                    {seats.map((s, i) => {
-                        const color = view?.seats?.[i]?.color || PALETTE[i % PALETTE.length];
-                        return (
-                            <li key={i} className="flex items-center gap-3 sm:gap-4">
-                                {i > 0 && !many && <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-sm font-black text-amber-950 shadow-lg shadow-amber-500/40" style={{ animation: `ot-vs .4s ease-out ${i * step - 0.15}s both` }}>VS</span>}
-                                <div className={`flex flex-col items-center rounded-3xl bg-white/10 ring-2 backdrop-blur ${many ? 'w-20 gap-1 px-1.5 py-2.5 sm:w-24' : 'w-28 gap-2 px-2 py-4 sm:w-32'}`} style={{ '--tw-ring-color': color, animation: `ot-in .55s cubic-bezier(.2,1.3,.4,1) ${i * step}s both` }} data-intro-seat={i}>
-                                    <Face src={game.avatars?.[i]} name={s.name} color={color} className={many ? 'h-11 w-11 text-base' : 'h-16 w-16 text-2xl'} />
-                                    <span className="max-w-full truncate text-sm font-black">{s.name}</span>
-                                    {game.you === i
-                                        ? <span className="rounded-full px-2 py-0.5 text-[10px] font-black text-white" style={{ background: color }}>YOU</span>
-                                        : <span className="text-[10px] font-bold tracking-wider text-white/60 uppercase">Player {i + 1}</span>}
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ul>
+                <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4" data-intro-sides>
+                    {groups.map((g, k) => (
+                        <Fragment key={k}>
+                            {k === 1 && <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-sm font-black text-amber-950 shadow-lg shadow-amber-500/40" style={{ animation: 'ot-vs .4s ease-out .3s both' }}>VS</span>}
+                            <div className="flex min-w-0 flex-col items-center gap-3" data-intro-side={k}>
+                                {g.name && <p className="max-w-full truncate rounded-full px-3 py-1 text-xs font-black tracking-wider text-white uppercase" style={{ background: g.color || PALETTE[k] }}>{g.name}</p>}
+                                <ul className={`flex w-full flex-col items-center ${many ? 'gap-1.5' : 'gap-3'}`}>{g.members.map(card)}</ul>
+                            </div>
+                        </Fragment>
+                    ))}
+                </div>
                 <p className="mt-10 text-sm font-bold tracking-[0.2em] text-white/70 uppercase" style={{ animation: `ot-pop .4s ease-out ${seats.length * step}s both` }}>
                     {left ? <>Starting in <span className="text-2xl text-amber-300 tabular-nums">{left}</span></> : 'Get ready!'}
                 </p>

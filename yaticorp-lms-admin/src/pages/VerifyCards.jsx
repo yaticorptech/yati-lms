@@ -278,7 +278,6 @@ export default function VerifyCards() {
         <div className="mx-auto max-w-6xl space-y-6">
             <div>
                 <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><CreditCard className="text-indigo-600" /> Verify cards</h1>
-                <p className="mt-1 text-sm text-slate-500">A card can be used to register — as a student or a teacher — only after you verify it. Every card that is not registered yet waits here for you. Registered cards are never changed.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

@@ -94,7 +94,16 @@ const Dashboard = () => {
     const [failed, setFailed] = useState(false);
 
     const refresh = useAutoRefresh(({ signal, isCurrent, fresh }) => api.get('/admin/home', { signal, params: fresh ? { fresh: 1 } : {} })
-        .then((r) => { if (isCurrent()) { setData(r.data); setFailed(false); } })
+        .then((r) => {
+            if (!isCurrent()) return;
+            setData(r.data); setFailed(false);
+            // Keep the name saved at sign-in up to date, for the next visit (2026-12-29).
+            const name = r.data?.me?.name;
+            try {
+                const saved = JSON.parse(localStorage.getItem('adminData') || 'null');
+                if (name && saved && saved.name !== name) localStorage.setItem('adminData', JSON.stringify({ ...saved, name }));
+            } catch { /* storage unavailable */ }
+        })
         .catch((e) => { if (isCurrent() && e?.name !== 'CanceledError' && !data) setFailed(true); }), 30000);
 
     const loading = !data;
@@ -108,7 +117,7 @@ const Dashboard = () => {
     return (
         <div className="mx-auto max-w-7xl space-y-6 pb-10 animate-fade-in lg:space-y-8">
             <div className="min-w-0">
-                <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900 lg:text-3xl">{greeting()}, {admin?.name || 'Admin'}</h1>
+                <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900 lg:text-3xl">{greeting()}, {data?.me?.name || admin?.name || 'Admin'}</h1>
                 <p className="mt-1 text-sm text-slate-500 lg:text-base">
                     {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
                     {!loading && (waiting ? ` · ${plural(waiting, 'thing is', 'things are')} waiting on you` : ' · nothing is waiting on you')}

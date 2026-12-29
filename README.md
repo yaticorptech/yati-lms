@@ -6,6 +6,9 @@ Monorepo for YatiCorp Learning Management System applications:
 - `yaticorp-lms-admin` - Admin web app (React + Vite)
 - `yaticorp-lms-student` - Student web app (React + Vite)
 - `yaticorp-lms-mobile` - Student mobile app (React Native + Expo)
+- `ai-passport` - The Yaticorp X3 website, checkout and orders console (Next.js + Express)
+
+`npm run dev` at the repo root runs all of it behind one address, `http://localhost:3000`: the website at `/`, the student app at `/login`, the admin at `/admin`. See [DEPLOYMENT.md](./DEPLOYMENT.md), section 3.
 
 ## Documentation Map
 

@@ -102,7 +102,6 @@ const Enrollments = () => {
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-white p-4 sm:p-5 lg:p-6 rounded-2xl shadow-sm border border-slate-200">
                 <div className="min-w-0">
                     <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Enrollments & Sync</h1>
-                    <p className="text-sm text-slate-500 mt-1">Track all content assignments across the platform.</p>
                 </div>
                 {/* Stacked on a phone, one row from sm up. Nothing here has a
                     fixed width wider than a phone, so the page never scrolls

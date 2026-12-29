@@ -21,7 +21,7 @@ import { startViewingOrganization } from '../utils/viewOrganization';
 import {
     Building2, Plus, Users, CheckCircle2, XCircle, AlertTriangle,
     Loader2, Copy, Check, ExternalLink, Ban, RotateCcw, Mail, Phone, MapPin, Globe, X,
-    UserPlus, UserMinus, ArrowRight, BookOpen, LayoutDashboard, Trash2, ChevronDown, History, Trophy, Orbit, School
+    UserPlus, UserMinus, ArrowRight, BookOpen, LayoutDashboard, Trash2, ChevronDown, History, Trophy, Orbit, School, Network
 } from 'lucide-react';
 import api from '../utils/api';
 import PasswordStrengthChecker from '../components/PasswordStrengthChecker';
@@ -105,7 +105,19 @@ const FEATURES = {
             'Only its own students take part: other colleges do not see or enter them.',
             'Without it, it can still enter its own teams in the platform’s competitions.'
         ],
-        offNote: 'Turning it off keeps the competitions it already made; you run them from Competitions.'
+        offNote: 'Turning it off keeps the competitions it already made; you run them from Competitions. It also turns off Inter-College hosting.'
+    },
+    interCollege: {
+        icon: Network, title: 'Inter-College', tone: 'bg-sky-50 text-sky-800 ring-sky-200', iconTone: 'bg-sky-50 text-sky-600',
+        field: 'canHostInterCollege', endpoint: 'inter-college-hosting', onLabel: 'Can host',
+        aria: (org) => `${org.name} can host inter-college competitions`,
+        what: 'Lets the organization open the competitions it hosts to other colleges: an inter-college competition run from its own dashboard. The games, form, registration and approvals work as they do for the platform’s own.',
+        gets: [
+            'When it creates a competition or Quiz Arena contest, it chooses “Your college only” or “Inter-College”.',
+            'Other colleges see its inter-college competitions and register their teams; it approves or rejects them.',
+            'Turning this on also turns on Competitions (hosting) for it.'
+        ],
+        offNote: 'Turning it off keeps the competitions it already opened to other colleges as they are; new ones are for its own students only.'
     },
     three60: {
         icon: Orbit, title: 'X3 Ranking', tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200', iconTone: 'bg-emerald-50 text-emerald-600',
@@ -535,9 +547,6 @@ const Organizations = () => {
                         <span className="p-2.5 rounded-xl bg-indigo-100 text-indigo-600"><Building2 size={20} /></span>
                         Organizations
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Schools, colleges and companies that bring their own students. Approve a registration to give it access.
-                    </p>
                 </div>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <SearchInput value={search} onChange={setSearch} placeholder="Search by name, ID, email or contact..." label="Search organizations" className="sm:w-72" />

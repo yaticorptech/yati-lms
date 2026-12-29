@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, BarChart3, Check, CircleHelp, Flame, GraduationCap, Heart, House, Lock, LogOut, Magnet, Maximize, Minimize, Pause, Play, RotateCcw, Settings, Shield, Shirt, Smartphone, Trophy, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ArrowLeft, ArrowRight, BarChart3, Check, CircleHelp, Flame, GraduationCap, House, Lock, LogOut, Magnet, Maximize, Minimize, Pause, Play, RotateCcw, Settings, Shield, Shirt, Smartphone, Trophy, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { CHARACTERS } from './character';
 import { topicSummary } from './store';
 
@@ -128,42 +129,76 @@ const timerTone = (share) => (share > 0.5 ? 'bg-sky-500' : share > 0.25 ? 'bg-am
  * big buttons below. The run carries on only once one is chosen (or the time is up). Keys 1 2 3 answer too.
  */
 export function AnswerPanel(props) {
-  if (!props.question?.ask) return null;
-  return <AnswerCard {...props} />;
+  // Keep a non-interactive copy for the short exit while the simulation resumes.
+  const [last, setLast] = useState(null);
+  if (props.question?.ask) {
+    if (last?.question.id !== props.question.id || last?.gatesDone !== props.gatesDone) {
+      setLast({ question: props.question, gatesDone: props.gatesDone });
+    }
+    return <AnswerCard {...props} />;
+  }
+  if (!last) return null;
+  return <AnswerCard {...props} {...last} exiting onExit={() => setLast(null)} />;
 }
 
-// Chunky cartoon answer buttons, one colour each.
-const OPTION_TONES = [
-  'bg-gradient-to-b from-sky-400 to-blue-600 border-blue-800',
-  'bg-gradient-to-b from-amber-400 to-orange-600 border-orange-800',
-  'bg-gradient-to-b from-emerald-400 to-green-600 border-green-800'
-];
-
-function AnswerCard({ question, gatesDone, gatesTotal, onAnswer, contrast = false, large = false }) {
-  const share = question.share;
-  const card = contrast ? 'bg-black text-white ring-4 ring-yellow-300' : 'bg-white/95 text-slate-900 ring-1 ring-slate-900/10 shadow-[0_24px_60px_-18px_rgba(15,23,42,.45)] backdrop-blur';
-  const option = (i) => (contrast ? 'bg-black text-white ring-2 ring-white hover:bg-neutral-800' : `${OPTION_TONES[i % 3]} border-b-[6px] text-white shadow-[0_12px_24px_-10px_rgba(15,23,42,.6)] hover:brightness-110 active:brightness-90`);
+function CardLeaves() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-3 sm:p-5" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} data-answer-panel data-question={question.text} aria-live="polite">
-      <div className={`mr-pop pointer-events-auto flex w-full flex-col gap-3 ${large ? 'max-w-3xl' : 'max-w-2xl'}`} key={question.id}>
-        <div className={`rounded-3xl px-4 py-3 text-center sm:px-6 sm:py-4 ${card}`}>
-          <span className={`block text-[10px] font-black tracking-[0.25em] uppercase ${contrast ? 'text-yellow-300' : 'text-sky-600'}`}>Question {gatesDone + 1} of {gatesTotal} · {question.topic}</span>
-          <span className={`mt-1 block leading-tight font-black ${large ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-4xl'}`} data-question-text>{question.text}</span>
-          <div className={`mt-3 h-2.5 w-full overflow-hidden rounded-full ${contrast ? 'bg-white/25' : 'bg-slate-200'}`} role="timer" aria-label={`${Math.ceil(question.seconds)} seconds left`}>
-            <div className={`h-full rounded-full transition-[width] duration-100 ease-linear ${timerTone(share)}`} style={{ width: `${Math.round(share * 100)}%` }} data-timer={share > 0.5 ? 'normal' : share > 0.25 ? 'warning' : 'critical'} />
+    <div className="mr-foliage" aria-hidden>
+      {['left', 'right'].map(side => (
+        <div key={side} className={side}>
+          <span><i /><i /><i /></span>
+          <span><i /><i /><i /></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AnswerCard({ question, gatesDone, gatesTotal, onAnswer, feedback, exiting, onExit, contrast = false, large = false }) {
+  const share = question.share;
+  return (
+    <div className="mr-quiz" data-answer-panel={!exiting || undefined} data-question={question.text}
+      data-contrast={contrast} data-large={large} data-exit={exiting ? (!feedback ? 'neutral' : feedback.ok ? 'right' : 'wrong') : undefined}
+      aria-hidden={exiting} aria-live="polite" onAnimationEnd={e => { if (e.target === e.currentTarget && exiting) onExit(); }}>
+      <div key={question.id}>
+        <div className="mr-card">
+          <CardLeaves />
+          <span className="mr-topic">Question {gatesDone + 1} of {gatesTotal} · {question.topic}</span>
+          <span data-question-text>{question.text}</span>
+          <div role="timer" aria-label={`${Math.ceil(question.seconds)} seconds left`}>
+            <div className={timerTone(share)} style={{ width: `${Math.round(share * 100)}%` }} data-timer={share > 0.5 ? 'normal' : share > 0.25 ? 'warning' : 'critical'} />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {question.options.map((o, i) => (
             <button key={i} type="button" onClick={() => onAnswer(i)} data-option={i} aria-label={`Answer ${i + 1}: ${o}`}
-              className={`flex h-16 min-w-0 flex-col items-center justify-center rounded-2xl px-1 font-black sm:h-20 ${option(i)}`}>
-              <span className={`text-[10px] ${contrast ? 'text-yellow-300' : 'text-white/80'}`}>{i + 1}</span>
-              <span className={`leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,.25)] ${large ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-3xl'}`}>{o}</span>
+              disabled={exiting} data-picked={exiting && feedback?.choice === i || undefined}
+              className="mr-choice" data-long={String(o).length > 5 || undefined}>
+              <small>{i + 1}</small>
+              <span>{o}</span>
             </button>
           ))}
         </div>
       </div>
     </div>
+  );
+}
+
+function Life({ full }) {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 32 30" aria-hidden className="mr-life">
+      <defs>
+        <radialGradient id={id} cx="42%" cy="27%" r="75%">
+          <stop stopColor="#ff6075" />
+          <stop offset=".57" stopColor="#ff103b" />
+          <stop offset="1" stopColor="#b20229" />
+        </radialGradient>
+      </defs>
+      <path d="M16 28C12 25 1 17 1 10C1 1 11 -1 16 6C21 -1 31 1 31 10C31 17 20 25 16 28Z"
+        fill={full ? `url(#${id})` : '#01132a80'} stroke={full ? '#ff6179' : '#ffffff70'} />
+      {full && <path d="M5 10Q6 4 11 5M22 5Q25 4 27 7" stroke="#ffebf3" strokeWidth="2" strokeLinecap="round" fill="none" />}
+    </svg>
   );
 }
 
@@ -179,13 +214,13 @@ export function Hud({ stats, hurt, onPause, onBack }) {
       <div className="flex flex-col items-start gap-1">
         <div className="flex items-center gap-1.5">
           {onBack && <IconBtn onClick={onBack} label="Back"><ArrowLeft className="h-5 w-5" /></IconBtn>}
-          <div className={`flex items-center gap-2 px-2.5 py-1.5 ${chip}`} aria-label={total ? `Question ${at} of ${total}` : 'Get ready'} data-question-slot>
+          <div key={at} className={`flex items-center gap-2 px-2.5 py-1.5 ${chip}`} aria-label={total ? `Question ${at} of ${total}` : 'Get ready'} data-question-slot>
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-amber-300 to-orange-500 text-base font-black text-white shadow-[inset_0_-2px_0_rgba(0,0,0,.25)]" style={digits}>?</span>
             <span className="text-xl leading-none font-black tracking-wide text-white tabular-nums sm:text-2xl" style={digits}>{at}/{total || '–'}</span>
           </div>
         </div>
         <div className={`flex gap-0.5 px-1.5 py-1 ${chip} ${hurt ? 'mr-shake' : ''}`} aria-label={`${stats.hearts} hearts left`}>
-          {[0, 1, 2].map((i) => <Heart key={i} className={`h-4 w-4 ${i < stats.hearts ? 'fill-rose-500 text-rose-500' : 'text-white/40'}`} />)}
+          {[0, 1, 2].map((i) => <Life key={`${i}-${i < stats.hearts}`} full={i < stats.hearts} />)}
         </div>
         <div className="flex gap-1" aria-label="Power-ups">
           {stats.shield && <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/90 px-2 py-0.5 text-xs font-black text-[#04122a]" data-power="shield"><Shield className="h-3.5 w-3.5" />Shield</span>}
@@ -196,11 +231,11 @@ export function Hud({ stats, hurt, onPause, onBack }) {
       <div className="flex items-start gap-1.5">
         <div className="flex flex-col items-end gap-1">
           <div className={`px-2.5 py-1.5 ${chip}`} aria-label={`Score ${stats.score}`}>
-            <span className="block font-mono text-xl leading-none font-black tracking-wider text-white tabular-nums sm:text-2xl" style={digits} data-score>{String(Math.max(0, Math.floor(stats.score))).padStart(6, '0')}</span>
+            <span className="block font-mono text-xl leading-none font-black tracking-wider text-white tabular-nums sm:text-2xl" key={stats.gatesDone} style={digits} data-score>{String(Math.max(0, Math.floor(stats.score))).padStart(6, '0')}</span>
           </div>
-          <div className={`flex items-center gap-1.5 px-2 py-1 ${chip}`} aria-label={`${stats.coins} coins`} data-streak={stats.streak}>
+          <div className={`flex items-center gap-1.5 px-2 py-1 ${chip}`} aria-label={`${stats.coins} coins`} key={stats.coins} data-streak={stats.streak}>
             <span className="text-base leading-none font-black text-white tabular-nums" style={digits}>{stats.coins}</span>
-            <span className="h-4 w-4 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 ring-2 ring-amber-600/70" />
+            <span className="h-4 w-4 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 ring-2 ring-amber-600/70" aria-hidden>★</span>
           </div>
         </div>
         {onPause && <IconBtn onClick={onPause} label="Pause"><Pause className="h-5 w-5 fill-current" /></IconBtn>}
@@ -214,18 +249,19 @@ export function Feedback({ fb, contrast = false }) {
   if (!fb) return null;
   if (fb.ok) {
     return (
-      <div className="pointer-events-none absolute inset-x-0 top-[38%] z-10 flex justify-center" aria-live="polite" data-feedback="right">
-        <span key={fb.id} className="mr-pop rounded-full bg-emerald-400 px-5 py-2 text-lg font-black text-[#04122a] shadow-[0_0_40px_rgba(34,197,94,.6)]">
-          Correct! +{fb.points}{fb.streak >= 3 ? ` · ${fb.streak} in a row` : ''}
-        </span>
+      <div key={fb.id} className="mr-reward" aria-live="polite" data-feedback="right">
+        {Array.from({ length: 12 }, (_, i) => <i key={i} aria-hidden style={{ '--angle': `${i * 30}deg` }} />)}
+        <span>Correct! +{fb.points}{fb.streak >= 3 ? ` · ${fb.streak} in a row` : ''}</span>
       </div>
     );
   }
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-3" aria-live="assertive" data-feedback="wrong">
-      <div key={fb.id} className={`mr-pop max-w-md rounded-2xl px-4 py-3 text-center ${contrast ? 'bg-black text-white ring-4 ring-yellow-300' : 'bg-rose-50/95 text-slate-800 ring-2 ring-rose-400 backdrop-blur'}`}>
-        <p className={`text-sm font-black sm:text-base ${contrast ? 'text-slate-900' : 'text-rose-700'}`}>{fb.picked === undefined ? 'Time up.' : <>You selected <b>{fb.picked}</b>.</>} Correct answer: <span className={contrast ? 'text-yellow-300' : 'text-emerald-700'}>{fb.right}</span>.</p>
-        <p className="mt-1 text-sm sm:text-base">Remember, {fb.explain}</p>
+    <div key={fb.id} className="mr-review" aria-live="assertive" data-feedback="wrong" data-contrast={contrast}>
+      <div className="mr-card">
+        <CardLeaves />
+        <span className="mr-topic">{fb.picked === undefined ? 'Time up.' : <>You selected <b>{fb.picked}</b>.</>}</span>
+        <p>Correct answer: <strong>{fb.right}</strong></p>
+        <p>Remember, {fb.explain}</p>
       </div>
     </div>
   );

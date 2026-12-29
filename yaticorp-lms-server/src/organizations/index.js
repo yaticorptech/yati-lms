@@ -19,6 +19,7 @@
  *     PUT    /admin/:id/status           approve, reject, suspend, reinstate
  *     POST   /admin/:id/send-password-reset  email its admin a one-use reset link (never sets a password)
  *     PUT    /admin/:id/competition-hosting  let it host competitions { enabled }
+ *     PUT    /admin/:id/inter-college-hosting  let it open them to other colleges { enabled }
  *     PUT    /admin/:id/three60          unlock 360 for it { enabled }
  *     GET    /admin/:id/students         its students, with progress (?page= opt-in)
  *     GET    /admin/:id/assignable       students who could be put into it
@@ -99,6 +100,7 @@ router.put('/admin/:id/status', superCtrl.setOrganizationStatus);
 router.post('/admin/:id/send-password-reset', superCtrl.sendAdminPasswordReset);
 router.put('/admin/:id/course-access', superCtrl.setCourseAccess);
 router.put('/admin/:id/competition-hosting', superCtrl.setCompetitionHosting);
+router.put('/admin/:id/inter-college-hosting', superCtrl.setInterCollegeHosting);
 router.put('/admin/:id/three60', superCtrl.setThree60Access);
 router.put('/admin/:id/campus', superCtrl.setCampusAccess);
 router.get('/admin/:id/students', superCtrl.getOrganizationStudents);
