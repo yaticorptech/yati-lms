@@ -157,7 +157,7 @@ const GradeForm = ({ dept, data, onSaved }) => {
 
 // ── Backlogs and toppers across examinations ────────────────────────────────
 const Backlogs = ({ dept, meta }) => {
-    const [f, setF] = useState({ year: '', semester: '', subjectId: '', all: '' });
+    const [f, setF] = useState({ year: '', semester: '', subjectId: '' });
     const [search, setSearch] = useState('');
     const q = useHod(dept, '/backlogs', Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
     const rows = (q.data?.rows || []).filter((r) => !search || `${r.name} ${r.rollNo}`.toLowerCase().includes(search.toLowerCase()));
@@ -166,12 +166,11 @@ const Backlogs = ({ dept, meta }) => {
     const body = () => rows.map((r) => [r.rollNo, r.name, r.section, r.semester, r.exam, r.code, r.subject, r.absent ? 'AB' : r.marks, r.passMarks, r.backlogs]);
     return (
         <div className="space-y-3">
-            <Toolbar active={Object.values(f).some(Boolean) || search} onClear={() => { setF({ year: '', semester: '', subjectId: '', all: '' }); setSearch(''); }}>
+            <Toolbar active={Object.values(f).some(Boolean) || search} onClear={() => { setF({ year: '', semester: '', subjectId: '' }); setSearch(''); }}>
                 <SearchBox value={search} onChange={setSearch} placeholder="Search student" />
                 <Filter label="Academic year" value={f.year} onChange={set('year')} className="sm:w-36"><option value="">All years</option>{(meta?.academicYears || []).map((y) => <option key={y} value={y}>{y}</option>)}</Filter>
                 <Filter label="Semester" value={f.semester} onChange={set('semester')} className="sm:w-32"><option value="">All semesters</option>{[...new Set((meta?.subjects || []).map((x) => x.semester))].map((n) => <option key={n} value={n}>Semester {n}</option>)}</Filter>
                 <Filter label="Subject" value={f.subjectId} onChange={set('subjectId')}><option value="">All subjects</option>{(meta?.subjects || []).filter((x) => !f.semester || x.semester === Number(f.semester)).map((x) => <option key={x._id} value={x._id}>{subLabel(x)}</option>)}</Filter>
-                <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" className="h-4 w-4 accent-emerald-700" checked={f.all === '1'} onChange={(e) => set('all')(e.target.checked ? '1' : '')} /> Include results not yet approved</label>
                 <span className="flex gap-1 sm:ml-auto">
                     <button type="button" className={btn.ghost} disabled={!rows.length} onClick={() => exportPdf({ title: 'Backlogs', lines: [`${q.data?.students || 0} students`], blocks: [{ head, body: body() }], filename: 'backlogs', landscape: true }).catch(() => {})}><Download size={14} /> PDF</button>
                     <button type="button" className={btn.ghost} disabled={!rows.length} onClick={() => exportXlsx(dept, 'backlogs', [{ name: 'Backlogs', rows: [head, ...body()] }]).catch(() => {})}><FileSpreadsheet size={14} /> Excel</button>
@@ -179,15 +178,14 @@ const Backlogs = ({ dept, meta }) => {
             </Toolbar>
             {q.loading && !q.data ? <Loading /> : q.error ? <ErrorNote onRetry={q.reload}>{q.error}</ErrorNote> : (
                 <>
-                    <p className="text-sm text-slate-600"><b>{q.data.students}</b> student{q.data.students === 1 ? '' : 's'} with <b>{q.data.rows.length}</b> backlog{q.data.rows.length === 1 ? '' : 's'}{f.all ? ' (including results not yet approved)' : ' in approved and published results'}.</p>
-                    <Table rowKey={(r) => r.key} rows={rows} minWidth="56rem" empty={<Card className="p-6"><EmptyState icon={CheckCircle2} title="No backlogs" color="emerald">No student has failed a subject in these results.</EmptyState></Card>}
+                    <p className="text-sm text-slate-600"><b>{q.data.students}</b> student{q.data.students === 1 ? '' : 's'} with <b>{q.data.rows.length}</b> backlog{q.data.rows.length === 1 ? '' : 's'} in final semester results.</p>
+                    <Table rowKey={(r) => r.key} rows={rows} minWidth="56rem" empty={<Card className="p-6"><EmptyState icon={CheckCircle2} title="No backlogs" color="emerald">Backlogs appear once final semester results are published.</EmptyState></Card>}
                         columns={[
                             { key: 'n', label: 'Student', render: (r) => <div><p className="font-medium text-slate-900">{r.name}</p><p className="text-xs text-slate-500">Roll {r.rollNo || '—'}{r.section ? ` · ${r.section}` : ''}</p></div> },
                             { key: 'e', label: 'Examination', render: (r) => <div><p>{r.exam}</p><p className="text-xs text-slate-500">Semester {r.semester}{r.academicYear ? ` · ${r.academicYear}` : ''}</p></div> },
                             { key: 's', label: 'Subject', render: (r) => subLabel(r) },
                             { key: 'm', label: 'Marks', align: 'right', render: (r) => (r.absent ? 'Absent' : `${r.marks} (pass ${r.passMarks})`) },
-                            { key: 'b', label: 'Backlogs', align: 'right', render: (r) => <b className={r.backlogs > 1 ? 'text-rose-600' : ''}>{r.backlogs}</b> },
-                            { key: 'f', label: '', render: (r) => (r.finalized ? '' : <span className="text-[11px] text-amber-700">Not approved</span>) }
+                            { key: 'b', label: 'Backlogs', align: 'right', render: (r) => <b className={r.backlogs > 1 ? 'text-rose-600' : ''}>{r.backlogs}</b> }
                         ]} />
                 </>
             )}
@@ -201,22 +199,24 @@ const Toppers = ({ dept, meta, d }) => {
     // This examination: its own ranks (from approved marks); a semester or overall: approved results only.
     const q = useHod(dept, scope === 'exam' ? null : '/toppers', scope === 'semester' ? { semester: sem } : {});
     // Subject-wise: the top three of each subject in this examination.
-    const bySubject = useMemo(() => (d?.subjects || []).map((sj) => ({
+    // Final results only: a published semester exam, never an internal assessment.
+    const final = Boolean(d && !d.exam.writable && d.exam.published);
+    const bySubject = useMemo(() => (final ? d.subjects : []).map((sj) => ({
         ...sj,
         top: d.students.map((s) => ({ s, p: s.subjects.find((p) => p.subjectId === sj.subjectId) })).filter((x) => x.p?.has && !x.p.absent).sort((a, b) => b.p.total - a.p.total).slice(0, 3)
-    })), [d]);
+    })), [d, final]);
     const rows = scope === 'exam'
-        ? (d?.students || []).filter((s) => s.rank).sort((a, b) => a.rank - b.rank).slice(0, 50).map((s) => ({ ...s, semester: d.exam.semester, exams: 1 }))
+        ? (final ? d.students : []).filter((s) => s.rank).sort((a, b) => a.rank - b.rank).slice(0, 50).map((s) => ({ ...s, semester: d.exam.semester, exams: 1 }))
         : q.data?.toppers || [];
     return (
         <div className="space-y-4">
             <Toolbar>
-                <Filter label="Toppers of" value={scope} onChange={setScope} className="sm:w-56"><option value="exam">This examination</option><option value="semester">A semester (approved results)</option><option value="overall">Overall (approved results)</option></Filter>
+                <Filter label="Toppers of" value={scope} onChange={setScope} className="sm:w-56"><option value="exam">This examination</option><option value="semester">A semester</option><option value="overall">Overall</option></Filter>
                 {scope === 'semester' && <Filter label="Semester" value={sem} onChange={setSem} className="sm:w-36">{[...new Set((meta?.subjects || []).map((x) => x.semester))].map((n) => <option key={n} value={n}>Semester {n}</option>)}</Filter>}
                 <span className="text-xs text-slate-500">Ranked by {d?.scale.rankBy || q.data?.rankBy || 'percentage'}; equal scores share a rank.</span>
             </Toolbar>
             {scope !== 'exam' && q.loading && !q.data ? <Loading /> : scope !== 'exam' && q.error ? <ErrorNote onRetry={q.reload}>{q.error}</ErrorNote> : (
-                <Table rowKey={(r) => r._id} rows={rows} pageSize={10} minWidth="40rem" empty={<Card className="p-6"><EmptyState icon={Trophy} title="No toppers yet" color="emerald">Toppers appear once results have every mark{scope === 'exam' ? '' : ' and are approved'}.</EmptyState></Card>}
+                <Table rowKey={(r) => r._id} rows={rows} pageSize={10} minWidth="40rem" empty={<Card className="p-6"><EmptyState icon={Trophy} title="No toppers yet" color="emerald">Toppers appear once final semester results are published.</EmptyState></Card>}
                     columns={[
                         { key: 'r', label: 'Rank', render: (r) => <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${r.rank <= 3 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{r.rank}</span> },
                         { key: 'n', label: 'Student', render: (r) => <div><p className="font-medium text-slate-900">{r.name}</p><p className="text-xs text-slate-500">Roll {r.rollNo || '—'} · {semLabel(r.semester, r.section)}</p></div> },
@@ -290,13 +290,11 @@ const Page = ({ dept, deptState }) => {
     const [open, setOpen] = useState(null);
     const usable = exams.filter((e) => e.status !== 'draft');
     const chosen = examId || usable[0]?._id || '';
-    const q = useHod(dept, chosen && !['grades', 'backlogs'].includes(tab) ? '/results' : null, { examId: chosen, section });
+    const q = useHod(dept, chosen && tab !== 'backlogs' ? '/results' : null, { examId: chosen, section });
     const d = q.data;
     const students = useMemo(() => (d?.students || []).filter((s) => (!search || `${s.name} ${s.rollNo}`.toLowerCase().includes(search.toLowerCase())) && (!result || s.result === result))
         .sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || String(a.rollNo).localeCompare(String(b.rollNo), 'en', { numeric: true })), [d, search, result]);
-    const grades = useMemo(() => (d ? d.scale.bands.map((b) => ({ key: b.grade, label: `${b.grade} (${b.min}–${b.max}%)`, value: d.students.filter((s) => s.complete && s.grade === b.grade).length })) : []), [d]);
     const sum = d?.summary;
-    const passPct = sum?.processed ? Math.round((sum.passed / sum.processed) * 1000) / 10 : null;
     const fname = d ? `results-${d.exam.name}`.replace(/\s+/g, '_') : 'results';
     const studentHead = () => ['Rank', 'Roll no', 'Student', 'Section', ...d.subjects.map((s) => s.code || s.name), 'Total', 'Max', '%', 'GPA', 'Grade', 'Result', 'Backlogs'];
     const studentBody = () => students.map((s) => [s.rank || '', s.rollNo, s.name, s.section, ...s.subjects.map((p) => (p.has ? (p.absent ? 'AB' : p.total) : '—')), s.total, s.max, s.percent, s.gpa ?? '', s.grade, s.result, s.backlogs]);
@@ -304,90 +302,59 @@ const Page = ({ dept, deptState }) => {
     const subjectBody = () => d.subjects.map((s) => [s.code, s.name, s.students, s.appeared, s.absent, s.passed, s.failed, s.passPercent ?? '', s.average ?? '', s.highest ?? '', s.lowest ?? '']);
     const lines = () => [`${d.department.name} · ${d.exam.type} · ${semLabel(d.exam.semester, section)}${d.exam.academicYear ? ` · ${d.exam.academicYear}` : ''}`, `Status: ${statusLabel(d.status)} · ${sum.passed} passed, ${sum.failed} failed, ${sum.incomplete} incomplete of ${sum.students}`];
     const pdf = () => exportPdf({ title: `Results — ${d.exam.name}`, lines: lines(), blocks: [{ heading: 'Students', head: studentHead(), body: studentBody() }, { heading: 'Subjects', head: subjectHead, body: subjectBody() }], filename: fname, landscape: true });
-    const xlsx = () => exportXlsx(dept, fname, [{ name: 'Students', rows: [studentHead(), ...studentBody()] }, { name: 'Subjects', rows: [subjectHead, ...subjectBody()] }, { name: 'Grades', rows: [['Grade', 'Students'], ...grades.map((g) => [g.key, g.value])] }]);
     const exam = usable.find((e) => e._id === chosen);
     return (
-        <Shell dept={deptState}
-            actions={d && !['grades', 'backlogs'].includes(tab) && (
+        <Shell dept={deptState}>
+            <Tabs filled label="Results" value={tab} onChange={setTab} tabs={[['students', 'Student results'], ['toppers', 'Toppers'], ['backlogs', 'Backlogs']]} />
+            {tab === 'backlogs' ? <Backlogs dept={dept} meta={meta.data} /> : (
                 <>
-                    <button type="button" className={btn.secondary} onClick={() => pdf().catch(() => {})}><Download size={15} /> PDF</button>
-                    <button type="button" className={btn.secondary} onClick={() => xlsx().catch(() => {})}><FileSpreadsheet size={15} /> Excel</button>
-                    <button type="button" className={btn.secondary} disabled={!students.length} onClick={() => printDocs(`Marksheets — ${d.exam.name}`, students.filter((s) => s.complete).map((s) => marksheetHtml(d, s)))}><Printer size={15} /> Print marksheets</button>
-                </>
-            )}>
-            <Tabs label="Results" value={tab} onChange={setTab} tabs={[['students', 'Student results'], ['subjects', 'Subject-wise'], ['grades-dist', 'Grade distribution'], ['toppers', 'Toppers'], ['backlogs', 'Backlogs'], ['approval', 'Result approval'], ['grades', 'Grading rules']]} />
-            {tab === 'grades' ? <GradeRules dept={dept} onSaved={q.reload} /> : tab === 'backlogs' ? <Backlogs dept={dept} meta={meta.data} /> : (
-                <>
+                    {d && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <Stat label="Students" value={sum.students} icon={Users} />
+                        <Stat label="Passed" value={sum.passed} icon={CheckCircle2} />
+                        <Stat label="Failed" value={sum.failed} icon={XCircle} tone="text-rose-600 bg-rose-50" />
+                        <Stat label="Incomplete" value={sum.incomplete} hint={`${sum.backlogs} backlogs`} icon={AlertTriangle} tone="text-amber-600 bg-amber-50" />
+                    </div>}
                     <Toolbar>
-                        <Filter label="Examination" value={chosen} onChange={(v) => { setExamId(v); setSection(''); }} className="sm:w-64">
+                        <Filter label="Examination" value={chosen} onChange={(v) => { setExamId(v); setSection(''); }} className="sm:w-56">
                             {examsLoading && <option value="">Loading…</option>}
                             {usable.map((e) => <option key={e._id} value={e._id}>{e.name} · Sem {e.semester}{e.academicYear ? ` · ${e.academicYear}` : ''}</option>)}
                         </Filter>
                         {(meta.data?.department?.sections || []).length > 1 && !exam?.section && (
                             <Filter label="Section" value={section} onChange={setSection} className="sm:w-36"><option value="">All sections</option>{meta.data.department.sections.map((s) => <option key={s} value={s}>Section {s}</option>)}</Filter>
                         )}
-                        {d && <span className="flex items-center gap-2 text-xs text-slate-600 sm:ml-auto">Results: <Status value={d.status} /></span>}
+                        {tab === 'students' && <SearchBox value={search} onChange={setSearch} placeholder="Search name or reg no" />}
+                        {tab === 'students' && <Filter label="Result" value={result} onChange={setResult} className="sm:w-36"><option value="">All results</option><option value="Pass">Pass</option><option value="Fail">Fail</option><option value="Incomplete">Incomplete</option></Filter>}
+                        {d && <span className="flex items-center gap-2 whitespace-nowrap text-xs text-slate-600 sm:ml-auto"><Status value={d.status} /></span>}
+                        {d && <button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50" onClick={() => pdf().catch(() => {})}><Download size={15} /> PDF</button>}
+                        {d && <button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50" disabled={!students.length} onClick={() => printDocs(`Marksheets — ${d.exam.name}`, students.filter((s) => s.complete).map((s) => marksheetHtml(d, s)))}><Printer size={15} /> Print</button>}
                     </Toolbar>
                     {!usable.length && !examsLoading ? <Card className="p-6"><EmptyState icon={Award} title="No examinations" color="emerald">Create an examination in Examination setup first.</EmptyState></Card>
                         : q.loading && !d ? <Loading /> : q.error ? <ErrorNote onRetry={q.reload}>{q.error}</ErrorNote> : d && (
                             <>
-                                <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-                                    <Stat label="Students" value={sum.students} icon={Users} />
-                                    <Stat label="Passed" value={sum.passed} icon={CheckCircle2} />
-                                    <Stat label="Failed" value={sum.failed} icon={XCircle} tone="text-rose-600 bg-rose-50" />
-                                    <Stat label="Pass percentage" value={passPct === null ? '—' : `${passPct}%`} icon={Percent} tone="text-sky-600 bg-sky-50" />
-                                    <Stat label="Average" value={sum.average === null ? '—' : `${sum.average}%`} icon={Scale} tone="text-violet-600 bg-violet-50" />
-                                    <Stat label="Incomplete" value={sum.incomplete} hint={`${sum.backlogs} backlogs`} icon={AlertTriangle} tone="text-amber-600 bg-amber-50" />
-                                </div>
-                                {d.exam.writable && d.readiness.some((x) => !x.approved) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Some subjects’ marks are not approved yet, so those students are shown as incomplete. <button type="button" className="font-semibold underline" onClick={() => setTab('approval')}>See which</button></p>}
-                                {!d.scale.saved && <p className="text-xs text-slate-500">Using the default grading rules. <button type="button" className="font-semibold text-emerald-700 hover:underline" onClick={() => setTab('grades')}>Set the department’s</button></p>}
+                                {d.exam.writable && d.readiness.some((x) => !x.approved) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Some subjects’ marks are not approved yet, so those students are shown as incomplete.</p>}
                                 {tab === 'students' && (
                                     <>
-                                        <div className="flex flex-col gap-2 sm:flex-row">
-                                            <SearchBox value={search} onChange={setSearch} placeholder="Search name or roll no" />
-                                            <Filter label="Result" value={result} onChange={setResult} className="sm:w-40"><option value="">All results</option><option value="Pass">Pass</option><option value="Fail">Fail</option><option value="Incomplete">Incomplete</option></Filter>
-                                        </div>
                                         <Table rowKey={(s) => s._id} rows={students} pageSize={20} onRow={setOpen} minWidth="56rem" empty={<Card className="p-6"><EmptyState icon={Users} title="No students">No student matches.</EmptyState></Card>}
-                                            columns={[
-                                                { key: 'r', label: 'Rank', render: (s) => s.rank || '—' },
-                                                { key: 'n', label: 'Student', render: (s) => <div><p className="font-medium text-slate-900">{s.name}</p><p className="text-xs text-slate-500">Roll {s.rollNo || '—'}{s.section ? ` · ${s.section}` : ''}</p></div> },
-                                                { key: 't', label: 'Total', align: 'right', render: (s) => `${s.total}/${s.max}` },
-                                                { key: 'p', label: '%', align: 'right', render: (s) => s.percent },
-                                                { key: 'g', label: 'GPA', align: 'right', render: (s) => n2(s.gpa) },
+                                            ruled columns={[
+                                                { key: 'reg', label: 'Reg no', render: (s) => s.rollNo || '—' },
+                                                { key: 'n', label: 'Name', render: (s) => <span className="font-medium text-slate-900">{s.name}</span> },
+                                                { key: 'c', label: 'Class', render: () => d.department?.name || '—' },
+                                                { key: 'sem', label: 'Semester', align: 'center', render: () => d.exam.semester },
+                                                { key: 'sec', label: 'Section', align: 'center', render: (s) => s.section || '—' },
+                                                { key: 't', label: 'Marks', align: 'right', render: (s) => `${s.total}/${s.max}` },
+                                                { key: 'p', label: 'Percentage', align: 'right', render: (s) => `${s.percent}%` },
                                                 { key: 'gr', label: 'Grade', align: 'center', render: (s) => s.grade || '—' },
-                                                { key: 'b', label: 'Backlogs', align: 'right', render: (s) => (s.backlogs ? <span className="font-semibold text-rose-600">{s.backlogs}</span> : 0) },
                                                 { key: 'res', label: 'Result', render: (s) => <span className={s.result === 'Pass' ? 'font-semibold text-emerald-700' : s.result === 'Fail' ? 'font-semibold text-rose-600' : 'text-amber-700'}>{s.result}</span> },
                                                 { key: 'm', label: '', align: 'right', render: () => <span className="text-xs font-semibold text-emerald-700">Marksheet</span> }
                                             ]} />
                                     </>
                                 )}
-                                {tab === 'subjects' && (
-                                    <Table rowKey={(s) => s.subjectId} rows={d.subjects} pageSize={30} minWidth="56rem" columns={[
-                                        { key: 's', label: 'Subject', render: (s) => subLabel(s) },
-                                        { key: 'a', label: 'Appeared', align: 'right', render: (s) => `${s.appeared}/${s.students}` },
-                                        { key: 'ab', label: 'Absent', align: 'right', render: (s) => s.absent },
-                                        { key: 'p', label: 'Passed', align: 'right', render: (s) => s.passed },
-                                        { key: 'f', label: 'Failed', align: 'right', render: (s) => (s.failed ? <span className="font-semibold text-rose-600">{s.failed}</span> : 0) },
-                                        { key: 'pp', label: 'Pass %', align: 'right', render: (s) => n2(s.passPercent, '%') },
-                                        { key: 'av', label: 'Average', align: 'right', render: (s) => (s.average === null ? '—' : `${s.average}/${s.max}`) },
-                                        { key: 'hl', label: 'Highest · lowest', align: 'right', render: (s) => (s.highest === null ? '—' : `${s.highest} · ${s.lowest}`) }
-                                    ]} />
-                                )}
-                                {tab === 'grades-dist' && (
-                                    <Card className="p-4">
-                                        <p className="mb-3 text-sm font-semibold text-slate-800">Students by overall grade <span className="font-normal text-slate-500">({sum.processed} with every mark)</span></p>
-                                        {sum.processed ? <HBars rows={grades} max={Math.max(1, ...grades.map((g) => g.value))} unit="" /> : <p className="text-sm text-slate-500">No student has every mark approved yet.</p>}
-                                        <p className="mt-3 text-xs text-slate-500">A student who fails any subject gets the fail grade overall.</p>
-                                    </Card>
-                                )}
                                 {tab === 'toppers' && <Toppers dept={dept} meta={meta.data} d={d} />}
-                                {tab === 'approval' && <Approval dept={dept} d={d} onChanged={q.reload} />}
                             </>
                         )}
                 </>
             )}
             {open && d && <Marksheet d={d} s={open} onClose={() => setOpen(null)} />}
-            {tab === 'approval' && <p className="flex items-center gap-1 text-xs text-slate-400"><ShieldCheck size={13} /> Every action is recorded with your name and the time.</p>}
         </Shell>
     );
 };

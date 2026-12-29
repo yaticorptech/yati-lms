@@ -80,7 +80,7 @@ const audienceOf = (a) => `${[a.toStudents && 'Students', a.toTeachers && 'Teach
 // follows "Semester 1, Section A"; `d`: a day, with the comma after its date.
 const KINDS = [
     ['general', 'General', [], null],
-    ['test', 'Internal test', [['subject', 'Subject', 'text', 'Python'], ['date', 'Date', 'date'], ['time', 'Time', 'time'], ['portion', 'Syllabus', 'text', 'Chapter 1 to Chapter 4'], ['rows', 'Timetable', 'rows', '', true]],
+    ['test', 'Internal test', [['subject', 'Subject', 'text', 'Python'], ['date', 'Date', 'date'], ['time', 'Time', 'time'], ['portion', 'Syllabus', 'text', 'Chapter 1 to Chapter 4']],
         (v, w, d) => ({ title: `Internal Test – ${blank(v.subject)}`, body: `This is to inform ${w} that the internal test for ${blank(v.subject)} will be conducted on ${d(v.date)} at ${blank(v.time)}.\n\nThe test will cover the following topics: ${blank(v.portion)}.${rowsOf(v.rows).length ? '\n\nThe test timetable is given below.' : ''}\n\nAll students are requested to be seated at least 10 minutes before the commencement of the test and must carry their college ID cards.` })],
     ['assignment', 'Assignment', [['subject', 'Subject', 'text', 'Data Structures'], ['topic', 'Topic', 'text', 'Linked lists'], ['date', 'Last date', 'date'], ['time', 'By (time)', 'time', '', true], ['submitTo', 'Submit to', 'text', 'the subject teacher', true]],
         (v, w, d) => ({ title: `Assignment Submission – ${blank(v.subject)}`, body: `This is to inform ${w} that the assignment on "${blank(v.topic)}" for ${blank(v.subject)} must be submitted${v.submitTo ? ` to ${v.submitTo}` : ''} on or before ${v.time ? `${d(v.date)} by ${v.time}` : on(v.date)}.\n\nLate submissions will not be accepted.` })],
@@ -912,7 +912,7 @@ const Stat = ({ label, value, tone = 'text-slate-900', sub }) => (
     </div>
 );
 
-const MentorView = ({ t, students, onBack, onManage }) => {
+const MentorView = ({ t, students, className, onManage }) => {
     const [q, setQ] = useState('');
     const [sem, setSem] = useState('');
     const [sec, setSec] = useState('');
@@ -921,9 +921,15 @@ const MentorView = ({ t, students, onBack, onManage }) => {
     const secs = [...new Set(mine.map((x) => x.section).filter(Boolean))].sort();
     const term = q.trim().toLowerCase();
     const rows = mine.filter((x) => (!term || `${x.name} ${x.rollNo}`.toLowerCase().includes(term)) && (!sem || String(x.semester) === sem) && (!sec || x.section === sec));
+    // Mentees class by class: one table per semester and section (2026-12-26, the user).
+    const groups = [];
+    [...rows].sort((a, b) => (a.semester - b.semester) || String(a.section || '').localeCompare(String(b.section || '')) || regSort(a, b)).forEach((x) => {
+        const key = `${x.semester}:${x.section || ''}`;
+        const g = groups[groups.length - 1];
+        if (g && g.key === key) g.rows.push(x); else groups.push({ key, semester: x.semester, section: x.section, rows: [x] });
+    });
     return (
         <div className="space-y-4">
-            <button type="button" className={btn.ghost} onClick={onBack}><ArrowLeft size={15} /> All mentors</button>
             <Card className="p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
@@ -945,17 +951,23 @@ const MentorView = ({ t, students, onBack, onManage }) => {
                 <Select tone="emerald" value={sem} onChange={(e) => setSem(e.target.value)} className={`${selectClass} sm:w-40`} aria-label="Semester"><option value="">All semesters</option>{sems.map((n) => <option key={n} value={String(n)}>Semester {n}</option>)}</Select>
                 <Select tone="emerald" value={sec} onChange={(e) => setSec(e.target.value)} className={`${selectClass} sm:w-36`} aria-label="Section"><option value="">All sections</option>{secs.map((n) => <option key={n} value={n}>Section {n}</option>)}</Select>
             </div>
-            <Table ruled headClass="bg-slate-100 text-slate-600" rows={rows} pageSize={50} minWidth="52rem"
-                empty={<Card className="p-6"><EmptyState icon={GraduationCap} title={mine.length ? 'No mentee matches' : 'No mentees yet'}>{mine.length ? 'Change the search or filters.' : 'Use Manage mentees to assign students.'}</EmptyState></Card>}
-                columns={[
-                    { key: 'i', label: 'Sl. no', align: 'center', render: (s) => <span className="tabular-nums text-slate-500">{rows.indexOf(s) + 1}</span> },
-                    { key: 'roll', label: 'Reg no', render: (s) => <span className="font-semibold tabular-nums text-emerald-700">{s.rollNo || '—'}</span> },
-                    { key: 'name', label: 'Name', render: (s) => <span className="font-medium text-slate-900">{s.name}</span> },
-                    { key: 'sem', label: 'Semester', align: 'center', render: (s) => s.semester },
-                    { key: 'sec', label: 'Section', align: 'center', render: (s) => s.section || '—' },
-                    { key: 'email', label: 'Email', render: (s) => <span className="text-slate-600">{s.email || '—'}</span> },
-                    { key: 'phone', label: 'Phone', render: (s) => <span className="tabular-nums text-slate-600">{s.phone || '—'}</span> }
-                ]} />
+            {!groups.length ? <Card className="p-6"><EmptyState icon={GraduationCap} title={mine.length ? 'No mentee matches' : 'No mentees yet'}>{mine.length ? 'Change the search or filters.' : 'Use Manage mentees to assign students.'}</EmptyState></Card>
+                : groups.map((g) => (
+                    <section key={g.key} className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900">{className ? `${className} · ` : ''}Semester {g.semester}{g.section ? ` · Section ${g.section}` : ''}</h3>
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{g.rows.length} mentee{g.rows.length === 1 ? '' : 's'}</span>
+                        </div>
+                        <Table ruled headClass="bg-slate-100 text-slate-600" rows={g.rows} pageSize={100} minWidth="44rem"
+                            columns={[
+                                { key: 'i', label: 'Sl. no', align: 'center', render: (s) => <span className="tabular-nums text-slate-500">{g.rows.indexOf(s) + 1}</span> },
+                                { key: 'roll', label: 'Reg no', render: (s) => <span className="font-semibold tabular-nums text-emerald-700">{s.rollNo || '—'}</span> },
+                                { key: 'name', label: 'Name', render: (s) => <span className="font-medium text-slate-900">{s.name}</span> },
+                                { key: 'email', label: 'Email', render: (s) => <span className="text-slate-600">{s.email || '—'}</span> },
+                                { key: 'phone', label: 'Phone', render: (s) => <span className="tabular-nums text-slate-600">{s.phone || '—'}</span> }
+                            ]} />
+                    </section>
+                ))}
         </div>
     );
 };
@@ -981,7 +993,7 @@ const Mentors = ({ dept }) => {
     if (data.loading && !data.data) return <Loading label="Loading mentors…" />;
     if (data.error) return <ErrorNote onRetry={data.reload}>{data.error}</ErrorNote>;
     const dialog = manage && <MentorDialog dept={dept} teacher={manage} students={students} mentorOf={mentorOf} onClose={() => setManage(null)} onDone={(m) => { setManage(null); setNote(m); data.reload(); }} />;
-    if (viewing) return <><OkNote>{note}</OkNote><MentorView t={viewing} students={students} onBack={() => { setViewId(null); setNote(''); }} onManage={() => setManage(viewing)} />{dialog}</>;
+    if (viewing) return <><OkNote>{note}</OkNote><MentorView t={viewing} students={students} className={dept.name} onBack={() => { setViewId(null); setNote(''); }} onManage={() => setManage(viewing)} />{dialog}</>;
     return (
         <div className="space-y-4">
             <OkNote>{note}</OkNote>
