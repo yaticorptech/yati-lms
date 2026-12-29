@@ -116,8 +116,24 @@ still sign in on `/yatiadmin` itself.
   `vercel.json` sets the install and build commands and the routing. Set
   `VITE_API_URL` and the X3 site's `VITE_*` variables on that project. Not
   yet tried on Vercel itself.
-- **One Node server**: `npm start` at the repo root. The X3 server serves the
-  website, and the two LMS apps from their `dist/` folders.
+- **One Node server** (Railway, Render, a VPS): give the host the **repo
+  root**, not a subfolder, so all three apps are there to build. It then runs:
+  - install: `npm install` (its `postinstall` installs the website, both LMS
+    web apps and the website's server)
+  - build: `npm run build`
+  - start: `npm start` (the X3 server; it serves the website and the two LMS
+    apps from their `dist/` folders)
+
+  Node 22.12 or newer. Set these on that service, or the site builds and then
+  does not work in the browser:
+
+  | Variable | Why |
+  |---|---|
+  | `VITE_API_URL` | The LMS API with `/api` at the end. Read at **build** time; without it both LMS apps call `http://localhost:5000/api` and every sign-in fails. |
+  | `MONGODB_URI` | The X3 site's database. The server exits at start without it. |
+  | `LMS_API_URL` | The LMS API again, for the shared admin sign-in. |
+  | `NODE_ENV=production` and `TRUST_PROXY=1` | Together. `production` alone, behind the host's proxy, redirects every page to itself forever. |
+  | everything else in `ai-passport/backend/.env.example` | Razorpay, WhatsApp, the site address, as on the X3 site's own host. |
 
 **Settings to change when going live on one address**:
 
