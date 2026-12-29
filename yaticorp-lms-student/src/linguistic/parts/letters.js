@@ -16,11 +16,19 @@
 const ASSIGNED = /\p{Assigned}/u;
 const range = (base, from, to, skip = []) => Array.from({ length: to - from + 1 }, (_, k) => from + k)
     .filter((o) => !skip.includes(o)).map((o) => String.fromCharCode(base + o)).filter((c) => ASSIGNED.test(c) && /\p{L}|\p{M}/u.test(c));
-const indic = (base, { skip = [], extras = [], marks = [] } = {}) => [
+/*
+ * What every keyboard was checked against (2026-12-22, the owner: "is this keyboard able to write all the words? add
+ * anything missing"): every letter the lessons use in each language. What was missing is added below, each noted; and
+ * every keyboard now ends with the marks a sentence needs (. , ? !), which the Indian ones had none of.
+ * `signs`: more vowel signs (shown on the dotted circle); `digits`: the script's own numbers, a row of their own.
+ */
+const PUNCT = ['.', ',', '?', '!'];
+const indic = (base, { skip = [], extras = [], marks = [], signs = [], digits = [] } = {}) => [
     { label: 'Vowels', keys: range(base, 0x05, 0x14, [0x0c, ...skip]) },
-    { label: 'Signs', sign: true, keys: [...range(base, 0x3e, 0x4d, [0x44, ...skip]), ...range(base, 0x01, 0x03, skip), ...range(base, 0x3c, 0x3c, skip)] },
+    { label: 'Signs', sign: true, keys: [...range(base, 0x3e, 0x4d, [0x44, ...skip]), ...signs, ...range(base, 0x01, 0x03, skip), ...range(base, 0x3c, 0x3c, skip)] },
     { label: 'Consonants', keys: range(base, 0x15, 0x39, skip) },
-    ...(extras.length || marks.length ? [{ label: 'More', keys: [...extras, ...marks] }] : [])
+    { label: 'More', keys: [...extras, ...marks, ...PUNCT] },
+    ...(digits.length ? [{ label: 'Numbers', keys: digits }] : [])
 ];
 
 const hiragana = ['あいうえお', 'かきくけこ', 'がぎぐげご', 'さしすせそ', 'ざじずぜぞ', 'たちつてと', 'だぢづでど', 'なにぬねの', 'はひふへほ', 'ばびぶべぼ', 'ぱぴぷぺぽ', 'まみむめも', 'やゆよ', 'らりるれろ', 'わをん', 'ぁぃぅぇぉゃゅょっ'];
@@ -62,34 +70,48 @@ export const modifyKana = (c, mark) => {
 /** Each language's keys: groups of letters, with a label; `sign` marks vowel signs, shown on a dotted circle. */
 export const LAYOUTS = {
     hi: [
-        { label: 'Vowels', keys: [...'अआइईउऊऋएऐओऔ'] },
-        { label: 'Signs', sign: true, keys: ['ा', 'ि', 'ी', 'ु', 'ू', 'ृ', 'े', 'ै', 'ो', 'ौ', 'ं', 'ँ', 'ः', '्', '़'] },
+        // ऑ and its sign ॉ (2026-12-22): the lessons' English words — डॉक्टर, ऑफ़िस — could not be written.
+        { label: 'Vowels', keys: [...'अआइईउऊऋएऐऑओऔ'] },
+        { label: 'Signs', sign: true, keys: ['ा', 'ि', 'ी', 'ु', 'ू', 'ृ', 'े', 'ै', 'ॉ', 'ो', 'ौ', 'ं', 'ँ', 'ः', '्', '़'] },
         { label: 'Consonants', keys: [...'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह'] },
-        { label: 'More', keys: ['क्ष', 'त्र', 'ज्ञ', 'श्र', 'ड़', 'ढ़', 'ज़', 'फ़', '।'] }
+        { label: 'More', keys: ['क्ष', 'त्र', 'ज्ञ', 'श्र', 'ड़', 'ढ़', 'ज़', 'फ़', '।', ...PUNCT] }
     ],
     ja: [
         { label: 'Hiragana', keys: hiragana.flatMap((r) => [...r]) },
         { label: 'Katakana', keys: hiragana.flatMap((r) => [...toKatakana(r)]) },
-        { label: 'Marks', keys: ['ー', '、', '。', '？', '！'] }
+        { label: 'Marks', keys: ['ー', '、', '。', '？', '！', '「', '」', '・'] }
     ],
     // Marathi in Devanagari: ऍ and ऑ for English sounds, ळ; without the letters only other languages use.
-    mr: indic(0x0900, { skip: [0x0e, 0x12, 0x29, 0x31, 0x34, 0x46, 0x4a, 0x3c], extras: ['क्ष', 'ज्ञ', 'श्र'] }),
+    // ऱ (ऱ्य, ऱ्ह — 115 times in the lessons) and ॲ (ॲप) were left out (2026-12-22).
+    mr: indic(0x0900, { skip: [0x0e, 0x12, 0x29, 0x34, 0x46, 0x4a, 0x3c], extras: ['ॲ', 'क्ष', 'ज्ञ', 'श्र'] }),
     ta: indic(0x0b80, { skip: [0x02, 0x03], extras: ['ஃ', 'க்ஷ', 'ஶ்ரீ'] }),
     te: indic(0x0c00, { skip: [0x31, 0x34, 0x3c] }),
-    ml: indic(0x0d00, { skip: [0x29, 0x3a, 0x3c], extras: ['ൺ', 'ൻ', 'ർ', 'ൽ', 'ൾ'] }),
-    bn: indic(0x0980, { extras: ['ৎ', 'ড়', 'ঢ়', 'য়'], marks: ['।'] }),
+    // ൗ (2026-12-22): the "au" sign Malayalam is written with today (കൗ) — 110 times in the lessons, and not a key.
+    ml: indic(0x0d00, { skip: [0x29, 0x3a, 0x3c], signs: ['ൗ'], extras: ['ൺ', 'ൻ', 'ർ', 'ൽ', 'ൾ'] }),
+    // Bengali's own numbers (2026-12-22): the lessons write ১০, ২৩ … in them.
+    bn: indic(0x0980, { extras: ['ৎ', 'ড়', 'ঢ়', 'য়'], marks: ['।'], digits: [...'০১২৩৪৫৬৭৮৯'] }),
     gu: indic(0x0a80, { extras: ['ક્ષ', 'જ્ઞ'] }),
     pa: indic(0x0a00, { extras: ['ੰ', 'ੱ', 'ੜ', 'ਖ਼', 'ਗ਼', 'ਜ਼', 'ਫ਼'], marks: ['।'] }),
     or: indic(0x0b00, { skip: [0x35], extras: ['ୟ', 'ୱ', 'ଡ଼', 'ଢ଼', 'କ୍ଷ'], marks: ['।'] }),
     ur: [
-        { label: 'Letters', keys: [...'اآبپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہھءیے'] },
-        { label: 'Marks', keys: ['،', '؟', '۔'] }
+        // ئ and ؤ (2026-12-22): گئے, کوئی, آؤ — ئ is over a thousand times in the lessons, and neither was a key.
+        { label: 'Letters', keys: [...'اآبپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوؤہھءئیے'] },
+        // The small vowel marks and the doubling mark, written where a word needs them.
+        { label: 'Signs', sign: true, keys: ['َ', 'ِ', 'ُ', 'ً', 'ّ'] },
+        { label: 'Marks', keys: ['،', '؟', '۔', '؛', '!'] }
     ],
     ar: [
         { label: 'Letters', keys: [...'اأإآبتثجحخدذرزسشصضطظعغفقكلمنهويىةءؤئ'] },
-        { label: 'Marks', keys: ['،', '؟'] }
+        // The vowel marks (2026-12-22): the lessons write them — ً ّ ُ َ ِ — and none could be typed.
+        { label: 'Signs', sign: true, keys: ['َ', 'ُ', 'ِ', 'ً', 'ٍ', 'ّ', 'ْ'] },
+        { label: 'Marks', keys: ['،', '؟', '؛', '.', '!'] }
     ],
-    ru: [{ label: 'Letters', keys: [...'абвгдеёжзийклмнопрстуфхцчшщъыьэюя'] }],
+    // Capitals and marks (2026-12-22): a sentence or a name (Москва) could not begin with its capital letter.
+    ru: [
+        { label: 'Letters', keys: [...'абвгдеёжзийклмнопрстуфхцчшщъыьэюя'] },
+        { label: 'Capitals', keys: [...'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ'] },
+        { label: 'Marks', keys: [...PUNCT, '—', '«', '»'] }
+    ],
     de: [{ label: 'Letters', keys: [...'äöüßÄÖÜ'] }, { label: 'Marks', keys: ['„', '“'] }],
     es: [{ label: 'Accents', keys: [...'áéíóúñüÁÉÑ'] }, { label: 'Marks', keys: ['¿', '¡'] }],
     pt: [{ label: 'Accents', keys: [...'áâãàçéêíóôõúÁÉÇ'] }],
@@ -100,7 +122,8 @@ export const LAYOUTS = {
     ],
     ko: [
         { label: 'Consonants', keys: [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'] },
-        { label: 'Vowels', keys: [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'] }
+        { label: 'Vowels', keys: [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'] },
+        { label: 'Marks', keys: PUNCT }
     ]
 };
 
@@ -132,7 +155,7 @@ export const KEY_FIT = 'flex-none min-w-0 basis-[calc((100%_-_1.25rem)/6_-_0.1px
 export const KEY_FIT_DENSE = 'flex-none min-w-0 basis-[calc((100%_-_1.75rem)/8_-_0.1px)] @md:basis-[calc((100%_-_2.25rem)/10_-_0.1px)] @xl:basis-[calc((100%_-_3rem)/13_-_0.1px)] @2xl:basis-[calc((100%_-_3.5rem)/15_-_0.1px)]';
 
 /** Whether a language has letter keys (Chinese has thousands of characters: its word tiles, or the device's keyboard, instead). */
-export const hasLetters = (code) => code === 'kn' || !!LAYOUTS[code];
+export const hasLetters = (code) => code === 'kn' || code === 'tcy' || !!LAYOUTS[code];
 
 /* ── Korean: letters into syllables ──────────────────────────────────── */
 

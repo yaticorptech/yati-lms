@@ -7,14 +7,15 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { linguisticApi } from './api';
-import { COLORS, deviceLanguage, languageAsked, markLanguageAsked } from './meta';
+import { COLORS, deviceLanguage, languageAsked, markLanguageAsked, soundOn, setSoundOn } from './meta';
 import { Loading, Problem } from './ui';
 import LanguagePicker from './LanguagePicker';
 import Onboarding from './Onboarding';
 import { KnowsSheet } from './Dashboard';
 import PlanQuestion from './PlanQuestion';
+import { PLAN_ON } from './parts/plan';
 import { Stats } from './Rail';
 import useGoBack from '../hooks/useGoBack';
 import './lingo.css';
@@ -25,6 +26,10 @@ export default function LingoShell() {
     const [dash, setDash] = useState(undefined);
     const [error, setError] = useState(null);
     const [picking, setPicking] = useState(null);       // 'learn' (the course) | 'speak' (their language) | null
+    // The voice on or off, on the learning path (2026-12-21, the user: "an on/off button for the language's voice"):
+    // the lessons' own switch (meta.js soundOn), so a lesson opens as it was left here.
+    const [sound, setSound] = useState(soundOn);
+    const toggleSound = () => { setSoundOn(!sound); setSound(!sound); if (sound) { try { window.speechSynthesis?.cancel(); } catch { /* no voices */ } } };
     // The dashboard takes the whole width, like the profile dashboard (2026-10-26). The tabs are its own (none
     // lit: it is not one of them), in its top row with the language, level, streak and XP (2026-10-27); a page
     // they open has only its ✕ back to the dashboard (2026-10-27, "remove the nav bar from this page"). The side
@@ -54,7 +59,7 @@ export default function LingoShell() {
     // No level yet: the start screens first (the placement test, or a level chosen), Duolingo-style.
     if (!dash.started) return <Onboarding dash={dash} onDone={load} />;
     // Started, but no learning plan in this course yet (2026-10-26): it is made, its days set by itself (2026-11-04), before the path.
-    if (!dash.plan) return <PlanQuestion dash={dash} onDone={load} />;
+    if (PLAN_ON && !dash.plan) return <PlanQuestion dash={dash} onDone={load} />;
     // The languages they speak, write and read (2026-12-17, the user: "don't show the dashboard first — ask the questions,
     // then show the dashboard"): asked here, with no page behind it; the dashboard comes once they are saved.
     if (!dash.knows) return <KnowsSheet dash={dash} required alone onSaved={load} />;
@@ -71,6 +76,16 @@ export default function LingoShell() {
                             className="-ml-1 inline-flex min-h-9 items-center gap-1.5 px-1 text-[15px] font-extrabold text-[#1F2A44] transition-opacity hover:opacity-70">
                             <ArrowLeft size={20} strokeWidth={2.8} aria-hidden="true" /> Back
                         </Link>
+                    )}
+                    {onPath && (
+                        <button type="button" role="switch" aria-checked={sound} onClick={toggleSound} data-voice-switch={sound ? 'on' : 'off'} title={sound ? 'Voice is on' : 'Voice is off'}
+                            className="ml-auto inline-flex min-h-9 items-center gap-2 text-[14px] font-extrabold text-[#1F2A44]">
+                            {sound ? <Volume2 size={19} strokeWidth={2.6} aria-hidden="true" /> : <VolumeX size={19} strokeWidth={2.6} className="text-[#AFAFAF]" aria-hidden="true" />}
+                            Voice
+                            <span className="relative h-6 w-11 rounded-full transition-colors" style={{ background: sound ? COLORS.green.face : '#D5D8DE' }}>
+                                <span className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all" style={{ left: sound ? 22 : 2 }} />
+                            </span>
+                        </button>
                     )}
                     {/* The language, level, streak and XP: on the dashboard only (2026-10-26, "not inside"). */}
                     {wide && <Stats dash={dash} onLanguage={() => setPicking('learn')} className="min-w-0 sm:gap-3" />}

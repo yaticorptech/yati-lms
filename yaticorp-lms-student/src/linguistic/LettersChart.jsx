@@ -29,14 +29,14 @@ const TONE = ['blue', 'green', 'purple', 'orange', 'red'];
  * (The 2026-11-12 card-only setup — no spellings, the device's voice — is gone: one experience for every card.)
  */
 
-function Letter({ char, say, speak, pinyin = '', locale, color, small = false, wide = false, onHear, heard }) {
+function Letter({ char, say, speak, pinyin = '', locale, color, small = false, wide = false, onHear, heard, script = null }) {
     const c = COLORS[color];
     return (
         <button type="button" onClick={() => onHear(char, speak)} aria-label={`${char}: ${say}${pinyin ? `, ${pinyin}` : ''}. Tap to hear it.`}
             className={`lingo-tile flex flex-col items-center justify-center gap-0.5 px-1 transition-transform active:scale-95 ${small ? 'min-h-16 min-w-16 py-1.5' : 'min-h-20 py-2'}`}
             style={heard ? { borderColor: c.face, background: c.light } : undefined} data-letter-tile={char}>
             {<span className={`font-extrabold leading-none ${small ? 'text-[11px]' : 'text-xs sm:text-[13px]'}`} style={{ color: c.ink }} lang="en">{say}</span>}
-            <span className={`font-bold leading-tight text-[#3c3c3c] ${small ? 'text-2xl' : wide ? 'text-lg min-[420px]:text-xl sm:text-2xl' : 'text-3xl sm:text-4xl'}`} lang={locale.split('-')[0]}>{char}</span>
+            <span className={`font-bold leading-tight text-[#3c3c3c] ${small ? 'text-2xl' : wide ? 'text-lg min-[420px]:text-xl sm:text-2xl' : 'text-3xl sm:text-4xl'}`} lang={script || locale.split('-')[0]}>{char}</span>
             {pinyin && <span className="text-center text-[11px] font-bold leading-tight text-[#777] sm:text-xs" lang="zh-Latn" data-letter-pinyin>{pinyin}</span>}
         </button>
     );
@@ -87,6 +87,8 @@ export default function LettersChart() {
             <div>
                 <h1 className="text-2xl font-extrabold text-[#3c3c3c] sm:text-3xl">{chart.course.name} letters <span className="font-bold text-[#AFAFAF]" lang={chart.course.code}>· {chart.course.native}</span></h1>
                 <p className="mt-1 flex items-center gap-2 text-[15px] font-semibold text-[#777]"><Volume2 size={18} style={{ color: COLORS.blue.face }} /> Tap a letter to hear it. Its sound is written above it in English letters.</p>
+                {/* A page in the language's own script, not the one its lessons are written in (Tulu lipi, 2026-12-28). */}
+                {chart.script && <p className="mt-1 text-[15px] font-semibold text-[#777]" data-letters-script>These are the letters of {chart.script}, {chart.course.name}&rsquo;s own script. The Kannada letter with the same sound is shown beside each one; the lessons are written in Kannada letters.</p>}
                 {voiceNote && <p className="sticky top-2 z-10 mt-2 flex items-center gap-2 rounded-xl bg-[#DDF4FF] px-3 py-2 text-sm font-bold text-[#1899D6] shadow-sm" role="status" data-voice-note>{voiceNote}</p>}
                 {!voice && <p className="mt-2 rounded-xl bg-[#FFF5D3] px-3 py-2 text-sm font-bold text-[#CD7900]" role="status">This device has no voice for {chart.course.name}: add one in its text-to-speech settings to hear the letters.</p>}
             </div>
@@ -95,7 +97,7 @@ export default function LettersChart() {
                     <h2 className="mb-3 text-lg font-extrabold text-[#3c3c3c]">{g.title} <span className="text-sm font-bold text-[#AFAFAF]">· {g.letters.length}</span></h2>
                     {/* A wide group (Chinese A–Z: 达不溜 is W) gets fewer, bigger tiles, each name on one line. */}
                     <div className={`grid gap-2 ${g.wide ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : 'grid-cols-4 min-[420px]:grid-cols-5 sm:grid-cols-7 lg:grid-cols-9'}`}>
-                        {g.letters.map((l) => <Letter key={l.char} char={l.char} say={l.say} speak={l.speak} pinyin={l.pinyin} locale={chart.locale} color={TONE[i % TONE.length]} wide={g.wide} onHear={hear} heard={heard === l.char} />)}
+                        {g.letters.map((l) => <Letter key={l.char} char={l.char} say={l.say} speak={l.speak} pinyin={l.pinyin} locale={chart.locale} script={chart.script ? chart.course.code : null} color={TONE[i % TONE.length]} wide={g.wide} onHear={hear} heard={heard === l.char} />)}
                     </div>
                 </Panel>
             ))}

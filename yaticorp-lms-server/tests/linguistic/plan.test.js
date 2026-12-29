@@ -38,32 +38,41 @@ describe('the learning plan', () => {
         return (await call('POST', `/lessons/${entry._id}/quiz`, { answers })).body;
     };
 
-    test('the time set by itself (2026-11-04): a Beginner gets 90 days from the letters; days sent are not used; made once', async () => {
+    // The course's own time since 2026-12-24: three lessons a day, in whole weeks (service.js sizedDays).
+    const sized = (lessons) => Math.max(7, Math.ceil(lessons / 3 / 7) * 7);
+
+    test('the time set by itself: a Beginner gets the course\'s own time by its lessons, from the letters; days sent are not used; made once', async () => {
         const call = app.call(asha.token);
         await call('POST', '/level', { level: 'beginner' });
         const r = await call('POST', '/plan', { days: 14 });
         assert.equal(r.status, 200);
         const p = r.body.plan;
-        assert.deepEqual([p.days, p.day, p.schedule.length], [90, 1, 90], '90 days, not the 14 sent');
+        assert.deepEqual([p.days, p.day, p.schedule.length], [sized(p.total), 1, sized(p.total)], 'by its lessons, not the 14 sent');
+        assert.ok(p.days % 7 === 0 && p.days >= 56 && p.tier === 'full', `whole weeks, every lesson (${p.days} days for ${p.total} lessons)`);
+        assert.ok(p.total / p.days <= 3, 'at most three lessons a day');
         assert.equal(p.schedule[0].lessons[0].title, 'Letters test', 'from Section 1, Unit 1: the letters test first (2026-11-13)');
         assert.equal(p.schedule.reduce((n, d) => n + d.lessons.length, 0), p.total, 'every lesson has its day');
         assert.equal((await svc.progressOf(asha.user._id)).plans[0].auto, true);
-        assert.equal((await call('POST', '/plan', { days: 180 })).body.plan.days, 90, 'made once: asked again, it stays');
+        assert.equal((await call('POST', '/plan', { days: 180 })).body.plan.days, p.days, 'made once: asked again, it stays');
     });
 
-    test('the Advanced entry test (2026-11-04): passed, the plan is 60 days of the Advanced lessons from today; not passed, the 90 days of Beginner stay', async () => {
+    test('the Advanced entry test: passed, the plan is the Advanced lessons\' own time from today; not passed, the Beginner time stays', async () => {
         const call = app.call(dev.token);
         await call('POST', '/level', { level: 'beginner' });
-        assert.equal((await call('POST', '/plan')).body.plan.days, 90);
+        const whole = (await call('POST', '/plan')).body.plan;
+        assert.equal(whole.days, sized(whole.total));
         assert.equal((await takeEntry(dev, true)).passed, true);
         const p = (await call('GET', '/plan')).body.plan;
-        assert.deepEqual([p.days, p.day], [60, 1]);
-        assert.ok(p.schedule.every((d) => d.lessons.every((x) => ['advanced', 'professional'].includes(x.level))), 'only the Advanced lessons and the section after it (2026-11-14)');
+        assert.deepEqual([p.days, p.day], [sized(p.total), 1]);
+        assert.ok(p.days < whole.days, 'fewer lessons from Advanced: a shorter time');
+        // From Section 4 to the last, Section 10 (2026-12-26: the roadmap covers every section).
+        assert.ok(p.schedule.every((d) => d.lessons.every((x) => !['beginner', 'elementary', 'intermediate'].includes(x.level))), 'only the Advanced part\'s lessons: none of Sections 1–3');
+        assert.ok(p.schedule.some((d) => d.lessons.some((x) => x.level === 'society')), 'through to Section 10');
         assert.ok(p.total > 0 && p.schedule.reduce((n, d) => n + d.lessons.length, 0) === p.total);
 
         assert.equal((await takeEntry(asha, false)).passed, false);
         const b = (await app.call(asha.token)('GET', '/plan')).body.plan;
-        assert.deepEqual([b.days, b.schedule[0].lessons[0].level], [90, 'beginner'], 'not passed: Beginner, as set');
+        assert.deepEqual([b.days, b.schedule[0].lessons[0].level], [sized(b.total), 'beginner'], 'not passed: Beginner, as set');
     });
 
     test('the choices: 2 weeks to 6 months; a short time has the main lessons, a long one every lesson', async () => {
@@ -71,8 +80,8 @@ describe('the learning plan', () => {
         assert.equal(r.status, 200);
         const o = r.body.options;
         assert.deepEqual(o.map((x) => x.days), [14, 30, 60, 90, 180]);
-        // Five sections since 2026-11-14: two months is short for every lesson now.
-        assert.deepEqual(o.map((x) => x.tier), ['main', 'main', 'main', 'full', 'full']);
+        // Ten sections since 2026-12-26: three months is short for every lesson now.
+        assert.deepEqual(o.map((x) => x.tier), ['main', 'main', 'main', 'main', 'full']);
         assert.ok(o[0].lessons < o[4].lessons, 'fewer lessons in the short plan');
         assert.ok(o[0].perDay > o[2].perDay && o[0].minutes >= o[2].minutes);
         const adv = (await api('GET', '/plan/options?course=en&language=kn&level=advanced')).body.options;
@@ -116,8 +125,37 @@ describe('the learning plan', () => {
         assert.equal((await api('POST', '/plan')).body.plan.days, 14);
     });
 
+    test('a plan from before the time went by the lessons (the owner\'s "2 weeks plan", 2026-12-24) is given the course\'s own time; its first day stays', async () => {
+        const progress = await svc.progressOf(ravi.user._id);
+        const started = new Date(Date.now() - 13 * 86400000);
+        progress.plans = [{ course: 'en', days: 14, tier: 'main', startedAt: started }];
+        progress.markModified('plans');
+        await progress.save();
+        const before = (await api('GET', '/path')).body.levels.map((l) => l.total);
+        const p = (await api('GET', '/plan')).body.plan;
+        assert.ok(p.days > 14 && p.days % 7 === 0, `the course's own time: ${p.days} days`);
+        // No lessons added (the owner, the same day: "don't add the lessons, keep the same as before"): still the main ones.
+        assert.equal(p.tier, 'main');
+        assert.equal(p.days, sized(p.total), 'its days by the lessons it has');
+        assert.deepEqual((await api('GET', '/path')).body.levels.map((l) => l.total), before, 'each section has the lessons it had');
+        assert.ok(!typesOf((await api('GET', '/path')).body).includes('listening'), 'the extra practice is not brought back');
+        assert.equal(p.day, 14, 'still Day 14: counted from the day the plan was first made');
+        assert.equal(p.over, false);
+        const kept = (await svc.progressOf(ravi.user._id)).plans[0];
+        assert.deepEqual([kept.days, kept.sized, kept.auto], [p.days, true, true]);
+        assert.equal(new Date(kept.startedAt).getTime(), started.getTime());
+        assert.equal((await api('GET', '/')).body.plan.days, p.days, 'the same on the dashboard');
+    });
+
+    test('a harder language gets more days for the same lessons (2026-12-24): English 3 a day, Spanish 2.5, Tamil 2, Japanese 1.5', () => {
+        assert.deepEqual(['en', 'kn', 'es', 'de', 'ta', 'ru', 'ur', 'ja', 'ar', 'ko', 'zh'].map(svc.paceOf), [3, 3, 2.5, 2.5, 2, 2, 2, 1.5, 1.5, 1.5, 1.5]);
+        const weeks = (course) => svc.sizedDays(160, course) / 7;
+        assert.deepEqual([weeks('en'), weeks('es'), weeks('ta'), weeks('ja')], [8, 10, 12, 16]);
+        assert.equal(svc.sizedDays(267, 'en'), 91);
+    });
+
     test('a longer plan brings every lesson back; a time not offered is refused; no plan, every lesson', async () => {
-        const p = (await svc.setPlan(ravi.user, 90)).plan;
+        const p = (await svc.setPlan(ravi.user, 180)).plan;
         assert.equal(p.tier, 'full');
         assert.ok(typesOf((await api('GET', '/path')).body).includes('listening'));
         assert.ok((await svc.setPlan(ravi.user, 7)).error);

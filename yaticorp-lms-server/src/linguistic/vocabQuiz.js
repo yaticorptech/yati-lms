@@ -100,7 +100,9 @@ const questionInEnglish = (words, i, kind, seed, pool = words) => {
         const [main, ...forms] = String(w.word).split(/\s*[,;/、，،]\s*/).filter(Boolean);
         const sounds = String(w.say || '').split(/\s*[,;/、，،]\s*/).filter(Boolean);
         return { id, type: 'spelling', kind, prompt: `Type the ${w.target} word for "${w.kannada}".`, answer: main, accepted: [...new Set([...forms, ...sounds, ...sounds.flatMap((x) => [x.replace(/-/g, ''), x.normalize('NFD').replace(/\p{M}/gu, ''), x.normalize('NFD').replace(/\p{M}/gu, '').replace(/-/g, '')])])],
-            explanation: `${w.kannada} is "${main}"${sounds.length ? ` (${sounds.join(', ')})` : ''}.`, word: w.word, meaning: w.kannada, writeIn: String(w.locale || 'en').split('-')[0], pic: pictureOf(w.en) || w.pic || null };
+            explanation: `${w.kannada} is "${main}"${sounds.length ? ` (${sounds.join(', ')})` : ''}.`, word: w.word, meaning: w.kannada, // The language it is written in is the course's own (`code`), not its voice's: Tulu is read by Kannada's voice
+            // (locale kn-IN), and the answer box asked for Kannada (2026-12-28).
+            writeIn: w.code || String(w.locale || 'en').split('-')[0], pic: pictureOf(w.en) || w.pic || null };
     }
     if (w.course && kind !== 'meaning') return null;
     if (kind === 'blank') {

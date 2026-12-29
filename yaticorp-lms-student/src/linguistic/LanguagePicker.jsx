@@ -152,7 +152,7 @@ export default function LanguagePicker({ languages, courses = [], current, cours
         const off = locked && l.code !== 'en' && l.code === course.code;
         // A demo card (2026-11-19): only the languages whose voices are ready; the rest shown, being worked on.
         const soon = !!l.locked;
-        return { value: l.code, title: l.native, sub: l.native === l.name ? null : l.name, mark: langOf(l.code).mark, disabled: off || soon, locked: soon, note: off ? 'you are learning it' : soon ? 'working on it' : null, option: `${l.native} — ${l.name}${off ? ' (you are learning it)' : soon ? ' · working on it' : ''}` };
+        return { value: l.code, title: l.native, sub: l.native === l.name ? null : l.name, mark: l.mark || langOf(l.code).mark, disabled: off || soon, locked: soon, note: off ? 'you are learning it' : soon ? 'working on it' : null, option: `${l.native} — ${l.name}${off ? ' (you are learning it)' : soon ? ' · working on it' : ''}` };
     };
     const speakGroups = [
         ...(suggested ? [{ label: 'Your device’s language', items: languages.filter((l) => l.code === suggested).map(speakItem) }] : []),
@@ -160,7 +160,7 @@ export default function LanguagePicker({ languages, courses = [], current, cours
         { label: 'World languages', items: world.filter((l) => l.code !== suggested).map(speakItem) }
     ];
     const learnItem = (c) => ({
-        value: c.code, title: c.name, sub: c.native && c.native !== c.name ? c.native : null, mark: c.code === 'en' ? 'En' : langOf(c.code).mark,
+        value: c.code, title: c.name, sub: c.native && c.native !== c.name ? c.native : null, mark: c.code === 'en' ? 'En' : c.mark || langOf(c.code).mark, // `mark`: a language on its way (Tulu), not in the app's own list yet
         // A locked language (2026-11-13: only English, Kannada and Hindi, but for the developer cards): shown, not chosen.
         disabled: (!c.full && c.code === speak) || !!c.locked, locked: !!c.locked,
         // `soon` (2026-11-19, a demo card): locked because it is being worked on.

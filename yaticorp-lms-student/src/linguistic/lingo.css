@@ -3,7 +3,13 @@
  * buttons that press down, and small bursts of motion. Everything is scoped to
  * `.lingo`, so nothing reaches the rest of the student panel.
  */
-.lingo { font-family: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; color: #4b4b4b; }
+/* Tulu lipi (the Tulu-Tigalari script, 2026-12-28): Mallige Unicode by Prahlad Prasad Tantry, SIL Open Font License 1.1
+   (fonts/MalligeUnicode-OFL.txt), cut down to that script's letters. Carried by the app as few devices have a font for
+   it; fetched only where a Tulu lipi letter is on the page (unicode-range). */
+@font-face { font-family: 'Mallige Unicode'; src: url('./fonts/MalligeUnicode.woff') format('woff'); unicode-range: U+11380-113FF; font-display: swap; }
+.lingo { font-family: 'Nunito', 'Mallige Unicode', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; color: #4b4b4b; }
+/* Tulu: its own letters in Mallige, and Kannada's (its lessons are written in them) in Kannada's fonts. */
+.lingo [lang="tcy"] { font-family: 'Mallige Unicode', 'Noto Sans Kannada', 'Kannada Sangam MN', 'Nirmala UI', 'Tunga', 'Nunito', sans-serif; }
 .lingo [lang="kn"], .lingo .kn { font-family: 'Noto Sans Kannada', 'Kannada Sangam MN', 'Nirmala UI', 'Tunga', 'Nunito', sans-serif; }
 .lingo [lang="hi"] { font-family: 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Nirmala UI', 'Mangal', 'Nunito', sans-serif; }
 .lingo [lang="ja"] { font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif; }
@@ -102,4 +108,24 @@ body:has([data-lingo-session]) [data-loop-avoid].mascot-clear[role="status"] {
 @media (prefers-reduced-motion: reduce) {
     .lingo-hero, .lingo-hero-shine, .lingo-hero-drift, .lingo-hero-drift-2, .lingo-hero-bob, .lingo-hero-fill { animation: none; }
     .lingo-hero-shine { display: none; }
+}
+
+/* The learning path, phone and laptop (2026-12-21, the user: "add the animations to this"): the three tiles and the part
+   cards rise in one after another, the unit on show slides up when Back or Next changes it, its circles pop in down the
+   path, the ring round the lesson to take pulses, and the Next unit button's arrow nudges. Nothing moves for reduced motion. */
+@keyframes lingo-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes lingo-ring { 0% { box-shadow: 0 0 0 0 rgba(91, 95, 239, .45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(91, 95, 239, 0); } }
+@keyframes lingo-nudge { 0%, 60%, 100% { transform: translateX(0); } 80% { transform: translateX(5px); } }
+[data-path-shortcuts] > a { animation: lingo-rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
+[data-path-shortcuts] > a:nth-child(2) { animation-delay: .07s; }
+[data-path-shortcuts] > a:nth-child(3) { animation-delay: .14s; }
+[data-parts-hero] > .lingo-hero:nth-child(1) { animation-delay: .18s; }
+[data-parts-hero] > .lingo-hero:nth-child(2) { animation-delay: .26s; }
+[data-unit-nav] { animation: lingo-rise .4s ease-out .3s backwards; }
+[data-unit-next] svg { animation: lingo-nudge 1.6s ease-in-out 1.2s infinite; }
+[data-path] [data-unit] { animation: lingo-rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
+[data-path] [data-unit] .lingo-node { animation: lingo-pop .4s ease-out backwards; animation-delay: calc(var(--i, 0) * 55ms + .2s); }
+.lingo-ring { animation: lingo-ring 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    [data-path-shortcuts] > a, [data-unit-nav], [data-unit-next] svg, [data-path] [data-unit], [data-path] [data-unit] .lingo-node, .lingo-ring { animation: none; }
 }
