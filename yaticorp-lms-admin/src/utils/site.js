@@ -2,12 +2,15 @@
  * @description The combined website (the `site` build; see ../../DEPLOYMENT.md).
  *
  * One address serves the Yaticorp X3 website at /, the student app at /login and this admin at /admin. The website's
- * own orders console (/yatiadmin — orders, payments, coupons, club cards) is then the other half of one admin: a
- * super admin signed in here opens it without a second password (PanelChooser, and /api/admin/sso on the website's
- * server). On its own site and inside the mobile app none of this exists, and COMBINED_SITE is false.
+ * own orders console (/yatiadmin — orders, payments, coupons, club cards) is then the second page of this one
+ * admin: Order Details, at /admin/orders (pages/Orders.jsx), beside Platform Admin. A super admin signed in here
+ * opens it without a second password (/api/admin/sso on the website's server). On its own site and inside the mobile app none of this exists, and COMBINED_SITE is false.
  */
 export const COMBINED_SITE = import.meta.env.MODE === 'site';
+/** The orders console's own address. Nobody is sent there: pages/Orders.jsx shows it inside this admin, at /orders. */
 export const ORDERS_CONSOLE_URL = '/yatiadmin';
+/** Order Details, as a page of this admin (/admin/orders in the address bar). */
+export const ORDERS_PATH = '/orders';
 
 const PANEL_KEY = 'x3.panel';
 

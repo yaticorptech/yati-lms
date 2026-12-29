@@ -51,6 +51,7 @@ function signOut(tellServer = false) {
   if (tellServer) fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'X-Requested-With': 'x3-admin' } }).catch(() => {}); // keepalive: the page leaves right after
   $('#adApp').hidden = true;
   $('#adLogin').hidden = false;
+  if (EMBEDDED && !tellServer) showConnect('ended'); // the orders session ran out: one press opens it again
 }
 function signedIn(as) {
   role = as === 'nepal' ? 'nepal' : 'admin';
@@ -2042,23 +2043,93 @@ $('#pwToggle').addEventListener('click', () => {
   $('#pwToggle').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
 
-// One admin, one sign-in (the combined website): a platform super admin signed in to the LMS admin, at /admin on
-// this same address, opens this console without a second password. The server checks the sign-in with the LMS
-// itself (/api/admin/sso) and answers 404 where the two are not joined.
+// One admin, one sign-in (the combined website). The LMS admin at /admin on this same address is the admin panel;
+// this console is its Order Details page: /admin/orders frames it. A platform super admin signed in there is let in
+// here without a second password: the server checks that sign-in with the LMS itself (/api/admin/sso).
 const LMS_SIGN_IN = ['adminToken', 'adminData'];
+const ORDERS_PAGE = '/admin/orders';
+const EMBEDDED = window.self !== window.top; // inside the admin's Order Details page
+if (EMBEDDED) document.body.classList.add('ad-embedded'); // the admin's own top bar signs out and switches pages
+const lmsToken = () => {
+  try { return localStorage.getItem('adminToken') || ''; } catch { return ''; }
+};
+// → { ok, role } when let in; otherwise { why } — 'none' (not signed in to the admin), 'expired', 'refused' (not a
+// super admin), 'off' (this server is not joined to the LMS) or 'down'
 async function signInFromPlatform() {
-  let token = '';
-  try { token = localStorage.getItem('adminToken') || ''; } catch {}
-  if (!token) return null;
-  const r = await fetch('/api/admin/sso', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'x3-admin' }, body: JSON.stringify({ token }) });
-  return r.ok ? r.json() : null;
+  const token = lmsToken();
+  if (!token) return { why: 'none' };
+  try {
+    const r = await fetch('/api/admin/sso', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'x3-admin' }, body: JSON.stringify({ token }) });
+    if (r.ok) return r.json();
+    return { why: { 401: 'expired', 403: 'refused', 404: 'off' }[r.status] || 'down' };
+  } catch {
+    return { why: 'down' };
+  }
 }
+const WHY = {
+  none: ['You are signed out', 'Sign in to the admin again to open Order Details.'],
+  expired: ['Your sign-in has expired', 'Sign in to the admin again to open Order Details.'],
+  refused: ['Only a super admin can open Order Details', 'Your account can use the rest of the admin. Ask a super admin if you need orders.'],
+  off: ['Order Details is not linked to this sign-in yet', 'The orders server has to be updated and given the admin’s address (LMS_API_URL) before one sign-in opens both.'],
+  down: ['Couldn’t reach the sign-in service', 'Check your connection and try again.'],
+  ended: ['Your orders session ended', 'Open it again to carry on where you were.'],
+};
+// the state shown in place of the email and password form inside the admin (markup: #adConnect)
+function showConnect(why) {
+  $('#loginForm').hidden = true;
+  $('#adConnect').hidden = false;
+  const [title, text] = why ? WHY[why] : ['Opening Order Details…', 'Checking your admin sign-in.'];
+  $('#connectTitle').textContent = title;
+  $('#connectText').textContent = text;
+  $('#connectSpin').hidden = Boolean(why);
+  $('#connectActions').hidden = !why;
+  const again = why === 'none' || why === 'expired';
+  $('#connectRetry').textContent = again ? 'Sign in again' : 'Try again';
+  $('#connectRetry').dataset.go = again ? 'login' : 'retry';
+  $('#connectRetry').hidden = why === 'refused';
+  $('#connectForm').hidden = again; // the orders server's own password: a way in while the two are not linked
+}
+$('#connectRetry').addEventListener('click', (e) => {
+  if (e.currentTarget.dataset.go === 'login') window.top.location.assign('/admin/login');
+  else start();
+});
+$('#connectForm').addEventListener('click', () => {
+  $('#adConnect').hidden = true;
+  $('#loginForm').hidden = false;
+  $('#adEmail').focus();
+});
 
 // already signed in? (the session cookie is checked by the server)
-fetch('/api/admin/me', { credentials: 'same-origin' })
-  .then((r) => (r.ok ? r.json() : signInFromPlatform()))
-  .then((d) => d?.ok && signedIn(d.role))
-  .catch(() => {});
+async function start() {
+  if (EMBEDDED) showConnect();
+  let d = null;
+  try {
+    const r = await fetch('/api/admin/me', { credentials: 'same-origin' });
+    d = r.ok ? await r.json() : await signInFromPlatform();
+  } catch {
+    d = { why: 'down' };
+  }
+  if (d?.ok) {
+    // opened on its own address by an admin who is signed in to the admin panel: its place is the panel's page
+    if (!EMBEDDED && d.role !== 'nepal' && lmsToken()) return window.location.replace(ORDERS_PAGE + location.hash);
+    return signedIn(d.role);
+  }
+  if (EMBEDDED) showConnect(d?.why || 'down');
+}
+start();
+// Inside the admin the address bar is the admin's: it is told which section is open, so a reload comes back to it.
+if (EMBEDDED) {
+  const tell = () => window.parent.postMessage({ type: 'x3-orders-view', hash: location.hash }, location.origin);
+  for (const fn of ['pushState', 'replaceState']) {
+    const was = history[fn];
+    history[fn] = function (...args) {
+      const out = was.apply(this, args);
+      tell();
+      return out;
+    };
+  }
+  window.addEventListener('popstate', tell);
+}
 
 /* ---------- returned: reason dialog ---------- */
 const retDlg = $('#returnDlg');
