@@ -42,9 +42,11 @@ const ADMIN_PAGE = '/yatiadmin';
 
 // ₹ per kit — the server decides the price, never the browser.
 // The kit costs OTHER_PRICE (its M.R.P. is MRP); a student who gives their name, level of education, date of birth and school/college pays PRICE.
-const PRICE = 2149; // exclusive student offer (54% off)
-const OTHER_PRICE = 2598; // price for everyone who is not a student (45% off)
-const MRP = 4725; // M.R.P. (shown struck off)
+// (India: one price, the M.R.P., for every kit — there is no student price and no pack discount; a coupon is what
+// takes money off, kit by kit: see couponFor)
+const PRICE = 5000; // a student's kit
+const OTHER_PRICE = 5000; // anyone else's kit
+const MRP = 5000; // M.R.P.
 // What can be bought. The browser only names the plan; the price always comes from here.
 // Plans are digital (one each, lifetime access); only the kit is a physical item with a quantity.
 const PLANS = {
@@ -75,20 +77,21 @@ const KIT_PRICES = {
 };
 const SINGLE_PRICES = { student: PLANS['kit-single'].price, other: PLANS['kit-single'].price, mrp: PLANS['kit-single'].mrp };
 const kitPricesFor = (country) => (country === 'IN' ? KIT_PRICES.IN : country === 'NP' ? KIT_PRICES.NP : KIT_PRICES.WORLD);
-// (less: a pack's own extra discount in rupees, off the kits added up — Duo ₹100, Squad ₹210, Crew ₹325, Batch ₹945)
+// (less: a pack's own extra discount in rupees, off the kits added up — none now: a pack costs its kits added up)
 const packPrice = (pack, kp) => pack.students * kp.student + pack.parents * kp.other - (pack.less || 0);
+const KIT_MRP = MRP; // the kit's M.R.P. in India (₹5,000): what the admin console shows a coupon's amount coming off, kit by kit
 const PACKS = {
-  student: { name: 'X3 Student Kit', students: 1, parents: 0, price: 2149 },
-  parent: { name: 'X3 Parent Kit', students: 0, parents: 1, price: 2598 },
-  'family-1-1': { name: 'Family Essential (1 Student + 1 Parent)', students: 1, parents: 1, price: 4647, less: 100 },
-  'family-1-2': { name: 'Family Select (1 Student + 2 Parents)', students: 1, parents: 2, price: 7045, less: 300 },
-  'family-2-1': { name: 'Family Premium (2 Students + 1 Parent)', students: 2, parents: 1, price: 6407, less: 489 },
-  'family-2-2': { name: 'Family Elite (2 Students + 2 Parents)', students: 2, parents: 2, price: 8407, less: 1087 },
-  solo: { name: 'Solo Pack (1 Student)', students: 1, parents: 0, price: 2149 },
-  duo: { name: 'Duo Pack (2 Students)', students: 2, parents: 0, price: 4198, less: 100 },
-  squad: { name: 'Squad Pack (4 Students)', students: 4, parents: 0, price: 8386, less: 210 },
-  crew: { name: 'Crew Pack (5 Students)', students: 5, parents: 0, price: 10420, less: 325 },
-  batch: { name: 'Batch Pack (10 Students)', students: 10, parents: 0, price: 20545, less: 945 },
+  student: { name: 'X3 Student Kit', students: 1, parents: 0, price: 5000 },
+  parent: { name: 'X3 Parent Kit', students: 0, parents: 1, price: 5000 },
+  'family-1-1': { name: 'Family Essential (1 Student + 1 Parent)', students: 1, parents: 1, price: 10000 },
+  'family-1-2': { name: 'Family Select (1 Student + 2 Parents)', students: 1, parents: 2, price: 15000 },
+  'family-2-1': { name: 'Family Premium (2 Students + 1 Parent)', students: 2, parents: 1, price: 15000 },
+  'family-2-2': { name: 'Family Elite (2 Students + 2 Parents)', students: 2, parents: 2, price: 20000 },
+  solo: { name: 'Solo Pack (1 Student)', students: 1, parents: 0, price: 5000 },
+  duo: { name: 'Duo Pack (2 Students)', students: 2, parents: 0, price: 10000 },
+  squad: { name: 'Squad Pack (4 Students)', students: 4, parents: 0, price: 20000 },
+  crew: { name: 'Crew Pack (5 Students)', students: 5, parents: 0, price: 25000 },
+  batch: { name: 'Batch Pack (10 Students)', students: 10, parents: 0, price: 50000 },
 };
 // One order can hold several offers ("X3 Student Kit" and "Duo Pack" together), and the same offer more than once:
 // the keys come joined by commas, a key repeated for each one of it. null = no offer; false = not a valid list.
@@ -142,7 +145,7 @@ const packShort = (k) => PACKS[k].name.replace(/ \(.*\)$/, ''); // "Batch Pack (
 // What a code takes off an order of `amount` rupees: { code, discount, fees }, or { error } when it cannot be used.
 // fees: whether delivery and handling are charged with it (see couponFees). pack, kp: the offers in the order (packOf)
 // and the kit prices they were priced with, for a code kept to some offers.
-async function couponFor(input, amount, phone10 = '', pack = null, kp = null, student = false) {
+async function couponFor(input, amount, phone10 = '', pack = null, kp = null, kits = 0) {
   const code = str(input, 30).toUpperCase();
   const saved = CODE_RE.test(code) ? await Coupons.findOne({ _id: code }) : null;
   const rule = saved || (Object.hasOwn(COUPON_LIST, code) ? COUPON_LIST[code] : null);
@@ -153,25 +156,29 @@ async function couponFor(input, amount, phone10 = '', pack = null, kp = null, st
     if (saved.limit && (await couponUses(code)) >= saved.limit) return { error: 'This coupon has been fully used.' };
     if (saved.once && phone10 && (await couponUses(code, { 'customer.phone10': phone10 }))) return { error: 'You have already used this coupon.' };
   }
-  // a code kept to some offers: the order needs one of them, and the discount counts on what those come to
-  // (packs goes back with the answer, so that the page can put that offer in the order by itself)
+  // What a code takes off a kit order is for each kit, off the kit's price (in India the M.R.P., ₹5,000): "₹2,851 off"
+  // makes every kit ₹2,149 and "₹3,100 off" makes it ₹1,900, so a pack of 10 comes to ₹19,000. kits: how many kits
+  // the order has (0: a plan — there the amount comes off the order once).
+  // A code kept to some offers: the order needs one of them, and the code counts on the kits of those alone.
+  // (packs goes back with the answer, so that the page can put that offer in the order by itself; each: a kit's price with the code)
   const only = cleanPacks(rule.packs);
   let basis = amount;
+  let count = kits;
   if (only) {
     const mine = pack && kp ? pack.key.split(',').filter((k) => only.includes(k)) : [];
     if (!mine.length) return { error: `This coupon works only on: ${only.map(packShort).join(', ')}.`, packs: only };
     basis = mine.reduce((n, k) => n + packPrice(PACKS[k], kp), 0);
+    count = mine.reduce((n, k) => n + PACKS[k].students + PACKS[k].parents, 0);
   }
-  // One offer to an order: the student price is an offer already, so a code for any order does not go on top of it.
-  // (A code kept to some student offers — above — is made for them, and does.)
-  else if (student || pack) return { error: 'This coupon cannot be used with the student offer price.' };
   if (rule.min && amount < rule.min) return { error: `This coupon works on orders of ₹${Number(rule.min).toLocaleString('en-IN')} or more.` };
-  let discount = rule.percent ? Math.floor((basis * rule.percent) / 100) : Number(rule.off) || 0;
-  if (rule.max) discount = Math.min(discount, rule.max);
-  discount = Math.max(0, Math.min(Math.floor(discount), basis, amount - 1)); // an order is never free
+  const unit = count ? basis / count : basis; // one kit's price (a plan: the plan's)
+  let off = rule.percent ? Math.floor((unit * rule.percent) / 100) : Number(rule.off) || 0;
+  if (rule.max) off = Math.min(off, rule.max);
+  off = Math.max(0, Math.min(Math.floor(off), Math.ceil(unit) - 1)); // a kit is never free
+  const discount = Math.max(0, Math.min(off * (count || 1), basis, amount - 1)); // an order is never free
   if (!discount) return { error: 'This coupon gives no discount on this order.' };
   const pay = cleanPay(rule.pay);
-  return { code, discount, fees: saved ? saved.fees === true : rule.fees !== false, ...(pay ? { pay } : {}), ...(only ? { packs: only } : {}) };
+  return { code, discount, fees: saved ? saved.fees === true : rule.fees !== false, ...(pay ? { pay } : {}), ...(only ? { packs: only } : {}), ...(count ? { each: unit - off, unit } : {}) };
 }
 // Coupon numbers 0001–7500: tickets already sold at ₹599. A valid number makes one kit cost ₹599. Each number is
 // used once: it is held for the checkout that applies it (TICKET_HOLD_MIN) and is spent when that order is paid.
@@ -952,12 +959,12 @@ app.post('/api/coupons/check', limit(30, 10 * 60e3), async (req, res) => {
   const kp = plan.single ? SINGLE_PRICES : kitPricesFor(plan.kit ? await countryOf(req) : 'IN');
   const amount = pack ? packPrice(pack, kp) : (plan.kit ? (student ? kp.student : kp.other) : plan.price) * qty;
   const ticket = ticketCode(req.body?.code);
-  const coupon = ticket ? ticketFor(ticket, amount, { qty, pack, kit: plan.kit }) : await couponFor(req.body?.code, amount, digits(req.body?.phone).slice(-10), pack, kp, student);
+  const coupon = ticket ? ticketFor(ticket, amount, { qty, pack, kit: plan.kit }) : await couponFor(req.body?.code, amount, digits(req.body?.phone).slice(-10), pack, kp, plan.kit ? (pack ? pack.students + pack.parents : qty) : 0);
   if (coupon.error) return res.status(400).json({ error: coupon.error, ...(coupon.packs ? { packs: coupon.packs } : {}) });
   const busy = ticket && (await ticketBusy(ticket, digits(req.body?.phone).slice(-10) || null));
   if (busy) return res.status(409).json({ error: busy });
   const fees = couponFees(coupon, plan);
-  res.json({ ok: true, code: coupon.code, discount: coupon.discount, fees, amount: amount - coupon.discount + fees, ...(coupon.ticket ? { ticket: true } : {}), ...(coupon.pay ? { pay: coupon.pay } : {}), ...(coupon.packs ? { packs: coupon.packs } : {}), ...(pack ? { item: { name: packShort(pack.key.split(',')[0]), students: pack.students, parents: pack.parents } } : {}) });
+  res.json({ ok: true, code: coupon.code, discount: coupon.discount, fees, amount: amount - coupon.discount + fees, ...(coupon.ticket ? { ticket: true } : {}), ...(coupon.pay ? { pay: coupon.pay } : {}), ...(coupon.packs ? { packs: coupon.packs } : {}), ...(coupon.each ? { each: coupon.each, kitMrp: coupon.unit } : {}), ...(pack ? { item: { name: packShort(pack.key.split(',')[0]), students: pack.students, parents: pack.parents } } : {}) });
 });
 
 // Offers shown on the site (the home page's price card and the checkout's coupon list, each with an Apply button):
@@ -982,7 +989,7 @@ async function shownOffers() {
     .filter((c) => c.percent > 0 || c.off > 0)
     .map((c) => ({
       code: c._id, type: c.percent ? 'percent' : 'off', value: Number(c.percent || c.off), max: (c.percent && Number(c.max)) || null, min: Number(c.min) || null,
-      once: c.once === true, fees: c.fees === true, expiresAt: c.expiresAt || null, pay: cleanPay(c.pay), packs: cleanPacks(c.packs),
+      once: c.once === true, fees: c.fees === true, expiresAt: c.expiresAt || null, pay: cleanPay(c.pay), packs: cleanPacks(c.packs), note: str(c.note, 40) || null,
     }));
   offersCache = { at: Date.now(), items };
   return items;
@@ -1024,7 +1031,7 @@ app.post('/api/orders/create', limit(15, 10 * 60e3), async (req, res) => {
   // a coupon typed on the order summary comes off that price; a code that cannot be used stops the order, so nobody
   // pays more than the summary showed
   const ticket = ticketCode(req.body?.coupon);
-  const coupon = ticket ? ticketFor(ticket, listAmount, { qty, pack, kit: plan.kit }) : str(req.body?.coupon, 30) ? await couponFor(req.body.coupon, listAmount, customer.phone10, pack, kp, !!st) : null;
+  const coupon = ticket ? ticketFor(ticket, listAmount, { qty, pack, kit: plan.kit }) : str(req.body?.coupon, 30) ? await couponFor(req.body.coupon, listAmount, customer.phone10, pack, kp, plan.kit ? (pack ? pack.students + pack.parents : qty) : 0) : null;
   if (coupon?.error) return res.status(400).json({ error: `${coupon.error} Remove the coupon and try again.` });
   if (ticket && !(await holdTicket(ticket, customer.phone10)))
     return res.status(409).json({ error: `${(await ticketBusy(ticket, customer.phone10)) || 'This coupon number cannot be used right now.'} Remove the coupon and try again.` });
@@ -1970,11 +1977,13 @@ function cleanCoupon(b = {}, only = false) {
   for (const k of ['once', 'fees', 'active', 'show']) if (has(k)) set[k] = b[k] === true;
   if (has('pay')) set.pay = cleanPay(b.pay); // null: any way of paying
   if (has('packs')) set.packs = cleanPacks(b.packs); // null: any order
+  // a few words shown to buyers on the offer ("Student offer"): one line, no control characters
+  if (has('note')) set.note = str(String(b.note ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' '), 40) || null;
   return { set };
 }
 const couponOut = (c, used = {}) => ({
   code: c._id, type: c.percent ? 'percent' : 'off', value: c.percent || c.off || 0, max: c.max || null, min: c.min || null, limit: c.limit || null,
-  expiresAt: c.expiresAt || null, once: c.once === true, fees: c.fees === true, show: c.show === true, pay: cleanPay(c.pay), packs: cleanPacks(c.packs), active: c.active !== false, createdAt: c.createdAt || null,
+  expiresAt: c.expiresAt || null, once: c.once === true, fees: c.fees === true, show: c.show === true, pay: cleanPay(c.pay), packs: cleanPacks(c.packs), note: str(c.note, 40) || null, active: c.active !== false, createdAt: c.createdAt || null,
   uses: used.uses || 0, given: used.given || 0, sales: used.sales || 0, ...(c.fixed ? { fixed: true } : {}),
 });
 app.get('/api/admin/coupon-codes', requireAdmin, async (_req, res) => {
@@ -1990,7 +1999,8 @@ app.get('/api/admin/coupon-codes', requireAdmin, async (_req, res) => {
   ]).toArray();
   res.json({ items: all.map((c) => couponOut(c, used.find((u) => u._id === c._id))), prices: { student: PRICE, other: OTHER_PRICE }, fee: DELIVERY_FEE + HANDLING_FEE,
     // the offers a code can be kept to ("Applies to" in the coupon form), at India's prices
-    packs: OFFER_PACKS.map((k) => ({ key: k, name: PACKS[k].name, price: packPrice(PACKS[k], KIT_PRICES.IN) })),
+    packs: OFFER_PACKS.map((k) => ({ key: k, name: PACKS[k].name, price: packPrice(PACKS[k], KIT_PRICES.IN), kits: PACKS[k].students + PACKS[k].parents })),
+    kitMrp: KIT_MRP, // the kit's one price: a code for any order comes off it; a code kept to an offer takes its amount off it kit by kit
   });
 });
 app.post('/api/admin/coupon-codes', requireAdmin, async (req, res) => {

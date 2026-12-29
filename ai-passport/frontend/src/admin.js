@@ -1556,7 +1556,7 @@ $('#cpNext').addEventListener('click', () => {
 // d: the coupon being made or edited — { type: 'percent' | 'off', value, code, ends: 'YYYY-MM-DD' | '', limit, min, max, once, fees, show, pay: '' | 'upi' | 'card', bank: '' | a key of BANKS,
 //    packs: the packs and combos it is kept to (keys of cc.packs; none: any order) }
 // cc.packs: the offers a code can be kept to, from the server — [{ key, name, price }]
-const cc = { items: [], prices: { student: 2149, other: 2598 }, fee: 148, packs: [], mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
+const cc = { items: [], prices: { student: 5000, other: 5000 }, fee: 148, packs: [], mode: 'new', step: 1, d: null, typed: false, pick: 0, armed: null };
 const CC_STEPS = 4;
 const CC_PRESETS = { percent: [5, 10, 15, 20, 25, 50], off: [50, 100, 200, 300, 500] };
 const CC_CODE = /^(?=.*[A-Z])[A-Z0-9]{3,20}$/; // keep in step with CODE_RE in backend/server.js
@@ -1592,7 +1592,7 @@ const ccTerms = (c) =>
   ].filter(Boolean).join(' · ');
 // the two halves every coupon is drawn with: the stub (what it takes off) and its code and terms
 const ccFace = (c, extra = '') => `<div class="ad-cc-stub"><b>${esc(ccValue(c))}</b><span>off</span></div>
-  <div class="ad-cc-main"><p class="ad-cc-code">${extra || `<span>${esc(c.code || 'YOURCODE')}</span>`}</p><p class="ad-cc-terms">${esc(ccTerms(c))}</p></div>`;
+  <div class="ad-cc-main"><p class="ad-cc-code">${extra || `<span>${esc(c.code || 'YOURCODE')}</span>`}</p>${c.note ? `<p class="ad-cc-note">${esc(c.note)}</p>` : ''}<p class="ad-cc-terms">${esc(ccTerms(c))}</p></div>`;
 function ccEndsHtml(c) {
   if (!c.expiresAt) return '<small>Ends</small><b>No end date</b>';
   const over = new Date(c.expiresAt) <= new Date();
@@ -1630,7 +1630,7 @@ function renderCodes() {
 }
 async function loadCodes() {
   const d = await api('/api/admin/coupon-codes');
-  Object.assign(cc, { items: d.items, prices: d.prices, fee: d.fee, packs: Array.isArray(d.packs) ? d.packs : [], armed: null });
+  Object.assign(cc, { items: d.items, prices: d.prices, fee: d.fee, packs: Array.isArray(d.packs) ? d.packs : [], kitMrp: Number(d.kitMrp) || 5000, armed: null });
   renderCodes();
 }
 const ccFail = (e) => ($('#ccRows').innerHTML = `<li class="ad-empty">${esc(e.message)}</li>`);
@@ -1659,6 +1659,7 @@ function ccRead() {
   d.once = $('#ccOnce').checked;
   d.fees = $('#ccFees').checked;
   d.show = $('#ccShow').checked;
+  d.note = $('#ccNote').value.replace(/\s+/g, ' ').trim();
 }
 // show the step, the picked chips and the coupon as it stands
 function ccPaint() {
@@ -1682,21 +1683,31 @@ function ccPaint() {
   document.querySelectorAll('#ccEnds button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) ? d.ends === istDay(Date.now() + b.dataset.days * 86400e3) : !d.ends)));
   document.querySelectorAll('#ccLimits button').forEach((b) => b.setAttribute('aria-pressed', String(String(d.limit) === b.dataset.n)));
   $('#ccMaxRow').hidden = d.type !== 'percent';
+  document.querySelectorAll('#ccNotes button').forEach((b) => b.setAttribute('aria-pressed', String((d.note || '') === b.dataset.note)));
   // (the form no longer asks for a way of paying — "Works with", "Card's bank"; a code made with one keeps it: d.pay, d.bank)
   $('#ccPackRow').hidden = !cc.packs.length;
   $('#ccPacks').innerHTML = [['', 'Any order'], ...cc.packs.map((p) => [p.key, p.name])].map(([k, name]) => `<button type="button" data-pack="${esc(k)}" aria-pressed="${k ? d.packs.includes(k) : !d.packs.length}">${esc(name)}</button>`).join('');
   $('#ccPackHelp').hidden = !d.packs.length;
   $('#ccFeesHelp').textContent = `Adds ${inr(cc.fee)} for delivery and handling to kit orders that use this code. Off: they stay free.`;
   const c = { ...d, value: d.value || 0, expiresAt: ccEndOf(d.ends), pay: ccPayOf(d) };
-  // (a code kept to some packs and combos: those are the orders it is shown on)
-  const shown = d.packs.length ? cc.packs.filter((p) => d.packs.includes(p.key)).map((p) => [p.name, p.price]) : [['Student kit', cc.prices.student], ['Kit at the regular price', cc.prices.other]];
+  // (a code for any order comes off the kit's one price; a code kept to some packs and combos is shown on those —
+  // there its amount is for each kit, off that price: "₹3,100 off" makes every kit ₹1,900)
+  const mrp = cc.kitMrp || 5000;
+  const shown = d.packs.length ? cc.packs.filter((p) => d.packs.includes(p.key)).map((p) => [p.name, p.price, p.kits || 1]) : [['Yaticorp X3 kit', mrp, 1]];
   $('#ccPreview').innerHTML = `<div class="ad-cc-tk is-preview">${ccFace(c)}<div class="ad-cc-end">${ccEndsHtml(c)}${d.limit ? `<small>${Number(d.limit).toLocaleString('en-IN')} uses</small>` : ''}</div></div>`;
-  // the last step: what two usual orders cost with the code
+  // the last step: what the orders it is for cost with the code
   $('#ccCheck').innerHTML = shown
-    .map(([name, price]) => {
+    .map(([name, price, kits]) => {
+      const fee = d.fees ? cc.fee : 0;
+      if (kits) {
+        const per = Math.min(c.type === 'percent' ? Math.floor((mrp * c.value) / 100) : c.value, c.max || Infinity);
+        const each = Math.max(1, mrp - per);
+        const off = Math.max(0, price - kits * each);
+        return `<li><span>${esc(name)}<small>${off ? `${inr(each)} per kit × ${kits} (${inr(per)} off ${inr(mrp)})${fee ? ` + ${inr(fee)} delivery and handling` : ''}` : `No saving: ${inr(each)} per kit is not below this offer&rsquo;s price`}</small></span><span>${off ? `<s>${inr(mrp * kits)}</s><b>${inr(kits * each + fee)}</b>` : `<b>${inr(price)}</b>`}</span></li>`;
+      }
       const off = ccOff(c, price);
-      const pay = price - off + (off && d.fees ? cc.fee : 0);
-      return `<li><span>${name}<small>${off ? `${inr(off)} off${d.fees ? ` + ${inr(cc.fee)} delivery and handling` : ''}` : `The code does not work on this order${d.min ? ` (below ${inr(d.min)})` : ''}`}</small></span><span>${off ? `<s>${inr(price)}</s><b>${inr(pay)}</b>` : `<b>${inr(price)}</b>`}</span></li>`;
+      const pay = price - off + (off ? fee : 0);
+      return `<li><span>${name}<small>${off ? `${inr(off)} off${fee ? ` + ${inr(fee)} delivery and handling` : ''}` : `The code does not work on this order${d.min ? ` (below ${inr(d.min)})` : ''}`}</small></span><span>${off ? `<s>${inr(price)}</s><b>${inr(pay)}</b>` : `<b>${inr(price)}</b>`}</span></li>`;
     })
     .join('');
 }
@@ -1706,8 +1717,8 @@ function ccOpen(coupon) {
   cc.typed = false;
   cc.pick = 0;
   cc.d = coupon
-    ? { type: coupon.type, value: coupon.value, code: coupon.code, ends: coupon.expiresAt ? istDay(coupon.expiresAt) : '', limit: coupon.limit || '', min: coupon.min || '', max: coupon.max || '', once: coupon.once, fees: coupon.fees, show: coupon.show === true, pay: coupon.pay?.method || '', bank: coupon.pay?.bank || '', packs: [...(coupon.packs || [])] }
-    : { type: 'percent', value: 10, code: '', ends: '', limit: '', min: '', max: '', once: false, fees: false, show: false, pay: '', bank: '', packs: [] };
+    ? { type: coupon.type, value: coupon.value, code: coupon.code, ends: coupon.expiresAt ? istDay(coupon.expiresAt) : '', limit: coupon.limit || '', min: coupon.min || '', max: coupon.max || '', once: coupon.once, fees: coupon.fees, show: coupon.show === true, pay: coupon.pay?.method || '', bank: coupon.pay?.bank || '', packs: [...(coupon.packs || [])], note: coupon.note || '' }
+    : { type: 'percent', value: 10, code: '', ends: '', limit: '', min: '', max: '', once: false, fees: false, show: false, pay: '', bank: '', packs: [], note: '' };
   const d = cc.d;
   // "Applies to" lists the offers the server sent with the coupon list. Opened without them (the list had not loaded,
   // or the server was restarting): they are asked for again, and the form is drawn again when they come.
@@ -1715,7 +1726,7 @@ function ccOpen(coupon) {
     api('/api/admin/coupon-codes')
       .then((r) => {
         if (!Array.isArray(r.packs) || !r.packs.length) return;
-        Object.assign(cc, { packs: r.packs, prices: r.prices || cc.prices });
+        Object.assign(cc, { packs: r.packs, prices: r.prices || cc.prices, kitMrp: Number(r.kitMrp) || cc.kitMrp });
         if (cc.d === d) ccPaint();
       })
       .catch(() => {});
@@ -1729,6 +1740,7 @@ function ccOpen(coupon) {
   $('#ccOnce').checked = d.once;
   $('#ccFees').checked = d.fees;
   $('#ccShow').checked = d.show;
+  $('#ccNote').value = d.note || '';
   $('#ccMore').open = !!coupon; // an edit shows every limit on the one page
   $('#ccErr').textContent = '';
   ccPaint();
@@ -1767,6 +1779,7 @@ $('#ccForm').addEventListener('click', (e) => {
   else if (b.dataset.v) $('#ccValue').value = b.dataset.v;
   else if (b.dataset.days != null) $('#ccEndDate').value = Number(b.dataset.days) ? istDay(Date.now() + b.dataset.days * 86400e3) : '';
   else if (b.dataset.n != null) $('#ccLimit').value = b.dataset.n;
+  else if (b.dataset.note != null) $('#ccNote').value = b.dataset.note;
   // (several can be picked: a press adds or takes away that one; "Any order" clears them)
   else if (b.dataset.pack != null) d.packs = !b.dataset.pack ? [] : d.packs.includes(b.dataset.pack) ? d.packs.filter((k) => k !== b.dataset.pack) : [...d.packs, b.dataset.pack];
   else if (b.id === 'ccShuffle') (cc.typed = false), cc.pick++;
@@ -1806,7 +1819,7 @@ $('#ccForm').addEventListener('submit', async (e) => {
     $('#ccCode').focus();
     return $('#ccCode').select();
   }
-  const limits = { ends: d.ends, limit: d.limit, min: d.min, max: d.max, once: d.once, fees: d.fees, show: d.show, pay: ccPayOf(d), packs: d.packs };
+  const limits = { ends: d.ends, limit: d.limit, min: d.min, max: d.max, once: d.once, fees: d.fees, show: d.show, pay: ccPayOf(d), packs: d.packs, note: d.note || '' };
   const btn = $('#ccNext');
   btn.disabled = true;
   btn.textContent = edit ? 'Saving…' : 'Creating…';

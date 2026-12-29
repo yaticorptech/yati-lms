@@ -39,7 +39,7 @@ export const isForeign = () => fx.currency !== 'INR';
 // Keep in step with KIT_PRICES and INR_PER_USD in backend/server.js.
 const INR_PER_USD = 93.5;
 const KIT_PRICES = {
-  IN: { student: 2149, other: 2598, mrp: 4725 },
+  IN: { student: 5000, other: 5000, mrp: 5000 }, // one price, the M.R.P.: a coupon is what takes money off (keep in step with backend/server.js)
   NP: { student: 1562, other: 2812, mrp: 12495 / 1.6 },
   WORLD: { student: 30 * INR_PER_USD, other: 40 * INR_PER_USD, mrp: 150 * INR_PER_USD },
 };
@@ -49,7 +49,8 @@ export const offPercent = (who) => {
   const k = kitPrices();
   return Math.round((1 - (who === 'other' ? k.other : k.student) / k.mrp) * 100);
 };
-// The pages are written with India's kit prices (data-inr="2149" …): elsewhere they stand for that country's own.
+// On the pages data-inr="2149" marks a student's kit price, "2598" anyone else's and "4725" the M.R.P. (India's old
+// prices, kept as markers): elsewhere they stand for that country's own. In India the pages' own text is shown.
 function local(n) {
   const k = kitPrices();
   if (k === KIT_PRICES.IN) return n;

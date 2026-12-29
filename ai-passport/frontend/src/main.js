@@ -2535,7 +2535,7 @@ $$('.v3-card').forEach((card) => {
       });
       // (a code for any order is used on the kit at this card's price — the student price takes no code on top; a
       // code kept to an offer opens the student offers, with that offer already in the order)
-      const to = new URL(o && !o.item ? '/checkout?plan=kit-single' : plainHref, location.origin);
+      const to = new URL(plainHref, location.origin);
       if (o) to.searchParams.set('coupon', o.code);
       buy.setAttribute('href', to.pathname + to.search);
       // under the code box: what is applied, with Remove
@@ -2557,14 +2557,16 @@ $$('.v3-card').forEach((card) => {
         const each = pay / kits;
         // (paise only when a kit does not come to whole rupees; other currencies are rounded as all prices are)
         const eachText = isForeign() || Number.isInteger(each) ? money(Math.round(each)) : '₹' + each.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        wasEl.insertAdjacentHTML('afterend', `<span class="kop-each"><b>${escOffer(eachText)}</b> per kit · ${kits} kits</span>`);
+        // (a row of its own under the price, so that the pack's name keeps its room on a phone)
+        priceEl.parentElement.insertAdjacentHTML('afterend', `<span class="kop-each"><b>${escOffer(eachText)}</b> per kit · ${kits} kits</span>`);
       }
       // the picture and the name: the offer the code is for, or the kit again
       card.querySelector('.kop-kits')?.remove();
       if (thumb) thumb.hidden = !!o?.item;
       if (o?.item && thumb) thumb.insertAdjacentHTML('afterend', kitsPic(o.item));
       if (whoB) whoB.textContent = o?.item ? o.item.name : plain.name;
-      if (whoS) whoS.textContent = o?.item ? `${whoOf(o.item)} · ${o.item.students ? 'X3 Card · X3 Passport · X3 Badge' : 'X3 Card'}` : plain.has;
+      // (on a phone only who it is for: the list of what is inside would crowd the price)
+      if (whoS) whoS.innerHTML = o?.item ? `${escOffer(whoOf(o.item))}<span class="kop-has"> · ${o.item.students ? 'X3 Card · X3 Passport · X3 Badge' : 'X3 Card'}</span>` : escOffer(plain.has);
       if (saveEl) saveEl.textContent = o ? `${nameOf(o)} applied${o.pay ? ` · ${payNeed(o.pay)}` : ''}${o.fee ? ` · incl. ${money(o.fee)} delivery and handling` : ''}` : plain.save;
       if (fxNote) (fxNote.dataset.fxNote = pay), paintPrices(fxNote.parentElement);
       card.classList.toggle('has-offer', !!o);
@@ -2603,7 +2605,11 @@ $$('.v3-card').forEach((card) => {
         } else {
           if (input) input.value = '';
           const fee = Number(d.fees) || 0;
-          setOffer({ code: d.code, saving: d.discount, fee, pay: d.pay || null, ...(d.item ? { base: d.amount + d.discount - fee, item: d.item } : {}) });
+          // a code kept to an offer sets a kit's price off the kit's one price (₹5,000 → ₹1,900): the card strikes
+          // that price for every kit of the offer, and shows what the kits come to with the code
+          const kits = d.item ? d.item.students + d.item.parents : 0;
+          const base = d.item ? (d.each && d.kitMrp ? d.kitMrp * kits : d.amount + d.discount - fee) : 0;
+          setOffer({ code: d.code, saving: d.item ? base - (d.amount - fee) : d.discount, fee, pay: d.pay || null, ...(d.item ? { base, item: d.item } : {}) });
         }
       } catch {
         if (mine === asking) say('Could not check this coupon. Check your connection and try again.', 'bad');
@@ -2635,7 +2641,7 @@ $$('.v3-card').forEach((card) => {
         list.innerHTML = offers
           .map((o, i) => `<li class="hxo-tk" style="--i:${i}" data-code="${escOffer(o.code)}">
             <span class="hxo-stub"><b>${escOffer(offText(o))}</b><small>OFF</small></span>
-            <span class="hxo-main"><b class="hxo-code${o.pay ? ' is-pay' : ''}">${o.pay ? `${payIcon(o.pay)}${escOffer(payTitle(o.pay))}` : escOffer(o.code)}</b></span>
+            <span class="hxo-main">${o.note ? `<small class="hxo-note">${escOffer(o.note)}</small>` : ''}<b class="hxo-code${o.pay ? ' is-pay' : ''}">${o.pay ? `${payIcon(o.pay)}${escOffer(payTitle(o.pay))}` : escOffer(o.code)}</b></span>
             <button type="button" class="hxo-apply" data-code="${escOffer(o.code)}" aria-pressed="false" aria-label="${escOffer(nameOf(o))}: ${escOffer(offText(o))} off${o.pay ? `, ${escOffer(payNeed(o.pay).toLowerCase())}` : ''}">Apply${ARROW}</button>
           </li>`)
           .join('');
