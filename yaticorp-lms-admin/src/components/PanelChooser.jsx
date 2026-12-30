@@ -1,6 +1,6 @@
 /**
  * @description The two-card choice a super admin gets when the admin opens on the combined website
- *              (utils/site.js): the one admin's two pages, Order Details (pages/Orders.jsx) or Platform Admin.
+ *              (utils/site.js): the one admin's two pages, Order Management (pages/Orders.jsx) or Platform Admin.
  *              Shown once per tab and after each sign-in. Switching afterwards is the top bar's tabs, with no popup.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { ArrowRight, LayoutDashboard, PackageSearch, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ORDERS_PATH, hasBothPanels, panelChosen, rememberPanel } from '../utils/site';
 
-const ORDERS = ['Orders', 'Payments', 'Coupons', 'Nepal office', 'Club cards'];
+const ORDERS = ['Orders', 'Payments', 'Coupons', 'Nepal office'];
 const PLATFORM = ['Students', 'Courses', 'Organizations', 'Competitions', 'Tickets'];
 
 /** `?panel=platform` (the orders console's "Platform admin" link) is the answer already: taken, then removed. */
@@ -84,7 +84,7 @@ const PanelChooser = () => {
                 </div>
 
                 <div className="grid gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-6 sm:pt-7">
-                    {/* Order Details: the store side, in the ink and brass of a ledger. */}
+                    {/* Order Management: the store side, in the ink and brass of a ledger. */}
                     <Link
                         ref={firstRef} to={ORDERS_PATH} onClick={stay}
                         className="group relative flex min-h-[248px] flex-col overflow-hidden rounded-3xl bg-slate-900 p-6 text-left text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_60px_-18px_rgba(180,83,9,0.55)] focus:outline-none focus-visible:ring-4 focus-visible:ring-brass-500/60 motion-reduce:transform-none"
@@ -94,7 +94,7 @@ const PanelChooser = () => {
                             <PackageSearch size={24} />
                         </span>
                         <span className="relative mt-5 block text-[11px] font-bold uppercase tracking-[0.18em] text-brass-500">X3 store</span>
-                        <span className="relative mt-1 block text-xl font-extrabold tracking-tight">Order Details</span>
+                        <span className="relative mt-1 block text-xl font-extrabold tracking-tight">Order Management</span>
                         <span className="relative mt-2 block text-sm leading-relaxed text-slate-300">Every kit order, from payment to doorstep.</span>
                         <span className="relative mt-4 flex flex-wrap gap-1.5">
                             {ORDERS.map((t) => <span key={t} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 ring-1 ring-white/10">{t}</span>)}

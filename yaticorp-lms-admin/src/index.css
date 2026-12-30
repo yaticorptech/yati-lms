@@ -133,3 +133,6 @@ input[type="password"]::-webkit-textfield-decoration-container {
     select:not([multiple]):not([size]) option:disabled { color: #94a3b8; }
     select:not([multiple]):not([size]) option::checkmark { display: none; }
 }
+
+/* AI Passports print station: a label feeding out of the printer's slot (pages/AIPassports.jsx). */
+@keyframes label-feed { from { transform: translateY(-45%); } to { transform: translateY(0); } }

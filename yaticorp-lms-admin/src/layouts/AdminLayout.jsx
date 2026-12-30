@@ -136,7 +136,7 @@ const AdminLayout = () => {
 
     return (
         <div className="flex h-screen bg-gray-50 text-gray-900 font-sans overflow-hidden">
-            {/* Order Details or Platform Admin: asked once per tab on the combined website. */}
+            {/* Order Management or Platform Admin: asked once per tab on the combined website. */}
             <PanelChooser />
       {/* ✅ SESSION TIMEOUT MODAL (ADD THIS FIRST) */}
     {showSessionModal && (
@@ -339,7 +339,7 @@ const AdminLayout = () => {
                         </Link>
                     </div>
 
-                    {/* The one admin's two pages on the combined website: Platform Admin (here) and Order Details.
+                    {/* The one admin's two pages on the combined website: Platform Admin (here) and Order Management.
                         First in the bar on a desktop, exactly where pages/Orders.jsx has them. */}
                     <div className="hidden lg:flex flex-1 min-w-0 items-center"><PanelTabs current="platform" /></div>
 

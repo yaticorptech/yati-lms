@@ -11,7 +11,7 @@ import { ORDERS_PATH, hasBothPanels } from '../utils/site';
 
 const TABS = [
     { key: 'platform', to: '/', label: 'Platform Admin', short: 'Platform', icon: LayoutDashboard, on: 'bg-white text-petrol-700 shadow-sm ring-1 ring-slate-200' },
-    { key: 'orders', to: ORDERS_PATH, label: 'Order Details', short: 'Orders', icon: PackageSearch, on: 'bg-slate-900 text-brass-500 shadow-sm' },
+    { key: 'orders', to: ORDERS_PATH, label: 'Order Management', short: 'Orders', icon: PackageSearch, on: 'bg-slate-900 text-brass-500 shadow-sm' },
 ];
 
 const PanelTabs = ({ current }) => {

@@ -1,11 +1,12 @@
 /**
  * AI Passport QR (services/passport.js).
  *
+ *   GET  /api/auth/passport/:code       public: what the sticker's QR page shows (free, linked + first name, withdrawn)
  *   POST /api/auth/passport/link        public, at sign-up: { qrCodeNumber | cardNumber, passport }
  *                                       links the book to a card not yet registered and verifies it
  *   GET  /api/user/passport             the signed-in student's passport and reward
  *   POST /api/user/passport/claim       { code } link the student's own card and pay the reward
- *   GET  /api/admin/passports           ?state=free|linked|inactive|all, ?q=, ?page=
+ *   GET  /api/admin/passports           ?state=free|linked|inactive|all, ?q=, ?page=, ?limit= (rows a page)
  *   POST /api/admin/passports           { codes: [...] | "pasted text", batch? } add codes
  *   POST /api/admin/passports/lookup    { code } a scanned book → its card and student
  *   POST /api/admin/passports/:id/status { status: 'free'|'inactive' } withdraw / restore an unlinked book
@@ -47,48 +48,25 @@ const linkAtSignup = async (req, res) => {
 };
 
 /**
- * The QR link, no sign-in: the passport (from its QR) and the student's card
- * (scanned, or its number typed) are linked for good.
- *  - A card with an account: the bonus goes into that account's wallet now.
- *  - A card not registered yet: it is verified, and the bonus is paid the
- *    moment the account is made (registerStudent).
+ * The sticker's QR, opened by a phone camera (no sign-in): what that passport
+ * is, to show on its page. Nothing is linked here (2026-12-30, the user:
+ * "everyone links from the dashboard popup"): a free passport tells the
+ * student to sign in and scan it there, a linked one says whose it is.
+ * Only the first name is given: the IDs run in sequence, so the whole list
+ * could be read off this page by counting up.
  */
-const claimByScan = async (req, res) => {
+const passportStatus = async (req, res) => {
     try {
-        const { scanCandidates, findScannedCard } = require('./registrationController');
-        const scanned = typeof req.body?.qrCodeNumber === 'string' ? req.body.qrCodeNumber.trim() : '';
-        const cardNumber = normaliseCardNumber(req.body?.cardNumber);
-        if (!scanned && cardNumber.length !== 12) return res.status(400).json({ message: 'Scan your student card, or type its 12-digit number.' });
-        const passport = await P.findPassport(req.body?.passport);
-        const card = scanned
-            ? await findScannedCard(scanCandidates(scanned))
-            : await Card.findOne({ CardNumber: { $in: [cardNumber, cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')] } });
-        if (!card) return res.status(404).json({ message: scanned ? 'That card was not recognised. Scan the QR on your student card again, or type its number.' : 'No card has that number. Check the number printed on your card.' });
-        if (card.status === 'inactive') return res.status(400).json({ message: 'This card is inactive. Contact your administrator.' });
-        const digits = normaliseCardNumber(card.CardNumber);
-
-        const { passport: linked, already } = await P.linkToCard({ passport, card, via: 'scan' });
-        const { getConfig } = require('../rewards/services/configService');
-        const amount = Number((await getConfig()).startingCredit || 0);
-        const { formatMoney } = require('../rewards/services/notify');
-
-        const user = card.status === 'used'
-            ? (await findUserByCardNumber(card.CardNumber)) || (card.qrCodeNumber ? await User.findOne({ qrNumber: card.qrCodeNumber }) : null)
-            : null;
-        if (user) {
-            const reward = await P.payReward(user._id, linked);
-            return res.json({
-                registered: true, passportCode: linked.code, cardNumber: digits, firstName: String(user.name || '').split(' ')[0],
-                reward,
-                message: reward.paid ? `${formatMoney(reward.amount)} has been added to your wallet.` : already ? 'This passport is already linked to your card, and its bonus was already claimed.' : 'Passport linked to your card. Your welcome bonus was already in your wallet.'
-            });
-        }
-        res.json({
-            registered: false, passportCode: linked.code, cardNumber: digits, reward: { amount, paid: false },
-            message: `Passport linked and card verified. Create your account to receive ${formatMoney(amount)} in your wallet.`
-        });
+        const codes = P.candidatesOf(req.params.code);
+        const passport = codes.length ? await Passport.findOne({ code: { $in: codes } }).select('code status userId cardNumber').lean() : null;
+        if (!passport) return res.status(404).json({ code: 'PASSPORT_NOT_FOUND', message: 'This AI Passport QR was not recognised.' });
+        if (passport.status !== 'linked') return res.json({ passportCode: passport.code, state: passport.status === 'inactive' ? 'withdrawn' : 'free' });
+        const user = passport.userId
+            ? await User.findById(passport.userId).select('name').lean()
+            : passport.cardNumber ? await findUserByCardNumber(passport.cardNumber) : null;
+        return res.json({ passportCode: passport.code, state: 'linked', firstName: String(user?.name || '').trim().split(/\s+/)[0] || '' });
     } catch (error) {
-        send(res, error, 'Your AI Passport could not be linked just now. Please try again.');
+        return send(res, error, 'This AI Passport could not be checked just now. Please try again.');
     }
 };
 
@@ -144,7 +122,7 @@ const listPassports = async (req, res) => {
     try {
         const state = STATE_QUERY[req.query.state] ? req.query.state : 'all';
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-        const limit = 50;
+        const limit = Math.min(100, Math.max(5, Number.parseInt(req.query.limit, 10) || 50)); // rows a page
         let filter = { ...STATE_QUERY[state] };
         const q = String(req.query.q || '').trim().slice(0, 60);
         if (q) {
@@ -161,7 +139,7 @@ const listPassports = async (req, res) => {
             Passport.countDocuments({ rewardedAt: { $ne: null } })
         ]);
         const who = await studentsFor(rows);
-        res.json({ passports: rows.map((r) => shape(r, who(r))), total, page, pages: Math.max(1, Math.ceil(total / limit)), counts: { free, linked, inactive, rewarded } });
+        res.json({ passports: rows.map((r) => shape(r, who(r))), total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), counts: { free, linked, inactive, rewarded } });
     } catch (error) {
         send(res, error, 'Could not load the AI Passports.');
     }
@@ -238,17 +216,50 @@ const generatePassports = async (req, res) => {
 };
 
 const listBatches = async (req, res) => {
-    try { res.json({ batches: await stickers.batches(), linkBase: stickers.defaultLinkBase(), max: stickers.MAX_GENERATE }); }
+    try { res.json({ batches: await stickers.batches(), linkBase: stickers.defaultLinkBase(), max: stickers.MAX_GENERATE, steps: stickers.DEFAULT_STEPS, printer: await stickers.printer(), next: await stickers.nextCode(req.query.prefix) }); }
     catch (error) { fromError(res, error, 'Could not load the batches.'); }
 };
 
+// ?format=label (one label a page, ?size=100x50 in mm, ?steps[]=…), xlsx (the IDs
+// for label software), or the A4 sheet when none is given.
 const downloadStickers = async (req, res) => {
     try {
-        const { pdf } = await stickers.stickersPdf({ batch: req.query.batch, onlyFree: req.query.free === '1' });
-        const name = `ai-passport-qr-${String(req.query.batch || 'batch').replace(/[^\w-]+/g, '-').slice(0, 60)}.pdf`;
-        res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
-        res.send(pdf);
-    } catch (error) { fromError(res, error, 'The sticker sheet could not be made just now.'); }
+        const { batch, format, size, steps } = req.query;
+        const args = { batch, onlyFree: req.query.free === '1' };
+        const base = `ai-passport-qr-${String(batch || 'batch').replace(/[^\w-]+/g, '-').slice(0, 60)}`;
+        const send = (body, type, name) => {
+            res.set({ 'Content-Type': type, 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+            res.send(body);
+        };
+        if (format === 'xlsx') return send((await stickers.codesSheet(args)).xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${base}.xlsx`);
+        if (format === 'label') return send((await stickers.labelsPdf({ ...args, size, steps })).pdf, 'application/pdf', `${base}-labels.pdf`);
+        return send((await stickers.stickersPdf(args)).pdf, 'application/pdf', `${base}.pdf`);
+    } catch (error) { return fromError(res, error, 'The stickers could not be made just now.'); }
+};
+
+// Print a label now: a new passport ({ prefix, linkBase }), or one already in the
+// list ({ id }). On this computer's label printer, or with via: 'browser' the
+// label comes back as a PDF (base64) for the browser's print window; with via:
+// 'usb' it comes back as what to draw, for Chrome to send to the printer itself.
+const printLabel = async (req, res) => {
+    try {
+        const { id, size, steps, via } = req.body || {};
+        const r = id ? await stickers.reprint({ id, size, steps, via }) : await stickers.printNew({ ...req.body, adminId: req.admin._id });
+        res.status(id ? 200 : 201).json({
+            passports: r.passports.map((p) => ({ _id: p._id, code: p.code })),
+            batch: r.batch,
+            ...(r.pdf ? { pdf: r.pdf.toString('base64') } : {}),
+            ...(r.label ? { label: r.label, qr: r.qr } : {})
+        });
+    } catch (error) {
+        if (error?.noPrinter) return res.status(409).json({ message: error.message, noPrinter: true });
+        return fromError(res, error, 'The label could not be printed just now.');
+    }
+};
+
+const undoPrint = async (req, res) => {
+    try { res.json(await stickers.undoPrint({ ids: req.body?.ids })); }
+    catch (error) { fromError(res, error, 'Could not take that passport back.'); }
 };
 
 // ── Admin: welcome-bonus requests (students without a passport book) ────────
@@ -302,4 +313,4 @@ const grantUser = async (req, res) => {
     } catch (error) { send(res, error, 'The bonus could not be credited. Please try again.'); }
 };
 
-module.exports = { requestMine, listRequests, approveRequest, rejectRequest, grantUser, revokeUser, claimByScan, linkAtSignup, myPassport, claimMine, listPassports, addPassports, lookupPassport, setStatus, generatePassports, listBatches, downloadStickers };
+module.exports = { requestMine, listRequests, approveRequest, rejectRequest, grantUser, revokeUser, passportStatus, linkAtSignup, myPassport, claimMine, listPassports, addPassports, lookupPassport, setStatus, generatePassports, listBatches, downloadStickers, printLabel, undoPrint };
