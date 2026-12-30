@@ -11,6 +11,7 @@ import { hashPassword, verifyPassword, MIN_PASSWORD } from './admin-auth.js';
 import { dbNameFrom } from './db-name.js';
 import { WHATSAPP_ON, sendOrderUpdate } from './whatsapp.js';
 import { searchInstitutions, institutionCount } from './institutions.js';
+import { findPrinter, printerOnline, printLabel } from './label-printer.js';
 
 const {
   PORT = 8787,
@@ -601,7 +602,7 @@ const CSP = [
   ...(PROD ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 // The orders console is the one page another page may frame, and only a page of this same address: the LMS admin's
-// Order Details page (/admin/orders) shows it inside the one admin panel.
+// Order Management page (/admin/orders) shows it inside the one admin panel.
 const CSP_CONSOLE = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 app.use((req, res, next) => {
   const consolePage = req.path === ADMIN_PAGE || req.path === `${ADMIN_PAGE}.html`;
@@ -650,7 +651,7 @@ const CARD_IMAGE_PATH = /^\/api\/(?:club-card\/image|admin\/club-cards\/[a-f0-9]
 app.use((req, res, next) => {
   if (req.method !== 'POST') return smallJson(req, res, next);
   if (CARD_IMAGE_PATH.test(req.path)) return cardJson(req, res, next);
-  return (req.path === '/api/orders/create' || req.path === '/api/club-card' ? orderJson : smallJson)(req, res, next);
+  return (req.path === '/api/orders/create' || req.path === '/api/club-card' || req.path === '/api/admin/label-print' ? orderJson : smallJson)(req, res, next);
 });
 
 /* admin allowlist: with ADMIN_ALLOW_IPS set, the console page and every /api/admin call answer 404 to any other
@@ -1384,9 +1385,14 @@ async function periodFigures(from, to, days) {
         paid: [{ $match: { paymentStatus: 'paid', razorpayOrderId: { $type: 'string' } } }, { $group: { _id: null, n: { $sum: 1 }, amount: { $sum: '$amount' } } }],
         delivered: [{ $match: { stage: 'delivered' } }, { $count: 'n' }],
         returned: [{ $match: { stage: 'returned' } }, { $count: 'n' }],
+        // confirmed orders by where they are from: India (the rupee price list, an Indian number) and Nepal
+        india: [{ $match: { stage: { $in: STAGES }, priceList: { $in: [null, 'IN'] }, 'customer.phone': { $not: NP_PHONE } } }, { $count: 'n' }],
+        nepal: [{ $match: { stage: { $in: STAGES }, $or: [{ priceList: 'NP' }, { 'customer.phone': NP_PHONE }] } }, { $count: 'n' }],
       },
     },
   ]).toArray();
+  // Nepal takes no payment online: the details sent on the checkout's last step are that country's orders (admin → Nepal)
+  const nepalSubmitted = await NepalLeads.countDocuments(when);
   const visitFilter = days ? { _id: { $in: days } } : {};
   const [v] = await VisitDays.aggregate([{ $match: visitFilter }, { $group: { _id: null, visitors: { $sum: '$visitors' }, views: { $sum: '$views' } } }]).toArray();
   const pay = (keys) => agg.pay.filter((g) => keys.includes(g._id)).reduce((a, g) => ({ n: a.n + g.n, amount: a.amount + g.amount }), { n: 0, amount: 0 });
@@ -1398,6 +1404,8 @@ async function periodFigures(from, to, days) {
     revenue: paid.amount,
     paidOrders: paid.n,
     orders,
+    ordersIndia: agg.india[0]?.n || 0,
+    ordersNepal: (agg.nepal[0]?.n || 0) + nepalSubmitted,
     kits: agg.confirmed[0]?.kits || 0,
     aov: paid.n ? Math.round(paid.amount / paid.n) : 0,
     visitors,
@@ -1735,6 +1743,11 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
   const only = str(req.query.only, 10);
   if (only === 'paid') filter.paymentStatus = 'paid';
   if (only === 'kits') filter.plan = { $in: ['kit', 'kit-single', null] };
+  // still to be labelled: an order waiting to be packed or sent with no address label printed yet
+  if (only === 'nolabel') {
+    filter.labelPrintedAt = null;
+    if (!STAGES.includes(stage)) filter.stage = { $in: LABEL_STAGES };
+  }
   if (only === 'today') {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
@@ -1750,15 +1763,139 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
       { orderId: { $regex: safe, $options: 'i' } },
       { 'customer.name': { $regex: safe, $options: 'i' } },
       { 'customer.email': { $regex: safe, $options: 'i' } },
+      { passports: { $regex: safe.replace(/\s+/g, ''), $options: 'i' } }, // the AI Passport that went in the box
       ...(ph.length >= 4 ? [{ 'customer.phone10': { $regex: ph.slice(-10) } }] : []),
     ];
   }
-  const [items, total] = await Promise.all([
+  const [items, total, labelTodo] = await Promise.all([
     Orders.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).toArray(),
     Orders.countDocuments(filter),
+    Orders.countDocuments({ stage: { $in: LABEL_STAGES }, labelPrintedAt: null }), // (the whole list's, whatever is shown)
   ]);
-  res.json({ items: items.map(({ _id, ...o }) => o), total, page, pages: Math.max(1, Math.ceil(total / limit)) });
+  res.json({ items: items.map(({ _id, ...o }) => o), total, page, pages: Math.max(1, Math.ceil(total / limit)), labelTodo });
 });
+const LABEL_STAGES = ['accepted', 'packed']; // the statuses in which an address label is still to be stuck on
+
+/* ---------- the AI Passports that went in an order's box ----------
+   Scanned or typed while packing (the console's pack dialog), kept on the order as `passports`, so a customer's
+   call about a passport leads to its order (the list's search finds it). An ID is on one order only; where the
+   LMS is linked (LMS_API_URL) it must also be a passport that was printed and that no student has activated. */
+const passCodeOf = (v) => {
+  const t = String(v ?? '').trim();
+  let raw = /\/passport\/([^/?#\s]+)/i.exec(t)?.[1] || t; // the sticker's QR holds a link ending in the ID
+  try { raw = decodeURIComponent(raw); } catch {}
+  raw = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z0-9]{5,20}$/.test(raw) ? raw : '';
+};
+// → 'free' | 'linked' | 'withdrawn' | 'unknown' (no such passport), or null when the LMS cannot be asked
+async function passportState(code) {
+  if (!LMS_API) return null;
+  try {
+    const r = await fetch(`${LMS_API}/auth/passport/${encodeURIComponent(code)}`, { signal: AbortSignal.timeout(3000) });
+    if (r.status === 404) return 'unknown';
+    return r.ok ? (await r.json())?.state || null : null;
+  } catch {
+    return null;
+  }
+}
+app.patch('/api/admin/orders/:orderId/passports', requireAdmin, async (req, res) => {
+  const orderId = str(req.params.orderId, 40);
+  if (!Array.isArray(req.body?.passports) || req.body.passports.length > 60) return res.status(400).json({ error: 'Send the passport IDs as a list.' });
+  const codes = [];
+  for (const v of req.body.passports) {
+    const c = passCodeOf(v);
+    if (!c) return res.status(400).json({ error: `"${str(String(v), 40)}" is not a passport ID.` });
+    if (!codes.includes(c)) codes.push(c);
+  }
+  const o = await Orders.findOne({ orderId, stage: { $in: STAGES } }, { projection: { passports: 1 } });
+  if (!o) return res.status(404).json({ error: 'Order not found' });
+  const fresh = codes.filter((c) => !(o.passports || []).includes(c));
+  if (fresh.length) {
+    const other = await Orders.findOne({ orderId: { $ne: orderId }, passports: { $in: fresh } }, { projection: { orderId: 1, passports: 1 } });
+    if (other) return res.status(409).json({ error: `${fresh.find((c) => other.passports.includes(c))} is already on order #${other.orderId}.` });
+    for (const c of fresh) {
+      const state = await passportState(c);
+      if (state === 'unknown') return res.status(400).json({ error: `${c} is not an AI Passport that was printed. Check the ID.` });
+      if (state === 'withdrawn') return res.status(400).json({ error: `${c} was withdrawn, so it cannot go in a box.` });
+      if (state === 'linked') return res.status(400).json({ error: `${c} is already activated by a student, so it cannot go in a new box.` });
+    }
+  }
+  const done = await Orders.findOneAndUpdate({ orderId }, { $set: { passports: codes, updatedAt: new Date() } }, { returnDocument: 'after' });
+  broadcast('stage', { orderId, passports: true }); // every open console reloads the list
+  const { _id, ...rest } = done;
+  res.json(rest);
+});
+
+/* ---------- stock ----------
+   A kit is 1 card, 1 passport and 1 badge, so the shelf is counted as those three (settings: { _id: 'stock',
+   value: { cards, passports, badges, low } }; a count that is null is not kept). The counts are typed in Settings;
+   an order takes its kits off each of them once, when it is marked Packed (the order keeps `stockTaken`). Nothing is
+   put back when an order is returned: the counts are corrected by hand. Every change is written to stock_log
+   ({ at, kind: 'set' | 'packed', orderId?, name?, kits?, change: {…}, left: {…} }), which the Overview shows. */
+const STOCK_ITEMS = ['cards', 'passports', 'badges'];
+const StockLog = db.collection('stock_log');
+const kitsOf = (o) => (['kit', 'kit-single'].includes(o.plan ?? 'kit') ? o.qty || 1 : 0);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+async function readStock() {
+  const v = (await Settings.findOne({ _id: 'stock' }))?.value || {};
+  const low = whole(v.low, 0, 100000) ?? 10;
+  if (isNum(v.kits) && !STOCK_ITEMS.some((k) => k in v)) {
+    // the single kit count this began as: the same number of each part
+    const items = Object.fromEntries(STOCK_ITEMS.map((k) => [k, v.kits]));
+    await Settings.updateOne({ _id: 'stock' }, { $set: { value: { ...items, low } } });
+    return { items, low };
+  }
+  return { items: Object.fromEntries(STOCK_ITEMS.map((k) => [k, isNum(v[k]) ? Math.max(0, v[k]) : null])), low };
+}
+// kits: how many whole kits the counted parts make; lowItems: the parts at or under the warning level
+const stockOut = ({ items, low }) => {
+  const counted = STOCK_ITEMS.filter((k) => items[k] != null);
+  return { items, low, tracked: counted.length > 0, kits: counted.length ? Math.min(...counted.map((k) => items[k])) : null, lowItems: counted.filter((k) => items[k] <= low) };
+};
+// what the console shows: the counts, the latest lines of the log, and the last count typed by hand
+async function stockView(logN = 8) {
+  const [now, log, lastCount] = await Promise.all([
+    readStock(),
+    StockLog.find({}, { projection: { _id: 0 } }).sort({ at: -1 }).limit(logN + 1).toArray(),
+    StockLog.findOne({ kind: 'set' }, { sort: { at: -1 }, projection: { _id: 0, at: 1, left: 1 } }),
+  ]);
+  return { ...stockOut(now), log: log.slice(0, logN), logMore: log.length > logN, lastCount };
+}
+app.get('/api/admin/stock', requireAdmin, async (req, res) => res.json(await stockView(whole(req.query.log, 1, 100) ?? 8)));
+app.put('/api/admin/stock', requireAdmin, async (req, res) => {
+  const b = req.body || {};
+  const next = {};
+  for (const k of STOCK_ITEMS) {
+    const blank = b[k] == null || b[k] === '';
+    next[k] = blank ? null : whole(b[k], 0, 1000000);
+    if (!blank && next[k] == null) return res.status(400).json({ error: `Enter the ${k} you have as a whole number.` });
+  }
+  const low = whole(b.low == null || b.low === '' ? 10 : b.low, 0, 100000);
+  if (low == null) return res.status(400).json({ error: 'The warning level must be a whole number.' });
+  const before = (await readStock()).items;
+  await Settings.updateOne({ _id: 'stock' }, { $set: { value: { ...next, low }, updatedAt: new Date() } }, { upsert: true });
+  if (STOCK_ITEMS.some((k) => before[k] !== next[k])) {
+    const change = Object.fromEntries(STOCK_ITEMS.map((k) => [k, before[k] != null && next[k] != null ? next[k] - before[k] : null]));
+    await StockLog.insertOne({ at: new Date(), kind: 'set', change, left: next });
+  }
+  broadcast('stock', {}); // every open console reads the counts again
+  res.json(await stockView());
+});
+async function takeStock(o) {
+  const n = kitsOf(o);
+  if (!n) return;
+  const first = await Orders.updateOne({ _id: o._id, stockTaken: { $exists: false } }, { $set: { stockTaken: n } });
+  if (!first.modifiedCount) return; // (this order's kits were taken off before)
+  const { items } = await readStock();
+  const counted = STOCK_ITEMS.filter((k) => items[k] != null);
+  if (!counted.length) return;
+  const s = await Settings.findOneAndUpdate({ _id: 'stock' }, { $inc: Object.fromEntries(counted.map((k) => [`value.${k}`, -n])), $set: { updatedAt: new Date() } }, { returnDocument: 'after' });
+  const left = Object.fromEntries(STOCK_ITEMS.map((k) => [k, isNum(s?.value?.[k]) && items[k] != null ? Math.max(0, s.value[k]) : null]));
+  const under = counted.filter((k) => s.value[k] < 0); // (more packed than was counted: the count stops at 0)
+  if (under.length) await Settings.updateOne({ _id: 'stock' }, { $set: Object.fromEntries(under.map((k) => [`value.${k}`, 0])) });
+  await StockLog.insertOne({ at: new Date(), kind: 'packed', orderId: o.orderId, name: str(o.customer?.name, 80), kits: n, change: Object.fromEntries(STOCK_ITEMS.map((k) => [k, left[k] == null ? null : left[k] - items[k]])), left });
+  broadcast('stock', {});
+}
 
 app.patch('/api/admin/orders/:orderId/stage', requireAdmin, async (req, res) => {
   const stage = str(req.body?.stage, 20);
@@ -1783,10 +1920,48 @@ app.patch('/api/admin/orders/:orderId/stage', requireAdmin, async (req, res) => 
     if (cur.stage === 'delivered') return res.status(409).json({ error: 'This order was delivered and is closed.' });
     return res.status(409).json({ error: 'Delivered or Returned can be marked only once the order is dispatched.' });
   }
+  if (stage === 'packed') await takeStock(o).catch((e) => console.error('[stock]', e.message)); // the kits leave the shelf
   broadcast('stage', { orderId: o.orderId, stage });
   notifyWhatsApp(o, stage); // tells the customer on WhatsApp (packed, dispatched, delivered…)
   const { _id, ...rest } = o;
   res.json(rest);
+});
+
+// An order's address label, on the label printer plugged into this computer (label-printer.js). The Orders page draws
+// the label and sends the picture: w x h mm on the roll, 8 dots a mm, a bit a dot. No printer here (a hosted server):
+// printer is null and the page prints from the browser.
+app.get('/api/admin/label-printer', requireAdmin, async (_req, res) => {
+  const printer = await findPrinter();
+  // online: false when the printer is unplugged or off, null when that cannot be told
+  res.json({ printer: printer?.label || null, online: printer ? await printerOnline(printer) : null });
+});
+app.post('/api/admin/label-print', requireAdmin, async (req, res) => {
+  const w = Number(req.body?.w);
+  const h = Number(req.body?.h);
+  if (!(w >= 30 && w <= 110 && h >= 30 && h <= 160)) return res.status(400).json({ error: 'That label size cannot be printed.' });
+  const pw = Math.round(w * 8);
+  const ph = Math.round(h * 8);
+  const bits = Buffer.from(typeof req.body?.bits === 'string' ? req.body.bits : '', 'base64');
+  if (bits.length !== Math.ceil(pw / 8) * ph) return res.status(400).json({ error: 'The label did not arrive whole. Try again.' });
+  try {
+    // copies: the same label several times over (the price sticker), 1 to 200
+    const copies = whole(req.body?.copies ?? 1, 1, 200);
+    if (copies == null) return res.status(400).json({ error: 'Print between 1 and 200 labels at a time.' });
+    const done = await printLabel({ w, h, pw, ph, bits }, str(req.body?.title, 60) || 'Label', copies);
+    res.json({ ok: true, printer: done.printer });
+  } catch (err) {
+    res.status(err.status || 502).json({ error: err.message, noPrinter: err.status === 409 });
+  }
+});
+
+// The Orders page says an order's label was printed (whichever way it reached a printer): from then on its button
+// reads "Reprint".
+app.post('/api/admin/orders/:orderId/label-printed', requireAdmin, async (req, res) => {
+  const now = new Date();
+  const r = await Orders.updateOne({ orderId: str(req.params.orderId, 40) }, { $set: { labelPrintedAt: now }, $inc: { labelPrints: 1 } });
+  if (!r.matchedCount) return res.status(404).json({ error: 'Order not found' });
+  broadcast('stage', { orderId: str(req.params.orderId, 40), label: true }); // every open console reloads the list: the button reads "Reprint" there too
+  res.json({ ok: true, labelPrintedAt: now });
 });
 
 // Payments: every attempt that reached Razorpay (paid, pending, cancelled or failed), newest first
@@ -2018,13 +2193,24 @@ app.post('/api/admin/coupon-codes', requireAdmin, async (req, res) => {
   }
   res.json(couponOut(await Coupons.findOne({ _id: code })));
 });
-// pause or resume a code, or change its limits (what it takes off stays as it was made)
+// pause or resume a code, change its limits, or change what it takes off (sent as type and value; orders that
+// already used the code keep the discount they got)
 app.patch('/api/admin/coupon-codes/:code', requireAdmin, async (req, res) => {
   const code = str(req.params.code, 30).toUpperCase();
   if (!CODE_RE.test(code)) return res.status(404).json({ error: 'Not found' });
-  const { set, error } = cleanCoupon(req.body || {}, true);
+  const b = req.body || {};
+  const { set, error } = cleanCoupon(b, true);
   if (error) return res.status(400).json({ error });
-  const c = await Coupons.findOneAndUpdate({ _id: code }, { $set: { ...set, updatedAt: new Date() } }, { returnDocument: 'after' });
+  const unset = {};
+  if (b.type !== undefined || b.value !== undefined) {
+    if (b.type !== 'percent' && b.type !== 'off') return res.status(400).json({ error: 'Choose what the coupon takes off: a per cent or an amount in rupees.' });
+    const value = b.type === 'percent' ? whole(b.value, 1, 99) : whole(b.value, 1, 100000);
+    if (value == null) return res.status(400).json({ error: b.type === 'percent' ? 'The discount must be between 1% and 99%.' : 'The discount must be between ₹1 and ₹1,00,000.' });
+    set[b.type] = value;
+    unset[b.type === 'percent' ? 'off' : 'percent'] = ''; // a code is one kind or the other
+    if (b.type !== 'percent') set.max = null; // the largest discount only matters for a per cent
+  }
+  const c = await Coupons.findOneAndUpdate({ _id: code }, { $set: { ...set, updatedAt: new Date() }, ...(Object.keys(unset).length && { $unset: unset }) }, { returnDocument: 'after' });
   if (!c) return res.status(404).json({ error: 'This coupon no longer exists.' });
   forgetOffers();
   res.json(couponOut(c));

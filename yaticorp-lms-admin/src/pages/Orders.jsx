@@ -1,5 +1,5 @@
 /**
- * @description Order Details: the second page of the one admin on the combined website (utils/site.js).
+ * @description Order Management: the second page of the one admin on the combined website (utils/site.js).
  *
  * The orders themselves are the Yaticorp X3 website's console (ai-passport/frontend, /yatiadmin), shown here inside
  * the admin: same address, same sign-in, same top bar. It signs itself in with this admin's sign-in and shows its own
@@ -69,7 +69,7 @@ const Orders = () => {
                     </div>
                 </div>
             </header>
-            <iframe ref={frameRef} title="Order Details" src={src} className="min-h-0 w-full flex-1 border-0 bg-slate-50" />
+            <iframe ref={frameRef} title="Order Management" src={src} className="min-h-0 w-full flex-1 border-0 bg-slate-50" />
         </div>
     );
 };

@@ -16,8 +16,8 @@ router.post('/validate-qr', cardLookupLimiter, validateQR);
 router.post('/card-scan', cardLookupLimiter, scanCard);
 router.post('/verify-card', authLimiter, verifyCard);
 // The AI Passport book's QR, scanned at sign-up: links it to the card and verifies the card.
-// The passport QR link, no sign-in: passport + card → linked, bonus paid (or on sign-up).
-router.post('/passport/claim', cardLookupLimiter, require('../controllers/passportController').claimByScan);
+// The passport QR link, no sign-in: only what that passport is (free, or whose). Linking is done signed in.
+router.get('/passport/:code', cardLookupLimiter, require('../controllers/passportController').passportStatus);
 router.post('/passport/link', cardLookupLimiter, require('../controllers/passportController').linkAtSignup);
 router.post('/register', authLimiter, registerStudent);
 

@@ -41,11 +41,11 @@
         <button class="co-pay" type="submit">Sign in</button>
         <p class="co-msg" id="loginMsg" role="status" aria-live="polite"></p>
       </form>
-      <!-- Shown in place of the form when this page is the Order Details page of the one admin (/admin/orders, which
+      <!-- Shown in place of the form when this page is the Order Management page of the one admin (/admin/orders, which
            frames it): the admin is already signed in there, so there is nothing to type — only a state to show. -->
       <div class="ad-login-card ad-connect" id="adConnect" hidden role="status" aria-live="polite">
         <span class="ad-connect-spin" id="connectSpin" aria-hidden="true"></span>
-        <h1 id="connectTitle">Opening Order Details…</h1>
+        <h1 id="connectTitle">Opening Order Management…</h1>
         <p id="connectText">Checking your admin sign-in.</p>
         <div class="ad-connect-actions" id="connectActions" hidden>
           <button type="button" class="co-pay" id="connectRetry">Try again</button>
@@ -71,11 +71,13 @@
           <a href="#overview" data-np-go="overview" class="ad-nav-np"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM13 3v8h8V3zM3 21h8v-6H3z" /></svg>Overview</a>
           <a href="#registered" data-np-go="registered" class="ad-nav-np"><svg viewBox="0 0 24 24"><path d="M16 20v-1.500a3.500 3.500 0 0 0-3.500-3.500h-5A3.500 3.500 0 0 0 4 18.500V20" /><circle cx="10" cy="8" r="3.500" /><path d="m16 11.500 2 2 3.500-4" /></svg>Registered</a>
           <a href="#payments" data-view="payments"><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><path d="M2.500 10h19M6.500 15h4" /></svg>Payments</a>
-          <a href="#requests" data-view="requests"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.800 7L4 20l1.100-4.400A8 8 0 1 1 21 12z" /></svg>Requests<b class="ad-nav-count" id="reqCount" hidden>0</b></a>
+          <!-- Requests, Reviews, Offer countdown and Club cards are hidden from the menu (2026-12-30); their pages are kept, off (admin.js: VIEWS_OFF) -->
+          <a href="#requests" data-view="requests" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.800 7L4 20l1.100-4.400A8 8 0 1 1 21 12z" /></svg>Requests<b class="ad-nav-count" id="reqCount" hidden>0</b></a>
           <a href="#coupons" data-view="coupons"><svg viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z" /><path d="M14 5v2M14 11v2M14 17v2" /></svg>Coupons</a>
-          <a href="#reviews" data-view="reviews"><svg viewBox="0 0 24 24"><path d="m12 3 2.700 5.500 6 .9-4.350 4.250 1 6L12 16.800 6.650 19.650l1-6L3.300 9.400l6-.9z" /></svg>Reviews<b class="ad-nav-count" id="revCount" hidden>0</b></a>
-          <a href="#offer" data-view="offer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.500 2.500M9 2h6" /></svg>Offer countdown</a>
-          <a href="#clubcards" data-view="clubcards"><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><circle cx="8.500" cy="11" r="2" /><path d="M5.500 16c.6-1.600 1.700-2.400 3-2.400s2.400.8 3 2.400M14 10h4.500M14 13.500h3" /></svg>Club cards<b class="ad-nav-count" id="clubCount" hidden>0</b></a>
+          <a href="#reviews" data-view="reviews" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><path d="m12 3 2.700 5.500 6 .9-4.350 4.250 1 6L12 16.800 6.650 19.650l1-6L3.300 9.400l6-.9z" /></svg>Reviews<b class="ad-nav-count" id="revCount" hidden>0</b></a>
+          <a href="#offer" data-view="offer" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.500 2.500M9 2h6" /></svg>Offer countdown</a>
+          <a href="#clubcards" data-view="clubcards" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><circle cx="8.500" cy="11" r="2" /><path d="M5.500 16c.6-1.600 1.700-2.400 3-2.400s2.400.8 3 2.400M14 10h4.500M14 13.500h3" /></svg>Club cards<b class="ad-nav-count" id="clubCount" hidden>0</b></a>
+          <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l2-1.500-2-3.500-2.400 1a7.600 7.600 0 0 0-2.600-1.500L14 2.500h-4l-.4 2.500A7.600 7.600 0 0 0 7 6.500l-2.400-1-2 3.500 2 1.500a7.600 7.600 0 0 0 0 3l-2 1.500 2 3.500 2.400-1a7.600 7.600 0 0 0 2.600 1.500l.4 2.500h4l.4-2.500a7.600 7.600 0 0 0 2.600-1.500l2.400 1 2-3.500z" /></svg>Settings</a>
         </nav>
         <!-- the one admin's other panel: the LMS platform admin (/admin on this same address). Straight there: with
              two panels there is nothing to choose, and ?panel=platform tells it not to ask either. -->
@@ -123,6 +125,12 @@
         </header>
 
         <section class="ad-an v-overview" aria-labelledby="anTitle">
+          <!-- a card, passport or badge count is at or under the warning level set in Settings (admin.js: paintStock) -->
+          <div class="ad-stock-alert" id="stockAlert" role="status" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z" /><path d="M12 10v4.5M12 17.5v.01" /></svg>
+            <span id="stockAlertText"></span>
+            <a class="ad-link" href="#settings" data-view="settings">Update stock</a>
+          </div>
           <div class="ad-an-head"><h2 id="anTitle">Performance</h2></div>
           <div class="ad-an-grid" id="anGrid">
             <button type="button" class="ad-an-card" data-go="visitors" aria-controls="visitorLog" aria-expanded="false">
@@ -133,6 +141,17 @@
             <button type="button" class="ad-an-card" data-go="orders">
               <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg></span><span class="ad-an-label">Total orders</span></span>
               <b class="ad-an-val" data-val="orders">—</b>
+              <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
+            </button>
+            <!-- orders by country: India's confirmed orders; Nepal's details sent from the checkout (no payment is taken online there) and its paid orders -->
+            <button type="button" class="ad-an-card" data-go="india" title="Confirmed orders from India">
+              <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4" /><path d="M5 4h13l-2.5 4 2.5 4H5" /></svg></span><span class="ad-an-label">Indian orders</span></span>
+              <b class="ad-an-val" data-val="ordersIndia">—</b>
+              <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
+            </button>
+            <button type="button" class="ad-an-card" data-go="nepal" title="Orders from Nepal: details sent from the checkout, and paid orders">
+              <span class="ad-an-top"><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4" /><path d="M5 4l12 5-12 5" /></svg></span><span class="ad-an-label">Nepal orders</span></span>
+              <b class="ad-an-val" data-val="ordersNepal">—</b>
               <i class="ad-an-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></svg></i>
             </button>
             <button type="button" class="ad-an-card" data-go="kits">
@@ -236,6 +255,26 @@
           <p class="ad-visit-legend" aria-hidden="true"><span class="is-vis">Unique visitors</span><span class="is-views">Page views</span></p>
         </section>
 
+        <!-- the shelf: cards, passports and badges (a kit is one of each), and the log of every change (admin.js: paintStock) -->
+        <section class="ad-stk v-overview" id="stockPanel" aria-labelledby="stkTitle">
+          <div class="ad-stk-head">
+            <h2 id="stkTitle">Stock</h2>
+            <span class="ad-stk-sum" id="stkSum" role="status"></span>
+            <a class="ad-btn" href="#settings" data-view="settings">Update stock</a>
+          </div>
+          <div class="ad-stk-grid" id="stkGrid"></div>
+          <div class="ad-stk-log">
+            <h3>Stock log</h3>
+            <div class="ad-table-wrap">
+              <table class="ad-table">
+                <thead><tr><th scope="col">When</th><th scope="col">What happened</th><th scope="col">Cards left</th><th scope="col">Passports left</th><th scope="col">Badges left</th></tr></thead>
+                <tbody id="stkLogRows"></tbody>
+              </table>
+            </div>
+            <button type="button" class="ad-btn" id="stkLogMore" hidden>Show more</button>
+          </div>
+        </section>
+
         <section class="ad-card ad-latest v-overview">
           <div class="ad-card-head"><h2>Latest orders</h2><a class="ad-link" href="#orders" data-view="orders">View all orders →</a></div>
           <ul class="ad-latest-list" id="latest"><li class="ad-empty">Loading…</li></ul>
@@ -254,8 +293,20 @@
                 <button role="tab" data-stage="delivered" aria-selected="false">Delivered</button>
                 <button role="tab" data-stage="returned" aria-selected="false">Returned</button>
               </div>
-              <input class="ad-search" id="adSearch" type="search" placeholder="Search order ID, mobile, name or email" />
+              <!-- orders waiting to be packed or sent with no address label printed yet (admin.js: labelTodo) -->
+              <button type="button" class="ad-todo" id="labelTodo" aria-pressed="false" hidden>Label not printed<b id="labelTodoN">0</b></button>
+              <input class="ad-search" id="adSearch" type="search" placeholder="Search order ID, mobile, name, email or passport ID" />
             </div>
+          </div>
+          <!-- several orders at once (admin.js: bulk): tick them, print their labels in one run, mark them packed -->
+          <div class="ad-bulk" id="bulkBar" hidden>
+            <label class="ad-bulk-all"><input type="checkbox" id="bulkAll" /><span id="bulkAllText">Select all to pack</span></label>
+            <span class="ad-bulk-n" id="bulkCount" role="status"></span>
+            <span class="ad-bulk-btns" id="bulkBtns" hidden>
+              <button type="button" class="ad-btn ad-btn-primary" id="bulkPrint">Print labels</button>
+              <button type="button" class="ad-btn" id="bulkPack">Mark packed</button>
+              <button type="button" class="ad-btn" id="bulkClear">Clear</button>
+            </span>
           </div>
           <div class="ad-table-wrap">
             <table class="ad-table">
@@ -576,6 +627,75 @@
             </div>
           </form>
         </section>
+        <!-- Settings: tools set up once and used now and then. MRP label: the price sticker for a product's box (admin.js: openMrp) -->
+        <section class="v-settings ad-settings" id="settings" aria-labelledby="setTitle">
+          <header class="ad-st-head">
+            <h2 id="setTitle">Settings</h2>
+            <p>Printing, stock and alerts for Order Management.</p>
+          </header>
+          <div class="ad-st-grid">
+            <!-- printing: the label printer (admin.js: printerShow), the price sticker and a sample label -->
+            <article class="ad-st-card ad-st-print" id="setPrinter">
+              <header class="ad-st-top">
+                <span class="ad-st-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8V4h10v4" /><rect x="3.5" y="8" width="17" height="8.5" rx="2" /><path d="M7 13.5h10V20H7z" /></svg></span>
+                <div><h3>Printing</h3><p>The label printer, price stickers and a sample label.</p></div>
+              </header>
+              <div class="ad-st-printer">
+                <span class="ad-st-plug" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5" /><path d="M6 8h12v4a6 6 0 0 1-12 0z" /><path d="M12 18v3" /></svg></span>
+                <span class="ad-set-text"><b>Label printer</b><small class="ad-set-state" id="setPrinterState" role="status">Checking the printer…</small><small id="setPrinterHint"></small></span>
+                <span class="ad-set-btns">
+                  <button type="button" class="ad-btn" id="setPrinterCheck">Check again</button>
+                  <button type="button" class="ad-btn" id="setPrinterConnect" hidden>Connect printer</button>
+                </span>
+              </div>
+              <div class="ad-st-tiles">
+                <div class="ad-st-tile">
+                  <span class="ad-st-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></svg></span>
+                  <span class="ad-st-tile-text"><b>MRP label</b><small>The price sticker for the product box: product name, M.R.P., what is in the box and company details.</small><small class="ad-set-now" id="mrpNow"></small></span>
+                  <button type="button" class="ad-btn ad-btn-primary" id="mrpBtn">Print MRP labels</button>
+                </div>
+                <!-- a sample label, to check the roll and the alignment before a real one (admin.js: openTest) -->
+                <div class="ad-st-tile">
+                  <span class="ad-st-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 9.5h8M8 13h5" /></svg></span>
+                  <span class="ad-st-tile-text"><b>Test print</b><small>One sample label with a frame around the edge, to check the roll and the alignment before a real order.</small></span>
+                  <button type="button" class="ad-btn" id="testBtn">Print test label</button>
+                </div>
+              </div>
+            </article>
+            <!-- the shelf: cards, passports and badges, taken off as orders are marked Packed, a warning when one runs low (admin.js: stock) -->
+            <article class="ad-st-card ad-st-stock" id="setStock">
+              <header class="ad-st-top">
+                <span class="ad-st-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg></span>
+                <div><h3>Stock</h3><p>A kit is 1 card, 1 passport and 1 badge.</p></div>
+                <small class="ad-set-state ad-st-chip" id="stockState" role="status">Checking…</small>
+              </header>
+              <form class="ad-st-form" id="stockForm" novalidate>
+                <div class="ad-st-counts">
+                  <label class="ad-st-count" for="stockCards"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18M7 15h4" /></svg>Cards</span><input id="stockCards" data-stock="cards" type="number" inputmode="numeric" min="0" step="1" placeholder="—" /></label>
+                  <label class="ad-st-count" for="stockPassports"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M9 17h6" /></svg>Passports</span><input id="stockPassports" data-stock="passports" type="number" inputmode="numeric" min="0" step="1" placeholder="—" /></label>
+                  <label class="ad-st-count" for="stockBadges"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5" /><path d="m9 13.5-1.5 7L12 18l4.5 2.5-1.5-7" /></svg>Badges</span><input id="stockBadges" data-stock="badges" type="number" inputmode="numeric" min="0" step="1" placeholder="—" /></label>
+                </div>
+                <p class="ad-st-help">Each order takes its kits off all three when it is marked Packed. Type the new counts when more arrive, or after a return. Leave one empty to stop counting it.</p>
+                <div class="ad-st-foot">
+                  <label class="ad-st-warn" for="stockLow">Warn me when any count reaches<input id="stockLow" type="number" inputmode="numeric" min="0" step="1" /></label>
+                  <button type="submit" class="ad-btn ad-btn-primary" id="stockSave">Save stock</button>
+                </div>
+                <p class="ad-dlg-err" id="stockErr" role="status"></p>
+              </form>
+            </article>
+            <!-- alerts on this computer: the sound, and the pop-ups for new questions and reviews (admin.js: alerts) -->
+            <article class="ad-st-card ad-st-alerts">
+              <header class="ad-st-top">
+                <span class="ad-st-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg></span>
+                <div><h3>Alerts</h3><p>What this computer does when something new arrives.</p></div>
+              </header>
+              <div class="ad-st-switches">
+                <label class="ad-of-switch"><input type="checkbox" id="setSound" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Sound</b><small>A short chime for a new order and other alerts.</small></span></label>
+                <label class="ad-of-switch"><input type="checkbox" id="setExtras" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Question and review pop-ups</b><small>A pop-up when a customer sends a question or a review. New orders always show.</small></span></label>
+              </div>
+            </article>
+          </div>
+        </section>
       </div>
     </div>
     <dialog class="ad-dlg ad-pay-dlg" id="payDlg" aria-labelledby="payDlgTitle">
@@ -584,6 +704,100 @@
         <button type="button" class="ad-pay-close" id="payClose" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>
       </header>
       <div class="ad-pay-body" id="payBody"></div>
+    </dialog>
+    <!-- "Print label" on an order (admin.js: openLabel): the label as it will print, then Print -->
+    <dialog class="ad-dlg ad-label-dlg" id="labelDlg" aria-labelledby="labelTitle">
+      <h3 id="labelTitle">Address label</h3><!-- or "MRP label" -->
+      <p class="ad-dlg-sub"><b id="labelId">#</b> · <span id="labelName"></span></p>
+      <div class="ad-label-well" id="labelWell"><img id="labelImg" alt="The label as it will print" /></div>
+      <p class="ad-label-meta" id="labelMeta"></p>
+      <!-- the price sticker's own fields (shown for "MRP label" only): the label above redraws as they change -->
+      <div class="ad-mrp" id="mrpForm" hidden>
+        <div class="ad-label-opt">
+          <small>Product</small>
+          <div class="ad-chips" id="mrpProducts" role="group" aria-label="Product"></div>
+          <input id="mrpProduct" type="text" maxlength="60" autocomplete="off" placeholder="Or type the product name" aria-label="Product name" />
+        </div>
+        <div class="ad-mrp-row">
+          <label for="mrpPrice">M.R.P. (₹)<input id="mrpPrice" type="number" inputmode="numeric" min="1" step="1" /></label>
+          <label for="mrpCopies">How many labels<input id="mrpCopies" type="number" inputmode="numeric" min="1" max="200" step="1" value="1" /></label>
+        </div>
+        <details class="ad-mrp-more">
+          <summary>More options</summary>
+          <label for="mrpBox">In the box<input id="mrpBox" type="text" maxlength="120" autocomplete="off" placeholder="1 Card, 1 AI Passport, 1 Badge" /></label>
+          <label for="mrpPacked">Packed (month)<input id="mrpPacked" type="month" /></label>
+          <label for="mrpBy">Company line<textarea id="mrpBy" rows="3" maxlength="220"></textarea></label>
+          <label for="mrpCare">Customer care<input id="mrpCare" type="text" maxlength="90" autocomplete="off" /></label>
+          <label for="mrpOrigin">Country of origin<input id="mrpOrigin" type="text" maxlength="30" autocomplete="off" /></label>
+        </details>
+      </div>
+      <!-- the size of the label on the roll, and which side of it leaves the printer first (admin.js: showLabel) -->
+      <div class="ad-label-opt">
+        <small>Label size (mm)</small>
+        <div class="ad-chips" id="labelSizes" role="group" aria-label="Label size in mm"></div>
+        <!-- "Other": a size typed in mm, as the label is read -->
+        <div class="ad-label-custom" id="labelCustom" hidden>
+          <label for="labelCustomW">Width<input id="labelCustomW" type="number" inputmode="numeric" min="30" max="160" step="1" /></label>
+          <span aria-hidden="true">×</span>
+          <label for="labelCustomH">Height<input id="labelCustomH" type="number" inputmode="numeric" min="30" max="160" step="1" /></label>
+          <span>mm</span>
+        </div>
+        <p class="ad-dlg-err" id="labelCustomErr" role="status"></p>
+      </div>
+      <div class="ad-label-opt" id="labelSideRow">
+        <small>Which side comes out of the printer first?</small>
+        <div class="ad-chips" id="labelSides" role="group" aria-label="Side that comes out of the printer first"></div>
+      </div>
+      <!-- the printer: which one prints, whether it is connected, and the ways to connect one (admin.js: showLabelRoute) -->
+      <div class="ad-label-connect" id="labelConnect" hidden>
+        <span><b id="labelConnectTitle">Printer</b><small id="labelConnectHint"></small></span>
+        <span class="ad-label-connect-btns">
+          <button type="button" class="ad-btn" id="labelRecheck" hidden>Check again</button>
+          <button type="button" class="ad-btn" id="labelConnectBtn">Connect printer</button>
+        </span>
+      </div>
+      <p class="ad-dlg-err" id="labelErr" role="status"></p>
+      <div class="ad-dlg-actions">
+        <button type="button" class="ad-btn" id="labelCancel">Cancel</button>
+        <button type="button" class="ad-btn ad-btn-primary" id="labelPrint">Print label</button>
+      </div>
+    </dialog>
+    <!-- After an order's address label is printed (admin.js: printLabel): pack it now? -->
+    <dialog class="ad-dlg ad-pack-dlg" id="packDlg" aria-labelledby="packTitle">
+      <span class="ad-pack-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" /></svg></span>
+      <h3 id="packTitle">Label printed</h3>
+      <p class="ad-dlg-sub"><b id="packId">#</b> · <span id="packName"></span></p>
+      <p class="ad-pack-q" id="packQ">Stick the label on the parcel. Mark this order as packed?</p>
+      <!-- the AI Passport(s) going in this box: scanned from the sticker (a scanner types it, or the camera reads it) or typed -->
+      <div class="ad-pass-box" id="packPass">
+        <label for="packPassIn">AI Passport in this box<small id="packPassNeed"></small></label>
+        <ul class="ad-pass-chips" id="packPassList"></ul>
+        <div class="ad-pass-in">
+          <input id="packPassIn" type="text" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Scan the sticker or type the ID" />
+          <button type="button" class="ad-btn" id="packPassAdd">Add</button>
+          <button type="button" class="ad-btn" id="packPassCam" hidden>Use camera</button>
+        </div>
+        <video class="ad-pass-video" id="packPassVideo" playsinline muted hidden></video>
+      </div>
+      <p class="ad-pack-stock" id="packStock" hidden></p>
+      <p class="ad-dlg-err" id="packErr" role="status"></p>
+      <div class="ad-dlg-actions">
+        <button type="button" class="ad-btn ad-pack-again" id="packAgain">Print again</button>
+        <button type="button" class="ad-btn" id="packLater">Not now</button>
+        <button type="button" class="ad-btn ad-btn-primary" id="packYes">Mark as packed</button>
+      </div>
+    </dialog>
+    <!-- several orders at once: their labels in one run, then "mark them packed?" (admin.js: bulk) -->
+    <dialog class="ad-dlg ad-bulk-dlg" id="bulkDlg" aria-labelledby="bulkTitle">
+      <h3 id="bulkTitle">Print labels</h3>
+      <p class="ad-dlg-sub" id="bulkSub"></p>
+      <ul class="ad-bulk-list" id="bulkList"></ul>
+      <div class="ad-bulk-prog" id="bulkProgWrap" role="progressbar" aria-valuemin="0" aria-label="Progress" hidden><i id="bulkProg"></i></div>
+      <p class="ad-dlg-err" id="bulkErr" role="status"></p>
+      <div class="ad-dlg-actions">
+        <button type="button" class="ad-btn" id="bulkCancel">Cancel</button>
+        <button type="button" class="ad-btn ad-btn-primary" id="bulkGo">Print</button>
+      </div>
     </dialog>
     <dialog class="ad-dlg" id="returnDlg" aria-labelledby="retTitle">
       <form id="returnForm" method="dialog" novalidate>
