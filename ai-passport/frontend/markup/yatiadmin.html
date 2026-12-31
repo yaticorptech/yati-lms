@@ -71,12 +71,10 @@
           <a href="#overview" data-np-go="overview" class="ad-nav-np"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM13 3v8h8V3zM3 21h8v-6H3z" /></svg>Overview</a>
           <a href="#registered" data-np-go="registered" class="ad-nav-np"><svg viewBox="0 0 24 24"><path d="M16 20v-1.500a3.500 3.500 0 0 0-3.500-3.500h-5A3.500 3.500 0 0 0 4 18.500V20" /><circle cx="10" cy="8" r="3.500" /><path d="m16 11.500 2 2 3.500-4" /></svg>Registered</a>
           <a href="#payments" data-view="payments"><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><path d="M2.500 10h19M6.500 15h4" /></svg>Payments</a>
-          <!-- Requests, Reviews, Offer countdown and Club cards are hidden from the menu (2026-12-30); their pages are kept, off (admin.js: VIEWS_OFF) -->
+          <!-- Requests and Reviews are hidden from the menu (2026-12-30); their pages are kept, off (admin.js: VIEWS_OFF) -->
           <a href="#requests" data-view="requests" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.800 7L4 20l1.100-4.400A8 8 0 1 1 21 12z" /></svg>Requests<b class="ad-nav-count" id="reqCount" hidden>0</b></a>
           <a href="#coupons" data-view="coupons"><svg viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z" /><path d="M14 5v2M14 11v2M14 17v2" /></svg>Coupons</a>
           <a href="#reviews" data-view="reviews" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><path d="m12 3 2.700 5.500 6 .9-4.350 4.250 1 6L12 16.800 6.650 19.650l1-6L3.300 9.400l6-.9z" /></svg>Reviews<b class="ad-nav-count" id="revCount" hidden>0</b></a>
-          <a href="#offer" data-view="offer" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.500 2.500M9 2h6" /></svg>Offer countdown</a>
-          <a href="#clubcards" data-view="clubcards" class="ad-nav-off" hidden><svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" /><circle cx="8.500" cy="11" r="2" /><path d="M5.500 16c.6-1.600 1.700-2.400 3-2.400s2.400.8 3 2.400M14 10h4.500M14 13.500h3" /></svg>Club cards<b class="ad-nav-count" id="clubCount" hidden>0</b></a>
           <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l2-1.500-2-3.500-2.400 1a7.600 7.600 0 0 0-2.600-1.500L14 2.500h-4l-.4 2.500A7.600 7.600 0 0 0 7 6.500l-2.400-1-2 3.500 2 1.500a7.600 7.600 0 0 0 0 3l-2 1.500 2 3.500 2.400-1a7.600 7.600 0 0 0 2.600 1.500l.4 2.500h4l.4-2.500a7.600 7.600 0 0 0 2.600-1.500l2.400 1 2-3.500z" /></svg>Settings</a>
         </nav>
         <!-- the one admin's other panel: the LMS platform admin (/admin on this same address). Straight there: with
@@ -580,53 +578,6 @@
           </div>
         </section>
 
-        <!-- Sheru Bhai Club Cards made after payment: the member's name and photo, to print and send (admin.js) -->
-        <section class="ad-card v-clubcards ad-club" id="clubcards" aria-labelledby="clubTitle">
-          <div class="ad-toolbar">
-            <h2 id="clubTitle">Sheru Bhai Club Cards</h2>
-            <div class="ad-tabs" role="tablist" id="clubTabs">
-              <button type="button" role="tab" data-status="new" aria-selected="true">To print</button>
-              <button type="button" role="tab" data-status="printed" aria-selected="false">Printed</button>
-              <button type="button" role="tab" data-status="all" aria-selected="false">All</button>
-            </div>
-          </div>
-          <ul class="ad-club-list" id="clubRows"><li class="ad-empty">Loading…</li></ul>
-        </section>
-        <section class="ad-card v-offer ad-offer" id="offer" aria-labelledby="ofTitle">
-          <div class="ad-toolbar"><h2 id="ofTitle">Club-card offer countdown</h2></div>
-          <form class="ad-of-form" id="ofForm" novalidate>
-            <label class="ad-of-switch"><input type="checkbox" id="ofOn" /><span class="ad-of-knob" aria-hidden="true"></span><span><b>Show the offer</b><small>The "Get Sheru Bhai Club Card FREE" tag and its countdown on the home page and checkout.</small></span></label>
-            <fieldset class="ad-of-row" id="ofModeRow">
-              <legend>Countdown</legend>
-              <div class="ad-tabs" role="radiogroup" id="ofMode">
-                <button type="button" role="radio" data-mode="visitor" aria-checked="true">Per visitor</button>
-                <button type="button" role="radio" data-mode="date" aria-checked="false">Fixed end date</button>
-              </div>
-              <p class="ad-of-help" id="ofModeHelp"></p>
-            </fieldset>
-            <div class="ad-of-row" id="ofHoursRow">
-              <label for="ofHours">Each visitor gets</label>
-              <div class="ad-of-hours">
-                <div class="ad-tabs" id="ofPresets"><button type="button" data-h="2">2 h</button><button type="button" data-h="4">4 h</button><button type="button" data-h="12">12 h</button><button type="button" data-h="24">24 h</button><button type="button" data-h="48">48 h</button></div>
-                <span class="ad-of-num"><input id="ofHours" type="number" min="0.25" max="720" step="0.25" inputmode="decimal" /> hours</span>
-              </div>
-              <div class="ad-of-restart">
-                <span><b>Restart the countdown</b><small id="ofRestartInfo">Every visitor gets the full time again, starting now. Visitors whose time ran out see the offer again.</small></span>
-                <button type="button" class="ad-btn" id="ofRestart">Restart for everyone</button>
-              </div>
-            </div>
-            <div class="ad-of-row" id="ofDateRow" hidden>
-              <label for="ofEnds">Offer ends on</label>
-              <input id="ofEnds" type="datetime-local" />
-            </div>
-            <p class="ad-of-preview" id="ofPreview" aria-live="polite"></p>
-            <p class="ad-of-msg" id="ofMsg" role="status"></p>
-            <div class="ad-of-actions">
-              <button type="button" class="ad-btn" id="ofCancel">Cancel</button>
-              <button type="submit" class="ad-btn ad-btn-primary" id="ofSave">Save</button>
-            </div>
-          </form>
-        </section>
         <!-- Settings: tools set up once and used now and then. MRP label: the price sticker for a product's box (admin.js: openMrp) -->
         <section class="v-settings ad-settings" id="settings" aria-labelledby="setTitle">
           <header class="ad-st-head">

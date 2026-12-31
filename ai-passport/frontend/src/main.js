@@ -7,7 +7,6 @@ import { qrSvg } from './qr.js';
 import { initPullToRefresh } from './pull-refresh.js';
 import { initCurrency, paintPrices, loadCurrency, money, isForeign } from './currency.js';
 import { loadOffers, rankOffers, payTitle, payNeed, payIcon, esc as escOffer } from './coupon-offers.js';
-import { runGiftCountdown } from './offer.js';
 import { affordability } from './affordability.js';
 import { initOffscreenPause } from './offscreen.js';
 
@@ -5392,12 +5391,6 @@ window.addEventListener('pageshow', () => document.querySelectorAll('a.hxp-buy.i
 
 /* ---------- AI courses: the flying laptop and its course cards (set up last, after everything above it) ---------- */
 
-/* ---------- 4-hour gift offer above the Order now buttons: "Order within 3:59:12 & get a Sheru Bhai Club Card" ---------- */
-// The same 4 hours as on the checkout offer screens (src/checkout.js, same browser key): they start on the visitor's
-// first visit and are kept in this browser. When they run out the strips go away and do not start again.
-// the club-card tag + countdown box (settings from Admin → Offer; see offer.js)
-runGiftCountdown(document.querySelectorAll('.urg2-tag, .urg2-timer, .bb-bonus'), document.querySelectorAll('.urg-clock'));
-
 /* ---------- Show the page: everything above has laid itself out (see the "boot" note in index.html's head) ---------- */
 // Waits for the web fonts too (they arrive after the page and re-flow the text), but never more than 1.5 s.
 // Floating buttons take their places without gliding until the page has settled (html:not(.settled) in style.css).
@@ -5411,146 +5404,4 @@ runGiftCountdown(document.querySelectorAll('.urg2-tag, .urg2-timer, .bb-bonus'),
       setTimeout(() => r.classList.add('settled'), 900);
     }))
   );
-}
-
-/* ---------- Red offer box (hero + kit): the time left as small flip-clock tiles — Hours · Minutes · Seconds (Days only
-   past 24 h). The plain clock text stays for screen readers; the tiles follow it and flip when a number changes. ---------- */
-{
-  document.querySelectorAll('.urg2:is(.urg2-hero, .urg2-kit) .urg2-flip-a .urg-clock, .urg2-bar .bb-strip-time .urg-clock').forEach((clock) => {
-    const tiles = document.createElement('span');
-    tiles.className = 'urg2-tiles';
-    tiles.setAttribute('aria-hidden', 'true');
-    tiles.innerHTML = [['d', 'Days'], ['h', 'Hrs'], ['m', 'Min'], ['s', 'Sec']]
-      .map(([u, l]) => `<span class="urg2-tile" data-u="${u}"${u === 'd' ? ' hidden' : ''}><b>00</b><small>${l}</small></span>`).join('');
-    clock.after(tiles);
-    clock.classList.add('sr-only');
-    const get = (u) => tiles.querySelector(`[data-u="${u}"]`);
-    const put = (u, v) => {
-      const b = get(u).querySelector('b');
-      if (b.textContent === v) return;
-      b.textContent = v;
-      b.classList.remove('is-flip');
-      void b.offsetWidth; // restart the flip
-      b.classList.add('is-flip');
-    };
-    const paint = () => {
-      const m = clock.textContent.match(/(?:(\d+)d )?(\d+):(\d{2}):(\d{2})/);
-      if (!m) return;
-      const d = Number(m[1] || 0);
-      get('d').hidden = !d;
-      put('d', String(d).padStart(2, '0'));
-      put('h', String(Number(m[2])).padStart(2, '0'));
-      put('m', m[3]);
-      put('s', m[4]);
-    };
-    new MutationObserver(paint).observe(clock, { childList: true, characterData: true, subtree: true });
-    paint();
-  });
-}
-
-/* ---------- Sheru Bhai Club Card: a tap anywhere on the offer box (hero + kit) shows the card big ---------- */
-{
-  let dlg = null;
-  const open = (from) => {
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.className = 'sbc-dlg';
-      dlg.setAttribute('aria-labelledby', 'sbcTitle');
-      dlg.innerHTML = `<button type="button" class="sbc-x" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>
-        <img class="sbc-img" src="/sheru-club-card-lg.webp" width="1200" height="750" alt="The Sheru Bhai Club Card: a white lion in sunglasses and a cream suit, with the member's photo, name and ID" decoding="async" />
-        <p class="sbc-cap"><b id="sbcTitle">Sheru Bhai Club Card</b><span><em>Free</em> with your Yaticorp X3 order · a one-time gift, no subscription</span></p>
-        <ul class="sbc-what" aria-label="What you get">
-          <li>Your name and photo on the card</li>
-          <li>Your own member ID</li>
-          <li>Made right after you pay, to download and share</li>
-          <li>A printed card delivered with your X3 kit</li>
-        </ul>
-        <div class="sbc-time" role="timer" aria-live="off" aria-label="Time left to get the bonus">
-          <p class="sbc-time-h">Bonus ends in</p>
-          <div class="sbc-segs" aria-hidden="true"><span class="sbc-tile" data-k="d" hidden><b data-u="d">00</b><small>Days</small></span><span class="sbc-tile"><b data-u="h">04</b><small>Hours</small></span><span class="sbc-tile"><b data-u="m">00</b><small>Minutes</small></span><span class="sbc-tile"><b data-u="s">00</b><small>Seconds</small></span></div>
-          <span class="sbc-clock sr-only">4:00:00</span>
-        </div>
-        <a class="sbc-buy" href="${document.querySelector('#pricing .kit-offer-order')?.getAttribute('href') || '/checkout?plan=kit-single'}">Order Yaticorp X3 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>`;
-      document.body.append(dlg);
-      paintPrices(dlg); // the worth in the visitor's currency
-      runGiftCountdown([dlg.querySelector('.sbc-time')], [dlg.querySelector('.sbc-clock')]); // the same countdown as the box
-      // the clock's text ("3:32:20", or "2d 4:05:09") split into hours / minutes / seconds
-      const clock = dlg.querySelector('.sbc-clock');
-      const segs = Object.fromEntries([...dlg.querySelectorAll('.sbc-segs b')].map((b) => [b.dataset.u, b]));
-      const dayTile = dlg.querySelector('.sbc-tile[data-k="d"]');
-      // each changed number flips down on its tile (like a split-flap clock)
-      const put = (u, v) => {
-        const b = segs[u];
-        if (b.textContent === v) return;
-        b.textContent = v;
-        b.classList.remove('is-flip');
-        void b.offsetWidth; // restart the flip
-        b.classList.add('is-flip');
-      };
-      const split = () => {
-        const m = clock.textContent.match(/(?:(\d+)d )?(\d+):(\d{2}):(\d{2})/);
-        if (!m) return;
-        const d = Number(m[1] || 0);
-        dayTile.hidden = !d; // the Days tile only when more than a day is left
-        put('d', String(d).padStart(2, '0'));
-        put('h', String(Number(m[2])).padStart(2, '0'));
-        put('m', m[3]);
-        put('s', m[4]);
-      };
-      new MutationObserver(split).observe(clock, { childList: true, characterData: true, subtree: true });
-      split();
-      dlg.querySelector('.sbc-x').addEventListener('click', () => dlg.close());
-      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // the dimmed backdrop
-      dlg.addEventListener('close', () => from?.focus?.({ preventScroll: true }));
-    }
-    dlg.showModal();
-  };
-  // the bonus rows' "What's included?": a short panel under the row, in plain words (one-time gift, no subscription)
-  document.querySelectorAll('.urg2 > .urg2-box').forEach((box, i) => {
-    const more = box.querySelector('.urg2-bonus-more');
-    if (!more || more.dataset.ready) return; // set up once
-    more.dataset.ready = '1';
-    const info = document.createElement('div');
-    info.className = 'urg2-info';
-    info.id = `urg2Info${i}`;
-    info.hidden = true;
-    info.innerHTML = `<ul>
-        <li>A <b>Sheru Bhai Club Card</b> made out to you: your name, your photo and your own member ID</li>
-        <li>Made right after you pay, ready to download and share</li>
-        <li>A <b>printed card</b> delivered in the box with your X3 kit</li>
-        <li>A <b>one-time gift</b> with your Yaticorp X3 order: no subscription, nothing to renew, no extra charge</li>
-      </ul>
-      <button type="button" class="urg2-info-see">View the card</button>`;
-    box.after(info);
-    more.setAttribute('aria-controls', info.id);
-    const toggle = (show) => {
-      info.hidden = !show;
-      more.setAttribute('aria-expanded', String(show));
-    };
-    more.addEventListener('click', () => toggle(info.hidden));
-    // a tap, click or focus anywhere else closes it (capture phase: before any other handler can stop it), and so do
-    // Esc and scrolling the page away
-    const outside = (e) => {
-      if (!info.hidden && !info.contains(e.target) && !more.contains(e.target)) toggle(false);
-    };
-    ['pointerdown', 'touchstart', 'focusin'].forEach((t) => document.addEventListener(t, outside, { capture: true, passive: true }));
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !info.hidden) { toggle(false); more.focus({ preventScroll: true }); }
-    });
-    let openY = 0;
-    more.addEventListener('click', () => { openY = window.scrollY; });
-    window.addEventListener('scroll', () => {
-      if (!info.hidden && Math.abs(window.scrollY - openY) > 40) toggle(false);
-    }, { passive: true });
-    info.querySelector('.urg2-info-see').addEventListener('click', (e) => open(e.currentTarget));
-  });
-  document.querySelectorAll('.urg2 > .urg2-box').forEach((box) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'urg2-view';
-    b.setAttribute('aria-haspopup', 'dialog');
-    b.setAttribute('aria-label', 'View the Sheru Bhai Club Card');
-    b.addEventListener('click', () => open(b));
-    box.append(b);
-  });
 }

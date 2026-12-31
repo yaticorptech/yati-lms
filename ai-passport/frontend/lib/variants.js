@@ -1,7 +1,6 @@
 // Copies of a page at their own address. The home page copies are for the product domains: the same page, with its
 // own title and description, built as /<name> (app/(<name>)/) and shown on its domain by the redirects in
-// vercel.json — add a copy in all three places. The checkout copy is the same checkout in another theme
-// (bodyClass, read by the stylesheets and checkout.js).
+// vercel.json — add a copy in all three places.
 export const VARIANTS = {
   'ai-passport': {
     base: 'index',
@@ -38,13 +37,6 @@ export const VARIANTS = {
     description:
       'YaticorpX3 is the AI learning kit for students: AI Passport, AI Card and AI Badge, with lifetime learning access worth ₹1.5 lakh. One-time payment, no hidden charges.',
   },
-  'sheru-bhai-checkout': {
-    base: 'checkout',
-    title: 'Checkout — Yaticorp X3 with the Sheru Bhai Club Card',
-    description: 'Order Yaticorp X3 with your Sheru Bhai Club Card included: printed with your name and photo, delivered with your kit.',
-    bodyClass: 'sb',
-    themeColor: '#f7f2ea',
-  },
 };
 
 /** The base page's markup with the copy's own title, description and address. Stops the build if a tag is missing. */
@@ -56,8 +48,6 @@ export function applyVariant(html, name) {
   };
   swap(html.match(/<title>([^<]*)<\/title>/)?.[1], v.title, 'title');
   swap(html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1], v.description, 'description');
-  if (v.bodyClass) swap(html.match(/<body class="([^"]*)"/)?.[0], `<body class="${html.match(/<body class="([^"]*)"/)?.[1]} ${v.bodyClass}"`, 'body class');
-  if (v.themeColor) swap(html.match(/<meta name="theme-color" content="[^"]*" \/>/)?.[0], `<meta name="theme-color" content="${v.themeColor}" />`, 'theme-color tag');
   if (v.base !== 'index') return html; // the address tags below are the home page's
   swap('<link rel="canonical" href="%VITE_SITE_URL%/" />', `<link rel="canonical" href="${v.url}" />`, 'canonical tag');
   swap('<meta property="og:url" content="%VITE_SITE_URL%/" />', `<meta property="og:url" content="${v.url}" />`, 'og:url tag');
