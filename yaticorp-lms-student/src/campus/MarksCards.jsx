@@ -38,7 +38,7 @@ export default function MarksCards() {
         api.get('/organizations/student/campus/marks-cards').then((r) => { if (live) { setData(r.data); setOpen(r.data.cards?.[0]?._id || null); } }).catch(() => {});
         return () => { live = false; };
     }, []);
-    // Exams are coming soon (Institution.jsx SOON): no marks cards on the profile until they open.
+    // While results are locked (soon.js SOON): no marks cards on the profile.
     if (SOON.has('marks') || !data?.cards?.length) return null;
     return (
         <section aria-labelledby="marks-cards" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

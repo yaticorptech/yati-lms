@@ -21,6 +21,16 @@ const OrgAuditLog = require('../models/OrgAuditLog');
 
 /** The header a superadmin sends to look at one organization's own panel. */
 const VIEW_HEADER = 'x-view-organization';
+/**
+ * The header an organization's own administrator sends to open the dashboard of one of its Campus sign-ins
+ * (2026-12-31: a department's office, the examination board, the admission office — Campus → Departments &
+ * logins → Dashboard): that sign-in's Admin id. The request is then handled as that account — `req.admin` is
+ * the sign-in, so it reaches exactly what the sign-in reaches and nothing more — while `req.viewingStaffAs`
+ * keeps the administrator who is really there, whose name goes in the audit log. Only the administrator may —
+ * or a superadmin working in that organization's panel (X-View-Organization), who stands in for them — never
+ * another sign-in or a teacher's panel account; only a sign-in of that organization; and never its password.
+ */
+const STAFF_VIEW_HEADER = 'x-view-staff';
 
 /**
  * Authenticate an organization administrator and attach their organization.
@@ -64,6 +74,28 @@ const staffMay = (req) => {
     return ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && STAFF_READ.some((r) => r.test(path));
 };
 
+/**
+ * The Campus sign-in named in X-View-Staff, for this organization: null when the header is not sent, the
+ * sign-in's account when it may be opened for this request, or false once the request has been refused here.
+ */
+const staffViewFor = async (req, res, organization) => {
+    if (!req.headers[STAFF_VIEW_HEADER]) return null;
+    const id = String(req.headers[STAFF_VIEW_HEADER]);
+    const viewed = mongoose.isValidObjectId(id)
+        ? await Admin.findOne({ _id: id, organizationId: organization._id, role: 'orgadmin', staff: true, $or: [{ campusExamBoard: true }, { campusOffice: true }, { campusDepartmentId: { $ne: null } }] }).select('-password')
+        : null;
+    if (!viewed) { res.status(404).json({ code: 'STAFF_VIEW_GONE', message: 'That sign-in is no longer there.' }); return false; }
+    // Exactly what the sign-in itself may reach — and not its password, which is its own.
+    if (!departmentMay(req) && !(viewed.campusOffice && officeMay(req))) {
+        res.status(403).json({ code: 'STAFF_LIMITED', message: 'This sign-in can only use Campus.' }); return false;
+    }
+    if (/^\/api\/organizations\/me\/password(\/|$)/.test(String(req.originalUrl || '').split('?')[0].toLowerCase())) {
+        res.status(403).json({ code: 'NOT_YOUR_PASSWORD', message: `Only ${viewed.name} can change their own password here. Set a new one from Departments & logins.` }); return false;
+    }
+    return viewed;
+};
+const asSignIn = (a) => ({ asSignIn: { id: String(a._id), name: a.name, email: a.email } });
+
 const protectOrgAdmin = async (req, res, next) => {
     const header = req.headers.authorization;
 
@@ -97,9 +129,14 @@ const protectOrgAdmin = async (req, res, next) => {
                     message: `Only ${organization.name} can change its own sign-in password.`
                 });
             }
-            req.admin = admin;
+            // …or in the dashboard of one of that organization's Campus sign-ins (STAFF_VIEW_HEADER): then the
+            // request is that sign-in's, with its limits, not the whole organization's.
+            const staffView = await staffViewFor(req, res, organization);
+            if (staffView === false) return undefined;
+            req.admin = staffView || admin;
             req.organization = organization;
-            req.viewingAsSuperAdmin = true;
+            req.viewingAsSuperAdmin = !staffView;
+            if (staffView) req.viewingStaffAs = admin;
             // Every change a superadmin makes while working as the
             // organization is recorded against it, once the response is
             // known — the organization would otherwise see edits nobody there
@@ -111,7 +148,7 @@ const protectOrgAdmin = async (req, res, next) => {
                         admin,
                         action: 'view-mode-write',
                         req,
-                        details: { status: res.statusCode }
+                        details: staffView ? { status: res.statusCode, ...asSignIn(staffView) } : { status: res.statusCode }
                     });
                 });
             }
@@ -139,15 +176,28 @@ const protectOrgAdmin = async (req, res, next) => {
             return res.status(403).json({ code: 'STAFF_LIMITED', message: 'Your organization account cannot do this. Ask your organization\'s administrator.' });
         }
 
-        req.admin = admin;
+        // The administrator working in one of their Campus sign-ins' dashboards (STAFF_VIEW_HEADER above).
+        let working = admin;
+        if (req.headers[STAFF_VIEW_HEADER]) {
+            if (admin.staff || admin.campusDepartmentId || admin.campusExamBoard || admin.campusOffice) {
+                return res.status(403).json({ code: 'STAFF_VIEW_REFUSED', message: 'Only your organization’s administrator can open another sign-in’s dashboard.' });
+            }
+            const viewed = await staffViewFor(req, res, organization);
+            if (viewed === false) return undefined;
+            req.viewingStaffAs = admin;
+            working = viewed;
+        }
+
+        req.admin = working;
         req.organization = organization;
         // Every change made by the organization's own accounts (its users and
         // teachers with a panel sign-in) goes in its audit log, once it has
         // succeeded — so with several people in one panel, each change has a name.
+        // (Working in a sign-in's dashboard: the administrator's own name, and whose dashboard it was.)
         if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
             res.on('finish', () => {
                 if (res.statusCode >= 400) return;
-                OrgAuditLog.record({ orgId: organization._id, admin, action: OrgAuditLog.describe(req), req, details: { status: res.statusCode } });
+                OrgAuditLog.record({ orgId: organization._id, admin, action: OrgAuditLog.describe(req), req, details: working === admin ? { status: res.statusCode } : { status: res.statusCode, ...asSignIn(working) } });
             });
         }
         return next();

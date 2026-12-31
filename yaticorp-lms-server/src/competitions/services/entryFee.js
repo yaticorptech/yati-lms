@@ -217,4 +217,5 @@ const onHold = async (user, kind, competitionId) => {
 /** The competitions (or arenas) this student paid for: ids, for finding the ones on hold. */
 const paidIds = async (userId, kind) => (await EntryPayment.distinct('competitionId', { userId, kind, status: 'paid' })).map(String);
 
-module.exports = { due, owedBy, startPayment, confirmPayment, setFetch, EntryPayment, anyPaid, onHold, paidIds, FEE_LOCKED };
+// keys, razorpay, paidOnRazorpay: also used for a student's institution fees (campus/feePayments.js).
+module.exports = { due, owedBy, startPayment, confirmPayment, setFetch, EntryPayment, anyPaid, onHold, paidIds, FEE_LOCKED, keys, razorpay, paidOnRazorpay };

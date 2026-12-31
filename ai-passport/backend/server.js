@@ -876,6 +876,48 @@ async function markPaid(rOrder, rPay, via) {
   return Orders.findOne({ razorpayOrderId: rOrder });
 }
 
+// A payment can go through at Razorpay while our order still says pending, cancelled or failed: the customer closed
+// the payment window and then approved it in their UPI app, the page was lost on the way back from that app, or the
+// webhook never arrived. Razorpay is the one that knows, so the order is looked up there and, when it holds a captured
+// payment for the full amount that has not been refunded, marked paid like any other. Returns every attempt.
+const UNPAID = ['pending', 'cancelled', 'failed'];
+async function reconcilePayment(o) {
+  const attempts = await refreshPayment(o);
+  if (!UNPAID.includes(o.paymentStatus)) return attempts;
+  const paise = Math.round(o.amount * 100);
+  const got = attempts.find((p) => p.status === 'captured' && p.currency === 'INR' && Math.round(p.amount * 100) === paise && !p.refunded);
+  if (got) {
+    const paid = await markPaid(o.razorpayOrderId, got.id, 'reconcile');
+    if (paid) {
+      console.warn(`⚠  Payment ${got.id} was captured at Razorpay but order ${o.razorpayOrderId} said "${o.paymentStatus}" — now paid as ${paid.orderId}.`);
+      Object.assign(o, paid);
+    }
+  }
+  return attempts;
+}
+// Unpaid orders of the last three days are checked again: every round in their first hour, then once an hour.
+async function reconcileSweep() {
+  const now = Date.now();
+  const open = await Orders.find({ razorpayOrderId: { $type: 'string' }, paymentStatus: { $in: UNPAID }, createdAt: { $gte: new Date(now - 3 * 86400e3) } })
+    .sort({ createdAt: -1 }).limit(300).toArray();
+  for (const o of open) {
+    const gap = now - o.createdAt.getTime() < 3600e3 ? 4 * 60e3 : 3600e3;
+    if (o.payCheckedAt && now - o.payCheckedAt.getTime() < gap) continue;
+    try {
+      await reconcilePayment(o);
+      await Orders.updateOne({ _id: o._id }, { $set: { payCheckedAt: new Date() } });
+    } catch (e) {
+      console.error('Payment check failed:', e.message); // Razorpay cannot be reached: the next round tries again
+      break;
+    }
+  }
+}
+if (PAYMENTS_ON) {
+  const sweep = () => reconcileSweep().catch((e) => console.error('Payment check failed:', e.message));
+  setTimeout(sweep, 20e3).unref();
+  setInterval(sweep, 5 * 60e3).unref();
+}
+
 // The browser holds a random write token. Admin responses never expose it.
 function draftId(token) {
   return typeof token === 'string' && /^[a-f0-9]{32}$/.test(token)
@@ -1827,12 +1869,13 @@ app.patch('/api/admin/orders/:orderId/passports', requireAdmin, async (req, res)
 });
 
 /* ---------- stock ----------
-   A kit is 1 card, 1 passport and 1 badge, so the shelf is counted as those three (settings: { _id: 'stock',
-   value: { cards, passports, badges, low } }; a count that is null is not kept). The counts are typed in Settings;
+   A kit is 1 card, 1 passport and 1 badge, packed in 1 box (the packing box), so the shelf is counted as those four
+   (settings: { _id: 'stock', value: { cards, passports, badges, boxes, low } }; a count that is null is not kept, which
+   is how boxes begin on a shelf counted before they were added). The counts are typed in Settings;
    an order takes its kits off each of them once, when it is marked Packed (the order keeps `stockTaken`). Nothing is
    put back when an order is returned: the counts are corrected by hand. Every change is written to stock_log
    ({ at, kind: 'set' | 'packed', orderId?, name?, kits?, change: {…}, left: {…} }), which the Overview shows. */
-const STOCK_ITEMS = ['cards', 'passports', 'badges'];
+const STOCK_ITEMS = ['cards', 'passports', 'badges', 'boxes'];
 const StockLog = db.collection('stock_log');
 const kitsOf = (o) => (['kit', 'kit-single'].includes(o.plan ?? 'kit') ? o.qty || 1 : 0);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -2045,7 +2088,7 @@ app.get('/api/admin/payments/:rid', requireAdmin, async (req, res) => {
   if (!PAYMENTS_ON) note = 'Razorpay keys are not set on this server, so only the saved record is shown.';
   else {
     try {
-      attempts = await refreshPayment(o);
+      attempts = await reconcilePayment(o); // also marks it paid when Razorpay holds the money and we did not know
       live = true;
     } catch (e) {
       console.error('Razorpay lookup failed:', e.message);

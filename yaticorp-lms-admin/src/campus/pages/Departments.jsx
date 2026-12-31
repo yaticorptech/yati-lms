@@ -12,6 +12,7 @@ import { LayoutDashboard } from 'lucide-react';
 import { PageHead, Card, Button, Dialog, Field, Input, Select, Banner, Chip, Empty, Skeleton, LoadFailed, useData, useToast, useConfirm, useSubmit } from '../ui';
 import { studentAppUrl } from '../../utils/studentUrl';
 import { isNative } from '../../native/platform';
+import { openStaffDashboard } from '../../utils/viewStaff';
 
 const PUC_STREAMS = ['Arts', 'Commerce', 'Science'];
 /**
@@ -159,16 +160,23 @@ const LoginDialog = ({ base, login, who, onClose, onDone }) => {
     );
 };
 
-const LoginRow = ({ l, onEdit, onRemove }) => (
-    <li className="flex items-center justify-between gap-3 py-2.5">
+/**
+ * A sign-in: its name and email; Dashboard opens that account's own dashboard, directly, without its password
+ * (2026-12-31, the user: "that account's dashboard, direct access" — utils/viewStaff.js), as a department's head's
+ * opens from its row; Edit changes its name or password.
+ */
+const LoginRow = ({ l, onOpen, onEdit, onRemove }) => (
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5">
         <span className="flex min-w-0 items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-porcelain text-ink-3"><UserRound size={15} /></span>
             <span className="min-w-0"><span className="block truncate text-sm font-medium">{l.name}</span><span className="block truncate text-xs text-ink-3">{l.email}</span></span></span>
-        <span className="flex gap-1"><Button size="sm" variant="ghost" icon={KeyRound} onClick={onEdit}>Edit</Button><Button size="sm" variant="ghost" icon={Trash2} onClick={onRemove} aria-label={`Remove ${l.name}`} /></span>
+        <span className="ml-auto flex gap-1">{onOpen && <Button size="sm" variant="secondary" icon={LayoutDashboard} onClick={onOpen} title={`Open ${l.name}’s dashboard`}>Dashboard</Button>}<Button size="sm" variant="ghost" icon={KeyRound} onClick={onEdit}>Edit</Button><Button size="sm" variant="ghost" icon={Trash2} onClick={onRemove} aria-label={`Remove ${l.name}`} /></span>
     </li>
 );
 
-/** The admission office's or the examination board's sign-ins. */
+/** The admission office's or the examination board's sign-ins, each with its own dashboard to open. */
 const OrgWideLogins = ({ kind, icon: Icon, title, text, data, onAdd, onRemove }) => {
+    const toast = useToast();
+    const open = (l) => { if (!openStaffDashboard(l, title)) toast('This browser would not keep the dashboard open. Allow site storage and try again.', 'error'); };
     const base = `${CAMPUS}/${kind}/logins`;
     const who = `the ${title.toLowerCase()}`;
     return (
@@ -182,7 +190,7 @@ const OrgWideLogins = ({ kind, icon: Icon, title, text, data, onAdd, onRemove })
             </div>
             <div className="px-5 pb-3">
                 {data.loading ? <Skeleton rows={1} /> : (data.data?.logins || []).length ? (
-                    <ul className="divide-y divide-line">{data.data.logins.map((l) => <LoginRow key={l._id} l={l} onEdit={() => onAdd({ base, who, login: l })} onRemove={() => onRemove(base, l)} />)}</ul>
+                    <ul className="divide-y divide-line">{data.data.logins.map((l) => <LoginRow key={l._id} l={l} onOpen={() => open(l)} onEdit={() => onAdd({ base, who, login: l })} onRemove={() => onRemove(base, l)} />)}</ul>
                 ) : <p className="py-4 text-sm text-ink-3">No sign-in yet. Until there is one, you do this yourself.</p>}
             </div>
         </Card>
