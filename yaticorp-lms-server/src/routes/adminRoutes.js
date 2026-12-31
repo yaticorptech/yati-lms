@@ -91,6 +91,8 @@ router.route('/passports').get(protectAdmin, superAdminOnly, passportCtrl.listPa
 router.post('/passports/generate', protectAdmin, superAdminOnly, passportCtrl.generatePassports);
 router.get('/passports/batches', protectAdmin, superAdminOnly, passportCtrl.listBatches);
 router.get('/passports/stickers', protectAdmin, superAdminOnly, passportCtrl.downloadStickers);
+router.post('/passports/print', protectAdmin, superAdminOnly, passportCtrl.printLabel);
+router.post('/passports/print/undo', protectAdmin, superAdminOnly, passportCtrl.undoPrint);
 router.post('/passports/lookup', protectAdmin, superAdminOnly, passportCtrl.lookupPassport);
 router.post('/passports/:id/status', protectAdmin, superAdminOnly, passportCtrl.setStatus);
 // Welcome bonus without a passport book: students' requests, and a direct credit from the students list.

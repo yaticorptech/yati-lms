@@ -77,7 +77,7 @@ const OrgRoute = ({ children }) => {
 // Every page but sign-in and the dashboard loads when it is first opened (found
 // in QA, 2026-10-16): the panel shipped as one 1.8 MB script, every page in it,
 // before the sign-in screen could show. The layouts hold the loading state.
-// Order Details: the one admin's second page on the combined website (utils/site.js); a super admin only. Anywhere
+// Order Management: the one admin's second page on the combined website (utils/site.js); a super admin only. Anywhere
 // else, and for anyone else, its address is the dashboard's.
 const Orders = React.lazy(() => import('./pages/Orders'));
 const OrdersRoute = ({ children }) => {

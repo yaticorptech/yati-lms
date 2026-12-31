@@ -4,6 +4,7 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip } from 'chart.js';
 import { BANKS } from './coupon-offers.js';
+import { connectPrinter, drawMrpLabel, drawOrderLabel, drawTestLabel, labelRoute, labelSize, MAX_ACROSS, printMrpLabel, printOrderLabel, printOrderLabels, printTestLabel, setLabelSize, usbSupported } from './order-label.js';
 // Admin dashboard: totals + paid orders + stage buttons. Talks to /api/admin/* using an HttpOnly session cookie
 // (set by the server at sign-in; scripts can't read it, so nothing secret is stored in the browser).
 const $ = (s) => document.querySelector(s);
@@ -654,9 +655,13 @@ $('#npMgrs')?.addEventListener('click', async (e) => {
 });
 
 /* ---------- views: Overview / Orders / Requests ---------- */
-const VIEWS = { overview: 'Overview', orders: 'Orders', drafts: 'Incomplete checkouts', students: 'Student details', nepal: 'Nepal students', payments: 'Payments', requests: 'Requests', reviews: 'Reviews', coupons: 'Coupons', offer: 'Offer countdown', clubcards: 'Club cards' };
+const VIEWS = { overview: 'Overview', orders: 'Orders', drafts: 'Incomplete checkouts', students: 'Student details', nepal: 'Nepal students', payments: 'Payments', requests: 'Requests', reviews: 'Reviews', coupons: 'Coupons', offer: 'Offer countdown', clubcards: 'Club cards', settings: 'Settings' };
+// hidden from the console (2026-12-30, the user: "hide review, requests, club card", then "hide offer countdown also"): no menu link, and their
+// addresses open Overview. The pages and their data are kept; take a name out of this list to bring one back
+// (and the class and `hidden` off its link in markup/yatiadmin.html).
+const VIEWS_OFF = new Set(['requests', 'reviews', 'offer', 'clubcards']);
 function setView(v, push = false) {
-  if (!VIEWS[v]) v = 'overview';
+  if (!VIEWS[v] || VIEWS_OFF.has(v)) v = 'overview';
   if (role === 'nepal') {
     // a Nepal office manager has the Nepal section alone, as two pages of their own: Overview and Registered
     document.body.dataset.view = 'nepal';
@@ -676,6 +681,7 @@ function setView(v, push = false) {
   if (v === 'offer' && !$('#adApp').hidden) loadOffer();
   if (v === 'clubcards' && !$('#adApp').hidden) loadClubCards();
   if (v === 'orders') setTimeout(() => $('#adSearch').focus({ preventScroll: true }), 50);
+  if (v === 'settings') setTimeout(settingsShow, 0); // (after the page's script has run through: this is also called as it starts)
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[data-view]');
@@ -686,8 +692,9 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- key figures: each one opens the orders it counts ---------- */
-const ONLY_TITLE = { '': 'All orders', kits: 'Kit orders', paid: 'Paid orders', today: "Today's orders" };
+const ONLY_TITLE = { '': 'All orders', kits: 'Kit orders', paid: 'Paid orders', today: "Today's orders", nolabel: 'Label not printed' };
 function paintOnly() {
+  $('#labelTodo')?.setAttribute('aria-pressed', String(state.only === 'nolabel'));
   const base = ONLY_TITLE[state.only] || ONLY_TITLE[''];
   $('#ordersTitle').textContent = state.period !== 'all' ? `${base === 'All orders' ? 'Orders' : base} · ${PERIOD_LABEL[state.period]}` : base;
   $('#onlyClear').hidden = !state.only && state.period === 'all';
@@ -710,8 +717,9 @@ const nf = (n) => Number(n || 0).toLocaleString('en-IN');
 async function loadAnalytics() {
   const a = await api(`/api/admin/analytics?${new URLSearchParams({ period })}`);
   if (a.period !== period) return;
-  for (const key of ['visitors', 'orders', 'kits', 'revenue']) {
-    $(`[data-val="${key}"]`).textContent = key === 'revenue' ? inr(a[key]) : nf(a[key]);
+  for (const key of ['visitors', 'orders', 'ordersIndia', 'ordersNepal', 'kits', 'revenue']) {
+    const el = $(`[data-val="${key}"]`);
+    if (el) el.textContent = key === 'revenue' ? inr(a[key]) : nf(a[key]);
   }
 }
 
@@ -791,6 +799,8 @@ const GO = {
     if (!log.hidden) showVisitorPage(1);
   },
   orders: () => showOrders('', { period }),
+  india: () => showOrders('', { period }),
+  nepal: () => setView('nepal', true), // the Nepal list: who sent their details, and who ordered
   kits: () => showOrders('kits', { period }),
   revenue() {
     clearTimeout(payQt);
@@ -1173,13 +1183,29 @@ const copyBtn = (value, what) =>
   value
     ? `<button type="button" class="ad-cpy" data-copy="${esc(value)}" title="Copy ${what}" aria-label="Copy ${what}"><svg class="ad-cpy-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5" /></svg><svg class="ad-cpy-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg></button>`
     : '';
+// Prints the order's address label on the label printer (order-label.js); the #rows click handler does the printing.
+const printBtn = (o) =>
+  `<button type="button" class="ad-print${o.stage === 'accepted' && !o.labelPrintedAt ? ' is-main' : ''}" data-print title="${o.labelPrintedAt ? `Label printed ${esc(fmt(o.labelPrintedAt))}. Print it again` : 'Print the address label'} for #${esc(o.orderId)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4" /><rect x="3.5" y="8" width="17" height="8.5" rx="2" /><path d="M7 13.5h10V20H7z" /></svg><span>${o.labelPrintedAt ? 'Reprint' : 'Print label'}</span></button>`;
+const shown = new Map(); // the orders on the page, by order number: what a label is printed from
+// how many kits are in an order's box (0: not a kit order)
+const kitsOf = (o) => (['kit', 'kit-single'].includes(o.plan ?? 'kit') ? o.qty || 1 : 0);
+const PICK_STAGES = ['accepted', 'packed']; // the orders that can be ticked: their labels are printed, then they are packed
+const picked = new Set(); // the ticked orders, by order number (kept while the list reloads)
+const pickBox = (o) => (PICK_STAGES.includes(o.stage) ? `<input type="checkbox" class="ad-pick" data-pick aria-label="Select order #${esc(o.orderId)}"${picked.has(o.orderId) ? ' checked' : ''} />` : '');
+// the AI Passport(s) that went in the box, or the way to add them while the order is still here or on its way
+function passLine(o) {
+  const codes = o.passports || [];
+  const open = ['accepted', 'packed', 'dispatched'].includes(o.stage);
+  if (codes.length) return `<small class="ad-pass" title="The AI Passport sent with this order">Passport ${esc(codes.join(', '))}${open ? `<button type="button" class="ad-pass-edit" data-passports>Edit</button>` : ''}</small>`;
+  return open && kitsOf(o) ? `<button type="button" class="ad-pass-add" data-passports>+ Add passport</button>` : '';
+}
 function row(o) {
   const idx = STAGES.indexOf(o.stage);
   const next = idx >= 0 ? STAGES[idx + 1] : undefined;
   const c = o.customer || {};
   const addr = [c.address, c.area, c.taluk, c.district, [c.state, c.pin].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   return `<tr data-id="${esc(o.orderId)}">
-    <td><span class="ad-cpy-line"><b class="ad-oid">#${esc(o.orderId)}</b>${copyBtn(o.orderId, 'order number')}</span><small>${timeOnly(o.paidAt || o.createdAt)}</small></td>
+    <td><span class="ad-cpy-line">${pickBox(o)}<b class="ad-oid">#${esc(o.orderId)}</b>${copyBtn(o.orderId, 'order number')}</span><small>${timeOnly(o.paidAt || o.createdAt)}</small>${passLine(o)}</td>
     <td><span class="ad-cpy-line"><b>${esc(c.name)}</b>${copyBtn(c.name, 'name')}</span>${c.email ? `<span class="ad-cpy-line"><small>${esc(c.email)}</small>${copyBtn(c.email, 'email')}</span>` : ''}</td>
     <td class="ad-phone"><span class="ad-cpy-line"><a href="tel:${esc(c.phone)}">${esc(c.phone).replace(/^\+91/, '+91 ')}</a>${copyBtn(c.phone, 'phone number')}</span></td>
     <td><span class="ad-cpy-line"><small class="ad-addr">${esc(addr)}</small>${copyBtn(addr, 'address')}</span></td>
@@ -1209,7 +1235,7 @@ function row(o) {
               <button type="button" class="ad-out is-ret" data-return="${esc(o.orderId)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>Returned</button>
             </div>`
           : next
-            ? `<div class="ad-actions"><button type="button" class="ad-next" data-stage="${next}">Mark ${LABEL[next]} →</button></div>`
+            ? `<div class="ad-actions">${printBtn(o)}<button type="button" class="ad-next" data-stage="${next}">Mark ${LABEL[next]} →</button></div>`
             : ''
       }
     </td>
@@ -1220,6 +1246,11 @@ async function loadOrders() {
   const p = new URLSearchParams({ stage: state.stage, q: state.q, page: state.page, only: state.only, period: state.period });
   const d = await api(`/api/admin/orders?${p}`);
   state.pages = d.pages;
+  shown.clear();
+  d.items.forEach((o) => shown.set(o.orderId, o));
+  $('#labelTodoN').textContent = nf(d.labelTodo);
+  $('#labelTodo').hidden = !d.labelTodo && state.only !== 'nolabel';
+  setTimeout(paintBulkBar, 0);
   $('#rows').innerHTML = d.items.length ? rowsByDay(d.items) : `<tr><td colspan="7" class="ad-empty">${state.only === 'today' ? 'No orders today yet.' : 'No orders yet.'}</td></tr>`;
   if (highlightId) {
     document.querySelector(`#rows tr[data-id="${CSS.escape(highlightId)}"]`)?.classList.add('is-new');
@@ -1249,7 +1280,7 @@ let lastNewId = null;
 async function loadAll() {
   if (role === 'nepal') return document.body.dataset.np === 'overview' ? loadNepalDash() : loadNepal();
   try {
-    await Promise.all([loadDrafts(), loadStudents(), loadNepal(), loadNepalDash(), loadManagers(), loadStats(), loadAnalytics(), loadVisitorLog(), loadOrders(), loadLatest(), loadPayments(), loadRequests(), loadReviews(), loadCoupons(), loadCodes().catch(ccFail), loadClarity()]);
+    await Promise.all([loadDrafts(), loadStudents(), loadNepal(), loadNepalDash(), loadManagers(), loadStats(), loadAnalytics(), loadVisitorLog(), loadOrders(), loadLatest(), loadPayments(), loadRequests(), loadReviews(), loadCoupons(), loadCodes().catch(ccFail), loadClarity(), loadStock().catch(() => {})]);
   } catch (e) {
     $('#rows').innerHTML = `<tr><td colspan="7" class="ad-empty">${esc(e.message)}</td></tr>`;
   }
@@ -1670,10 +1701,10 @@ function ccPaint() {
     d.code = ideas[cc.pick % ideas.length];
     $('#ccCode').value = d.code;
   }
-  document.querySelectorAll('#ccForm .ad-cc-step').forEach((el) => (el.hidden = edit ? el.dataset.step !== '3' : Number(el.dataset.step) !== cc.step));
+  document.querySelectorAll('#ccForm .ad-cc-step').forEach((el) => (el.hidden = edit ? !['1', '3'].includes(el.dataset.step) : Number(el.dataset.step) !== cc.step)); // an edit: the amount and the limits on one page
   $('#ccProg').hidden = edit;
   [...$('#ccProg').children].forEach((el, i) => el.classList.toggle('is-on', i < cc.step));
-  $('#ccStepNo').textContent = edit ? 'Limits' : `Step ${cc.step} of ${CC_STEPS}`;
+  $('#ccStepNo').textContent = edit ? 'Amount and limits' : `Step ${cc.step} of ${CC_STEPS}`;
   $('#ccDlgTitle').textContent = edit ? `Edit ${d.code}` : 'New coupon';
   $('#ccBack').textContent = edit || cc.step === 1 ? 'Cancel' : 'Back';
   $('#ccNext').textContent = edit ? 'Save' : cc.step === CC_STEPS ? 'Create coupon' : 'Continue';
@@ -1801,8 +1832,8 @@ $('#ccForm').addEventListener('submit', async (e) => {
   ccRead();
   const d = cc.d;
   const edit = cc.mode === 'edit';
-  // (an edit is the limits page alone; before creating, every step is checked once more)
-  const steps = edit ? [3] : cc.step === CC_STEPS ? [1, 2, 3] : [cc.step];
+  // (an edit is the amount and the limits on one page; before creating, every step is checked once more)
+  const steps = edit ? [1, 3] : cc.step === CC_STEPS ? [1, 2, 3] : [cc.step];
   for (const step of steps) {
     const [bad, field] = ccCheckStep(step);
     if (!bad) continue;
@@ -1824,10 +1855,10 @@ $('#ccForm').addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = edit ? 'Saving…' : 'Creating…';
   try {
-    if (edit) await api(`/api/admin/coupon-codes/${encodeURIComponent(d.code)}`, { method: 'PATCH', body: JSON.stringify(limits) });
+    if (edit) await api(`/api/admin/coupon-codes/${encodeURIComponent(d.code)}`, { method: 'PATCH', body: JSON.stringify({ type: d.type, value: d.value, ...limits }) });
     else await api('/api/admin/coupon-codes', { method: 'POST', body: JSON.stringify({ code: d.code, type: d.type, value: d.value, ...limits }) });
     ccClose();
-    toast(edit ? `${d.code} saved` : `${d.code} is live`, edit ? 'Its new limits apply from now.' : `${ccValue(d)} off. ${d.show ? 'It is listed on the website as an offer.' : 'Buyers can use it on the order summary.'}`, '%');
+    toast(edit ? `${d.code} saved` : `${d.code} is live`, edit ? `${ccValue(d)} off. The changes apply to orders from now.` : `${ccValue(d)} off. ${d.show ? 'It is listed on the website as an offer.' : 'Buyers can use it on the order summary.'}`, '%');
     await loadCodes();
   } catch (err) {
     $('#ccErr').textContent = err.message;
@@ -1952,6 +1983,17 @@ $('#rows').addEventListener('click', async (e) => {
     openReturn(r.dataset.return);
     return;
   }
+  if (e.target.closest('[data-pick]')) return; // (a tick-box: the change handler below)
+  const ps = e.target.closest('[data-passports]');
+  if (ps) {
+    openLink(shown.get(ps.closest('tr').dataset.id));
+    return;
+  }
+  const p = e.target.closest('[data-print]');
+  if (p) {
+    openLabel(shown.get(p.closest('tr').dataset.id));
+    return;
+  }
   const b = e.target.closest('[data-stage]');
   if (!b) return;
   const tr = b.closest('tr');
@@ -2008,7 +2050,12 @@ function toast(title, sub, icon = '₹') {
     setTimeout(() => t.remove(), 400);
   }, 6000);
 }
-function chime() {
+// Settings → Alerts, kept on this computer: the sound, and the pop-ups for new questions and reviews
+const ALERT_KEY = 'x3-alerts';
+const alerts = { sound: true, extras: true };
+try { Object.assign(alerts, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')); } catch {}
+function chime(always = false) {
+  if (!alerts.sound && !always) return;
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     [880, 1320].forEach((f, i) => {
@@ -2044,17 +2091,22 @@ function connectLive() {
     loadCoupons().catch(() => {}); // a paid order may have used a coupon number (coupon codes reload with the rest)
   });
   es.addEventListener('stage', reloadSoon);
+  es.addEventListener('stock', () => loadStock().catch(() => {})); // the counts were changed in Settings, or an order was packed
   es.addEventListener('whatsapp', reloadSoon); // the "WhatsApp sent" note under the status
   es.addEventListener('request', (e) => {
-    toast('New question', `From ${JSON.parse(e.data).name}`, '?');
-    chime();
+    if (alerts.extras) {
+      toast('New question', `From ${JSON.parse(e.data).name}`, '?');
+      chime();
+    }
     loadRequests().catch(() => {});
   });
   es.addEventListener('request-update', () => loadRequests().catch(() => {}));
   es.addEventListener('review', (e) => {
     const d = JSON.parse(e.data);
-    toast('New review to check', `${d.name} · ${'★'.repeat(d.rating)}`, '★');
-    chime();
+    if (alerts.extras) {
+      toast('New review to check', `${d.name} · ${'★'.repeat(d.rating)}`, '★');
+      chime();
+    }
     loadReviews().catch(() => {});
   });
   es.addEventListener('review-update', () => loadReviews().catch(() => {}));
@@ -2065,6 +2117,7 @@ function connectLive() {
     toast('New from Nepal', `${d.name} · ${d.city} submitted their details`, 'NP');
     chime();
     loadNepal(true);
+    loadAnalytics().catch(() => {}); // the "Nepal orders" card on Overview counts it
   });
 }
 // fallback refresh only while the live connection is down
@@ -2080,11 +2133,11 @@ $('#pwToggle').addEventListener('click', () => {
 });
 
 // One admin, one sign-in (the combined website). The LMS admin at /admin on this same address is the admin panel;
-// this console is its Order Details page: /admin/orders frames it. A platform super admin signed in there is let in
+// this console is its Order Management page: /admin/orders frames it. A platform super admin signed in there is let in
 // here without a second password: the server checks that sign-in with the LMS itself (/api/admin/sso).
 const LMS_SIGN_IN = ['adminToken', 'adminData'];
 const ORDERS_PAGE = '/admin/orders';
-const EMBEDDED = window.self !== window.top; // inside the admin's Order Details page
+const EMBEDDED = window.self !== window.top; // inside the admin's Order Management page
 if (EMBEDDED) document.body.classList.add('ad-embedded'); // the admin's own top bar signs out and switches pages
 const lmsToken = () => {
   try { return localStorage.getItem('adminToken') || ''; } catch { return ''; }
@@ -2103,10 +2156,10 @@ async function signInFromPlatform() {
   }
 }
 const WHY = {
-  none: ['You are signed out', 'Sign in to the admin again to open Order Details.'],
-  expired: ['Your sign-in has expired', 'Sign in to the admin again to open Order Details.'],
-  refused: ['Only a super admin can open Order Details', 'Your account can use the rest of the admin. Ask a super admin if you need orders.'],
-  off: ['Order Details is not linked to this sign-in yet', 'The orders server has to be updated and given the admin’s address (LMS_API_URL) before one sign-in opens both.'],
+  none: ['You are signed out', 'Sign in to the admin again to open Order Management.'],
+  expired: ['Your sign-in has expired', 'Sign in to the admin again to open Order Management.'],
+  refused: ['Only a super admin can open Order Management', 'Your account can use the rest of the admin. Ask a super admin if you need orders.'],
+  off: ['Order Management is not linked to this sign-in yet', 'The orders server has to be updated and given the admin’s address (LMS_API_URL) before one sign-in opens both.'],
   down: ['Couldn’t reach the sign-in service', 'Check your connection and try again.'],
   ended: ['Your orders session ended', 'Open it again to carry on where you were.'],
 };
@@ -2114,7 +2167,7 @@ const WHY = {
 function showConnect(why) {
   $('#loginForm').hidden = true;
   $('#adConnect').hidden = false;
-  const [title, text] = why ? WHY[why] : ['Opening Order Details…', 'Checking your admin sign-in.'];
+  const [title, text] = why ? WHY[why] : ['Opening Order Management…', 'Checking your admin sign-in.'];
   $('#connectTitle').textContent = title;
   $('#connectText').textContent = text;
   $('#connectSpin').hidden = Boolean(why);
@@ -2178,6 +2231,725 @@ if (EMBEDDED) {
     if (!$('#adApp').hidden) $('#adMenu').click();
   });
 }
+
+/* ---------- address label: see it, print it, then "mark as packed?" ---------- */
+const labelDlg = $('#labelDlg');
+const packDlg = $('#packDlg');
+let labelFor = null;
+let packFor = null;
+// "Print label" on a row: the label as it will print, at the size of the roll, with where it will print
+function openLabel(o) {
+  if (!o) return;
+  labelFor = o;
+  labelMode = 'order';
+  $('#mrpForm').hidden = true;
+  $('#labelTitle').textContent = 'Address label';
+  $('#labelId').textContent = '#' + o.orderId;
+  $('#labelName').textContent = o.customer?.name || '';
+  $('#labelErr').textContent = '';
+  $('#labelConnect').hidden = true;
+  labelCustom = false;
+  $('#labelCustomErr').textContent = '';
+  showLabel();
+  labelDlg.showModal();
+  setTimeout(() => $('#labelPrint').focus(), 30);
+}
+// The label at the size set, the sizes to pick from, and which side of it leaves the printer first. The choice is
+// kept on this computer for each kind of label: the address label and the MRP label each remember their own.
+const LABEL_SIZES = [[75, 50], [100, 50], [100, 75], [150, 100], [50, 50]]; // as read: long x short, mm
+function showLabel() {
+  const label = labelMode === 'mrp' ? drawMrpLabel(mrpRead()) : labelMode === 'test' ? drawTestLabel() : drawOrderLabel(labelFor);
+  const { w, h } = labelSize(labelMode);
+  const long = Math.max(w, h);
+  const short = Math.min(w, h);
+  const shortFirst = h >= w;
+  $('#labelImg').src = label.preview;
+  $('#labelImg').style.aspectRatio = `${label.readW} / ${label.readH}`;
+  $('#labelWell').dataset.shape = long === short ? 'square' : long / short > 1.8 ? 'wide' : '';
+  labelSizeText = `${label.readW} × ${label.readH} mm`;
+  $('#labelMeta').textContent = labelSizeText;
+  // "Other": a size typed in mm, for a roll that is none of the usual ones
+  const listed = LABEL_SIZES.some(([l, s]) => l === long && s === short);
+  if (!listed) labelCustom = true;
+  $('#labelSizes').innerHTML =
+    LABEL_SIZES.map(([l, s]) => `<button type="button" class="ad-chip" data-size="${l}x${s}" aria-pressed="${!labelCustom && l === long && s === short}">${l} × ${s}</button>`).join('') +
+    `<button type="button" class="ad-chip" data-size="other" aria-pressed="${labelCustom}" aria-controls="labelCustom">Other</button>`;
+  $('#labelCustom').hidden = !labelCustom;
+  if (labelCustom && !$('#labelCustom').contains(document.activeElement)) {
+    $('#labelCustomW').value = long;
+    $('#labelCustomH').value = short;
+  }
+  $('#labelSideRow').hidden = long === short;
+  $('#labelSides').innerHTML = [[true, `Short side (${short} mm)`], [false, `Long side (${long} mm)`]]
+    .map(([first, text]) => `<button type="button" class="ad-chip" data-first="${first ? 1 : 0}" aria-pressed="${shortFirst === first}"${!first && long > MAX_ACROSS ? ' disabled title="Too wide for this printer"' : first && short < 50 ? ' disabled title="Too narrow to go across the roll"' : ''}>${text}</button>`)
+    .join('');
+  showLabelRoute();
+}
+let labelCustom = false; // "Other" is open: the size is typed
+$('#labelSizes')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-size]');
+  if (!b) return;
+  $('#labelCustomErr').textContent = '';
+  if (b.dataset.size === 'other') {
+    labelCustom = true;
+    showLabel();
+    return $('#labelCustomW').focus();
+  }
+  labelCustom = false;
+  const [l, s] = b.dataset.size.split('x').map(Number);
+  const { w, h } = labelSize(labelMode);
+  setLabelSize(labelMode, l, s, h >= w); // keeps the side that leaves first
+  showLabel();
+});
+// a typed size: its longer side is the width as read. The printer takes a roll 50 to 110 mm across, up to 160 mm long.
+$('#labelCustom')?.addEventListener('input', () => {
+  const a = Number($('#labelCustomW').value);
+  const b = Number($('#labelCustomH').value);
+  const long = Math.max(a, b);
+  const short = Math.min(a, b);
+  const ok = Number.isInteger(a) && Number.isInteger(b) && long >= 50 && long <= 160 && short >= 30 && short <= MAX_ACROSS && (short >= 50 || long <= MAX_ACROSS);
+  $('#labelCustomErr').textContent = ok || !a || !b ? '' : 'Use whole millimetres: the longer side 50 to 160, the shorter side 30 to 110 (and one side between 50 and 110, to fit across the roll).';
+  if (!ok) return;
+  const { w, h } = labelSize(labelMode);
+  setLabelSize(labelMode, long, short, h >= w);
+  showLabel();
+});
+$('#labelSides')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-first]');
+  if (!b || b.disabled) return;
+  const { w, h } = labelSize(labelMode);
+  setLabelSize(labelMode, Math.max(w, h), Math.min(w, h), b.dataset.first === '1');
+  showLabel();
+});
+// under the label: its size and where it will print; with no printer yet, Chrome can be given the USB printer once
+let labelSizeText = '';
+async function showLabelRoute() {
+  const o = labelFor;
+  const r = await labelRoute(api);
+  if (labelFor !== o) return;
+  const off = r.how === 'printer' && r.online === false; // the server's printer is unplugged or switched off
+  $('#labelMeta').textContent = `${labelSizeText} · ${off ? `${r.name} is not connected` : r.how === 'printer' ? `prints on ${r.name}` : r.how === 'usb' ? `prints from Chrome on ${r.name}` : 'opens the print window'}`;
+  // the printer row: what is connected, and the ways to connect one
+  const usb = usbSupported();
+  const [title, hint] = off
+    ? ['Printer not connected', `Plug in the ${r.name}'s USB cable and switch it on, then check again${usb ? ', or connect it in Chrome' : ''}.`]
+    : r.how === 'printer'
+      ? [`${r.name} is ready`, 'Not printing? Connect the USB printer in Chrome instead.']
+      : r.how === 'usb'
+        ? [`Connected in Chrome: ${r.name}`, 'Labels print straight from this browser.']
+        : ['Print without the print window', 'Connect the USB label printer once, in Chrome.'];
+  $('#labelConnectTitle').textContent = title;
+  $('#labelConnectHint').textContent = hint;
+  $('#labelConnect').classList.toggle('is-off', off);
+  $('#labelRecheck').hidden = !off;
+  $('#labelConnectBtn').hidden = !usb;
+  $('#labelConnectBtn').textContent = r.how === 'usb' ? 'Change printer' : 'Connect printer';
+  $('#labelConnect').hidden = !off && !usb;
+}
+$('#labelRecheck')?.addEventListener('click', async (e) => {
+  e.currentTarget.disabled = true;
+  $('#labelErr').textContent = '';
+  await showLabelRoute();
+  e.currentTarget.disabled = false;
+});
+$('#labelConnectBtn')?.addEventListener('click', async () => {
+  $('#labelErr').textContent = '';
+  try {
+    if (await connectPrinter()) await showLabelRoute();
+  } catch (err) {
+    $('#labelErr').textContent = err.message || 'The printer could not be connected.';
+  }
+});
+// errEl: the dialog's line for what went wrong (a toast would sit behind the open dialog)
+async function printLabel(o, btn, errEl) {
+  if (!o || btn.disabled) return;
+  const was = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Printing…';
+  errEl.textContent = '';
+  try {
+    const how = await printOrderLabel(o, api);
+    if (labelDlg.open) labelDlg.close();
+    // remembered on the order, so its button reads "Reprint" from now on (here and on any other computer)
+    api(`/api/admin/orders/${encodeURIComponent(o.orderId)}/label-printed`, { method: 'POST' })
+      .then((d) => {
+        o.labelPrintedAt = d.labelPrintedAt;
+        const tr = document.querySelector(`#rows tr[data-id="${CSS.escape(o.orderId)}"]`);
+        if (tr && shown.get(o.orderId) === o) tr.outerHTML = row(o);
+      })
+      .catch(() => {});
+    // an accepted order is packed next: asked straight after its label; a later reprint only says it printed
+    if (o.stage === 'accepted') openPack(o, how);
+    else if (how !== 'window') toast('Label printed', `#${o.orderId} · ${o.customer?.name || ''}`, '✓');
+  } catch (err) {
+    errEl.textContent = err.message;
+    if (labelDlg.open) showLabelRoute(); // the printer row says what to do: check again, or connect it in Chrome
+  } finally {
+    btn.disabled = false;
+    btn.textContent = was;
+  }
+}
+$('#labelCancel')?.addEventListener('click', () => labelDlg.close());
+labelDlg?.addEventListener('click', (e) => e.target === labelDlg && labelDlg.close());
+$('#labelPrint')?.addEventListener('click', (e) => (labelMode === 'mrp' ? printMrp(e.currentTarget) : labelMode === 'test' ? printTest(e.currentTarget) : printLabel(labelFor, e.currentTarget, $('#labelErr'))));
+
+/* ---------- MRP label: the price sticker for a product's box, in the same dialog ---------- */
+let labelMode = 'order'; // what the label dialog is showing: an order's address label, the price sticker ('mrp') or the sample ('test'); also the kind whose size is kept (the sample uses the address label's)
+const MRP_KEY = 'x3-mrp-label'; // the sticker's wording as last printed on this computer
+const MRP_PRODUCTS = ['Yaticorp X3 Student Kit', 'Yaticorp X3 Parent Kit'];
+const mrpStart = () => ({
+  product: MRP_PRODUCTS[0],
+  price: cc.kitMrp || 5000,
+  box: '1 Card, 1 AI Passport, 1 Badge', // a kit is one of each
+  by: 'Marketed by: Yaticorp India Pvt Ltd, 1st Floor, 677, Suite 899, 13th Cross, Sector-1, HSR Layout, Bengaluru, Karnataka 560102',
+  care: 'Customer care: +91 95354 40195 · contact@yaticorp.com',
+  origin: 'India',
+});
+const mrpRead = () => ({
+  product: $('#mrpProduct').value.replace(/\s+/g, ' ').trim(),
+  price: Number($('#mrpPrice').value),
+  box: $('#mrpBox').value.replace(/\s+/g, ' ').trim(),
+  packed: $('#mrpPacked').value,
+  by: $('#mrpBy').value.replace(/\s+/g, ' ').trim(),
+  care: $('#mrpCare').value.trim(),
+  origin: $('#mrpOrigin').value.trim(),
+});
+function mrpChips() {
+  const now = $('#mrpProduct').value.trim();
+  $('#mrpProducts').innerHTML = MRP_PRODUCTS.map((p) => `<button type="button" class="ad-chip" data-product="${esc(p)}" aria-pressed="${p === now}">${esc(p.replace(/^Yaticorp /, ''))}</button>`).join('');
+}
+// Settings: the switches as they stand, and what the MRP label says
+function settingsShow() {
+  $('#setSound').checked = alerts.sound;
+  $('#setExtras').checked = alerts.extras;
+  mrpNow();
+  printerShow();
+}
+// Settings → Label printer: which printer labels go to, whether it is connected, and the ways to connect one
+async function printerShow() {
+  const state = $('#setPrinterState');
+  state.textContent = 'Checking the printer…';
+  state.dataset.state = '';
+  $('#setPrinterHint').textContent = '';
+  const r = await labelRoute(api);
+  const usb = usbSupported();
+  const off = r.how === 'printer' && r.online === false;
+  const [text, hint, mark] = off
+    ? [`${r.name} is not connected`, `Plug in its USB cable and switch it on, then check again${usb ? ', or connect it in Chrome' : ''}.`, 'off']
+    : r.how === 'printer'
+      ? [`${r.name} is ready`, 'Labels print straight to it from this computer.', 'ok']
+      : r.how === 'usb'
+        ? [`Connected in Chrome: ${r.name}`, 'Labels print straight from this browser.', 'ok']
+        : ['No label printer connected', usb ? 'Labels open the browser’s print window. Connect the USB label printer once in Chrome to print without it.' : 'Labels open the browser’s print window. To print without it, use Chrome on a computer with the printer plugged in.', 'none'];
+  state.textContent = text;
+  state.dataset.state = mark;
+  $('#setPrinterHint').textContent = hint;
+  $('#setPrinterConnect').hidden = !usb;
+  $('#setPrinterConnect').textContent = r.how === 'usb' ? 'Change printer' : 'Connect printer';
+}
+$('#setPrinterCheck')?.addEventListener('click', async (e) => {
+  e.currentTarget.disabled = true;
+  await printerShow();
+  e.currentTarget.disabled = false;
+});
+$('#setPrinterConnect')?.addEventListener('click', async () => {
+  try {
+    if (await connectPrinter()) await printerShow();
+  } catch (err) {
+    $('#setPrinterHint').textContent = err.message || 'The printer could not be connected.';
+  }
+});
+$('#settings')?.addEventListener('change', (e) => {
+  if (e.target.id !== 'setSound' && e.target.id !== 'setExtras') return;
+  alerts.sound = $('#setSound').checked;
+  alerts.extras = $('#setExtras').checked;
+  try { localStorage.setItem(ALERT_KEY, JSON.stringify(alerts)); } catch {}
+  if (e.target.id === 'setSound' && alerts.sound) chime(true); // (so the sound is heard as it is switched on)
+});
+// Settings → Test print: the sample label, in the label dialog (its size is the address label's)
+function openTest() {
+  labelMode = 'test';
+  labelFor = null;
+  $('#mrpForm').hidden = true;
+  $('#labelTitle').textContent = 'Test label';
+  $('#labelId').textContent = 'Sample';
+  $('#labelName').textContent = 'checks the roll and the alignment';
+  $('#labelErr').textContent = '';
+  $('#labelConnect').hidden = true;
+  labelCustom = false;
+  $('#labelCustomErr').textContent = '';
+  showLabel();
+  labelDlg.showModal();
+}
+$('#testBtn')?.addEventListener('click', openTest);
+async function printTest(btn) {
+  if (btn.disabled) return;
+  const was = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Printing…';
+  $('#labelErr').textContent = '';
+  try {
+    const how = await printTestLabel(api);
+    labelDlg.close();
+    if (how !== 'window') toast('Test label printed', 'All four sides of the frame should show on the label.', '✓');
+  } catch (err) {
+    $('#labelErr').textContent = err.message;
+    if (labelDlg.open) showLabelRoute();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = was;
+  }
+}
+// Settings → MRP label: what the sticker says as last printed on this computer
+function mrpNow() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(MRP_KEY) || '{}') || {}; } catch {}
+  const m = { ...mrpStart(), ...saved };
+  $('#mrpNow').textContent = `Now: ${m.product} · M.R.P. ${inr(m.price)}`;
+}
+function openMrp() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(MRP_KEY) || '{}') || {}; } catch {}
+  const m = { ...mrpStart(), ...saved };
+  labelMode = 'mrp';
+  labelFor = null;
+  $('#mrpForm').hidden = false;
+  $('#labelTitle').textContent = 'MRP label';
+  $('#labelId').textContent = 'Price sticker';
+  $('#labelName').textContent = 'for the product box';
+  $('#mrpProduct').value = m.product;
+  $('#mrpPrice').value = m.price;
+  $('#mrpCopies').value = 1;
+  $('#mrpBox').value = m.box;
+  $('#mrpPacked').value = istDay(Date.now()).slice(0, 7); // this month, each time
+  $('#mrpBy').value = m.by;
+  $('#mrpCare').value = m.care;
+  $('#mrpOrigin').value = m.origin;
+  $('#labelErr').textContent = '';
+  $('#labelConnect').hidden = true;
+  labelCustom = false;
+  $('#labelCustomErr').textContent = '';
+  mrpChips();
+  showLabel();
+  labelDlg.showModal();
+}
+$('#mrpBtn')?.addEventListener('click', openMrp);
+$('#mrpForm')?.addEventListener('input', (e) => {
+  if (e.target.id === 'mrpCopies') return; // (the count is not on the label)
+  $('#labelErr').textContent = '';
+  mrpChips();
+  showLabel();
+});
+$('#mrpProducts')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-product]');
+  if (!b) return;
+  $('#mrpProduct').value = b.dataset.product;
+  mrpChips();
+  showLabel();
+});
+async function printMrp(btn) {
+  if (btn.disabled) return;
+  const m = mrpRead();
+  const copies = Number($('#mrpCopies').value);
+  const bad = !m.product ? ['Enter the product name.', '#mrpProduct'] : !(Number.isInteger(m.price) && m.price >= 1 && m.price <= 1000000) ? ['Enter the M.R.P. in whole rupees.', '#mrpPrice'] : !(Number.isInteger(copies) && copies >= 1 && copies <= 200) ? ['Print between 1 and 200 labels at a time.', '#mrpCopies'] : null;
+  if (bad) {
+    $('#labelErr').textContent = bad[0];
+    return $(bad[1]).focus();
+  }
+  const was = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Printing…';
+  $('#labelErr').textContent = '';
+  try {
+    const how = await printMrpLabel(m, copies, api);
+    const { packed, ...keep } = m; // (the month is this month again next time)
+    try { localStorage.setItem(MRP_KEY, JSON.stringify(keep)); } catch {}
+    labelDlg.close();
+    mrpNow();
+    if (how !== 'window') toast(copies === 1 ? 'MRP label printed' : `${copies} MRP labels printed`, `${m.product} · M.R.P. ${inr(m.price)}`, '✓');
+  } catch (err) {
+    $('#labelErr').textContent = err.message;
+    if (labelDlg.open) showLabelRoute();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = was;
+  }
+}
+// The pack dialog, two ways: 'pack' after an order's label is printed (mark it packed?), and 'link' from a row's
+// "Add passport" (only the passports in the box are saved).
+let packMode = 'pack';
+let packCodes = []; // the passports scanned or typed for this box
+function openPack(o, how, mode = 'pack') {
+  const again = packDlg.open && packFor === o; // (Print again: what was scanned stays)
+  packFor = o;
+  packMode = mode;
+  const link = mode === 'link';
+  $('#packTitle').textContent = link ? 'AI Passport in this box' : how === 'window' ? 'Label sent to print' : 'Label printed';
+  $('#packId').textContent = '#' + o.orderId;
+  $('#packName').textContent = o.customer?.name || '';
+  $('#packQ').hidden = link;
+  $('#packAgain').hidden = link;
+  $('#packLater').textContent = link ? 'Cancel' : 'Not now';
+  $('#packYes').textContent = link ? 'Save' : 'Mark as packed';
+  $('#packErr').textContent = '';
+  $('#packYes').disabled = false;
+  if (!again) {
+    packCodes = [...(o.passports || [])];
+    $('#packPassIn').value = '';
+  }
+  const kits = kitsOf(o);
+  $('#packPass').hidden = !kits && !packCodes.length;
+  $('#packPassCam').hidden = !CAM_OK;
+  // the stock once this order is packed
+  const stockLine = !link && stock.tracked && kits > 0 && !o.stockTaken;
+  $('#packStock').hidden = !stockLine;
+  if (stockLine) $('#packStock').textContent = `Stock after this order: ${STOCK_ITEMS.filter(([k]) => stock.items[k] != null).map(([k]) => `${nf(Math.max(0, stock.items[k] - kits))} ${stockName(k)}`).join(' · ')}.`;
+  paintPass();
+  if (!packDlg.open) packDlg.showModal();
+  setTimeout(() => (kits && packCodes.length < kits ? $('#packPassIn') : $('#packYes')).focus(), 30);
+}
+const openLink = (o) => o && openPack(o, '', 'link');
+// the sticker's QR holds a link ending in the ID; a typed ID may have spaces
+function passCode(text) {
+  const t = String(text || '').trim();
+  let raw = /\/passport\/([^/?#\s]+)/i.exec(t)?.[1] || t;
+  try { raw = decodeURIComponent(raw); } catch {}
+  raw = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z0-9]{5,20}$/.test(raw) ? raw : '';
+}
+function paintPass() {
+  const kits = kitsOf(packFor || {});
+  $('#packPassNeed').textContent = kits > 1 || packCodes.length > 1 ? `${packCodes.length} of ${kits} added` : '';
+  $('#packPassList').innerHTML = packCodes.map((c) => `<li><b>${esc(c)}</b><button type="button" data-drop="${esc(c)}" aria-label="Remove ${esc(c)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg></button></li>`).join('');
+}
+// → true when what was scanned or typed is now in the list (or there was nothing to add)
+function addPass(text) {
+  if (!String(text || '').trim()) return true;
+  const c = passCode(text);
+  if (!c) {
+    $('#packErr').textContent = 'That is not a passport ID. Scan the sticker again or type the ID printed under it.';
+    return false;
+  }
+  $('#packErr').textContent = packCodes.includes(c) ? `${c} is already added.` : '';
+  if (!packCodes.includes(c)) packCodes.push(c);
+  $('#packPassIn').value = '';
+  paintPass();
+  return true;
+}
+$('#packPassIn')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return; // (a hand scanner types the sticker's text, then Enter)
+  e.preventDefault();
+  addPass(e.target.value);
+});
+$('#packPassAdd')?.addEventListener('click', () => {
+  addPass($('#packPassIn').value);
+  $('#packPassIn').focus();
+});
+$('#packPassList')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-drop]');
+  if (!b) return;
+  packCodes = packCodes.filter((c) => c !== b.dataset.drop);
+  $('#packErr').textContent = '';
+  paintPass();
+});
+// the computer's camera reads the sticker, where the browser can (Chrome on a Mac or an Android phone)
+const CAM_OK = 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+let camStream = null;
+let camTimer = 0;
+function camStop() {
+  clearInterval(camTimer);
+  camStream?.getTracks().forEach((t) => t.stop());
+  camStream = null;
+  $('#packPassVideo').hidden = true;
+  $('#packPassCam').textContent = 'Use camera';
+}
+async function camStart() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const video = $('#packPassVideo');
+    video.srcObject = camStream;
+    video.hidden = false;
+    await video.play();
+    $('#packPassCam').textContent = 'Stop camera';
+    const reader = new window.BarcodeDetector({ formats: ['qr_code'] });
+    let last = '';
+    camTimer = setInterval(async () => {
+      const hit = (await reader.detect(video).catch(() => []))[0];
+      if (!hit || hit.rawValue === last) return;
+      last = hit.rawValue;
+      addPass(last);
+    }, 300);
+  } catch {
+    camStop();
+    $('#packErr').textContent = 'The camera could not be opened. Allow it for this site, or type the ID.';
+  }
+}
+$('#packPassCam')?.addEventListener('click', () => (camStream ? camStop() : camStart()));
+packDlg?.addEventListener('close', camStop);
+// saves the passports of this box when they are not the ones the order has
+async function savePass() {
+  const had = packFor.passports || [];
+  if (had.length === packCodes.length && had.every((c, i) => c === packCodes[i])) return;
+  const saved = await api(`/api/admin/orders/${encodeURIComponent(packFor.orderId)}/passports`, { method: 'PATCH', body: JSON.stringify({ passports: packCodes }) });
+  packFor.passports = saved.passports || [];
+}
+// "Not now": the order stays as it is, and what was scanned is kept all the same
+$('#packLater')?.addEventListener('click', async () => {
+  if (packMode === 'pack' && packFor) {
+    try {
+      if (!addPass($('#packPassIn').value)) return;
+      await savePass();
+    } catch (err) {
+      return void ($('#packErr').textContent = err.message);
+    }
+  }
+  packDlg.close();
+});
+packDlg?.addEventListener('click', (e) => e.target === packDlg && packDlg.close());
+$('#packAgain')?.addEventListener('click', (e) => printLabel(packFor, e.currentTarget, $('#packErr')));
+$('#packYes')?.addEventListener('click', async () => {
+  if (!packFor || !addPass($('#packPassIn').value)) return; // (an ID typed and not yet added is added first)
+  $('#packYes').disabled = true;
+  $('#packErr').textContent = '';
+  try {
+    await savePass();
+    if (packMode === 'link') {
+      packDlg.close();
+      toast(packCodes.length ? 'Passport saved' : 'Passport removed', `#${packFor.orderId} · ${packCodes.join(', ') || 'none'}`, '✓');
+      return void (await loadOrders());
+    }
+    await api(`/api/admin/orders/${encodeURIComponent(packFor.orderId)}/stage`, { method: 'PATCH', body: JSON.stringify({ stage: 'packed' }) });
+    packDlg.close();
+    toast('Marked as packed', `#${packFor.orderId} · ${packFor.customer?.name || ''}`, '✓');
+    await loadAll();
+  } catch (err) {
+    $('#packErr').textContent = err.message;
+    $('#packYes').disabled = false;
+  }
+});
+
+/* ---------- "Label not printed": the orders still to be labelled ---------- */
+$('#labelTodo')?.addEventListener('click', () => showOrders(state.only === 'nolabel' ? '' : 'nolabel'));
+
+/* ---------- several orders at once: tick them, print their labels in one run, mark them packed ---------- */
+const pickable = () => [...shown.values()].filter((o) => PICK_STAGES.includes(o.stage));
+function paintBulkBar() {
+  const can = pickable();
+  for (const id of [...picked]) if (!can.some((o) => o.orderId === id)) picked.delete(id); // (gone from the page, or past packing)
+  const n = picked.size;
+  $('#bulkBar').hidden = !can.length;
+  $('#bulkAll').checked = n > 0 && n === can.length;
+  $('#bulkAll').indeterminate = n > 0 && n < can.length;
+  $('#bulkAllText').textContent = `Select all ${can.length} to pack on this page`;
+  $('#bulkCount').textContent = n ? `${n} selected` : '';
+  $('#bulkBtns').hidden = !n;
+  const toPack = can.filter((o) => picked.has(o.orderId) && o.stage === 'accepted').length;
+  $('#bulkPrint').textContent = n === 1 ? 'Print 1 label' : `Print ${n} labels`;
+  $('#bulkPack').hidden = !toPack;
+  $('#bulkPack').textContent = `Mark ${toPack} packed`;
+}
+$('#rows').addEventListener('change', (e) => {
+  const box = e.target.closest('[data-pick]');
+  if (!box) return;
+  const id = box.closest('tr').dataset.id;
+  if (box.checked) picked.add(id);
+  else picked.delete(id);
+  paintBulkBar();
+});
+$('#bulkAll')?.addEventListener('change', (e) => {
+  picked.clear();
+  if (e.target.checked) pickable().forEach((o) => picked.add(o.orderId));
+  document.querySelectorAll('#rows [data-pick]').forEach((box) => (box.checked = picked.has(box.closest('tr').dataset.id)));
+  paintBulkBar();
+});
+$('#bulkClear')?.addEventListener('click', () => {
+  picked.clear();
+  document.querySelectorAll('#rows [data-pick]').forEach((box) => (box.checked = false));
+  paintBulkBar();
+});
+// the run: 'ready' (print?) → 'printing' → 'ask' (mark them packed?) → 'packing'
+const bulkDlg = $('#bulkDlg');
+const bulk = { orders: [], phase: 'ready', done: new Set(), printed: 0, stop: false, route: '' };
+const plural = (n, one, many = `${one}s`) => `${nf(n)} ${n === 1 ? one : many}`;
+function paintBulk() {
+  const { orders, phase, done } = bulk;
+  const toPack = orders.filter((o) => o.stage === 'accepted');
+  const busy = phase === 'printing' || phase === 'packing';
+  const list = phase === 'ask' || phase === 'packing' ? toPack : orders;
+  $('#bulkTitle').textContent =
+    phase === 'ready' ? `Print ${plural(orders.length, 'address label')}`
+      : phase === 'printing' ? 'Printing labels…'
+        : phase === 'packing' ? 'Marking as packed…'
+          : bulk.printed ? `${plural(bulk.printed, 'label')} ${bulk.route === 'window' ? 'sent to print' : 'printed'}` : `Mark ${plural(toPack.length, 'order')} as packed`;
+  $('#bulkSub').textContent =
+    phase === 'ready' ? bulk.where || 'Checking the printer…'
+      : phase === 'printing' ? `${done.size} of ${orders.length} printed`
+        : phase === 'packing' ? `${done.size} of ${toPack.length} marked`
+          : toPack.length ? `Mark ${toPack.length === 1 ? 'this accepted order' : `these ${toPack.length} accepted orders`} as packed? Each customer gets the usual update.` : 'None of these orders is waiting to be packed.';
+  $('#bulkList').innerHTML = list.map((o) => `<li class="${done.has(o.orderId) ? 'is-done' : ''}"><b>#${esc(o.orderId)}</b><span>${esc(o.customer?.name || '')}</span><i aria-hidden="true"></i></li>`).join('');
+  $('#bulkProgWrap').hidden = !busy;
+  $('#bulkProg').style.width = `${list.length ? Math.round((done.size / list.length) * 100) : 0}%`;
+  $('#bulkCancel').textContent = phase === 'printing' ? 'Stop' : phase === 'ask' ? (toPack.length ? 'Not now' : 'Close') : 'Cancel';
+  $('#bulkCancel').disabled = phase === 'packing';
+  $('#bulkGo').hidden = phase === 'ask' && !toPack.length;
+  $('#bulkGo').disabled = busy;
+  $('#bulkGo').textContent = phase === 'ready' ? `Print ${plural(orders.length, 'label')}` : phase === 'printing' ? 'Printing…' : phase === 'packing' ? 'Marking…' : `Mark ${toPack.length} as packed`;
+}
+function openBulk(kind) {
+  const orders = pickable().filter((o) => picked.has(o.orderId));
+  if (!orders.length) return;
+  Object.assign(bulk, { orders, phase: kind === 'pack' ? 'ask' : 'ready', done: new Set(), printed: 0, stop: false, route: '', where: '' });
+  $('#bulkErr').textContent = '';
+  paintBulk();
+  bulkDlg.showModal();
+  if (kind === 'pack') return;
+  // where the labels will print, and at what size (the address label's)
+  const { w, h } = labelSize('address');
+  const size = `${Math.max(w, h)} × ${Math.min(w, h)} mm`;
+  labelRoute(api).then((r) => {
+    bulk.where = `${size} · ${r.how === 'printer' ? (r.online === false ? `${r.name} is not connected: plug it in and switch it on` : `prints on ${r.name}`) : r.how === 'usb' ? `prints from Chrome on ${r.name}` : 'opens the print window, all in one job'}`;
+    if (bulk.phase === 'ready') paintBulk();
+  });
+}
+$('#bulkPrint')?.addEventListener('click', () => openBulk('print'));
+$('#bulkPack')?.addEventListener('click', () => openBulk('pack'));
+bulkDlg?.addEventListener('click', (e) => e.target === bulkDlg && bulk.phase !== 'printing' && bulk.phase !== 'packing' && bulkDlg.close());
+$('#bulkCancel')?.addEventListener('click', () => {
+  if (bulk.phase === 'printing') return void (bulk.stop = true); // (the label being printed finishes)
+  bulkDlg.close();
+});
+$('#bulkGo')?.addEventListener('click', async () => {
+  $('#bulkErr').textContent = '';
+  if (bulk.phase === 'ready') {
+    Object.assign(bulk, { phase: 'printing', done: new Set(), stop: false });
+    paintBulk();
+    try {
+      bulk.route = await printOrderLabels(bulk.orders, api, (o) => {
+        bulk.done.add(o.orderId);
+        bulk.printed += 1;
+        o.labelPrintedAt = new Date().toISOString();
+        api(`/api/admin/orders/${encodeURIComponent(o.orderId)}/label-printed`, { method: 'POST' }).catch(() => {});
+        paintBulk();
+        return !bulk.stop;
+      });
+    } catch (err) {
+      $('#bulkErr').textContent = `${err.message}${bulk.done.size ? ` ${bulk.done.size} of ${bulk.orders.length} printed before that.` : ''}`;
+    }
+    // what is left can be tried again; with everything printed (or the run stopped), on to packing
+    const left = bulk.orders.filter((o) => !bulk.done.has(o.orderId));
+    if (left.length && !bulk.stop && $('#bulkErr').textContent) Object.assign(bulk, { orders: left, phase: 'ready', done: new Set() });
+    else Object.assign(bulk, { orders: bulk.orders.filter((o) => bulk.done.has(o.orderId)), phase: 'ask', done: new Set() });
+    if (!bulk.orders.length) return void bulkDlg.close();
+    return paintBulk();
+  }
+  if (bulk.phase === 'ask') {
+    const toPack = bulk.orders.filter((o) => o.stage === 'accepted');
+    Object.assign(bulk, { phase: 'packing', done: new Set() });
+    paintBulk();
+    try {
+      for (const o of toPack) {
+        await api(`/api/admin/orders/${encodeURIComponent(o.orderId)}/stage`, { method: 'PATCH', body: JSON.stringify({ stage: 'packed' }) });
+        o.stage = 'packed';
+        bulk.done.add(o.orderId);
+        paintBulk();
+      }
+      bulkDlg.close();
+      toast(`${plural(toPack.length, 'order')} marked as packed`, 'Each customer has been sent the usual update.', '✓');
+      picked.clear();
+    } catch (err) {
+      $('#bulkErr').textContent = `${err.message}${bulk.done.size ? ` ${bulk.done.size} marked before that.` : ''}`;
+      Object.assign(bulk, { phase: 'ask', done: new Set() });
+      paintBulk();
+    }
+    await loadAll();
+  }
+});
+
+/* ---------- stock: cards, passports and badges (a kit is one of each), typed in Settings, taken off as orders are packed ---------- */
+const STOCK_ITEMS = [
+  ['cards', 'Cards', '<rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18M7 15h4" />'],
+  ['passports', 'Passports', '<rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M9 17h6" />'],
+  ['badges', 'Badges', '<circle cx="12" cy="9" r="5" /><path d="m9 13.5-1.500 7L12 18l4.500 2.500-1.500-7" />'],
+];
+const STOCK_STATE = { ok: 'In stock', low: 'Low', out: 'Out of stock', none: 'Not counted' };
+let stock = { tracked: false, kits: null, low: 10, items: {}, lowItems: [], log: [], logMore: false, lastCount: null };
+let stockLogN = 8; // the lines of the log shown
+async function loadStock() {
+  stock = await api(`/api/admin/stock?log=${stockLogN}`);
+  paintStock();
+}
+const stockName = (k) => STOCK_ITEMS.find((i) => i[0] === k)?.[1].toLowerCase() || k;
+const dayOnly = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+function paintStock() {
+  const { items, low, lowItems } = stock;
+  const lowText = lowItems.map((k) => `${nf(items[k])} ${stockName(k)}`).join(', ');
+  // the warning on the Overview
+  $('#stockAlert').hidden = !lowItems.length;
+  $('#stockAlertText').textContent = lowItems.length ? `Low stock: ${lowText} left.` : '';
+  // Settings
+  const state = $('#stockState');
+  state.textContent = !stock.tracked ? 'Not counted yet' : lowItems.length ? `Low: ${lowText} left` : `Enough for ${plural(stock.kits, 'kit')}`;
+  state.dataset.state = !stock.tracked ? '' : lowItems.length ? 'off' : 'ok';
+  if (!$('#stockForm').contains(document.activeElement)) {
+    document.querySelectorAll('#stockForm [data-stock]').forEach((el) => (el.value = items[el.dataset.stock] ?? ''));
+    $('#stockLow').value = low;
+  }
+  // the Overview: the three parts, then the log
+  const sum = $('#stkSum');
+  sum.textContent = stock.tracked ? `Enough for ${plural(stock.kits, 'kit')}` : 'Not counted yet';
+  sum.dataset.state = !stock.tracked ? 'none' : !stock.kits ? 'out' : lowItems.length ? 'low' : 'ok';
+  const last = stock.lastCount;
+  $('#stkGrid').innerHTML = STOCK_ITEMS.map(([k, label, icon]) => {
+    const v = items[k];
+    const base = last?.left?.[k];
+    const st = v == null ? 'none' : v === 0 ? 'out' : v <= low ? 'low' : 'ok';
+    const pct = v == null ? 0 : base > 0 ? Math.min(100, Math.round((v / base) * 100)) : v ? 100 : 0;
+    const note = v == null ? 'Add the count in Settings to keep track.' : base != null ? `${nf(base)} at the last count (${dayOnly(last.at)}) · ${nf(Math.max(0, base - v))} sent since` : `Warns at ${nf(low)}`;
+    return `<article class="ad-stk-card is-${st}">
+      <header><span class="ad-an-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="ad-an-label">${label}</span><span class="ad-stk-pill">${STOCK_STATE[st]}</span></header>
+      <b class="ad-stk-val">${v == null ? '—' : nf(v)}<small>${v == null ? '' : 'left'}</small></b>
+      <div class="ad-stk-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <p class="ad-stk-note">${esc(note)}</p>
+    </article>`;
+  }).join('');
+  const cell = (e, k) => {
+    const left = e.left?.[k];
+    const ch = e.change?.[k];
+    if (left == null) return '<td class="ad-stk-num">—</td>';
+    return `<td class="ad-stk-num"><b>${nf(left)}</b>${ch ? `<small class="${ch < 0 ? 'is-down' : 'is-up'}">${ch < 0 ? '−' : '+'}${nf(Math.abs(ch))}</small>` : ''}</td>`;
+  };
+  const what = (e) => {
+    if (e.kind === 'packed') return `<b>Order #${esc(e.orderId)} packed</b><small>${esc([e.name, plural(e.kits, 'kit')].filter(Boolean).join(' · '))}</small>`;
+    const started = STOCK_ITEMS.every(([k]) => e.change?.[k] == null);
+    return `<b>${started ? 'Count typed in' : 'Count corrected by hand'}</b><small>In Settings</small>`;
+  };
+  $('#stkLogRows').innerHTML = stock.log.length
+    ? stock.log.map((e) => `<tr><td>${esc(fmt(e.at))}</td><td>${what(e)}</td>${STOCK_ITEMS.map(([k]) => cell(e, k)).join('')}</tr>`).join('')
+    : '<tr><td colspan="5" class="ad-empty">Nothing yet. The log starts when you save the counts in Settings, then adds a line for every packed order.</td></tr>';
+  $('#stkLogMore').hidden = !stock.logMore;
+}
+$('#stkLogMore')?.addEventListener('click', () => {
+  stockLogN = 40;
+  loadStock().catch(() => {});
+});
+$('#stockForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#stockSave');
+  $('#stockErr').textContent = '';
+  btn.disabled = true;
+  try {
+    const body = { low: $('#stockLow').value.trim() };
+    document.querySelectorAll('#stockForm [data-stock]').forEach((el) => (body[el.dataset.stock] = el.value.trim()));
+    await api('/api/admin/stock', { method: 'PUT', body: JSON.stringify(body) });
+    document.activeElement?.blur?.();
+    await loadStock();
+    toast('Stock saved', stock.tracked ? `Enough for ${plural(stock.kits, 'kit')} · warns at ${stock.low}` : 'The stock is not counted.', '✓');
+  } catch (err) {
+    $('#stockErr').textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /* ---------- returned: reason dialog ---------- */
 const retDlg = $('#returnDlg');
