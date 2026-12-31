@@ -341,11 +341,13 @@ export const useSubmit = () => {
 /* ── Coming soon ──────────────────────────────────────────────────────────── */
 
 /**
- * What is not open yet (2026-11-13): exams, internal marks, fees and feedback are
- * built but shown greyed with "Coming soon" until they are switched on — take a
- * key out of this set to open it everywhere in this app.
+ * What is not open yet: a key in this set shows that part greyed under a lock everywhere in this app.
+ * Everything is open (2026-12-31): internal marks ('internals'), fees, the examination board ('board')
+ * and feedback were locked from 2026-11-13 until then, along with the student's tabs they fill
+ * (yaticorp-lms-student/src/campus/soon.js). To lock one again, put its key back here, mark its
+ * menu items `soon` (menu.js) and wrap its route in LockedPreview (App.jsx).
  */
-export const SOON = new Set(['internals', 'fees', 'board', 'feedback']);
+export const SOON = new Set();
 
 export const SoonBadge = ({ className = '' }) => (
     <span title="Locked" className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-400 shadow ring-1 ring-slate-200 ${className}`}><Lock size={13} aria-label="Locked" /></span>

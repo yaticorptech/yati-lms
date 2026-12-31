@@ -5,7 +5,7 @@
  *   Attendance  each subject's percentage (75% needed) and the latest classes
  *   Marks       published internal marks, and marks cards (semester results)
  *   Exams       apply for semester exams, the timetable, the admit card
- *   Fees        what is due, what is paid, receipts
+ *   Fees        what is due, what is paid, receipts; Pay on a fee still owed opens Razorpay (2026-12-31)
  *   Feedback    rate courses and teachers (sent without the student's name)
  *   Admission   the admission details the office recorded
  * Server: /api/organizations/student/campus (yaticorp-lms-server/src/campus/student.js).
@@ -23,6 +23,7 @@ import Portal from '../components/Portal';
 import { admitCard, receipt, printDocs, printLater } from './print';
 import { CardRows, printCard } from './MarksCards';
 import { SOON } from './soon';
+import { payOnline } from '../competitions/razorpay';
 import { LockedCard, LockChip, LockedPreview } from './Locked';
 
 const TabLock = ({ on, title, children }) => (on ? <LockedPreview title={title}>{children}</LockedPreview> : children);
@@ -327,6 +328,18 @@ export default function Institution() {
         try { done(`Admit card — ${e.name}`, [admitCard((await api.get(`/organizations/student/campus/exams/${e._id}/hall-ticket`)).data)]); }
         catch (err) { done.fail(); say(err.response?.data?.message || 'Could not open your admit card.', 'error'); }
     };
+    // Pay a fee online (2026-12-31): the server makes a Razorpay order for what is still owed on it, Razorpay's
+    // window takes the payment, and the server checks it and writes the receipt (campus/feePayments.js).
+    const feeKey = (i) => `fee:${i._id || i.examId}`;
+    const payFee = async (i) => {
+        setBusy(feeKey(i));
+        const at = '/organizations/student/campus/fees/pay';
+        try {
+            const r = await payOnline(async () => (await api.post(at, i.examId ? { examId: i.examId } : { feeId: i._id })).data, async (paid) => (await api.post(`${at}/verify`, paid)).data);
+            say(r.message || 'Payment received. Your receipt is here.');
+            reload();
+        } catch (err) { say(err.response?.data?.message || err.message || 'Could not take the payment just now.', 'error'); } finally { setBusy(''); }
+    };
     const marksData = { institution: data.institution, department: d, student: s };
 
     return (
@@ -406,7 +419,7 @@ export default function Institution() {
             {notice && <p role="status" className={`rounded-xl p-3 text-sm font-medium ${notice.kind === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-800'}`}>{notice.text}</p>}
 
             {tab === 'overview' && (
-                // One column while everything beside attendance is still coming soon.
+                // One column only while results, exams, fees and feedback are all locked (soon.js).
                 <div className={`grid gap-5 ${['exams', 'feedback', 'fees', 'marks'].every((k) => SOON.has(k)) ? '' : 'lg:grid-cols-[1.4fr_1fr]'}`}>
                     <div className="min-w-0 space-y-5">
                         <TabLock on={SOON.has('timetable')} title="Timetable"><TimetableCard tt={data.timetable} s={s} /></TabLock>
@@ -419,7 +432,8 @@ export default function Institution() {
                             <H2>Fees</H2>
                             <p className="text-sm text-slate-600">{rupees(fees.paid)} paid of {rupees(fees.total)}</p>
                             <div className="mt-2"><Meter value={fees.total ? (fees.paid / fees.total) * 100 : 100} /></div>
-                            {fees.items.some((i) => i.status === 'overdue') && <p className="mt-3 text-sm font-semibold text-rose-600">Some fees are overdue. Pay at the office.</p>}
+                            {fees.items.some((i) => i.status === 'overdue') && <p className="mt-3 text-sm font-semibold text-rose-600">Some fees are overdue. {fees.online ? 'Pay now, or at the office.' : 'Pay at the office.'}</p>}
+                            {fees.online && fees.balance > 0 && <Btn className="mt-3" onClick={() => setTab('fees')}><Wallet size={15} /> Pay {rupees(fees.balance)}</Btn>}
                         </Card>}
                         {!SOON.has('marks') && results[0] && <Card className="p-5"><H2>Latest marks card</H2><p className="text-sm font-semibold text-slate-800">{results[0].name}</p><p className="text-sm text-slate-500">{results[0].result}{results[0].sgpa !== null ? ` · SGPA ${results[0].sgpa.toFixed(2)}` : ''}</p><Btn variant="secondary" className="mt-3" onClick={() => setTab('marks')}>View</Btn></Card>}
                     </div>
@@ -517,12 +531,16 @@ export default function Institution() {
                             ))}
                         </div>
                         <ul className="divide-y divide-slate-100">{fees.items.length ? fees.items.map((i) => (
-                            <li key={i._id || i.examId} className="flex items-center justify-between gap-3 p-4">
-                                <div><p className="text-sm font-semibold text-slate-800">{i.title}</p><p className="text-xs text-slate-500">{rupees(i.amount)}{i.dueDate ? ` · due ${day(i.dueDate)}` : ''}</p></div>
-                                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${{ paid: 'bg-emerald-50 text-emerald-700', partial: 'bg-amber-50 text-amber-700', overdue: 'bg-rose-50 text-rose-700', due: 'bg-slate-100 text-slate-600' }[i.status]}`}>{{ paid: 'Paid', partial: `${rupees(i.balance)} left`, overdue: 'Overdue', due: 'Due' }[i.status]}</span>
+                            <li key={i._id || i.examId} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                                <div className="min-w-0"><p className="text-sm font-semibold text-slate-800">{i.title}</p><p className="text-xs text-slate-500">{rupees(i.amount)}{i.dueDate ? ` · due ${day(i.dueDate)}` : ''}</p></div>
+                                <span className="ml-auto flex items-center gap-2.5">
+                                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${{ paid: 'bg-emerald-50 text-emerald-700', partial: 'bg-amber-50 text-amber-700', overdue: 'bg-rose-50 text-rose-700', due: 'bg-slate-100 text-slate-600' }[i.status]}`}>{{ paid: 'Paid', partial: `${rupees(i.balance)} left`, overdue: 'Overdue', due: 'Due' }[i.status]}</span>
+                                    {/* Pay (2026-12-31): what is still owed on this fee, through Razorpay. */}
+                                    {fees.online && i.balance >= 1 && <Btn className="h-9" onClick={() => payFee(i)} disabled={Boolean(busy)}>{busy === feeKey(i) ? <Loader2 size={15} className="animate-spin" /> : <Wallet size={15} />}Pay {rupees(i.balance)}</Btn>}
+                                </span>
                             </li>
                         )) : <Empty icon={Wallet}>No fees set yet.</Empty>}</ul>
-                        <p className="border-t border-slate-100 p-4 text-xs text-slate-500">Pay at your institution’s office; your receipt appears here.</p>
+                        <p className="border-t border-slate-100 p-4 text-xs text-slate-500">{fees.online ? 'Pay here online (Razorpay), or at your institution’s office; your receipt appears here.' : 'Pay at your institution’s office; your receipt appears here.'}</p>
                     </Card>
                     <Card className="p-5">
                         <H2>Receipts</H2>

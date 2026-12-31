@@ -1,5 +1,5 @@
 /**
- * Paying an entry fee with Razorpay Checkout: the server makes the order
+ * Paying an entry fee — or an institution's fee (campus/Institution.jsx, 2026-12-31) — with Razorpay Checkout: the server makes the order
  * (`start`), Razorpay's own window takes the payment, and the server checks
  * Razorpay's signature (`verify`) before marking it paid. Resolves once the
  * payment is recorded; rejects with a message to show (cancelled, failed).
@@ -38,12 +38,14 @@ const testCheckout = (order) => new Promise((resolve, reject) => {
                 <div style="margin-top:10px;font-size:32px;font-weight:900">₹${rupees}</div>
             </div>
             <div style="padding:20px 22px">
-                <p style="margin:0 0 16px;font-size:13px;color:#475569">Online payment (Razorpay) is not set up yet, so this is a test: no money is taken. It is recorded as paid, as a real payment would be.</p>
+                <p data-note style="margin:0 0 16px;font-size:13px;color:#475569">Online payment (Razorpay) is not set up yet, so this is a test: no money is taken. It is recorded as paid, as a real payment would be.</p>
                 <button data-pay style="width:100%;border:0;border-radius:14px;background:#4f46e5;color:#fff;padding:12px;font-size:14px;font-weight:800;cursor:pointer">Pay ₹${rupees} (test)</button>
                 <button data-cancel style="margin-top:8px;width:100%;border:0;background:none;color:#64748b;padding:8px;font-size:13px;font-weight:600;cursor:pointer">Cancel</button>
             </div>
         </div>`;
     box.querySelector('[data-desc]').textContent = order.description || 'Entry fee';
+    // The server's own words for why this is a test (the demo institution's fees), when it gives them.
+    if (order.note) box.querySelector('[data-note]').textContent = order.note;
     const done = (fn) => { box.remove(); fn(); };
     box.querySelector('[data-pay]').onclick = () => done(() => resolve({ razorpay_order_id: order.orderId, razorpay_payment_id: `test_pay_${Date.now()}`, razorpay_signature: 'test' }));
     box.querySelector('[data-cancel]').onclick = () => done(() => reject(new Error('Payment cancelled. You can pay whenever you are ready.')));

@@ -5,16 +5,21 @@
  * organization's dashboard. Rendered by layouts/OrgAdminLayout.jsx, which keeps the session
  * timeout and the sign-out confirmation; phones get the menu as the strip on top of every Campus
  * page (CampusLayout.jsx).
+ *
+ * `viewing` (2026-12-31): the organization's administrator has this sign-in's dashboard open (utils/viewStaff.js)
+ * — { name, onClose }. A band on top says whose it is, with the way back to their own; the names here are the
+ * sign-in's, not the administrator's.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { LogOut, Lock, RefreshCw, School } from 'lucide-react';
+import { ArrowLeft, Eye, LogOut, Lock, RefreshCw, School } from 'lucide-react';
 import initials from '../utils/initials';
 import { campusMenuFor, CAMPUS_ROLE_LABEL } from './menu';
 
 const inside = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
 
-export default function CampusStaffLayout({ role, organization, admin, badge, badgeSmall, onLogout, children }) {
+export default function CampusStaffLayout({ role, organization, admin: me, viewing, badge, badgeSmall, onLogout, children }) {
+    const admin = viewing ? { name: viewing.name, email: '' } : me;
     const { pathname } = useLocation();
     const menu = campusMenuFor(role);
     const [accountOpen, setAccountOpen] = useState(false);
@@ -71,6 +76,14 @@ export default function CampusStaffLayout({ role, organization, admin, badge, ba
             </aside>
 
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-50">
+                {viewing && (
+                    <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-[#172554] px-4 py-2.5 text-sm text-white lg:px-8">
+                        <p className="flex min-w-0 items-center gap-2"><Eye size={16} className="shrink-0 text-[#FFB21A]" aria-hidden="true" /><span className="min-w-0">You are in <b className="font-bold">{viewing.name}</b>’s dashboard ({CAMPUS_ROLE_LABEL[role]}). What you do here is done as that sign-in.</span></p>
+                        <button type="button" onClick={viewing.onClose} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#FFB21A] px-3.5 text-sm font-bold text-[#172554] transition hover:bg-[#FF8C00] focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                            <ArrowLeft size={15} aria-hidden="true" /> Back to my dashboard
+                        </button>
+                    </div>
+                )}
                 <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 lg:h-20 lg:px-8">
                     <div className="flex min-w-0 items-center gap-3">
                         <span className="lg:hidden">{badgeSmall}</span>

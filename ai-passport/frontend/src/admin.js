@@ -1325,7 +1325,7 @@ function payRow(p) {
     <td>${p.orderId ? `<b class="ad-oid">#${esc(p.orderId)}</b>` : '<b>—</b>'}<small>${esc(itemOf(p))}</small></td>
     <td><b>${inr(p.amount)}</b>${p.payment?.fee != null ? `<small>Fee ${inr2(p.payment.fee)}</small>` : ''}</td>
     <td>${m ? esc(m) : '<small>—</small>'}</td>
-    <td>${payTag(p.paymentStatus)}${p.paidVia ? `<small>via ${p.paidVia === 'webhook' ? 'Razorpay webhook' : 'checkout page'}</small>` : ''}</td>
+    <td>${payTag(p.paymentStatus)}${p.paidVia ? `<small>via ${p.paidVia === 'webhook' ? 'Razorpay webhook' : p.paidVia === 'reconcile' ? 'Razorpay check' : 'checkout page'}</small>` : ''}</td>
     <td><button type="button" class="ad-btn" data-details>Details</button></td>
   </tr>`;
 }
@@ -1434,7 +1434,7 @@ function paymentHtml(d) {
       kv('Order ID', o.orderId ? '#' + o.orderId : 'Not created — payment not completed') +
         kv('Items', itemOf(o)) +
         kv('Order status', LABEL[o.stage] || cap(o.stage)) +
-        kv('Confirmed by', o.paidVia === 'webhook' ? 'Razorpay webhook' : o.paidVia === 'checkout' ? 'Checkout page' : '') +
+        kv('Confirmed by', o.paidVia === 'webhook' ? 'Razorpay webhook' : o.paidVia === 'checkout' ? 'Checkout page' : o.paidVia === 'reconcile' ? 'Razorpay check (found paid later)' : '') +
         kv('Started', fmtFull(o.createdAt)) +
         kv('Paid', fmtFull(o.paidAt))
     )}
@@ -2865,11 +2865,12 @@ $('#bulkGo')?.addEventListener('click', async () => {
   }
 });
 
-/* ---------- stock: cards, passports and badges (a kit is one of each), typed in Settings, taken off as orders are packed ---------- */
+/* ---------- stock: cards, passports, badges and packing boxes (a kit is one of each), typed in Settings, taken off as orders are packed ---------- */
 const STOCK_ITEMS = [
   ['cards', 'Cards', '<rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18M7 15h4" />'],
   ['passports', 'Passports', '<rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M9 17h6" />'],
   ['badges', 'Badges', '<circle cx="12" cy="9" r="5" /><path d="m9 13.5-1.500 7L12 18l4.500 2.500-1.500-7" />'],
+  ['boxes', 'Boxes', '<path d="M2 4h20v4H2z" /><path d="M4 8v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8M10 12h4" />'], // the packing box a kit is sent in
 ];
 const STOCK_STATE = { ok: 'In stock', low: 'Low', out: 'Out of stock', none: 'Not counted' };
 let stock = { tracked: false, kits: null, low: 10, items: {}, lowItems: [], log: [], logMore: false, lastCount: null };
@@ -2894,7 +2895,7 @@ function paintStock() {
     document.querySelectorAll('#stockForm [data-stock]').forEach((el) => (el.value = items[el.dataset.stock] ?? ''));
     $('#stockLow').value = low;
   }
-  // the Overview: the three parts, then the log
+  // the Overview: the four parts, then the log
   const sum = $('#stkSum');
   sum.textContent = stock.tracked ? `Enough for ${plural(stock.kits, 'kit')}` : 'Not counted yet';
   sum.dataset.state = !stock.tracked ? 'none' : !stock.kits ? 'out' : lowItems.length ? 'low' : 'ok';
@@ -2925,7 +2926,7 @@ function paintStock() {
   };
   $('#stkLogRows').innerHTML = stock.log.length
     ? stock.log.map((e) => `<tr><td>${esc(fmt(e.at))}</td><td>${what(e)}</td>${STOCK_ITEMS.map(([k]) => cell(e, k)).join('')}</tr>`).join('')
-    : '<tr><td colspan="5" class="ad-empty">Nothing yet. The log starts when you save the counts in Settings, then adds a line for every packed order.</td></tr>';
+    : `<tr><td colspan="${2 + STOCK_ITEMS.length}" class="ad-empty">Nothing yet. The log starts when you save the counts in Settings, then adds a line for every packed order.</td></tr>`;
   $('#stkLogMore').hidden = !stock.logMore;
 }
 $('#stkLogMore')?.addEventListener('click', () => {

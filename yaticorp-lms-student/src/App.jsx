@@ -173,7 +173,7 @@ const TeacherDepartment = React.lazy(() => import('./teacher/pages/Department'))
 const TeacherNotices = React.lazy(() => import('./teacher/pages/Notices'));
 const TeacherExamManagement = React.lazy(() => import('./teacher/exams'));
 const TeacherAcademic = React.lazy(() => import('./teacher/academic'));
-// Institution (Campus): the student's admission, attendance — marks, exams, fees and feedback coming soon.
+// Institution (Campus): the student's admission, attendance, results, exam applications, fees and feedback.
 const Institution = React.lazy(() => import('./campus/Institution'));
 const teacherPage = (Page) => <React.Suspense fallback={<YatiLoader label="Loading this page" />}><Page /></React.Suspense>;
 // Where a teacher without an AI card starts (2026-11-14): their classes — Attendance, which says when the HOD

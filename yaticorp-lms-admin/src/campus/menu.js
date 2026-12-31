@@ -1,7 +1,7 @@
 /**
  * Campus's menu (2026-11-14): the sidebar's Campus dropdown (layouts/OrgAdminLayout.jsx) and,
  * on phones and tablets where there is no sidebar, the strip on top of every Campus page
- * (CampusLayout.jsx). `soon`: locked for now, shown greyed with a lock.
+ * (CampusLayout.jsx). `soon: true` on an item locks it: shown greyed with a lock (none are, since 2026-12-31).
  * No Overview (2026-11-14): the organization's Dashboard is that. Courses, X3 Ranking and
  * Extra-curricular sit in here too, out of the main menu, while Campus is on (`outside`: their own
  * pages, not under /organization/campus).
@@ -19,11 +19,11 @@ export const CAMPUS_ITEMS = [
     { to: '/organization/courses', label: 'Courses', icon: BookOpen, outside: true },
     { to: '/organization/360-activities', label: 'X3 Ranking', icon: Orbit, outside: true, ranking: true },
     { to: '/organization/ncc-nss', label: 'Extra-curricular', icon: Shield, outside: true },
-    // Locked for now (2026-11-14): shown greyed with a lock.
-    { to: `${CAMPUS_HOME}/internal-marks`, label: 'Internal marks', icon: ClipboardList, soon: true },
-    { to: `${CAMPUS_HOME}/fees`, label: 'Fees', icon: Wallet, soon: true },
-    { to: `${CAMPUS_HOME}/exam-board`, label: 'Examination', icon: Landmark, soon: true },
-    { to: `${CAMPUS_HOME}/feedback`, label: 'Feedback', icon: MessageSquareText, soon: true },
+    // Opened 2026-12-31 (locked from 2026-11-14): what fills the student's Result, Exam application, Fees and Feedback tabs.
+    { to: `${CAMPUS_HOME}/internal-marks`, label: 'Internal marks', icon: ClipboardList },
+    { to: `${CAMPUS_HOME}/fees`, label: 'Fees', icon: Wallet },
+    { to: `${CAMPUS_HOME}/exam-board`, label: 'Examination', icon: Landmark },
+    { to: `${CAMPUS_HOME}/feedback`, label: 'Feedback', icon: MessageSquareText },
     { to: `${CAMPUS_HOME}/alumni`, label: 'Alumni', icon: GraduationCap }
 ];
 /**
@@ -41,10 +41,10 @@ const STAFF = {
     timetable: { to: `${CAMPUS_HOME}/timetable`, label: 'Timetable', icon: CalendarRange },
     attendance: { to: `${CAMPUS_HOME}/attendance`, label: 'Attendance', icon: CalendarCheck },
     announcements: { to: `${CAMPUS_HOME}/announcements`, label: 'Announcements', icon: Megaphone },
-    internals: { to: `${CAMPUS_HOME}/internal-marks`, label: 'Internal marks', icon: ClipboardList, soon: true },
-    fees: { to: `${CAMPUS_HOME}/fees`, label: 'Fees', icon: Wallet, soon: true },
-    board: { to: `${CAMPUS_HOME}/exam-board`, label: 'Examination', icon: Landmark, soon: true },
-    feedback: { to: `${CAMPUS_HOME}/feedback`, label: 'Feedback', icon: MessageSquareText, soon: true }
+    internals: { to: `${CAMPUS_HOME}/internal-marks`, label: 'Internal marks', icon: ClipboardList },
+    fees: { to: `${CAMPUS_HOME}/fees`, label: 'Fees', icon: Wallet },
+    board: { to: `${CAMPUS_HOME}/exam-board`, label: 'Examination', icon: Landmark },
+    feedback: { to: `${CAMPUS_HOME}/feedback`, label: 'Feedback', icon: MessageSquareText }
 };
 const pick = (...keys) => keys.map((k) => STAFF[k]);
 export const CAMPUS_STAFF_MENUS = {

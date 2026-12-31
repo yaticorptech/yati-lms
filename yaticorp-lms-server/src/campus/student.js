@@ -9,6 +9,8 @@
  *   DELETE /exams/:id/apply          withdraw an application not yet decided
  *   GET    /exams/:id/hall-ticket    the admit card, once released and the application approved
  *   POST   /feedback/:id             give feedback { subjectId?, answers: [] }
+ *   POST   /fees/pay                 pay a fee online { feeId | examId } → the order for Razorpay Checkout (./feePayments.js)
+ *   POST   /fees/pay/verify          { razorpay_order_id, razorpay_payment_id, razorpay_signature } → recorded, with a receipt
  *   GET    /marks-cards              my published marks cards (the profile shows them)
  *
  * Only the student's own record, from the signed-in account.
@@ -17,6 +19,7 @@ const express = require('express');
 const User = require('../models/User');
 const Organization = require('../organizations/models/Organization');
 const C = require('./core');
+const feePayments = require('./feePayments');
 
 const { same, str } = C;
 const bad = (res, message) => res.status(400).json({ message });
@@ -127,7 +130,8 @@ router.get('/dashboard', safe(async (req, res) => {
             : [{ subjectId: null, name: f.title, done: given.some((g) => same(g.f, f._id)) }]
     }));
 
-    const fees = C.feesOf(campus, u);
+    // online: whether a fee can be paid here, through Razorpay (./feePayments.js); otherwise only at the office.
+    const fees = { ...C.feesOf(campus, u), online: Boolean(feePayments.modeFor(a.org)) };
     const recent = [...(c.attendance || [])].sort((x, y) => `${y.d}${y.p}`.localeCompare(`${x.d}${x.p}`)).slice(0, 12)
         .map((r) => ({ date: r.d, period: r.p, present: r.ok, excused: !r.ok && Boolean(r.x), remedial: Boolean(r.r), subject: subjects.find((s) => same(s._id, r.s))?.name || 'Subject' }));
 
@@ -226,6 +230,23 @@ router.get('/exams/:id/hall-ticket', safe(async (req, res) => {
     if (app?.status !== 'approved') return bad(res, 'Your admit card comes once your application is approved.');
     res.json(hallTicket(a.org, a.campus, a.exam, a.user));
 }));
+
+/**
+ * Pay a fee online (Razorpay, ./feePayments.js): the order for one fee's balance, then its check. Only the
+ * signed-in student's own fees; the amount is worked out here, never taken from the browser.
+ */
+const payFee = (step) => async (req, res) => {
+    try {
+        const a = await access(req.user._id, { 'campus.payments': 1, 'campus.applications': 1 });
+        if (!a.available || !a.admitted) return res.status(403).json({ message: 'Your institution’s dashboard is not open to you.' });
+        res.json(await step({ user: a.user, org: a.org, campus: a.campus, body: req.body || {} }));
+    } catch (error) {
+        if (!error.status) console.error('[campus] fee payment failed:', req.originalUrl, error.message);
+        res.status(error.status || 500).json({ message: error.status ? error.message : 'Something went wrong. If money was taken, press Pay again: it will be found and recorded.' });
+    }
+};
+router.post('/fees/pay', payFee(feePayments.start));
+router.post('/fees/pay/verify', payFee(feePayments.confirm));
 
 router.post('/feedback/:id', safe(async (req, res) => {
     const a = await access(req.user._id, { 'campus.feedback': 1 });

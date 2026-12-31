@@ -152,7 +152,6 @@ const CampusSoon = React.lazy(() => import('./campus/Soon'));
 const CampusAnnouncements = React.lazy(() => import('./campus/pages/Announcements'));
 const CampusAlumni = React.lazy(() => import('./campus/pages/Alumni'));
 const CampusStudents = React.lazy(() => import('./campus/pages/Students'));
-const CampusLockedPreview = React.lazy(() => import('./campus/LockedPreview'));
 const CampusInternals = React.lazy(() => import('./campus/pages/Internals'));
 const CampusFees = React.lazy(() => import('./campus/pages/Fees'));
 const CampusExamBoard = React.lazy(() => import('./campus/pages/ExamBoard'));
@@ -210,10 +209,10 @@ function App() {
           <Route path="overview" element={<CampusOverview />} />
           <Route path="subjects/*" element={<CampusSubjects />} />
           <Route path="timetable/*" element={<CampusTimetable />} />
-          <Route path="internal-marks" element={<CampusLockedPreview title="Internal marks"><CampusInternals /></CampusLockedPreview>} />
-          <Route path="fees" element={<CampusLockedPreview title="Fees"><CampusFees /></CampusLockedPreview>} />
-          <Route path="exam-board" element={<CampusLockedPreview title="Examination"><CampusExamBoard /></CampusLockedPreview>} />
-          <Route path="feedback" element={<CampusLockedPreview title="Feedback"><CampusFeedback /></CampusLockedPreview>} />
+          <Route path="internal-marks" element={<CampusInternals />} />
+          <Route path="fees" element={<CampusFees />} />
+          <Route path="exam-board" element={<CampusExamBoard />} />
+          <Route path="feedback" element={<CampusFeedback />} />
           <Route path="admission-requests" element={<Navigate to="/organization/campus/admissions?tab=requests" replace />} />
           <Route path="announcements" element={<CampusAnnouncements />} />
           <Route path="alumni" element={<CampusAlumni />} />
