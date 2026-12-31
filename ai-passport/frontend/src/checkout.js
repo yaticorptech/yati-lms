@@ -3,8 +3,6 @@
 // Without it, the order is saved in this browser and shows up in "Track order" on the main site.
 
 import { lenis, scrollToTop, scrollToEl } from './motion.js';
-import { runGiftCountdown } from './offer.js';
-import { renderClubCard, cardPhoto } from './clubcard.js';
 
 // This script rearranges the page as it starts (drop-downs, moved notes, filled lists). If it ever runs a second time
 // on the same page — the dev server swaps in an edited copy without reloading — everything would be added twice.
@@ -17,19 +15,6 @@ if (document.body.dataset.checkoutStarted) {
 document.body.dataset.checkoutStarted = '1';
 
 const $ = (s) => document.querySelector(s);
-// /sheru-bhai-checkout: this checkout in the Sheru Bhai Club theme (lib/variants.js adds body.sb). The visitor came from
-// the card maker (/sheru-bhai): the Sheru Bhai Club Card is always included (not a time-limited gift), the bill shows it as
-// the second item, and the name + photo they chose there (localStorage 'sb-card') make their card as soon as they've paid.
-const SB = document.body.classList.contains('sb');
-const SB_HOME = '/sheru-bhai';
-function sbCard() {
-  try {
-    const v = JSON.parse(localStorage.getItem('sb-card') || 'null');
-    return v && typeof v.name === 'string' && typeof v.photo === 'string' ? v : null;
-  } catch {
-    return null;
-  }
-}
 // What is being bought: the Yaticorp X3 kit (default), or a plan from the pricing section (?plan=teacher-pro …).
 // Prices here are only for display — the server charges its own price for the plan (see PLANS in server.js).
 const PLANS = {
@@ -1318,6 +1303,7 @@ new MutationObserver(() => {
 let paying = false; // Razorpay window is open
 let currentRzp = null;
 let currentRzpOrder = null;
+let currentPay = null; // { rid, key, base }: what is needed to ask the server later whether that order was paid
 
 function loadRazorpay() {
   return new Promise((resolve, reject) => {
@@ -1344,11 +1330,54 @@ const fail = (text) => {
   msg.textContent = text;
 };
 function cancelledPayment(reason = 'cancelled') {
+  if (orderDone) return;
+  const wasOpen = paying; // (closing the window from here can also call this through Razorpay: report it once)
   paying = false;
   setBusy(false);
-  if (currentRzpOrder) api('/api/orders/payment-failed', { razorpayOrderId: currentRzpOrder, reason }).catch(() => {});
+  if (payLeaveDlg.open) payLeaveDlg.close();
+  if (currentRzpOrder && wasOpen) api('/api/orders/payment-failed', { razorpayOrderId: currentRzpOrder, reason }).catch(() => {});
   // the window closing does not prove that no money moved: a UPI payment can still be approved in the customer's app
-  fail('Payment not completed. If money has left your account, please do not pay again — your order will be confirmed on WhatsApp within a few minutes. If not, tap “Pay” to try again.');
+  fail('Payment not completed. If money has left your account, please do not pay again — we are checking, and your order will be confirmed here or on WhatsApp within a few minutes. If not, tap “Pay” to try again.');
+  watchPayment(currentPay);
+}
+
+// After the payment window closes without an answer the money can still arrive: a UPI payment approved in the
+// customer's app, or one the bank confirms late. The page asks the server about that order for three minutes and
+// shows the usual "payment successful" screen as soon as it is paid — also when the customer has opened the payment
+// window again in the meantime (so nobody pays twice). What it needs is kept in this tab (sessionStorage) from the
+// moment the window opens, so a page that was reloaded on the way back from a UPI app carries on (see the end).
+const WATCH_KEY = 'x3-pay-watch';
+const WATCH_MS = 3 * 60e3;
+const watching = new Set();
+const forgetPay = () => {
+  try {
+    sessionStorage.removeItem(WATCH_KEY);
+  } catch {}
+};
+function watchPayment(w) {
+  if (!w?.rid || !w.key || watching.has(w.rid)) return;
+  watching.add(w.rid);
+  const until = Date.now() + WATCH_MS;
+  const ask = async () => {
+    if (orderDone) return;
+    let s = null;
+    try {
+      s = await api('/api/orders/status', { razorpayOrderId: w.rid, key: w.key });
+    } catch {}
+    if (orderDone) return;
+    if (s?.paid) {
+      paying = false;
+      setBusy(false);
+      showDone({ ...w.base, id: s.orderId, paymentId: s.paymentId, total: s.amount, paid: true });
+      try {
+        currentRzp?.close(); // a second payment window, if one is open
+      } catch {}
+      return;
+    }
+    if (Date.now() < until) return setTimeout(ask, 5000);
+    watching.delete(w.rid);
+  };
+  ask();
 }
 
 /* ---------- step 2: review everything before paying ---------- */
@@ -1742,10 +1771,10 @@ $('#editDetails').addEventListener('click', () => setStep(1));
 // ---------- Data & consent (DPDP Act, 2023) ----------
 // The order summary says what the details are used for and asks for consent with a box that starts unticked.
 // The server checks it again.
-const CONSENT_NOTICE = SB ? 'sheru-checkout-2026-12-16' : 'checkout-2026-12-14'; // the notice shown (no date of birth, no age question; the Sheru route adds the card's name and photo)
+const CONSENT_NOTICE = 'checkout-2026-12-14'; // the notice shown (no date of birth, no age question)
 const dpAgree = $('#dpAgree');
 function dpSync() {
-  $('#dpWhat').textContent = (STUDENT ? 'your name, mobile number and address, and the student’s name and school or college' : 'your name, mobile number and address') + (SB ? ', and the name and photo for your Sheru Bhai Club Card' : '');
+  $('#dpWhat').textContent = STUDENT ? 'your name, mobile number and address, and the student’s name and school or college' : 'your name, mobile number and address';
 }
 // returns the box to fix, or null when everything is in order
 function dpCheck() {
@@ -1815,22 +1844,19 @@ form.addEventListener('submit', async (e) => {
   let start;
   try {
     const student = STUDENT ? studentDetails() : undefined;
-    start = await api('/api/orders/create', { qty, plan: PLAN_KEY, customer: data, consent: dpData(), draftToken, ...(student ? { student } : {}), ...(PACK ? { pack: PACK.key } : {}), ...(couponOff() ? { coupon: coupon.code } : {}), ...(SB ? { source: 'sheru-bhai' } : {}) });
+    start = await api('/api/orders/create', { qty, plan: PLAN_KEY, customer: data, consent: dpData(), draftToken, ...(student ? { student } : {}), ...(PACK ? { pack: PACK.key } : {}), ...(couponOff() ? { coupon: coupon.code } : {}) });
   } catch (err) {
     setBusy(false);
     return fail(err.message);
   }
   const fullPhone = (data.dial || '+91') + data.phone;
   const { dial: _dial, ...rest } = data;
-  // the Sheru Bhai Club Card is made out to the student on the student route, otherwise to the buyer
-  const st = STUDENT ? studentDetails() : null;
-  const cardName = st ? `${st.firstName} ${st.lastName}`.trim() : data.name;
-  const base = { qty, item: PLAN.kit ? 'YaticorpX3' : `${PLAN.name} plan`, ...(PACK ? { offerName: PACK.name.replace(/\bX3\s+/g, '') } : {}), customer: { ...rest, phone: fullPhone }, cardName };
+  const base = { qty, item: PLAN.kit ? 'YaticorpX3' : `${PLAN.name} plan`, ...(PACK ? { offerName: PACK.name.replace(/\bX3\s+/g, '') } : {}), customer: { ...rest, phone: fullPhone } };
 
   // payments not configured on the server (test setup): the order is saved straight away
   if (!start.payment) {
     setBusy(false);
-    return showDone({ ...base, id: start.orderId, total: start.amount, paid: false, cardToken: start.cardToken });
+    return showDone({ ...base, id: start.orderId, total: start.amount, paid: false });
   }
 
   // 2) Razorpay window
@@ -1841,6 +1867,10 @@ form.addEventListener('submit', async (e) => {
     return fail(err.message);
   }
   currentRzpOrder = start.payment.razorpayOrderId;
+  currentPay = { rid: start.payment.razorpayOrderId, key: start.payment.statusKey, base };
+  try {
+    sessionStorage.setItem(WATCH_KEY, JSON.stringify({ ...currentPay, at: Date.now() }));
+  } catch {}
   const rzp = new window.Razorpay({
     key: start.payment.keyId,
     order_id: start.payment.razorpayOrderId,
@@ -1861,16 +1891,18 @@ form.addEventListener('submit', async (e) => {
     handler: async (resp) => {
       // 3) the server verifies the signature and only then creates the order ID
       paying = false;
+      if (payLeaveDlg.open) payLeaveDlg.close();
       try {
         const v = await api('/api/orders/verify', resp);
-        showDone({ ...base, id: v.orderId, paymentId: v.paymentId, total: v.amount, paid: true, cardToken: v.cardToken });
+        showDone({ ...base, id: v.orderId, paymentId: v.paymentId, total: v.amount, paid: true });
       } catch {
         fail(`Payment received but we couldn't confirm it yet. Please contact Yaticorp X3 support with payment ID ${resp.razorpay_payment_id}.`);
       } finally {
         setBusy(false);
       }
     },
-    modal: { ondismiss: () => cancelledPayment('cancelled') },
+    // the close button asks first ("are you sure?"), and the Back button is left to this page, which asks too (below)
+    modal: { confirm_close: true, handleback: false, ondismiss: () => cancelledPayment('cancelled') },
   });
   rzp.on('payment.failed', (r) => {
     msg.className = 'co-msg is-error';
@@ -1900,6 +1932,8 @@ const firstName = (o) => String(o.customer?.name || '').trim().split(/\s+/)[0] |
 
 function showDone(order, opts = {}) {
   orderDone = true;
+  forgetPay();
+  if (payLeaveDlg.open) payLeaveDlg.close();
   $('#goBack').hidden = true; // the order is placed: nothing to go back to
   $('#ofChoose').hidden = true;
   $('#ofAfter').hidden = true;
@@ -1918,7 +1952,6 @@ function showDone(order, opts = {}) {
   $('#doneId').dataset.id = order.id;
   // what was bought, as the cart named it: "Yaticorp X3 Duo Pack", "Yaticorp X3 Student Kit + Parent Kit"
   $('#doneItems').textContent = order.item && order.item !== 'YaticorpX3' ? `${order.item} · lifetime` : order.offerName ? `Yaticorp X3 ${order.offerName}` : `Yaticorp X3 × ${order.qty}`;
-  if (SB) $('#doneItems').textContent += ' + Sheru Bhai Club Card';
   $('#doneTotal').textContent = inr(order.total) + (isForeign() ? ` (≈ ${money(order.total)})` : ''); // what was charged, in rupees
   const c = order.customer;
   $('#doneAddr').textContent = [c.address, c.area, c.district, `${c.state} ${c.pin}`].map((x) => String(x || '').replace(/[\s,]+$/, '').trim()).filter(Boolean).join(', ');
@@ -1935,7 +1968,6 @@ function showDone(order, opts = {}) {
     document.querySelector('#doneTotal').previousElementSibling.textContent = 'Total';
   }
   $('#doneTrack').href = `/track?q=${encodeURIComponent(order.id)}`;
-  clubCardStart(order); // the free Sheru Bhai Club Card: name + photo, then the card to download and share
   scrollToTop();
   document.title = `Order ${order.id} confirmed — Yaticorp X3`;
   if (!opts.restore) {
@@ -2028,8 +2060,9 @@ function celebrate() {
 /* ---------- leaving the checkout: confirm first ---------- */
 let orderDone = false;
 let allowLeave = false;
-let pendingDest = SB ? SB_HOME : '/#pricing';
+let pendingDest = '/#pricing';
 const leaveDlg = $('#leaveDlg');
+const payLeaveDlg = $('#payLeaveDlg');
 function askLeave(dest) {
   // the order is done, or nothing has been filled in yet: nothing to lose, so leave straight away.
   // Otherwise ask ("Cancel checkout?") first.
@@ -2072,19 +2105,31 @@ $('#leaveGo').addEventListener('click', () => {
 leaveDlg.addEventListener('click', (e) => {
   if (e.target === leaveDlg) leaveDlg.close(); // click outside = stay
 });
+// "Cancel this payment?" — shown over the payment window (a modal dialog sits above everything on the page)
+$('#payLeaveStay').addEventListener('click', () => payLeaveDlg.close());
+$('#payLeaveGo').addEventListener('click', () => {
+  payLeaveDlg.close();
+  try {
+    currentRzp?.close();
+  } catch {}
+  cancelledPayment('cancelled');
+});
+payLeaveDlg.addEventListener('click', (e) => {
+  if (e.target === payLeaveDlg) payLeaveDlg.close(); // click outside = carry on paying
+});
 // browser / phone Back button: keep one extra history entry so Back lands here first
 history.pushState({ checkout: true }, '', location.href);
 window.addEventListener('popstate', () => {
   if (paying) {
+    // Back while the payment window is open used to cancel the payment at once — also for someone coming back from
+    // their UPI app after paying. It asks first now, and says not to cancel a payment that was already approved.
     history.pushState({ checkout: true }, '', location.href);
-    try {
-      currentRzp?.close();
-    } catch {}
-    cancelledPayment('cancelled');
+    if (!payLeaveDlg.open) payLeaveDlg.showModal();
+    $('#payLeaveStay').focus();
     return;
   }
   if (orderDone) {
-    window.location.replace(SB ? SB_HOME : '/');
+    window.location.replace('/');
     return;
   }
   if (allowLeave) {
@@ -2098,7 +2143,7 @@ window.addEventListener('popstate', () => {
   if (CHOOSER && !leaveDlg.open && PICKING && !PICK_FIRST) return closePacks();
   if (CHOOSER && !leaveDlg.open && STUDENT && step === 1) return openPacks();
   if (step > 0 && !leaveDlg.open) return setStep(step - 1);
-  askLeave(cameFrom() || (SB ? SB_HOME : '/#pricing'));
+  askLeave(cameFrom() || '/#pricing');
 });
 // closing / refreshing the tab with details typed in
 const FORM_FIELDS = () => [...document.querySelectorAll('#coForm input:not([type=checkbox]), #coForm select')];
@@ -2466,6 +2511,16 @@ $('#doneHome').addEventListener('click', (e) => {
     else history.replaceState(null, '', location.pathname); // stale link: show a fresh checkout
   }
 }
+// The page was reloaded while a payment was open (a phone often does that on the way back from a UPI app): ask about
+// that order again, and show the success screen if it was paid. Half an hour later it is no longer looked for.
+if (!orderDone) {
+  let w = null;
+  try {
+    w = JSON.parse(sessionStorage.getItem(WATCH_KEY) || 'null');
+  } catch {}
+  if (w && Date.now() - w.at < 30 * 60e3) watchPayment(w);
+  else forgetPay();
+}
 
 // student route: the page opens on the student verification step
 if (STUDENT && !orderDone) setStep(0);
@@ -2473,46 +2528,6 @@ if (STUDENT && !orderDone) setStep(0);
 // everything is in place for the chosen offer: show the page (it stays hidden until now, so a refresh never flashes
 // the default delivery form before the right one)
 requestAnimationFrame(() => document.documentElement.classList.add('co-ready'));
-
-/* ---------- 4-hour gift offer: "Order within 3:59:12 and get a Sheru Bhai Club Card" ---------- */
-// The 4 hours start on the visitor's first visit (kept in this browser). When they run out the line goes away
-// and does not start again. For now it is only a message; the order does not record the gift yet.
-// "Order within 3:59:59 and get a free Sheru Bhai Club Card" (settings from Admin → Offer; see offer.js)
-// the Sheru Bhai route: the card is part of the order, so no countdown — "Includes the Sheru Bhai Club Card"
-if (SB) {
-  document.querySelectorAll('[data-sb]').forEach((el) => { el.hidden = false; });
-  document.querySelectorAll('.co-gift[data-gift]').forEach((el) => el.remove());
-  document.querySelectorAll('.gift-note[data-gift]').forEach((el) => {
-    el.removeAttribute('data-gift');
-    el.hidden = false;
-    el.querySelector('span').innerHTML = 'Includes the <strong>Sheru Bhai Club Card</strong>, printed and delivered with your kit';
-  });
-  ['#coLogo', '#coBack'].forEach((sel) => $(sel)?.setAttribute('href', SB_HOME));
-  $('#coLogo')?.setAttribute('aria-label', 'Sheru Bhai');
-  // their own card (blurred) as the second item's picture
-  const mine = sbCard();
-  if (mine) {
-    renderClubCard({ name: mine.name, memberId: `SBC ${new Date().getFullYear()} ••••`, since: sbSince(), photo: mine.photo })
-      .then((blob) => createImageBitmap(blob))
-      .then((bmp) => {
-        // a small picture only (the full card unlocks after payment)
-        const cv = document.createElement('canvas');
-        cv.width = 128;
-        cv.height = 80;
-        cv.getContext('2d').drawImage(bmp, 0, 0, 128, 80);
-        const img = $('#sbItemImg');
-        img.src = cv.toDataURL('image/jpeg', 0.8);
-        img.classList.add('is-mine');
-      })
-      .catch(() => {});
-  }
-}
-function sbSince() {
-  const d = new Date();
-  return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
-}
-runGiftCountdown(document.querySelectorAll('[data-gift]'), document.querySelectorAll('.gift-clock'));
-
 
 /* ---------- The offers page cart (like a food-delivery app) ----------
    Add to cart drops the offer into a bar at the bottom of the screen: a picture of the kits flies down into it, the
@@ -2714,221 +2729,6 @@ function stepCart(key, by) {
     CART = CART.filter((_, i) => i !== CART.lastIndexOf(key));
   }
   syncCart();
-}
-
-/* ---------- Sheru Bhai Club Card (after the order): name → photo → the card, to download and share ----------
-   The server keeps the name and photo with the order (Admin → Club cards prints the physical card) and gives the
-   member ID and "member since". The card is drawn here on the blank card art (/club/card-template.jpg, 1536×960).
-   Everything is function declarations: showDone can run while the page is still loading (a refreshed success page). */
-function clubCardStart(order) {
-  const sec = $('#clubCard');
-  if (!sec || !order?.cardToken || !order.id) return;
-  const cc = clubCardStart.s || (clubCardStart.s = {});
-  Object.assign(cc, { order, members: ['Member'], cards: new Map(), slot: 0, name: '', photo: null, blob: null, url: '' });
-  if (!clubCardStart.bound) {
-    clubCardStart.bound = true;
-    ccBind(cc);
-  }
-  sec.hidden = false;
-  ccSelect(cc, 0);
-  // the order's members (one card each) and any cards already made (a refresh, or a second visit)
-  fetch(`/api/club-card?orderId=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.cardToken)}`, { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => {
-      if (!d) return;
-      cc.members = d.members?.length ? d.members : ['Member'];
-      (d.cards || []).forEach((c) => cc.cards.set(c.slot, c));
-      ccSelect(cc, 0);
-      if (SB && !cc.cards.has(0)) ccFromSheru(cc);
-    })
-    .catch(() => {});
-}
-function ccMany(cc) { return cc.members.length > 1; }
-function ccWho(cc, slot = cc.slot) { return cc.members[slot] || `Member ${slot + 1}`; }
-function ccErr(id, text) {
-  const el = $(id);
-  el.textContent = text || '';
-  el.closest('.cc-step')?.classList.toggle('has-err', Boolean(text));
-}
-function ccChips(cc) {
-  const box = $('#ccMembers');
-  box.hidden = !ccMany(cc);
-  if (box.hidden) return;
-  box.innerHTML = cc.members.map((m, i) => {
-    const c = cc.cards.get(i);
-    return `<button type="button" class="cc-chip${i === cc.slot ? ' is-on' : ''}${c ? ' is-done' : ''}" data-slot="${i}" aria-pressed="${i === cc.slot}">${c ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>' : `<i>${i + 1}</i>`}<span><small>${m}</small>${c ? c.name.split(' ')[0] : 'Not made yet'}</span></button>`;
-  }).join('');
-}
-// open one member's card: the finished card if it is made, otherwise its name step
-function ccSelect(cc, slot) {
-  cc.slot = slot;
-  cc.photo = null;
-  $('#ccPrev').hidden = true;
-  $('#ccPrev').removeAttribute('src');
-  $('.cc-drop').classList.remove('has-photo');
-  $('#ccDropT b').textContent = 'Add a photo';
-  ccErr('#ccNameErr');
-  ccErr('#ccPhotoErr');
-  ccChips(cc);
-  const c = cc.cards.get(slot);
-  if (c) return ccShow(cc, c);
-  $('#ccNameLabel').textContent = ccMany(cc) ? `Name on ${ccWho(cc)}'s card` : 'Name on the card';
-  $('#ccNameIn').value = slot === 0 ? cc.order.cardName || cc.order.customer?.name || '' : '';
-  $('#ccNameIn').placeholder = ccMany(cc) ? `${ccWho(cc)}'s full name` : 'Full name';
-  ccStep('name', cc);
-}
-function ccStep(which, cc = clubCardStart.s) {
-  $('#ccStepName').hidden = which !== 'name';
-  $('#ccStepPhoto').hidden = which !== 'photo';
-  $('#ccStepReady').hidden = which !== 'ready';
-  const step = which === 'name' ? 'Step 1 of 2' : which === 'photo' ? 'Step 2 of 2' : '';
-  const many = cc && ccMany(cc);
-  $('#ccProg').textContent = which === 'ready'
-    ? (many ? `${cc.cards.size} of ${cc.members.length} ready` : 'Ready')
-    : many ? `${ccWho(cc)} · ${step}` : step;
-  $('#clubCard').classList.toggle('is-ready', which === 'ready' && (!many || cc.cards.size === cc.members.length));
-}
-function ccBind(cc) {
-  $('#ccStepName').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = $('#ccNameIn').value.trim().replace(/\s+/g, ' ');
-    if (v.length < 2) return ccErr('#ccNameErr', 'Please enter the name for the card.'), $('#ccNameIn').focus();
-    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u.test(v)) return ccErr('#ccNameErr', 'Use letters only (no numbers or symbols).'), $('#ccNameIn').focus();
-    ccErr('#ccNameErr');
-    cc.name = v;
-    ccStep('photo', cc);
-    $('.cc-drop').focus?.();
-  });
-  $('#ccNameIn').addEventListener('input', () => ccErr('#ccNameErr'));
-  $('#ccFile').addEventListener('change', async () => {
-    const f = $('#ccFile').files?.[0];
-    $('#ccFile').value = '';
-    if (!f) return;
-    ccErr('#ccPhotoErr');
-    try {
-      cc.photo = await ccPhoto(f);
-      $('#ccPrev').src = cc.photo;
-      $('#ccPrev').hidden = false;
-      $('.cc-drop').classList.add('has-photo');
-      $('#ccDropT').querySelector('b').textContent = 'Change photo';
-    } catch (err) {
-      ccErr('#ccPhotoErr', err.message);
-    }
-  });
-  $('#ccBack').addEventListener('click', () => ccStep('name', cc));
-  $('#ccMembers').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-slot]');
-    if (b) ccSelect(cc, Number(b.dataset.slot));
-  });
-  $('#ccNext').addEventListener('click', () => {
-    const next = cc.members.findIndex((_, i) => !cc.cards.has(i));
-    if (next >= 0) ccSelect(cc, next);
-    $('#clubCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('#ccNameIn').focus({ preventScroll: true });
-  });
-  $('#ccStepPhoto').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!cc.photo) return ccErr('#ccPhotoErr', 'Please add a photo for your card.');
-    const btn = $('#ccMake');
-    btn.disabled = true;
-    btn.classList.add('is-loading');
-    btn.textContent = 'Creating your card…';
-    try {
-      const c = await api('/api/club-card', { orderId: cc.order.id, token: cc.order.cardToken, slot: cc.slot, name: cc.name, photo: cc.photo });
-      await ccShow(cc, c);
-    } catch (err) {
-      ccErr('#ccPhotoErr', err.message);
-    } finally {
-      btn.disabled = false;
-      btn.classList.remove('is-loading');
-      btn.textContent = 'Create my card';
-    }
-  });
-  $('#ccEdit').addEventListener('click', () => {
-    const card = cc.cards.get(cc.slot);
-    if (card) {
-      $('#ccNameLabel').textContent = ccMany(cc) ? `Name on ${ccWho(cc)}'s card` : 'Name on the card';
-      $('#ccNameIn').value = card.name;
-      cc.photo = card.photo;
-      $('#ccPrev').src = cc.photo;
-      $('#ccPrev').hidden = false;
-      $('.cc-drop').classList.add('has-photo');
-      $('#ccDropT').querySelector('b').textContent = 'Change photo';
-    }
-    ccStep('name', cc);
-    $('#ccNameIn').focus();
-  });
-  $('#ccShare').addEventListener('click', () => ccShare(cc));
-}
-// came from /sheru-bhai: the card they made there (name + photo) is made for real now, ready to download
-async function ccFromSheru(cc) {
-  const mine = sbCard();
-  if (!mine) return;
-  $('#ccNameIn').value = mine.name;
-  try {
-    const c = await api('/api/club-card', { orderId: cc.order.id, token: cc.order.cardToken, slot: 0, name: mine.name, photo: mine.photo });
-    await ccShow(cc, c);
-    try { localStorage.removeItem('sb-card'); } catch {}
-  } catch (err) {
-    ccErr('#ccNameErr', err.message); // e.g. the photo was refused: they make it again here
-  }
-}
-// the photo, cropped to the card's photo frame (clubcard.js)
-function ccPhoto(file) { return cardPhoto(file); }
-async function ccShow(cc, c) {
-  cc.cards.set(c.slot ?? 0, c);
-  cc.slot = c.slot ?? 0;
-  ccChips(cc);
-  const blob = await renderClubCard(c);
-  ccToDrive(cc, c, blob);
-  if (cc.url) URL.revokeObjectURL(cc.url);
-  cc.blob = blob;
-  cc.url = URL.createObjectURL(blob);
-  $('#ccCard').src = cc.url;
-  $('#ccDownload').href = cc.url;
-  $('#ccDownload').download = `sheru-bhai-club-card-${c.memberId.replace(/\s+/g, '-').toLowerCase()}.jpg`;
-  // a pack: on to the next member whose card is not made yet
-  const next = cc.members.findIndex((_, i) => !cc.cards.has(i));
-  $('#ccNext').hidden = next < 0;
-  if (next >= 0) $('#ccNext').textContent = `Next: ${ccWho(cc, next)}'s card →`;
-  ccStep('ready', cc);
-}
-// the drawn card is also kept in the team's Drive folder, for printing: sent once for each card, and again after an edit
-async function ccToDrive(cc, c, blob) {
-  if (c.inDrive || c.driveBusy) return;
-  c.driveBusy = true;
-  try {
-    const image = await new Promise((ok, no) => {
-      const fr = new FileReader();
-      fr.onload = () => ok(fr.result);
-      fr.onerror = no;
-      fr.readAsDataURL(blob);
-    });
-    for (let i = 0; i < 3 && !c.inDrive; i++) {
-      if (i) await new Promise((ok) => setTimeout(ok, 4000 * i));
-      try {
-        await api('/api/club-card/image', { orderId: cc.order.id, token: cc.order.cardToken, slot: c.slot ?? 0, image });
-        c.inDrive = true;
-      } catch {}
-    }
-  } catch {} finally {
-    c.driveBusy = false;
-  }
-}
-async function ccShare(cc) {
-  if (!cc.blob) return;
-  const text = `I just got my Sheru Bhai Club Card 🦁 with Yaticorp X3! ${location.origin}`;
-  const file = new File([cc.blob], $('#ccDownload').download || 'sheru-bhai-club-card.jpg', { type: 'image/jpeg' });
-  // phones: the share sheet, with the card attached (pick WhatsApp there)
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], text, title: 'Sheru Bhai Club Card' });
-    } catch {}
-    return;
-  }
-  // computers: save the card, then open WhatsApp with the message ready (attach the saved card there)
-  $('#ccDownload').click();
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
 // Opened from "Buy now" on the home page: the student offers show first (see PICK_FIRST). Last in the file, when

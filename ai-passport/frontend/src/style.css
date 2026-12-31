@@ -5032,8 +5032,6 @@ body::-webkit-scrollbar,
 }
 
 
-
-
 /* small additions for the new copy */
 .kit-lede b {
   color: var(--navy-800);
@@ -7354,7 +7352,6 @@ body::-webkit-scrollbar,
     flex-direction: row;
   }
 }
-
 
 
 /* ---------- Verification: phone scans the page-36 QR, wallet gets ₹1.5 lakh ---------- */
@@ -10391,7 +10388,6 @@ html.menu-open .nav .menu-btn {
 html.menu-open .nav .menu-btn span {
   background: var(--navy-800);
 }
-
 
 
 /* =====================================================================
@@ -13652,7 +13648,6 @@ td {
 }
 
 
-
 /* hero: quantity stepper + orange Order Now (replaces Look Inside / the blue button) */
 .hx-cta {
   align-items: center;
@@ -13786,7 +13781,6 @@ td {
     width: 100%;
   }
 }
-
 
 
 /* Who it's for: the four roots are clickable */
@@ -15494,8 +15488,6 @@ td {
     margin-top: 2px;
   }
 }
-
-
 
 
 /* =====================================================================
@@ -20080,7 +20072,6 @@ html[data-currency]:not([data-currency='INR']) .hxp .hxp-mrp {
 }
 
 
-
 /* Desktop: wider kit cards so each title and description sits on one line — the section uses more of the
    screen width, and the film gives the cards a bit more of the row */
 @media (min-width: 1100px) {
@@ -22388,7 +22379,6 @@ html[data-currency]:not([data-currency='INR']) .hxp .hxp-mrp {
   66% { box-shadow: 0 0 0 1px rgba(47, 94, 240, 0.08), 0 30px 60px -30px rgba(31, 58, 138, 0.55), 0 0 70px -4px rgba(124, 77, 255, 0.4); }
 }
 @media (prefers-reduced-motion: reduce) { .ready .mock { animation: none; } }
-
 
 
 /* Growth score card: X3 branding in the ring's centre, one quiet sweep running round the ring */
@@ -28100,97 +28090,16 @@ html[data-currency] .hxp1-mrp-w {
   .hx-pop.is-on .hx-pop-item, .hx-pop.is-on .hx-pop-item figcaption, .hx-pop.is-on .hx-pop-box, .hx-pop.is-on .hx-pop-glow { animation: none; }
 }
 
-
-/* Urgency above the Order now buttons: one timer strip ("80% off ends in 03:56:37", main.js).
-   Hero (white card), kit offer (navy panel) and the phone buy bar. */
-.urg { margin: 0 0 10px; }
-.urg-timer {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  margin: 0; padding: 7px 12px;
-  background: linear-gradient(180deg, #fff7ef, #ffeedd);
-  border: 1px solid #ffd5b0; border-radius: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  text-align: center;
-}
-.urg-timer small {
-  font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c; white-space: nowrap;
-}
-.urg-clock {
-  font: 800 21px/1 var(--f-sans); letter-spacing: 0.01em; color: #1d1206;
-  font-variant-numeric: tabular-nums;
-}
-
-/* kit offer: sits on the navy panel */
-.urg-kit { margin: 18px 0 12px; }
-
-@media (max-width: 400px) {
-  .urg-timer { padding: 6px 9px; }
-  .urg-clock { font-size: 18px; }
-}
-
 /* phone buy bar: one slim line across the top */
-.bb-urg { display: none; }
 @media (max-width: 899.98px) {
   .buy-bar { flex-wrap: wrap; row-gap: 8px; }
-  .bb-urg {
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    flex: 1 0 100%; order: -1; margin: -2px 0 0; padding: 6px 10px;
-    background: linear-gradient(90deg, #fff1e3, #ffe6cf); border-radius: 10px;
-    font: 700 12px/1.2 var(--f-sans); color: #7a3410; white-space: nowrap;
-  }
-  .bb-urg svg { width: 13px; height: 13px; flex: none; fill: #f07a12; }
-  .bb-urg b { font-weight: 800; color: #1d1206; font-variant-numeric: tabular-nums; }
-  .bb-urg i { font-style: normal; opacity: 0.5; }
   .hx-contact-fab.with-buy { bottom: calc(118px + env(safe-area-inset-bottom)); }
-}
-@media (max-width: 360px) {
-  .bb-urg { font-size: 11px; gap: 4px; }
-}
-
-/* Gift strip: "🎁 ORDER WITHIN 3:59:12 & GET A SHERU BHAI CLUB CARD" (replaces the 80% off countdown) */
-.urg[hidden], .bb-urg[hidden] { display: none !important; }
-.urg-timer { flex-wrap: wrap; row-gap: 2px; }
-.urg-gift { width: 20px; height: 20px; flex: none; color: #e0741b; }
-.urg-get b { color: #1d1206; }
-@media (max-width: 400px) {
-  .urg-timer { gap: 7px; }
-  .urg-gift { width: 17px; height: 17px; }
-}
-@media (max-width: 899.98px) {
-  .bb-urg .urg-gift { width: 14px; height: 14px; color: #e0741b; fill: none; }
-}
-@media (max-width: 360px) {
-  .bb-urg { font-size: 10.5px; }
-}
-
-/* phone bar: the gift line may run to two lines on narrow phones */
-@media (max-width: 899.98px) {
-  .bb-urg { white-space: normal; text-align: center; line-height: 1.3; }
 }
 
 /* Phone bar gift line, tidy: gift icon + text on the left (wraps to two even lines if it must),
    the countdown as a small navy chip on the right. WhatsApp sits clear above the taller bar. */
 @media (max-width: 899.98px) {
-  .bb-urg {
-    display: flex; align-items: center; justify-content: flex-start; gap: 8px;
-    padding: 7px 8px 7px 10px; text-align: left; white-space: normal;
-    font: 600 12px/1.3 var(--f-sans); color: #5a2a0c;
-  }
-  .bb-urg .urg-gift { width: 18px; height: 18px; flex: none; color: #e0741b; fill: none; }
-  .bb-urg-t { flex: 1 1 auto; min-width: 0; }
-  .bb-urg-t b { font-weight: 800; color: #1d1206; }
-  .bb-urg-c {
-    flex: none; display: inline-flex; align-items: baseline; gap: 3px;
-    padding: 4px 8px; border-radius: 8px; background: #14224f; color: #c9d3ee;
-    font: 600 10.5px/1 var(--f-sans); white-space: nowrap;
-  }
-  .bb-urg-c .urg-clock { font: 800 12.5px/1 var(--f-sans); color: #fff; letter-spacing: 0; font-variant-numeric: tabular-nums; }
   .hx-contact-fab.with-buy { bottom: calc(150px + env(safe-area-inset-bottom)); }
-}
-@media (max-width: 360px) {
-  .bb-urg { font-size: 11px; gap: 6px; }
-  .bb-urg-c { padding: 4px 6px; }
 }
 
 /* Desktop: the same floating order bar as on phones, shown from just after the hero until the footer (main.js
@@ -28217,23 +28126,6 @@ html[data-currency] .hxp1-mrp-w {
   .bb-now b { font: 800 22px/1 var(--f-sans); color: #2b1500; letter-spacing: -0.01em; }
   .bb-now s { font: 600 13px/1 var(--f-sans); color: rgba(43, 21, 0, 0.45); }
   .bb-now em { font: 800 11px/1 var(--f-sans); font-style: normal; color: #0f7a40; background: rgba(15, 122, 64, 0.1); padding: 4px 7px; border-radius: 999px; }
-  /* gift countdown in the middle */
-  .bb-urg {
-    display: flex; align-items: center; gap: 10px; order: 1; flex: 1 1 auto; min-width: 0;
-    margin: 0; padding: 8px 10px 8px 12px; border-radius: 13px;
-    background: linear-gradient(90deg, #fff1e3, #ffe6cf);
-    font: 600 13px/1.3 var(--f-sans); color: #5a2a0c;
-  }
-  .bb-urg[hidden] { display: none !important; }
-  .bb-urg .urg-gift { width: 20px; height: 20px; flex: none; color: #e0741b; fill: none; }
-  .bb-urg-t { flex: 1 1 auto; min-width: 0; }
-  .bb-urg-t b { font-weight: 800; color: #1d1206; }
-  .bb-urg-c {
-    flex: none; display: inline-flex; align-items: baseline; gap: 4px;
-    padding: 5px 9px; border-radius: 9px; background: #14224f; color: #c9d3ee;
-    font: 600 11px/1 var(--f-sans); white-space: nowrap;
-  }
-  .bb-urg-c .urg-clock { font: 800 14px/1 var(--f-sans); color: #fff; font-variant-numeric: tabular-nums; }
   /* the button */
   .buy-bar .hxp-buy.hx-fab {
     display: inline-flex !important; order: 2; flex: none;
@@ -28253,29 +28145,6 @@ html[data-currency] .hxp1-mrp-w {
 }
 @media (prefers-reduced-motion: reduce) { .buy-bar { transition: none; } }
 
-/* Hero / kit offer gift strip, short and on one line: gift icon · "Free Sheru Bhai Club Card worth ₹5,155" ·
-   a small navy "3:22:45 left" chip. The text wraps inside the box if it must; nothing runs out of it. */
-.urg-timer {
-  display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 10px;
-  padding: 8px 8px 8px 12px; text-align: left;
-  font: 600 13.5px/1.3 var(--f-sans); color: #5a2a0c;
-}
-.urg-timer .urg-gift { width: 20px; height: 20px; flex: none; color: #e0741b; }
-.urg-t { flex: 1 1 auto; min-width: 0; }
-.urg-t b { font-weight: 800; color: #1d1206; }
-.urg-c {
-  flex: none; display: inline-flex; align-items: baseline; gap: 4px;
-  padding: 5px 9px; border-radius: 9px; background: #14224f; color: #c9d3ee;
-  font: 600 11px/1 var(--f-sans); white-space: nowrap;
-}
-.urg-c .urg-clock { font: 800 14px/1 var(--f-sans); color: #fff; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-@media (max-width: 400px) {
-  .urg-timer { font-size: 12.5px; gap: 8px; padding: 7px 7px 7px 10px; }
-  .urg-timer .urg-gift { width: 18px; height: 18px; }
-  .urg-c { padding: 4px 7px; }
-  .urg-c .urg-clock { font-size: 13px; }
-}
-
 /* Phones and tablets: a smaller WhatsApp button that sits fully on screen with an even margin
    (the bar / cards rules above still lift it when those are showing) */
 @media (max-width: 899.98px) {
@@ -28287,59 +28156,6 @@ html[data-currency] .hxp1-mrp-w {
   .hx-contact-fab svg { width: 23px; height: 23px; }
 }
 
-/* Gift strip, highlighted: deep orange band, white text, the price in gold, the gift in a white disc, a soft shine
-   sweeping across every few seconds, the navy countdown chip. Hero, kit offer and the floating bar alike.
-   (white on these oranges stays above 4.5:1) */
-.urg-timer,
-.bb-urg {
-  position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(100deg, #d2460d 0%, #b83a0c 55%, #9d2f0b 100%) !important;
-  border: 0 !important;
-  box-shadow: 0 10px 22px -12px rgba(184, 58, 12, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-  color: #fff !important;
-}
-.urg-timer::after,
-.bb-urg::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
-  translate: -120% 0;
-  animation: urg-shine 4.2s ease-in-out 1.2s infinite;
-}
-@keyframes urg-shine { 0% { translate: -120% 0; } 45%, 100% { translate: 120% 0; } }
-.urg-t, .bb-urg-t { color: #fff; }
-.urg-t b, .bb-urg-t b { color: #fff; }
-.urg-t b[data-inr], .bb-urg-t b[data-inr] { color: #ffe08a; }
-.urg-timer .urg-gift,
-.bb-urg .urg-gift {
-  box-sizing: content-box; padding: 5px; border-radius: 50%;
-  background: #fff; color: #d2460d !important;
-  box-shadow: 0 2px 6px rgba(80, 20, 0, 0.3);
-}
-.urg-c, .bb-urg-c { background: #14224f !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
-@media (prefers-reduced-motion: reduce) {
-  .urg-timer::after, .bb-urg::after { animation: none; opacity: 0; }
-}
-
-/* Gift strip, in the site's own colours: a light honey version of the Order now gradient (#ffd23f → #ff8a1e),
-   the button's dark brown text, the gift in a disc of the button's gradient, the navy countdown chip. */
-.urg-timer,
-.bb-urg {
-  background: linear-gradient(90deg, #fff4c8 0%, #ffe6ad 50%, #ffd6a3 100%) !important;
-  box-shadow: 0 0 0 1px #ffc15e, 0 10px 22px -14px rgba(232, 122, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
-  color: #2b1500 !important;
-}
-.urg-timer::after,
-.bb-urg::after { background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.6) 50%, transparent 65%); }
-.urg-t, .bb-urg-t { color: #5a3200; }
-.urg-t b, .bb-urg-t b { color: #2b1500; }
-.urg-t b[data-inr], .bb-urg-t b[data-inr] { color: #c2410c; }
-.urg-timer .urg-gift,
-.bb-urg .urg-gift {
-  background: linear-gradient(135deg, #ffd23f 0%, #ffb224 48%, #ff8a1e 100%);
-  color: #2b1500 !important;
-  box-shadow: 0 3px 8px -2px rgba(232, 122, 12, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-.urg-c, .bb-urg-c { background: #14224f !important; box-shadow: none; }
 
 /* Page load: until the page has settled (main.js adds html.settled ~1 s after it fades in), the floating
    WhatsApp button and order bar jump straight to their places instead of gliding there from a default spot. */
@@ -28370,40 +28186,13 @@ html[data-currency] .bb-mrp-l { display: none; } /* "MRP" is India's label; else
 }
 
 
-/* =====================================================================
-   Gift offer at every Order now button (hero, kit offer, floating bar):
-   [ OFFER ENDS IN 3:59:12 ] [ Order now → ]  with a dark tag on the top-right corner:
-   "🎁 Get Sheru Bhai Club Card ~~₹5,155~~ FREE". When the 4 hours are over (main.js) the box and tag go and
-   the button takes the whole row.
-   ===================================================================== */
+/* The Order now button's row in the hero and the kit offer (.urg2-hero, .urg2-kit) */
 .urg2 {
   position: relative; display: flex; align-items: stretch; gap: 6px;
   margin: 18px 0 0; padding: 6px;
   background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(43, 21, 0, 0.07); border-radius: 20px;
   box-shadow: 0 14px 30px -20px rgba(43, 21, 0, 0.35);
 }
-.urg2-timer {
-  display: grid; align-content: center; justify-items: center; gap: 4px; flex: none;
-  padding: 6px 12px; border-radius: 14px;
-  background: linear-gradient(180deg, #fff7ef, #ffeedd); border: 1px solid #ffd5b0;
-}
-.urg2-timer[hidden], .urg2-tag[hidden] { display: none !important; }
-.urg2-timer small {
-  font: 700 9.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c; white-space: nowrap;
-}
-.urg2-timer .urg-clock { font: 800 19px/1 var(--f-sans); color: #1d1206; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
-.urg2-tag {
-  position: absolute; top: -13px; right: 12px; z-index: 2;
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 11px 5px 8px; border-radius: 999px;
-  background: #17120e; color: #fff; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.55);
-  font: 700 12px/1.1 var(--f-sans); white-space: nowrap;
-}
-.urg2-tag .urg-gift { width: 15px; height: 15px; flex: none; color: #ffb224; }
-.urg2-tag b { font-weight: 800; }
-.urg2-tag s { color: rgba(255, 255, 255, 0.55); font-weight: 600; text-decoration-thickness: 1.5px; }
-.urg2-tag em { font-style: normal; font-weight: 900; color: #ffd23f; letter-spacing: 0.02em; }
 /* the button fills the rest of the row */
 .urg2 > .hxp-buy { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
 .urg2 > .hxp-buy .hxp-pay { display: none !important; }
@@ -28411,16 +28200,9 @@ html[data-currency] .bb-mrp-l { display: none; } /* "MRP" is India's label; else
 .hxp.hxp-one .urg2 > .hxp-buy.hxp1-buy { height: auto !important; min-height: 50px !important; }
 .urg2-kit { margin: 22px 0 12px; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); }
 .urg2-kit > .kit-offer-order { min-height: 54px; justify-content: center; }
-@media (max-width: 400px) {
-  .urg2-timer { padding: 6px 9px; }
-  .urg2-timer small { font-size: 8.5px; }
-  .urg2-timer .urg-clock { font-size: 17px; }
-  .urg2-tag { font-size: 11px; right: 8px; padding: 4px 9px 4px 7px; }
-}
 
 /* floating bar: tag on its top-right corner, countdown box beside the button */
 .buy-bar { overflow: visible; }
-.buy-bar .bb-tag { top: -14px; right: 14px; }
 .buy-bar .bb-timer { order: 1; }
 .buy-bar .hxp-buy.hx-fab { order: 2; }
 .fab-sub { display: none; }
@@ -28438,25 +28220,6 @@ html[data-currency] .bb-mrp-l { display: none; } /* "MRP" is India's label; else
   .buy-bar .bb-price { order: 0; }
 }
 
-/* Club-card tag, highlighted: the site's red deal colour (the hero's "80% off" chip, #f24b55 → #dc2f3d), white text,
-   FREE in yellow, a soft red glow and a light sweeping across. Stands out on the white hero card and the navy kit
-   section alike. */
-.urg2-tag {
-  overflow: hidden; isolation: isolate;
-  background: linear-gradient(180deg, #f24b55, #dc2f3d) !important;
-  box-shadow: 0 8px 20px -6px rgba(220, 47, 61, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.9) !important;
-  color: #fff;
-}
-.urg2-tag::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
-  translate: -120% 0; animation: urg-shine 3.6s ease-in-out 1s infinite;
-}
-.urg2-tag .urg-gift { color: #ffe066; }
-.urg2-tag s { color: rgba(255, 255, 255, 0.7); }
-.urg2-tag em { color: #ffe066; text-shadow: 0 1px 0 rgba(120, 0, 10, 0.35); }
-@media (prefers-reduced-motion: reduce) { .urg2-tag::after { animation: none; opacity: 0; } }
-
 /* hero card: the Order now button shares the row with the countdown box (an older hero rule forced it to 100%
    width, so it ran out of the card) */
 .hxp.hxp-one .urg2 > .hxp-buy.hxp1-buy,
@@ -28465,152 +28228,35 @@ html[data-currency] .bb-mrp-l { display: none; } /* "MRP" is India's label; else
 }
 .urg2 { max-width: 100%; box-sizing: border-box; }
 
-/* Sheru Bhai's face in the club-card tag (in place of the gift icon): a small round portrait in a white ring */
-.urg2-face {
-  width: 24px; height: 24px; flex: none; margin: -3px 1px -3px -3px;
-  border-radius: 50%; background: #fff; padding: 1px;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 3px 8px -2px rgba(90, 0, 10, 0.45);
-}
-@media (max-width: 400px) { .urg2-face { width: 21px; height: 21px; } }
-
-/* the club-card tag sits centred on the panel's top edge (it used to hang off the right corner) */
-.urg2-tag,
-.buy-bar .bb-tag { left: 50% !important; right: auto !important; translate: -50% 0; max-width: calc(100% - 16px); }
-
-/* Sheru Bhai's face without the white disc behind it: just the lion, with a soft shadow to lift it off the red */
-.urg2-face {
-  background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-  width: 26px; height: 26px;
-  filter: drop-shadow(0 2px 3px rgba(90, 0, 10, 0.45));
-}
-@media (max-width: 400px) { .urg2-face { width: 23px; height: 23px; } }
-
-/* the club-card tag sits above the panel, just touching its top edge, so it no longer covers the countdown box or
-   the button; the panels get extra room above for it */
-.urg2-tag,
-.buy-bar .bb-tag { top: auto !important; bottom: calc(100% - 5px) !important; }
 .urg2 { margin-top: 30px; }
 .urg2-kit { margin-top: 36px; }
 @media (max-width: 899.98px) {
   .hx-contact-fab.with-buy { bottom: calc(124px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* hero + kit: the club-card tag is now the first row inside the panel (full width), with the countdown box and the
-   button on the row below it */
 .urg2 { flex-wrap: wrap; margin-top: 18px; }
 .urg2-kit { margin-top: 22px; }
-.urg2 > .urg2-tag {
-  position: relative !important; top: auto !important; bottom: auto !important; left: auto !important; right: auto !important;
-  translate: none !important; flex: 1 0 100%; max-width: 100%; box-sizing: border-box;
-  justify-content: center; padding: 7px 12px; border-radius: 14px;
-  box-shadow: 0 8px 18px -10px rgba(220, 47, 61, 0.7) !important;
-}
 
-/* hero + kit: the club-card line now sits inside the countdown box. The box spans the panel (club-card line on top,
-   "Offer ends in 1:39:59" below it) and the Order now button takes the full row underneath. */
-.urg2 > .urg2-box { flex: 1 0 100%; display: grid; justify-items: center; gap: 7px; padding: 9px 10px 10px; }
-.urg2-box > .urg2-tag {
-  position: relative !important; inset: auto !important; translate: none !important;
-  max-width: 100%; box-sizing: border-box; justify-content: center; padding: 6px 12px; border-radius: 999px;
-  box-shadow: 0 6px 14px -8px rgba(220, 47, 61, 0.7) !important;
-}
-.urg2-count { display: inline-flex; align-items: baseline; gap: 10px; }
 .urg2 > .hxp-buy { flex-basis: 100% !important; }
 
-/* back to the original row (countdown box | Order now), with the club-card line inside the countdown box, above
-   "Offer ends in" and the clock */
 .urg2 { flex-wrap: nowrap; }
-.urg2 > .urg2-box { flex: 0 1 50%; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 7px 8px 8px; }
 .urg2 > .hxp-buy { flex: 1 1 50% !important; }
-.urg2-box > .urg2-tag {
-  display: block; white-space: normal; text-align: center; text-wrap: balance;
-  width: 100%; padding: 5px 8px; border-radius: 10px; font-size: 11px; line-height: 1.25;
-}
-.urg2-box > .urg2-tag .urg2-face { display: inline-block; vertical-align: middle; width: 18px; height: 18px; margin: -2px 3px 0 0; }
-.urg2-count { display: grid; justify-items: center; gap: 3px; }
-@media (max-width: 400px) {
-  .urg2-box > .urg2-tag { font-size: 10px; padding: 4px 6px; }
-  .urg2-box > .urg2-tag .urg2-face { width: 16px; height: 16px; }
-}
 
-/* floating bar: the club-card line sits inside the countdown box. Phones keep the tag on the bar's top edge (the box
-   is not positioned, so the tag still anchors to the bar); desktop shows one tidy row:
-   price · [ club-card pill | offer ends in 1:31:16 ] · Order now */
-.buy-bar .bb-box { position: static; }
 @media (min-width: 900px) {
   .buy-bar { width: min(960px, calc(100% - 160px)); gap: 14px; }
-  .buy-bar .bb-box {
-    order: 1; flex: 1 1 auto; min-width: 0;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 7px 14px 7px 7px; border-radius: 14px;
-  }
-  .buy-bar .bb-box > .bb-tag {
-    position: relative !important; inset: auto !important; translate: none !important;
-    flex: 0 1 auto; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis;
-    padding: 6px 13px 6px 7px; font-size: 12.5px;
-    box-shadow: 0 6px 14px -8px rgba(220, 47, 61, 0.7) !important;
-  }
-  .buy-bar .bb-box .urg2-count { flex: none; }
   .buy-bar .hxp-buy.hx-fab { order: 2; }
 }
 @media (min-width: 900px) and (max-width: 1099.98px) {
   .buy-bar { width: calc(100% - 100px); }
-  .buy-bar .bb-box > .bb-tag { font-size: 11.5px; }
 }
 
-/* desktop floating bar: the club-card pill sits in the price area, beside the price (a copy of the tag, hidden from
-   screen readers; the countdown box keeps the readable one, hidden visually here). The countdown box goes back to
-   the plain "Offer ends in" box:  price + club-card pill · countdown · Order now */
-.buy-bar .bb-ptag { display: none; }
 @media (min-width: 900px) {
   .buy-bar .bb-price { flex: 1 1 auto; min-width: 0; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; }
   .buy-bar .bb-from, .buy-bar .bb-now { grid-column: 1; }
-  .buy-bar .bb-ptag:not([hidden]) {
-    display: inline-flex !important; grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: start;
-    position: relative !important; inset: auto !important; translate: none !important;
-    max-width: 100%; min-width: 0; padding: 6px 13px 6px 7px; font-size: 12.5px;
-    box-shadow: 0 6px 14px -8px rgba(220, 47, 61, 0.7) !important;
-  }
-  .buy-bar .bb-box > .bb-tag {
-    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-    clip: rect(0 0 0 0); white-space: nowrap; border: 0; box-shadow: none !important;
-  }
-  .buy-bar .bb-box { flex: none; display: grid; justify-content: center; padding: 6px 14px; }
-}
-@media (min-width: 900px) and (max-width: 1099.98px) {
-  .buy-bar .bb-ptag:not([hidden]) { font-size: 11.5px; }
 }
 
-/* hero + kit panel: top row = small countdown box (left) + club-card pill (right); bottom row = full-width Order now */
 .urg2 { flex-wrap: wrap; }
-.urg2 > .urg2-box {
-  flex: 1 0 100%; display: flex; align-items: stretch; gap: 6px;
-  padding: 0; background: none; border: 0; border-radius: 0;
-}
-.urg2-box > .urg2-count {
-  order: -1; flex: none; display: grid; justify-items: center; align-content: center; gap: 4px;
-  padding: 6px 12px; border-radius: 14px;
-  background: linear-gradient(180deg, #fff7ef, #ffeedd); border: 1px solid #ffd5b0;
-}
-.urg2-box > .urg2-tag {
-  flex: 1 1 auto; width: auto; min-width: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
-  column-gap: 4px; padding: 6px 10px; border-radius: 14px; font-size: 12px; line-height: 1.25;
-}
-.urg2-box > .urg2-tag .urg2-face { width: 20px; height: 20px; margin: 0 2px 0 0; }
 .urg2 > .hxp-buy { flex: 1 0 100% !important; }
-@media (max-width: 400px) {
-  .urg2-box > .urg2-count { padding: 6px 9px; }
-  .urg2-box > .urg2-tag { font-size: 11px; padding: 5px 7px; }
-  .urg2-box > .urg2-tag .urg2-face { width: 17px; height: 17px; }
-}
-
-/* hero + kit panel: club-card pill on the left, countdown box on the right */
-.urg2-box > .urg2-count { order: 1; }
-
-/* desktop: the club-card pill and the countdown box share the top row half and half */
-@media (min-width: 900px) {
-  .urg2-box > .urg2-tag, .urg2-box > .urg2-count { flex: 1 1 0; min-width: 0; }
-}
 
 /* desktop: no floating order bar (phones and tablets keep it); the WhatsApp button stays in its corner */
 @media (min-width: 900px) {
@@ -28618,363 +28264,28 @@ html[data-currency] .bb-mrp-l { display: none; } /* "MRP" is India's label; else
   .hx-contact-fab.with-buy { right: 22px !important; bottom: calc(22px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* the club-card offer while its settings load (offer.js adds html.offer-ready): grey shimmering placeholders of the same
-   size, so nothing jumps; then the real offer, or nothing if it is switched off */
-@keyframes offer-shimmer { to { background-position: -200% 0; } }
-html:not(.offer-ready) :is(.urg2-tag, .urg2-count, .bb-ptag) {
-  color: transparent !important; text-shadow: none !important; border-color: transparent !important; box-shadow: none !important;
-  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 45%, #eef1f6 65%) 0 0 / 200% 100% !important;
-  animation: offer-shimmer 1.3s linear infinite;
-}
-html:not(.offer-ready) :is(.urg2-tag, .urg2-count, .bb-ptag) * { visibility: hidden; }
-html:not(.offer-ready) .urg2-tag::after { content: none; }
-@media (prefers-reduced-motion: reduce) { html:not(.offer-ready) :is(.urg2-tag, .urg2-count, .bb-ptag) { animation: none; } }
 
 /* phones: the WhatsApp button rides just above the hero's rating / age cards (main.js measures --fab-lift) */
 @media (max-width: 899.98px) {
   .hx-contact-fab.over-cards { bottom: var(--fab-lift, calc(96px + env(safe-area-inset-bottom))) !important; }
 }
 
-/* hero + kit panel: the club-card offer and its countdown as ONE red box, a ticket-style dashed tear line between
-   the offer (left) and the time left (right) */
-.urg2 > .urg2-box {
-  position: relative; overflow: hidden; isolation: isolate; gap: 0;
-  border-radius: 16px; border: 0;
-  background: linear-gradient(180deg, #f24b55, #dc2f3d);
-  box-shadow: 0 10px 24px -8px rgba(220, 47, 61, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.9);
-}
-.urg2-box > .urg2-tag {
-  flex: 1 1 auto !important; position: static; overflow: visible;
-  background: none !important; box-shadow: none !important; border-radius: 0;
-  justify-content: flex-start; padding: 10px 14px; font-size: 13px;
-}
-.urg2-box > .urg2-tag::after { content: none; }
-/* the light sweep now crosses the whole box */
-.urg2 > .urg2-box::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
-  translate: -120% 0; animation: urg-shine 3.6s ease-in-out 1s infinite;
-}
-.urg2-box > .urg2-count {
-  flex: none !important; min-width: 0; padding: 8px 16px; gap: 5px;
-  background: rgba(120, 0, 15, 0.16); border: 0; border-left: 2px dashed rgba(255, 255, 255, 0.55); border-radius: 0;
-}
-.urg2-box > .urg2-count small { color: rgba(255, 255, 255, 0.85); }
-.urg2-box > .urg2-count .urg-clock { color: #fff; font-size: 22px; text-shadow: 0 1px 0 rgba(120, 0, 10, 0.35); }
-@media (min-width: 900px) {
-  .urg2-box > .urg2-count { padding: 8px 26px; }
-}
-@media (max-width: 400px) {
-  .urg2-box > .urg2-tag { padding: 8px 10px; font-size: 11.5px; }
-  .urg2-box > .urg2-count { padding: 7px 10px; }
-  .urg2-box > .urg2-count .urg-clock { font-size: 18px; }
-}
-@media (prefers-reduced-motion: reduce) { .urg2 > .urg2-box::after { animation: none; opacity: 0; } }
-/* while the offer settings load: the whole box is one grey placeholder */
-html:not(.offer-ready) .urg2 > .urg2-box {
-  box-shadow: none;
-  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 45%, #eef1f6 65%) 0 0 / 200% 100%;
-  animation: offer-shimmer 1.3s linear infinite;
-}
-html:not(.offer-ready) .urg2 > .urg2-box::after { content: none; }
-html:not(.offer-ready) .urg2-box > :is(.urg2-tag, .urg2-count) { background: none !important; animation: none; border-color: transparent; }
-
-/* hero + kit offer box, v2: left = "Order in" over the countdown; right = the crest, Sheru Bhai Club Card, and a FREE
-   chip beside the struck worth */
-.urg2-box > .urg2-count {
-  order: -1 !important; border-left: 0; border-right: 2px dashed rgba(255, 255, 255, 0.55);
-  padding: 9px 18px; justify-items: start;
-}
-.urg2-box > .urg2-count small { font-size: 10px; letter-spacing: 0.14em; }
-.urg2 .urg2-box > .urg2-tag { flex-wrap: nowrap; justify-content: flex-start; gap: 11px; padding: 9px 14px; }
-.urg2 .urg2-box > .urg2-tag .urg2-face {
-  flex: none; width: 38px; height: 38px; margin: 0; border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 6px 14px -6px rgba(80, 0, 10, 0.7);
-}
-.urg2-gift { display: grid; gap: 5px; min-width: 0; text-align: left; }
-.urg2-gift > b { font-size: 15px; font-weight: 800; line-height: 1.15; color: #fff; }
-.urg2-free { display: flex; align-items: center; gap: 8px; }
-.urg2 .urg2-free em {
-  padding: 3px 9px 2px; border-radius: 999px; background: #ffe066; color: #8a0f1c;
-  font-size: 11.5px; font-weight: 900; letter-spacing: 0.08em; line-height: 1.2; text-shadow: none;
-  box-shadow: 0 4px 10px -4px rgba(80, 0, 10, 0.6);
-}
-.urg2-free s { font-size: 12.5px; color: rgba(255, 255, 255, 0.75); }
-@media (min-width: 900px) {
-  .urg2-box > .urg2-count { padding: 9px 26px; }
-}
-@media (max-width: 400px) {
-  .urg2-box > .urg2-count { padding: 8px 12px; }
-  .urg2 .urg2-box > .urg2-tag { gap: 9px; padding: 8px 10px; }
-  .urg2 .urg2-box > .urg2-tag .urg2-face { width: 32px; height: 32px; }
-  .urg2-gift > b { font-size: 13px; }
-}
-/* the phone order bar's copy of the tag stays on one line: name, FREE chip, struck worth */
-.urg2-free em {
-  padding: 2px 7px 1px; border-radius: 999px; background: #ffe066; color: #8a0f1c;
-  font-weight: 900; letter-spacing: 0.06em; text-shadow: none;
-}
-.buy-bar .urg2-gift { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.buy-bar .urg2-gift > b { font-size: inherit; }
-.buy-bar .urg2-free { gap: 5px; }
-.buy-bar .urg2-free s { font-size: inherit; }
-/* phones: the order bar's tag on the bar's top edge must stay one short line (it had wrapped to two and stood tall) */
-.buy-bar .bb-tag .urg2-gift, .buy-bar .bb-tag .urg2-free { flex-wrap: nowrap; white-space: nowrap; }
-.buy-bar .bb-tag { white-space: nowrap; }
-.buy-bar .bb-tag .urg2-free em { font-size: 10px; padding: 2px 6px 1px; }
-@media (max-width: 420px) { .buy-bar .bb-tag .urg2-free s { display: none; } }
-/* Sheru Bhai: a photo now, cropped round everywhere it appears */
-.urg2-face { border-radius: 50%; object-fit: cover; }
-/* Sheru Bhai: the lion's head alone (transparent cut-out) — no disc, no ring, a soft shadow to lift it off the red */
-.urg2-face, .urg2 .urg2-box > .urg2-tag .urg2-face {
-  border-radius: 0 !important; object-fit: contain; background: none !important; box-shadow: none !important;
-  filter: drop-shadow(0 3px 5px rgba(80, 0, 10, 0.45));
-}
-.urg2 .urg2-box > .urg2-tag .urg2-face { width: 44px; height: 44px; margin: -4px 0; }
-
-/* hero + kit offer box: no lion; "Sheru Bhai Club Card" big, bold, in gold */
-.urg2 .urg2-box > .urg2-tag { padding: 10px 18px; }
-.urg2 .urg2-gift > b {
-  font-size: 20px; font-weight: 900; line-height: 1.1; letter-spacing: -0.005em;
-  background: linear-gradient(180deg, #fff4b8 0%, #ffd54a 48%, #f2b01e 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(110, 0, 12, 0.45));
-}
-.urg2 .urg2-gift { gap: 7px; }
-@media (max-width: 400px) {
-  .urg2 .urg2-gift > b { font-size: 17px; }
-  .urg2 .urg2-box > .urg2-tag { padding: 8px 12px; }
-}
-html:not(.offer-ready) .urg2 .urg2-gift > b { filter: none; }
-
-/* hero + kit offer box, left side: the countdown and the Sheru Bhai Club Card take turns, the panel turning over
-   like a card (5 s countdown · 4 s card). Reduced motion: the countdown only. */
-.urg2-box > .urg2-flip { perspective: 600px; display: grid; place-items: center; }
-.urg2-flip-in {
-  position: relative; display: grid; place-items: center; transform-style: preserve-3d;
-  animation: urg2-turn 10s cubic-bezier(.6, 0, .25, 1) 2s infinite;
-}
-.urg2-flip-a, .urg2-card { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.urg2-flip-a { display: grid; justify-items: start; gap: 5px; }
-.urg2-card {
-  width: auto; height: 62px; aspect-ratio: 1.6; max-width: none; border-radius: 7px;
-  transform: rotateY(180deg);
-  box-shadow: 0 0 0 1.5px rgba(255, 224, 140, 0.9), 0 8px 16px -6px rgba(80, 0, 10, 0.6);
-}
-@keyframes urg2-turn {
-  0%, 44% { transform: rotateY(0); }
-  50%, 94% { transform: rotateY(180deg); }
-  100% { transform: rotateY(360deg); }
-}
-@media (max-width: 400px) { .urg2-card { height: 52px; } }
-@media (prefers-reduced-motion: reduce) {
-  .urg2-flip-in { animation: none; }
-  .urg2-card { display: none; }
-}
-html:not(.offer-ready) .urg2-flip-in { animation: none; }
-html:not(.offer-ready) .urg2-card { visibility: hidden; }
-
-/* "SHERU BHAI / CLUB CARD" set like the card itself: Cinzel capitals in gold, CLUB CARD small and spaced between
-   two fine gold rules */
-.urg2 .urg2-gift > b.urg2-name {
-  display: grid; justify-items: start; gap: 3px;
-  font-family: 'Cinzel', Georgia, serif; text-transform: uppercase; filter: none;
-  background: none; -webkit-background-clip: border-box; background-clip: border-box; color: inherit;
-}
-.urg2 .urg2-name-1 {
-  font-size: 23px; font-weight: 900; line-height: 1; letter-spacing: 0.02em;
-  background: linear-gradient(180deg, #fff6c2 0%, #ffd75a 45%, #e6a514 75%, #ffe58a 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1.5px 0 rgba(100, 0, 10, 0.55));
-}
-.urg2 .urg2-name-2 {
-  display: flex; align-items: center; gap: 7px;
-  font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0.34em; color: #ffe08a;
-}
-.urg2 .urg2-name-2::before, .urg2 .urg2-name-2::after { content: ''; width: 14px; height: 1.5px; border-radius: 1px; background: linear-gradient(90deg, transparent, #ffd75a); }
-.urg2 .urg2-name-2::after { background: linear-gradient(90deg, #ffd75a, transparent); margin-left: -0.34em; }
-@media (max-width: 400px) {
-  .urg2 .urg2-name-1 { font-size: 19px; }
-  .urg2 .urg2-name-2 { font-size: 9.5px; letter-spacing: 0.28em; }
-}
-/* the phone order bar's small pill: one line, capitals */
-.buy-bar .urg2-name { text-transform: uppercase; letter-spacing: 0.03em; }
-
-/* FREE stands upright on the dashed tear line between the countdown and the card name, like a ticket stamp */
-.urg2-box > .urg2-count { border-right: 0 !important; }
-.urg2 .urg2-box > .urg2-tag {
-  position: relative !important; inset: auto !important; overflow: visible !important;
-  border-left: 2px dashed rgba(255, 255, 255, 0.55); padding-left: 24px;
-}
-.urg2 .urg2-box .urg2-free em {
-  position: absolute; left: -1px; top: 50%; z-index: 1; translate: -50% -50%;
-  writing-mode: vertical-rl; rotate: 180deg;
-  padding: 9px 4px 8px; border-radius: 999px; font-size: 11px; letter-spacing: 0.2em; line-height: 1;
-  background: linear-gradient(90deg, #ffe066, #ffd23f); color: #8a0f1c;
-  box-shadow: 0 0 0 2px #dc2f3d, 0 6px 12px -4px rgba(80, 0, 10, 0.55);
-}
-@media (max-width: 400px) {
-  .urg2 .urg2-box > .urg2-tag { padding-left: 20px; }
-  .urg2 .urg2-box .urg2-free em { font-size: 10px; padding: 7px 3px 6px; }
-}
-html:not(.offer-ready) .urg2 .urg2-box .urg2-free em { visibility: hidden; }
 
 /* the phone order bar's pill: name stays inline on one line, so the pill keeps its slim height (when the bar is
    tucked away below the screen, a tall pill peeked over the bottom edge) */
-.buy-bar .urg2-name, .buy-bar .urg2-name > span { display: inline; font-family: inherit; font-size: inherit; }
 @media (max-width: 899.98px) {
   /* phones: the tucked-away order bar hides its pill too, so nothing peeks over the screen's bottom edge */
   .buy-bar { translate: 0 calc(100% + 64px); }
   .buy-bar.is-on { translate: 0 0; }
-  .buy-bar:not(.is-on) .bb-tag { visibility: hidden; }
 }
 
-/* offer box, right side: the name and the struck worth centred in their half */
-.urg2 .urg2-box > .urg2-tag { justify-content: center; }
-.urg2 .urg2-gift { justify-items: center; text-align: center; }
-.urg2 .urg2-gift > b.urg2-name { justify-items: center; }
-.urg2 .urg2-free { justify-content: center; }
 
-/* SHERU BHAI: a white edge and soft white glow lift the gold off the red (no box behind it) */
-.urg2 .urg2-name-1 {
-  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, 0.55)) drop-shadow(0 2px 2px rgba(90, 0, 10, 0.45));
-}
-/* SHERU BHAI, toned down: no glow — a crisp dark edge under deeper gold is enough to read on the red */
-.urg2 .urg2-name-1 {
-  background: linear-gradient(180deg, #fff1a8 0%, #ffd23f 50%, #f0a800 100%);
-  -webkit-background-clip: text; background-clip: text;
-  filter: drop-shadow(0 1px 0 rgba(95, 0, 12, 0.7)) drop-shadow(0 2px 3px rgba(95, 0, 12, 0.35));
-}
-/* SHERU BHAI: just a hairline of white around the gold (no glow), then the dark edge below */
-.urg2 .urg2-name-1 {
-  filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.95)) drop-shadow(0 1.5px 0 rgba(95, 0, 12, 0.6));
-}
-
-/* offer box: "FREE" again right after the struck worth (the upright stamp on the tear line stays) */
-.urg2-free-t { display: none; }
-.urg2 .urg2-free-t {
-  display: inline; font: 900 14px/1 var(--f-sans); letter-spacing: 0.06em; color: #ffe066;
-  text-shadow: 0 1px 0 rgba(95, 0, 12, 0.6);
-}
-.urg2 .urg2-free s { font-size: 13px; }
-/* the club card shows for about 2 s, the countdown about 5 s (8 s loop) */
-.urg2-flip-in { animation-name: urg2-turn2; animation-duration: 8s; }
-@keyframes urg2-turn2 {
-  0%, 62% { transform: rotateY(0); }
-  70%, 94% { transform: rotateY(180deg); }
-  100% { transform: rotateY(360deg); }
-}
-
-/* the offer box is one big button that opens the club card (an invisible layer over it) */
-.urg2-view {
-  position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; border: 0; border-radius: inherit;
-  background: none; cursor: zoom-in; -webkit-tap-highlight-color: transparent;
-}
-.urg2-view:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
-.urg2 > .urg2-box { transition: transform 0.15s ease; }
-.urg2 > .urg2-box:has(.urg2-view:active) { transform: scale(0.985); }
-
-/* the club card, big */
-.sbc-dlg {
-  width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0;
-  border: 0; background: none; overflow: visible; color: #fff;
-}
-.sbc-dlg::backdrop { background: rgba(10, 8, 20, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.sbc-dlg[open] { animation: sbc-in 0.32s cubic-bezier(.2, .9, .3, 1.1); }
-.sbc-dlg[open]::backdrop { animation: sbc-fade 0.25s ease; }
-@keyframes sbc-in { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
-@keyframes sbc-fade { from { opacity: 0; } }
-.sbc-img {
-  display: block; width: 100%; height: auto; max-height: calc(100dvh - 140px); object-fit: contain; border-radius: 18px;
-  box-shadow: 0 0 0 2px rgba(255, 216, 110, 0.85), 0 40px 80px -30px rgba(0, 0, 0, 0.8);
-}
-.sbc-cap { display: grid; justify-items: center; gap: 4px; margin: 16px 0 0; text-align: center; }
-.sbc-cap b { font: 900 22px/1.1 'Cinzel', Georgia, serif; letter-spacing: 0.04em; text-transform: uppercase; color: #ffd75a; }
-.sbc-cap span { font: 600 14px/1.3 var(--f-sans); color: rgba(255, 255, 255, 0.85); }
-.sbc-cap s { color: rgba(255, 255, 255, 0.6); }
-.sbc-cap em { font-style: normal; font-weight: 900; color: #ffe066; }
-.sbc-x {
-  position: absolute; top: -14px; right: -14px; z-index: 1; display: grid; place-items: center;
-  width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; color: #1d1206; cursor: pointer;
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.6);
-}
-.sbc-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-.sbc-x:hover { background: #fff4d6; }
-.sbc-x:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
-@media (max-width: 600px) { .sbc-x { top: -12px; right: -6px; } .sbc-cap b { font-size: 18px; } }
-@media (prefers-reduced-motion: reduce) { .sbc-dlg[open], .sbc-dlg[open]::backdrop { animation: none; } }
-
-/* the club card popup: the time left under the card — no box, just the figures */
-.sbc-time { display: grid; justify-items: center; gap: 8px; margin: 18px 0 0; }
-.sbc-time[hidden] { display: none; }
-.sbc-time-h {
-  display: flex; align-items: center; gap: 10px; margin: 0;
-  font: 700 11px/1 'Cinzel', Georgia, serif; letter-spacing: 0.3em; text-transform: uppercase; color: #ffd75a;
-}
-.sbc-time-h::before, .sbc-time-h::after { content: ''; width: 28px; height: 1px; background: linear-gradient(90deg, transparent, #ffd75a); }
-.sbc-time-h::after { background: linear-gradient(90deg, #ffd75a, transparent); margin-left: -0.3em; }
-.sbc-segs { display: flex; align-items: flex-start; gap: 10px; }
-.sbc-segs span { display: grid; justify-items: center; gap: 5px; min-width: 64px; }
-.sbc-segs b {
-  font: 800 44px/1 var(--f-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; color: #fff;
-  text-shadow: 0 6px 22px rgba(255, 200, 80, 0.25);
-}
-.sbc-segs small { font: 700 10px/1 var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
-.sbc-segs i { font: 800 34px/1.2 var(--f-sans); font-style: normal; color: #ffd75a; animation: sbc-blink 1s steps(1) infinite; }
-@keyframes sbc-blink { 50% { opacity: 0.35; } }
-@media (max-width: 420px) {
-  .sbc-segs b { font-size: 36px; }
-  .sbc-segs i { font-size: 28px; }
-  .sbc-segs span { min-width: 54px; }
-}
-@media (prefers-reduced-motion: reduce) { .sbc-segs i { animation: none; } }
-.sbc-img { max-height: calc(100dvh - 250px); }
-/* the popup's way on: straight to checkout */
-.sbc-buy {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: fit-content; min-height: 50px; margin: 18px auto 0; padding: 0 26px; border-radius: 999px;
-  background: linear-gradient(180deg, #ffe58a, #f5b81f); color: #2b1500; text-decoration: none;
-  font: 800 15.5px/1 var(--f-sans); letter-spacing: 0.01em;
-  box-shadow: 0 0 0 1px rgba(255, 240, 190, 0.6) inset, 0 14px 26px -12px rgba(255, 190, 40, 0.75);
-  transition: filter 0.15s ease, transform 0.1s ease;
-}
-.sbc-buy svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.2s ease; }
-.sbc-buy:hover { filter: brightness(1.05); }
-.sbc-buy:hover svg { translate: 3px 0; }
-.sbc-buy:active { transform: scale(0.98); }
-.sbc-buy:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-
-/* hero + kit: Order now stands on its own as the main checkout action, and the club-card offer becomes a slim perk
-   strip under it. The white panel used to wrap both, so the button looked like part of the voucher. */
 .urg2 {
   flex-direction: column; flex-wrap: nowrap; gap: 10px; padding: 0;
   background: none; border: 0; border-radius: 0; box-shadow: none;
 }
 .urg2 > .hxp-buy,
 .kit-offer .urg2 > .hxp-buy.kit-offer-order { order: -1; flex: none !important; width: 100% !important; }
-.urg2 > .urg2-box {
-  flex: none; width: 100%; border-radius: 14px;
-  box-shadow: 0 6px 16px -10px rgba(220, 47, 61, 0.55);
-}
-.urg2 > .urg2-box::after { content: none; } /* no light sweep pulling the eye away from the button */
-.urg2-box > .urg2-count { padding: 6px 18px; }
-.urg2-box > .urg2-count .urg-clock { font-size: 18px; }
-.urg2 .urg2-box > .urg2-tag { padding: 7px 14px 7px 22px; }
-.urg2-card { height: 44px; }
-.urg2 .urg2-gift { gap: 4px; }
-.urg2 .urg2-gift > b.urg2-name { gap: 2px; }
-.urg2 .urg2-name-1 { font-size: 18px; }
-.urg2 .urg2-name-2 { font-size: 9.5px; letter-spacing: 0.3em; }
-.urg2 .urg2-free s { font-size: 12px; }
-.urg2 .urg2-free-t { font-size: 12.5px; }
-.urg2 .urg2-box .urg2-free em { font-size: 9.5px; padding: 7px 3px 6px; }
-@media (max-width: 400px) {
-  .urg2-box > .urg2-count { padding: 6px 12px; }
-  .urg2-box > .urg2-count .urg-clock { font-size: 16px; }
-  .urg2 .urg2-box > .urg2-tag { padding: 6px 10px 6px 18px; }
-  .urg2-card { height: 40px; }
-  .urg2 .urg2-name-1 { font-size: 16px; }
-}
 
 /* hero card: Order now sits straight under the two price rows, on its own (no offer frame around it) */
 .hxp.hxp-one > .hxp-buy.hxp1-buy {
@@ -28983,254 +28294,16 @@ html:not(.offer-ready) .urg2 .urg2-box .urg2-free em { visibility: hidden; }
 .hxp.hxp-one > .hxp1-buy .hxp-pay { display: none !important; }
 .hxp.hxp-one > .hxp1-buy .hxp-go { display: block !important; }
 
-/* hero card: the Sheru Bhai Club Card as a quiet bonus row under Order now — card picture, "Free with your order",
-   the name, ~~₹5,155~~ FREE, and the time left on the right. A tap shows the card big (main.js adds .urg2-view). */
 .urg2.urg2-hero { margin: 0; gap: 0; }
-.urg2 > .urg2-bonus {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 8px 12px 8px 8px; border-radius: 14px; overflow: hidden;
-  background: linear-gradient(180deg, #fffaf0, #fff3d9); border: 1px solid #f1dca8;
-  box-shadow: 0 6px 16px -12px rgba(120, 80, 0, 0.45);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-.urg2 > .urg2-bonus:hover { border-color: #e2bf6a; box-shadow: 0 10px 22px -14px rgba(120, 80, 0, 0.55); }
-.urg2-bonus-card {
-  display: block; width: 58px; height: auto; aspect-ratio: 1.6; border-radius: 6px; object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(196, 140, 20, 0.55), 0 4px 10px -4px rgba(90, 50, 0, 0.5);
-}
-.urg2-bonus-txt { display: grid; gap: 2px; min-width: 0; }
-.urg2 .urg2-bonus-txt > small {
-  font: 700 10px/1.1 var(--f-sans); letter-spacing: 0.12em; text-transform: uppercase; color: #a15c00;
-}
-.urg2-bonus-txt > b { font: 800 14.5px/1.2 var(--f-sans); color: #2b1500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.urg2-bonus-worth { display: flex; align-items: center; gap: 6px; font: 600 12px/1 var(--f-sans); color: #8a7350; }
-.urg2-bonus-worth s { text-decoration-color: #c0392b; text-decoration-thickness: 1.5px; }
-.urg2-bonus-worth em {
-  padding: 3px 7px 2px; border-radius: 999px; background: #dc2f3d; color: #fff;
-  font: 800 10.5px/1 var(--f-sans); font-style: normal; letter-spacing: 0.08em;
-}
-.urg2-bonus-time {
-  display: grid; justify-items: end; gap: 3px; padding-left: 12px; border-left: 1.5px dashed #e8cf93;
-}
-.urg2 .urg2-bonus-time small {
-  font: 700 9.5px/1 var(--f-sans); letter-spacing: 0.08em; text-transform: uppercase; color: #8a6a2f; white-space: nowrap;
-}
-.urg2 .urg2-bonus-time .urg-clock {
-  font: 800 16px/1 var(--f-sans); color: #2b1500; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; text-shadow: none;
-}
-.urg2 > .urg2-bonus .urg2-view:focus-visible { outline: 2px solid #c27a00; outline-offset: 2px; }
-@media (max-width: 400px) {
-  .urg2 > .urg2-bonus { gap: 9px; padding: 7px 10px 7px 7px; }
-  .urg2-bonus-card { width: 48px; }
-  .urg2-bonus-txt > b { font-size: 13px; }
-  .urg2-bonus-time { padding-left: 9px; }
-  .urg2 .urg2-bonus-time .urg-clock { font-size: 14.5px; }
-}
-/* while the offer settings load: the row is a grey placeholder of the same size */
-html:not(.offer-ready) .urg2 > .urg2-bonus { border-color: transparent; }
-html:not(.offer-ready) .urg2 > .urg2-bonus > * { visibility: hidden; }
 
 /* hero Order now names the kit and carries the chosen price: [cart] Order Yaticorp X3 | ₹945 → */
 .hxp.hxp-one > .hxp1-buy .hxp-buy-t { white-space: nowrap; }
 .hxp.hxp-one > .hxp1-buy .hxp1-amt { white-space: nowrap; }
 @media (max-width: 360px) { .hxp.hxp-one > .hxp1-buy .hxp-cart { display: none; } }
 
-/* hero bonus row: a "See card ›" cue, so it is clear the row opens the card */
-.urg2-bonus-see {
-  display: inline-flex; align-items: center; gap: 2px; margin-left: 2px;
-  font: 700 11.5px/1 var(--f-sans); color: #a15c00; white-space: nowrap;
-}
-.urg2-bonus-see::after { content: '›'; font-size: 15px; line-height: 0.6; transition: translate 0.15s ease; }
-.urg2 > .urg2-bonus:hover .urg2-bonus-see { text-decoration: underline; text-underline-offset: 2px; }
-.urg2 > .urg2-bonus:hover .urg2-bonus-see::after { translate: 2px 0; }
-@media (max-width: 360px) { .urg2-bonus-see { display: none; } }
 
-/* club card popup: what the card is, in three short lines under the caption */
-.sbc-what {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 12px auto 0; padding: 0;
-  list-style: none; max-width: 620px;
-}
-.sbc-what li {
-  display: flex; align-items: center; gap: 7px;
-  font: 600 13px/1.3 var(--f-sans); color: rgba(255, 255, 255, 0.85);
-}
-.sbc-what li::before {
-  content: ''; flex: none; width: 15px; height: 15px; border-radius: 50%;
-  background: #ffd75a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.2 8.3 2.4 2.4 5-5.2' fill='none' stroke='%232b1500' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
-}
-@media (max-width: 600px) { .sbc-what { flex-direction: column; align-items: center; gap: 5px; } }
-.sbc-img { max-height: calc(100dvh - 300px); }
-
-/* kit section (navy): the same bonus row, on a dark gold-edged surface */
-.urg2-kit > .urg2-bonus {
-  background: linear-gradient(180deg, rgba(255, 216, 110, 0.10), rgba(255, 216, 110, 0.04));
-  border-color: rgba(255, 216, 110, 0.32); box-shadow: none;
-}
-.urg2-kit > .urg2-bonus:hover { border-color: rgba(255, 216, 110, 0.6); box-shadow: none; }
-.urg2-kit .urg2-bonus-txt > small, .urg2-kit .urg2-bonus-see { color: #ffd75a; }
-.urg2-kit .urg2-bonus-txt > b, .urg2-kit .urg2-bonus-time .urg-clock { color: #fff; }
-.urg2-kit .urg2-bonus-worth { color: rgba(255, 255, 255, 0.7); }
-.urg2-kit .urg2-bonus-worth s { text-decoration-color: #ff8a8a; }
-.urg2-kit .urg2-bonus-time { border-left-color: rgba(255, 216, 110, 0.35); }
-.urg2-kit .urg2-bonus-time small { color: rgba(255, 255, 255, 0.65); }
-.urg2-kit .urg2-bonus-card { box-shadow: 0 0 0 1px rgba(255, 216, 110, 0.6), 0 4px 10px -4px rgba(0, 0, 0, 0.6); }
-.urg2-kit > .urg2-bonus .urg2-view:focus-visible { outline-color: #ffd75a; }
-html:not(.offer-ready) .urg2-kit > .urg2-bonus { background: rgba(255, 255, 255, 0.08); animation: none; }
-
-/* bonus row, v3: name · "Free with X3 · no subscription" · ~~₹5,155~~ What's included? */
-.urg2-bonus-sub { font: 600 12px/1.3 var(--f-sans); color: #6b4a12; }
-.urg2-bonus-worth { gap: 10px; }
-.urg2-bonus-more {
-  position: relative; z-index: 4; /* above the tap-to-see-card layer */
-  display: inline-flex; align-items: center; gap: 4px; margin: -6px -4px; padding: 6px 4px;
-  border: 0; background: none; cursor: pointer;
-  font: 700 11.5px/1 var(--f-sans); color: #a15c00; text-decoration: underline dotted; text-underline-offset: 3px;
-}
-.urg2-bonus-more::after {
-  content: ''; width: 6px; height: 6px; margin-top: -3px;
-  border: solid currentColor; border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate 0.2s ease, margin 0.2s ease;
-}
-.urg2-bonus-more[aria-expanded="true"]::after { rotate: -135deg; margin-top: 3px; }
-.urg2-bonus-more:hover { color: #7a4400; text-decoration-style: solid; }
-.urg2-bonus-more:focus-visible { outline: 2px solid #c27a00; outline-offset: 2px; border-radius: 4px; }
-.urg2-info {
-  margin-top: 6px; padding: 10px 12px 12px; border-radius: 12px;
-  background: #fffaf0; border: 1px solid #f1dca8; animation: urg2-info-in 0.2s ease;
-}
-.urg2-info[hidden] { display: none; }
-@keyframes urg2-info-in { from { opacity: 0; translate: 0 -4px; } }
-.urg2-info ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-.urg2-info li {
-  position: relative; padding-left: 22px; font: 500 12.5px/1.4 var(--f-sans); color: #3d2a10;
-}
-.urg2-info li b { font-weight: 700; color: #2b1500; }
-.urg2-info li::before {
-  content: ''; position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border-radius: 50%;
-  background: #f5c84c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.2 8.3 2.4 2.4 5-5.2' fill='none' stroke='%232b1500' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
-}
-.urg2-info-see {
-  margin: 10px 0 0 22px; padding: 0; border: 0; background: none; cursor: pointer;
-  font: 700 12px/1 var(--f-sans); color: #a15c00; text-decoration: underline; text-underline-offset: 3px;
-}
-.urg2-info-see:focus-visible { outline: 2px solid #c27a00; outline-offset: 3px; border-radius: 3px; }
-@media (prefers-reduced-motion: reduce) { .urg2-info { animation: none; } }
-/* offer over: its detail panel goes with the row */
-.urg2:has(> .urg2-box[hidden]) > .urg2-info { display: none; }
-html:not(.offer-ready) .urg2-bonus-more { visibility: hidden; }
-/* kit section (navy) */
-.urg2-kit .urg2-bonus-sub { color: rgba(255, 255, 255, 0.78); }
-.urg2-kit .urg2-bonus-more, .urg2-kit .urg2-info-see { color: #ffd75a; }
-.urg2-kit .urg2-bonus-more:hover { color: #ffe9a3; }
-.urg2-kit .urg2-info { background: rgba(255, 216, 110, 0.06); border-color: rgba(255, 216, 110, 0.28); }
-.urg2-kit .urg2-info li { color: rgba(255, 255, 255, 0.82); }
-.urg2-kit .urg2-info li b { color: #fff; }
-
-/* phone order bar: the club-card pill in the same calm cream and gold as the bonus rows (no red ticket, no light sweep) */
-.buy-bar .bb-tag {
-  background: #fff6df !important; color: #2b1500;
-  box-shadow: 0 0 0 1px #f1dca8, 0 6px 14px -8px rgba(120, 80, 0, 0.5) !important;
-}
-.buy-bar .bb-tag::after { content: none; }
-.buy-bar .bb-tag .urg2-name, .buy-bar .bb-tag .urg2-name > span { color: #2b1500; }
-.buy-bar .bb-tag .urg2-free em { background: none; color: #a15c00; padding: 0; box-shadow: none; text-shadow: none; }
-.buy-bar .bb-tag .urg2-face { filter: none; }
-html:not(.offer-ready) .buy-bar .bb-tag { box-shadow: none !important; }
-
-/* bonus rows, brand-aligned: a quiet slate/blue accent card with a "Bonus included" pill on its top edge —
-   no coupon colours. Hero and kit; the kit's navy gets a dark version below. */
 .urg2.urg2-hero { margin-top: 6px; }
-.urg2 > .urg2-bonus {
-  overflow: visible; padding: 12px 12px 9px 9px;
-  background: #f7f9ff; border: 1px solid #d6def0; box-shadow: none;
-}
-.urg2 > .urg2-bonus:hover { border-color: #b8c5e6; box-shadow: 0 6px 16px -12px rgba(36, 71, 214, 0.35); }
-.urg2-pill {
-  position: absolute; top: 0; left: 12px; translate: 0 -50%; z-index: 1;
-  padding: 3px 8px 2px; border-radius: 999px; background: #e8eeff; border: 1px solid #cdd8fa;
-  font: 700 9.5px/1.2 var(--f-sans); letter-spacing: 0.1em; text-transform: uppercase; color: #2447d6; white-space: nowrap;
-}
-.urg2-bonus-card { box-shadow: 0 0 0 1px #d6def0, 0 4px 10px -5px rgba(13, 26, 51, 0.4); }
-.urg2-bonus-txt > b { color: #0d1a33; }
-.urg2-bonus-sub { color: #5b6680; }
-.urg2-bonus-sub b { font-weight: 700; color: #0d1a33; }
-.urg2-bonus-more { color: #2447d6; }
-.urg2-bonus-more:hover { color: #1a35a8; }
-.urg2-bonus-more:focus-visible, .urg2 > .urg2-bonus .urg2-view:focus-visible { outline-color: #2447d6; }
-.urg2-bonus-time { border-left: 1px solid #dfe5f2; }
-.urg2 .urg2-bonus-time small { color: #5b6680; letter-spacing: 0.06em; }
-.urg2 .urg2-bonus-time .urg-clock { color: #0d1a33; font-weight: 700; }
-.urg2-info { background: #f7f9ff; border-color: #d6def0; }
-.urg2-info li { color: #33405c; }
-.urg2-info li b { color: #0d1a33; }
-.urg2-info li::before {
-  background: #2447d6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.2 8.3 2.4 2.4 5-5.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
-}
-.urg2-info-see { color: #2447d6; }
-.urg2-info-see:focus-visible { outline-color: #2447d6; }
-html:not(.offer-ready) .urg2-pill { visibility: hidden; }
 
-/* kit section (navy) */
-.urg2-kit > .urg2-bonus { background: rgba(255, 255, 255, 0.05); border-color: rgba(170, 190, 240, 0.32); }
-.urg2-kit > .urg2-bonus:hover { border-color: rgba(170, 190, 240, 0.6); box-shadow: none; }
-.urg2-kit .urg2-pill { background: #1c2f6e; border-color: rgba(170, 190, 240, 0.45); color: #d5e0ff; }
-.urg2-kit .urg2-bonus-card { box-shadow: 0 0 0 1px rgba(170, 190, 240, 0.45), 0 4px 10px -5px rgba(0, 0, 0, 0.6); }
-.urg2-kit .urg2-bonus-txt > b, .urg2-kit .urg2-bonus-time .urg-clock { color: #fff; }
-.urg2-kit .urg2-bonus-sub { color: rgba(220, 228, 250, 0.75); }
-.urg2-kit .urg2-bonus-more, .urg2-kit .urg2-info-see { color: #a9c0ff; }
-.urg2-kit .urg2-bonus-more:hover { color: #d5e0ff; }
-.urg2-kit .urg2-bonus-time { border-left-color: rgba(170, 190, 240, 0.28); }
-.urg2-kit .urg2-bonus-time small { color: rgba(220, 228, 250, 0.65); }
-.urg2-kit .urg2-info { background: rgba(255, 255, 255, 0.04); border-color: rgba(170, 190, 240, 0.28); }
-.urg2-kit .urg2-info li { color: rgba(230, 236, 252, 0.85); }
-.urg2-kit .urg2-info li b { color: #fff; }
-.urg2-kit .urg2-info li::before { background-color: #4a6cf0; }
-.urg2-kit > .urg2-bonus .urg2-view:focus-visible { outline-color: #a9c0ff; }
-html:not(.offer-ready) .urg2-kit > .urg2-bonus { border-color: transparent; }
-
-/* phone order bar: the club-card pill on the same slate/blue */
-.buy-bar .bb-tag { background: #f1f5ff !important; color: #0d1a33; box-shadow: 0 0 0 1px #d6def0, 0 6px 14px -8px rgba(13, 26, 51, 0.35) !important; }
-.buy-bar .bb-tag .urg2-name, .buy-bar .bb-tag .urg2-name > span { color: #0d1a33; }
-.buy-bar .bb-tag .urg2-free em { color: #2447d6; }
-
-/* club card popup, calmer: the time left as one quiet line ("BONUS ENDS IN 03 : 59 : 12"), no blinking, no glow */
-.sbc-time { gap: 6px; margin-top: 14px; }
-.sbc-time-h { font: 600 10.5px/1 var(--f-sans); letter-spacing: 0.16em; color: rgba(255, 255, 255, 0.6); }
-.sbc-time-h::before, .sbc-time-h::after { content: none; }
-.sbc-segs { align-items: baseline; gap: 6px; }
-.sbc-segs span { display: inline-flex; align-items: baseline; gap: 3px; min-width: 0; }
-.sbc-segs b { font-size: 22px; font-weight: 700; text-shadow: none; color: rgba(255, 255, 255, 0.92); }
-.sbc-segs small { font-size: 10px; letter-spacing: 0.04em; text-transform: lowercase; color: rgba(255, 255, 255, 0.5); }
-.sbc-segs small::first-letter { text-transform: none; }
-.sbc-segs i { font-size: 18px; color: rgba(255, 255, 255, 0.35); animation: none; }
-@media (max-width: 420px) { .sbc-segs b { font-size: 20px; } .sbc-segs i { font-size: 16px; } }
-.sbc-img { max-height: calc(100dvh - 240px); }
-
-/* fold density: the hero bonus row on two lines — "Sheru Bhai Club Card (i)" · "Included in ₹945 · no subscription";
-   (i) opens "What's included?" under the row */
-.urg2 > .urg2-bonus { padding: 11px 12px 8px 8px; gap: 10px; }
-.urg2-bonus-card { width: 46px; }
-.urg2-bonus-txt { gap: 3px; }
-.urg2-bonus-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.urg2-bonus-name > b { min-width: 0; font: 800 14px/1.2 var(--f-sans); color: #0d1a33; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.urg2-bonus-name > .urg2-bonus-more {
-  flex: none; display: grid; place-items: center; width: 17px; height: 17px; margin: 0; padding: 0;
-  border: 1.5px solid currentColor; border-radius: 50%; text-decoration: none;
-  font: italic 700 10.5px/1 Georgia, serif; color: #2447d6;
-}
-.urg2-bonus-name > .urg2-bonus-more::after { content: none; }
-/* a bigger invisible tap area than the 17px circle */
-.urg2-bonus-name > .urg2-bonus-more::before { content: ''; position: absolute; inset: -12px; }
-.urg2-bonus-name > .urg2-bonus-more:hover,
-.urg2-bonus-name > .urg2-bonus-more[aria-expanded="true"] { background: #2447d6; color: #fff; border-color: #2447d6; }
-.urg2-bonus-sub { font-size: 12px; line-height: 1.25; }
-.urg2 .urg2-bonus-time .urg-clock { font-size: 15px; }
-@media (max-width: 400px) {
-  .urg2-bonus-card { width: 40px; }
-  .urg2-bonus-name > b { font-size: 13px; }
-  .urg2-bonus-sub { font-size: 11.5px; }
-}
-
-/* phone order bar: no club-card pill on its top edge any more, so it needs no room for one */
 @media (max-width: 899.98px) {
   .buy-bar { padding-top: 10px !important; }
   .hx-contact-fab.with-buy { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
@@ -29254,23 +28327,8 @@ html:not(.offer-ready) .urg2-kit > .urg2-bonus { border-color: transparent; }
   .hxp.hxp-one > .hxp-buy.hxp1-buy { min-height: 48px !important; height: 48px !important; }
 }
 
-/* phone order bar: one slim bonus badge on its top edge (no countdown); goes when the offer ends */
-.bb-bonus { display: none; }
 @media (max-width: 899.98px) {
   .buy-bar { padding-top: 14px !important; }
-  .bb-bonus:not([hidden]) {
-    display: inline-flex; align-items: center; gap: 6px;
-    position: absolute; left: 50%; bottom: 100%; translate: -50% 50%; z-index: 1; max-width: calc(100% - 32px);
-    padding: 4px 11px 4px 4px; border-radius: 999px; background: #f1f5ff; border: 1px solid #cdd8fa;
-    box-shadow: 0 6px 14px -8px rgba(13, 26, 51, 0.35);
-    font: 600 11.5px/1.2 var(--f-sans); color: #0d1a33; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .bb-bonus b {
-    padding: 3px 7px 2px; border-radius: 999px; background: #2447d6; color: #fff;
-    font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-  }
-  .buy-bar:not(.is-on) .bb-bonus { visibility: hidden; }
-  html:not(.offer-ready) .bb-bonus { visibility: hidden; }
   .hx-contact-fab.with-buy { bottom: calc(108px + env(safe-area-inset-bottom)) !important; }
 }
 
@@ -29294,374 +28352,40 @@ html:not(.offer-ready) .urg2-kit > .urg2-bonus { border-color: transparent; }
   .hxp.hxp-one .hx-networks img, .hxp.hxp-one .hx-networks .hx-pay-chip { width: 34px !important; height: 22px !important; padding: 3px !important; }
 }
 
-/* bonus row, final sizing. The (i): a plain 28px tap target with the 18px ring drawn inside it (::after), so no
-   other button rule can blow the ring up. Layout follows the card's own width (container query), not the screen. */
-.urg2-bonus-name > .urg2-bonus-more {
-  position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box;
-  width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important;
-  margin: -6px -5px !important; padding: 0 !important; border: 0 !important; border-radius: 50%;
-  background: none !important; color: #2447d6 !important;
-  font: italic 700 11px/1 Georgia, serif; text-decoration: none;
-}
-.urg2-bonus-name > .urg2-bonus-more::before { content: none !important; }
-.urg2-bonus-name > .urg2-bonus-more::after {
-  content: '' !important; position: absolute; inset: 5px; width: auto !important; height: auto !important; margin: 0 !important; rotate: none !important;
-  border: 1.5px solid currentColor !important; border-radius: 50%; transition: background-color 0.15s ease;
-}
-.urg2-bonus-name > .urg2-bonus-more:hover,
-.urg2-bonus-name > .urg2-bonus-more[aria-expanded="true"] { color: #fff !important; }
-.urg2-bonus-name > .urg2-bonus-more:hover::after,
-.urg2-bonus-name > .urg2-bonus-more[aria-expanded="true"]::after { background: #2447d6; border-color: #2447d6 !important; z-index: -1; }
-.urg2-bonus-name > .urg2-bonus-more { isolation: isolate; }
-.urg2-bonus-name > .urg2-bonus-more:focus-visible { outline: 2px solid #2447d6; outline-offset: -2px; }
-
-.urg2-bonus-name > b { font-size: 14px; }
-.urg2-bonus-sub { text-wrap: balance; }
-
-/* narrow card (phones): thumbnail | name (i) / included line / "Bonus ends in 3:24:56" — no third column */
-@container (max-width: 440px) {
-  .urg2 > .urg2-bonus { grid-template-columns: auto minmax(0, 1fr); column-gap: 11px; row-gap: 4px; padding: 12px 12px 10px 10px; }
-  .urg2 > .urg2-bonus > .urg2-bonus-card { grid-row: 1 / span 2; align-self: center; width: 52px; }
-  .urg2 > .urg2-bonus > .urg2-bonus-txt { grid-column: 2; grid-row: 1; }
-  .urg2 > .urg2-bonus > .urg2-bonus-time {
-    grid-column: 2; grid-row: 2; display: flex; align-items: baseline; gap: 6px;
-    padding: 0; border: 0;
-  }
-  .urg2 .urg2-bonus-time small { font-size: 10px; letter-spacing: 0.06em; }
-  .urg2 .urg2-bonus-time .urg-clock { font-size: 13px; }
-}
-@container (max-width: 330px) {
-  .urg2 > .urg2-bonus > .urg2-bonus-card { width: 44px; }
-  .urg2-bonus-name > b { font-size: 13px; }
-  .urg2-bonus-sub { font-size: 11.5px; }
-}
-/* wide card (desktop): three columns, the time column kept narrow */
-@container (min-width: 441px) {
-  .urg2 > .urg2-bonus { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; padding: 12px 14px 10px 10px; }
-  .urg2-bonus-time { padding-left: 14px; }
-  .urg2 .urg2-bonus-time small { font-size: 9.5px; }
-  .urg2 .urg2-bonus-time .urg-clock { font-size: 16px; }
-}
-
-/* phone order bar badge: the time left after the name — [BONUS] Sheru Bhai Club Card included | 3:24:56 */
-@media (max-width: 899.98px) {
-  .bb-bonus:not([hidden]) { padding-right: 4px; gap: 7px; }
-  .bb-bonus-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .bb-bonus-t {
-    flex: none; display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px 2px; border-radius: 999px; background: #e3eaff;
-  }
-  .bb-bonus-t::before {
-    content: ''; width: 11px; height: 11px; flex: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232447d6' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8.5' r='6'/%3E%3Cpath d='M8 5.5v3.2l2 1.3'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  .bb-bonus-t .urg-clock {
-    font: 700 11.5px/1 var(--f-sans) !important; color: #0d1a33 !important; letter-spacing: 0 !important;
-    font-variant-numeric: tabular-nums; text-shadow: none !important;
-  }
-}
-
-/* =====================================================================
-   Hero: the original offer box again, above Order now, in its white panel: the red ticket (countdown / club card
-   turning over · FREE stamp on the tear line · SHERU BHAI / CLUB CARD in gold · ~~₹5,155~~ FREE) and the button
-   below it. Undoes the later bonus-row rules for the hero only; adds the (i) for "What's included?".
-   ===================================================================== */
 .urg2.urg2-hero {
   flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 6px;
   background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(43, 21, 0, 0.07); border-radius: 20px;
   box-shadow: 0 14px 30px -20px rgba(43, 21, 0, 0.35);
 }
-.urg2.urg2-hero > .urg2-box {
-  flex: 1 0 100%; width: auto; display: flex; align-items: stretch; gap: 0; padding: 0;
-  position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 16px;
-  background: linear-gradient(180deg, #f24b55, #dc2f3d);
-  box-shadow: 0 10px 24px -8px rgba(220, 47, 61, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.9);
-}
-.urg2.urg2-hero > .urg2-box::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
-  translate: -120% 0; animation: urg-shine 3.6s ease-in-out 1s infinite;
-}
-@media (prefers-reduced-motion: reduce) { .urg2.urg2-hero > .urg2-box::after { animation: none; opacity: 0; } }
-html:not(.offer-ready) .urg2.urg2-hero > .urg2-box::after { content: none; }
 .urg2.urg2-hero > .hxp-buy.hxp1-buy { order: 0; flex: 1 0 100% !important; width: 100% !important; }
 .urg2.urg2-hero > .hxp1-buy .hxp-buy-t, .urg2.urg2-hero > .hxp1-buy .hxp1-amt { white-space: nowrap; }
 @media (max-width: 360px) { .urg2.urg2-hero > .hxp1-buy .hxp-cart { display: none; } }
-.urg2.urg2-hero .urg2-box > .urg2-count { padding: 9px 18px; }
-.urg2.urg2-hero .urg2-box > .urg2-count .urg-clock { font-size: 22px; }
-.urg2.urg2-hero .urg2-box > .urg2-tag { padding: 10px 30px 10px 24px; }
-.urg2.urg2-hero .urg2-card { height: 62px; }
-.urg2.urg2-hero .urg2-gift { gap: 7px; }
-.urg2.urg2-hero .urg2-gift > b.urg2-name { gap: 3px; }
-.urg2.urg2-hero .urg2-name-1 { font-size: 23px; }
-.urg2.urg2-hero .urg2-name-2 { font-size: 11px; letter-spacing: 0.34em; }
-.urg2.urg2-hero .urg2-free s { font-size: 13px; }
-.urg2.urg2-hero .urg2-free-t { font-size: 14px; }
-.urg2.urg2-hero .urg2-box .urg2-free em { font-size: 11px; padding: 9px 4px 8px; }
-@media (min-width: 900px) { .urg2.urg2-hero .urg2-box > .urg2-count { padding: 9px 26px; } }
-@media (max-width: 400px) {
-  .urg2.urg2-hero .urg2-box > .urg2-count { padding: 8px 12px; }
-  .urg2.urg2-hero .urg2-box > .urg2-count .urg-clock { font-size: 18px; }
-  .urg2.urg2-hero .urg2-box > .urg2-tag { padding: 8px 28px 8px 20px; }
-  .urg2.urg2-hero .urg2-card { height: 52px; }
-  .urg2.urg2-hero .urg2-name-1 { font-size: 19px; }
-  .urg2.urg2-hero .urg2-name-2 { font-size: 9.5px; letter-spacing: 0.28em; }
-  .urg2.urg2-hero .urg2-box .urg2-free em { font-size: 10px; padding: 7px 3px 6px; }
-}
 
-/* the (i) in the red box's top-right corner: a white ring, 28px tap area, above the tap-to-see-card layer */
-.urg2.urg2-hero .urg2-i {
-  position: absolute; top: 4px; right: 4px; z-index: 4; display: grid; place-items: center; box-sizing: border-box;
-  width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important;
-  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50%;
-  background: none !important; color: #fff !important; text-decoration: none; isolation: isolate;
-  font: italic 700 11px/1 Georgia, serif; cursor: pointer;
-}
-.urg2.urg2-hero .urg2-i::before { content: none !important; }
-.urg2.urg2-hero .urg2-i::after {
-  content: '' !important; position: absolute; inset: 5px; z-index: -1; width: auto !important; height: auto !important;
-  margin: 0 !important; rotate: none !important; border: 1.5px solid rgba(255, 255, 255, 0.9) !important; border-radius: 50%;
-  background: rgba(120, 0, 15, 0.18); transition: background-color 0.15s ease;
-}
-.urg2.urg2-hero .urg2-i:hover, .urg2.urg2-hero .urg2-i[aria-expanded="true"] { color: #dc2f3d !important; }
-.urg2.urg2-hero .urg2-i:hover::after, .urg2.urg2-hero .urg2-i[aria-expanded="true"]::after { background: #fff; }
-.urg2.urg2-hero .urg2-i:focus-visible { outline: 2px solid #ffe066; outline-offset: -1px; }
-html:not(.offer-ready) .urg2.urg2-hero .urg2-i { visibility: hidden; }
-/* "What's included?" opens between the red box and Order now */
-.urg2.urg2-hero > .urg2-info { flex: 1 0 100%; margin: 0; }
-
-/* the offer box: a normal hand pointer on hover (no magnifier) */
-.urg2-view { cursor: pointer; }
-
-/* kit pricing section: the same red club-card box above its Order now, with the (i) — the hero rules again */
 .urg2.urg2-kit {
   flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 22px 0 12px; padding: 6px;
   background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; box-shadow: none;
 }
 .kit-offer .urg2.urg2-kit > .hxp-buy.kit-offer-order { order: 0; flex: 1 0 100% !important; width: 100% !important; }
-.urg2.urg2-kit > .urg2-info { background: #f7f9ff; border-color: #d6def0; }
-.urg2.urg2-kit > .urg2-info li { color: #33405c; }
-.urg2.urg2-kit > .urg2-info li b { color: #0d1a33; }
-.urg2.urg2-kit > .urg2-info li::before { background-color: #2447d6; }
-.urg2.urg2-kit > .urg2-info .urg2-info-see { color: #2447d6; }
-
-.urg2.urg2-kit > .urg2-box {
-  flex: 1 0 100%; width: auto; display: flex; align-items: stretch; gap: 0; padding: 0;
-  position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 16px;
-  background: linear-gradient(180deg, #f24b55, #dc2f3d);
-  box-shadow: 0 10px 24px -8px rgba(220, 47, 61, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.9);
-}
-.urg2.urg2-kit > .urg2-box::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
-  translate: -120% 0; animation: urg-shine 3.6s ease-in-out 1s infinite;
-}
-@media (prefers-reduced-motion: reduce) { .urg2.urg2-kit > .urg2-box::after { animation: none; opacity: 0; } }
-html:not(.offer-ready) .urg2.urg2-kit > .urg2-box::after { content: none; }
-.urg2.urg2-kit .urg2-box > .urg2-count { padding: 9px 18px; }
-.urg2.urg2-kit .urg2-box > .urg2-count .urg-clock { font-size: 22px; }
-.urg2.urg2-kit .urg2-box > .urg2-tag { padding: 10px 30px 10px 24px; }
-.urg2.urg2-kit .urg2-card { height: 62px; }
-.urg2.urg2-kit .urg2-gift { gap: 7px; }
-.urg2.urg2-kit .urg2-gift > b.urg2-name { gap: 3px; }
-.urg2.urg2-kit .urg2-name-1 { font-size: 23px; }
-.urg2.urg2-kit .urg2-name-2 { font-size: 11px; letter-spacing: 0.34em; }
-.urg2.urg2-kit .urg2-free s { font-size: 13px; }
-.urg2.urg2-kit .urg2-free-t { font-size: 14px; }
-.urg2.urg2-kit .urg2-box .urg2-free em { font-size: 11px; padding: 9px 4px 8px; }
-@media (min-width: 900px) { .urg2.urg2-kit .urg2-box > .urg2-count { padding: 9px 26px; } }
-@media (max-width: 400px) {
-  .urg2.urg2-kit .urg2-box > .urg2-count { padding: 8px 12px; }
-  .urg2.urg2-kit .urg2-box > .urg2-count .urg-clock { font-size: 18px; }
-  .urg2.urg2-kit .urg2-box > .urg2-tag { padding: 8px 28px 8px 20px; }
-  .urg2.urg2-kit .urg2-card { height: 52px; }
-  .urg2.urg2-kit .urg2-name-1 { font-size: 19px; }
-  .urg2.urg2-kit .urg2-name-2 { font-size: 9.5px; letter-spacing: 0.28em; }
-  .urg2.urg2-kit .urg2-box .urg2-free em { font-size: 10px; padding: 7px 3px 6px; }
-}
-
-/* the (i) in the red box's top-right corner: a white ring, 28px tap area, above the tap-to-see-card layer */
-.urg2.urg2-kit .urg2-i {
-  position: absolute; top: 4px; right: 4px; z-index: 4; display: grid; place-items: center; box-sizing: border-box;
-  width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important;
-  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50%;
-  background: none !important; color: #fff !important; text-decoration: none; isolation: isolate;
-  font: italic 700 11px/1 Georgia, serif; cursor: pointer;
-}
-.urg2.urg2-kit .urg2-i::before { content: none !important; }
-.urg2.urg2-kit .urg2-i::after {
-  content: '' !important; position: absolute; inset: 5px; z-index: -1; width: auto !important; height: auto !important;
-  margin: 0 !important; rotate: none !important; border: 1.5px solid rgba(255, 255, 255, 0.9) !important; border-radius: 50%;
-  background: rgba(120, 0, 15, 0.18); transition: background-color 0.15s ease;
-}
-.urg2.urg2-kit .urg2-i:hover, .urg2.urg2-kit .urg2-i[aria-expanded="true"] { color: #dc2f3d !important; }
-.urg2.urg2-kit .urg2-i:hover::after, .urg2.urg2-kit .urg2-i[aria-expanded="true"]::after { background: #fff; }
-.urg2.urg2-kit .urg2-i:focus-visible { outline: 2px solid #ffe066; outline-offset: -1px; }
-html:not(.offer-ready) .urg2.urg2-kit .urg2-i { visibility: hidden; }
-/* "What's included?" opens between the red box and Order now */
-.urg2.urg2-kit > .urg2-info { flex: 1 0 100%; margin: 0; }
 
 
 /* kit pricing section (navy): no light frame around the offer box and Order now, and no white ring on the red box */
 .urg2.urg2-kit { padding: 0; background: none; border: 0; box-shadow: none; gap: 10px; }
-.urg2.urg2-kit > .urg2-box { box-shadow: 0 10px 24px -10px rgba(220, 47, 61, 0.55); }
 
-/* phone order bar: the hero's red club-card box, compact, on top of Order now (the blue badge is gone). Tap it to see
-   the card; it goes when the offer ends. */
-.urg2.urg2-bar { display: none; }
 @media (max-width: 899.98px) {
   .buy-bar { flex-wrap: wrap !important; row-gap: 8px !important; padding-top: 10px !important; }
-  .urg2.urg2-bar {
-    display: flex; flex: 1 0 100%; order: -1; flex-direction: row; flex-wrap: wrap; gap: 0; margin: 0; padding: 0;
-    background: none; border: 0; box-shadow: none;
-  }
-  .urg2.urg2-bar:has(> .urg2-box[hidden]) { display: none; }
-
-  .urg2.urg2-bar > .urg2-box {
-    flex: 1 0 100%; width: auto; display: flex; align-items: stretch; gap: 0; padding: 0;
-    position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 16px;
-    background: linear-gradient(180deg, #f24b55, #dc2f3d);
-    box-shadow: 0 10px 24px -8px rgba(220, 47, 61, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.9);
-  }
-  .urg2.urg2-bar > .urg2-box::after {
-    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
-    translate: -120% 0; animation: urg-shine 3.6s ease-in-out 1s infinite;
-  }
-  @media (prefers-reduced-motion: reduce) { .urg2.urg2-bar > .urg2-box::after { animation: none; opacity: 0; } }
-  html:not(.offer-ready) .urg2.urg2-bar > .urg2-box::after { content: none; }
-  .urg2.urg2-bar .urg2-box > .urg2-count { padding: 9px 18px; }
-  .urg2.urg2-bar .urg2-box > .urg2-count .urg-clock { font-size: 22px; }
-  .urg2.urg2-bar .urg2-box > .urg2-tag { padding: 10px 30px 10px 24px; }
-  .urg2.urg2-bar .urg2-card { height: 62px; }
-  .urg2.urg2-bar .urg2-gift { gap: 7px; }
-  .urg2.urg2-bar .urg2-gift > b.urg2-name { gap: 3px; }
-  .urg2.urg2-bar .urg2-name-1 { font-size: 23px; }
-  .urg2.urg2-bar .urg2-name-2 { font-size: 11px; letter-spacing: 0.34em; }
-  .urg2.urg2-bar .urg2-free s { font-size: 13px; }
-  .urg2.urg2-bar .urg2-free-t { font-size: 14px; }
-  .urg2.urg2-bar .urg2-box .urg2-free em { font-size: 11px; padding: 9px 4px 8px; }
-  @media (min-width: 900px) { .urg2.urg2-bar .urg2-box > .urg2-count { padding: 9px 26px; } }
-  @media (max-width: 400px) {
-    .urg2.urg2-bar .urg2-box > .urg2-count { padding: 8px 12px; }
-    .urg2.urg2-bar .urg2-box > .urg2-count .urg-clock { font-size: 18px; }
-    .urg2.urg2-bar .urg2-box > .urg2-tag { padding: 8px 28px 8px 20px; }
-    .urg2.urg2-bar .urg2-card { height: 52px; }
-    .urg2.urg2-bar .urg2-name-1 { font-size: 19px; }
-    .urg2.urg2-bar .urg2-name-2 { font-size: 9.5px; letter-spacing: 0.28em; }
-    .urg2.urg2-bar .urg2-box .urg2-free em { font-size: 10px; padding: 7px 3px 6px; }
-  }
 
 
   /* compact sizes for the bar */
-  .urg2.urg2-bar > .urg2-box { border-radius: 13px; box-shadow: 0 6px 14px -8px rgba(220, 47, 61, 0.6); }
-  .urg2.urg2-bar .urg2-box > .urg2-count { padding: 6px 14px !important; gap: 3px; }
-  .urg2.urg2-bar .urg2-box > .urg2-count small { font-size: 8.5px; }
-  .urg2.urg2-bar .urg2-box > .urg2-count .urg-clock { font-size: 17px !important; }
-  .urg2.urg2-bar .urg2-card { height: 40px !important; }
-  .urg2.urg2-bar .urg2-box > .urg2-tag { padding: 6px 12px 6px 18px !important; }
-  .urg2.urg2-bar .urg2-gift { gap: 4px; }
-  .urg2.urg2-bar .urg2-name-1 { font-size: 16px !important; }
-  .urg2.urg2-bar .urg2-name-2 { font-size: 8.5px !important; letter-spacing: 0.28em !important; }
-  .urg2.urg2-bar .urg2-name-2::before, .urg2.urg2-bar .urg2-name-2::after { width: 10px; }
-  .urg2.urg2-bar .urg2-free s { font-size: 11px; }
-  .urg2.urg2-bar .urg2-free-t { font-size: 11.5px; }
-  .urg2.urg2-bar .urg2-box .urg2-free em { font-size: 8.5px !important; padding: 6px 3px 5px !important; }
-  .buy-bar:not(.is-on) .urg2-bar { visibility: hidden; }
   .hx-contact-fab.with-buy { bottom: calc(146px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* phone order bar: the red box made small — one slim strip (time · FREE stamp · SHERU BHAI / CLUB CARD) */
 @media (max-width: 899.98px) {
-  .urg2.urg2-bar > .urg2-box { border-radius: 11px; }
-  .urg2.urg2-bar .urg2-box > .urg2-count { padding: 4px 12px !important; gap: 2px; }
-  .urg2.urg2-bar .urg2-box > .urg2-count small { font-size: 7.5px; letter-spacing: 0.1em; }
-  .urg2.urg2-bar .urg2-box > .urg2-count .urg-clock { font-size: 14px !important; }
-  .urg2.urg2-bar .urg2-card { height: 30px !important; border-radius: 4px; }
-  .urg2.urg2-bar .urg2-box > .urg2-tag { padding: 4px 10px 4px 16px !important; }
-  .urg2.urg2-bar .urg2-gift { gap: 0; }
-  .urg2.urg2-bar .urg2-gift > b.urg2-name { gap: 1px; }
-  .urg2.urg2-bar .urg2-name-1 { font-size: 13px !important; }
-  .urg2.urg2-bar .urg2-name-2 { font-size: 7.5px !important; letter-spacing: 0.26em !important; gap: 5px; }
-  .urg2.urg2-bar .urg2-name-2::before, .urg2.urg2-bar .urg2-name-2::after { width: 8px; }
-  .urg2.urg2-bar .urg2-free s, .urg2.urg2-bar .urg2-free-t { display: none; }
-  .urg2.urg2-bar .urg2-box .urg2-free em { font-size: 7.5px !important; padding: 4px 2px 3px !important; letter-spacing: 0.14em; }
   .buy-bar { row-gap: 6px !important; }
   .hx-contact-fab.with-buy { bottom: calc(128px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* phone order bar, redesigned strip: [card picture] SHERU BHAI CLUB CARD / FREE with your order · [⏱ 2:43:32]
-   on the hero's red, gold name on one line; tap it to see the card */
 @media (max-width: 899.98px) {
-  .urg2.urg2-bar > .bb-strip {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
-    padding: 6px 6px 6px 7px; border-radius: 13px;
-    box-shadow: 0 8px 18px -10px rgba(220, 47, 61, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  }
-  .bb-strip-card {
-    display: block; width: 50px; height: auto; aspect-ratio: 1.6; border-radius: 5px; object-fit: cover;
-    box-shadow: 0 0 0 1.5px rgba(255, 216, 110, 0.9), 0 4px 10px -3px rgba(80, 0, 10, 0.6);
-  }
-  .bb-strip-t { display: grid; gap: 3px; min-width: 0; }
-  .bb-strip-t > b {
-    font: 900 13px/1.05 'Cinzel', Georgia, serif; letter-spacing: 0.03em; text-transform: uppercase;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    background: linear-gradient(180deg, #fff1a8 0%, #ffd23f 55%, #f0a800 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 1px 0 rgba(95, 0, 12, 0.55));
-  }
-  .urg2.urg2-bar .bb-strip-t small {
-    display: flex; align-items: center; gap: 5px;
-    font: 600 10.5px/1 var(--f-sans); letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.88); white-space: nowrap;
-  }
-  .bb-strip-t small em {
-    padding: 2px 5px 1px; border-radius: 999px; background: #ffe066; color: #8a0f1c;
-    font: 900 9px/1.2 var(--f-sans); font-style: normal; letter-spacing: 0.08em;
-  }
-  .bb-strip-clock {
-    display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px 6px 8px; border-radius: 999px;
-    background: rgba(110, 0, 12, 0.28); border: 1px solid rgba(255, 255, 255, 0.22);
-  }
-  .bb-strip-clock::before {
-    content: ''; width: 13px; height: 13px; flex: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffe066' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8.5' r='6'/%3E%3Cpath d='M8 5.5v3.2l2 1.3'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  .urg2.urg2-bar .bb-strip-clock .urg-clock {
-    font: 700 13.5px/1 var(--f-sans); color: #fff; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; text-shadow: none;
-  }
-  html:not(.offer-ready) .bb-strip > * { visibility: hidden; }
   .hx-contact-fab.with-buy { bottom: calc(130px + env(safe-area-inset-bottom)) !important; }
-}
-@media (max-width: 360px) {
-  .bb-strip-card { width: 42px; }
-  .bb-strip-t > b { font-size: 12px; }
-}
-
-/* phone bar strip: the full "SHERU BHAI CLUB CARD" on every width — the name sizes itself to its column (container
-   units) instead of being cut off; the card picture and the time chip are a little slimmer to give it room */
-@media (max-width: 899.98px) {
-  .urg2.urg2-bar > .bb-strip { gap: 8px; }
-  .bb-strip-card { width: 44px; }
-  .bb-strip-t { container-type: inline-size; }
-  .bb-strip-t > b {
-    font-size: clamp(9.5px, 6.1cqi, 15px); letter-spacing: 0.01em;
-    overflow: visible; text-overflow: clip;
-  }
-  .bb-strip-clock { gap: 4px; padding: 5px 8px 5px 7px; }
-  .bb-strip-clock::before { width: 11px; height: 11px; }
-  .urg2.urg2-bar .bb-strip-clock .urg-clock { font-size: 12.5px; }
-}
-@media (max-width: 360px) {
-  .bb-strip-card { width: 38px; }
-}
-
-/* phone bar strip: the base countdown-box rule centres grid items (justify-items: center), which shrank the text
-   column and let it run under the time chip. Stretch the text column; picture left, chip right. */
-@media (max-width: 899.98px) {
-  .urg2.urg2-bar > .bb-strip { justify-items: stretch; align-content: center; }
-  .urg2.urg2-bar > .bb-strip > .bb-strip-card { justify-self: start; }
-  .urg2.urg2-bar > .bb-strip > .bb-strip-t { justify-self: stretch; width: 100%; min-width: 0; text-align: left; justify-items: start; }
-  .urg2.urg2-bar > .bb-strip > .bb-strip-clock { justify-self: end; }
 }
 
 /* hero proof row: two matching boxes — "4.7 ★★★★★ / Ratings" (left) and "Available on / [Amazon] [Flipkart]" (right) */
@@ -29682,128 +28406,10 @@ html:not(.offer-ready) .urg2.urg2-kit .urg2-i { visibility: hidden; }
 /* hero proof boxes: contents centred in each box */
 .hx-proof-box.hx-proof-rate, .hx-proof-box.hx-proof-shop { align-items: center; text-align: center; }
 
-/* club card popup countdown: flip-clock tiles — Days (only past 24 h) · Hours · Minutes · Seconds. Dark tiles with a
-   seam across the middle, the label inside the tile, and a short flip each time a number changes. */
-.sbc-time { gap: 10px; margin-top: 16px; }
-.sbc-time-h { font: 600 13px/1 var(--f-sans); letter-spacing: 0.02em; text-transform: none; color: rgba(255, 255, 255, 0.72); }
-.sbc-time .sbc-segs {
-  display: flex; align-items: stretch; justify-content: center; gap: 10px;
-  padding: 10px; border-radius: 20px;
-  background: rgba(16, 18, 30, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
-}
-.sbc-time .sbc-segs .sbc-tile {
-  position: relative; display: grid; justify-items: center; align-content: center; gap: 8px;
-  width: 84px; min-width: 0; padding: 14px 6px 11px; border-radius: 14px; overflow: hidden;
-  background: linear-gradient(180deg, #43465a 0%, #383b4d 39%, #2f3242 39.5%, #2a2c3b 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 16px -10px rgba(0, 0, 0, 0.7);
-  perspective: 300px;
-}
-.sbc-time .sbc-segs .sbc-tile[hidden] { display: none; }
-/* the seam across the middle of the number */
-.sbc-time .sbc-segs .sbc-tile::after {
-  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -10px;
-  background: rgba(10, 11, 20, 0.6); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); pointer-events: none;
-}
-.sbc-time .sbc-segs .sbc-tile b {
-  display: block; font: 800 40px/1 var(--f-sans); letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
-  color: #f4f5fa; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  transform-origin: 50% 100%; backface-visibility: hidden;
-}
-.sbc-time .sbc-segs .sbc-tile b.is-flip { animation: sbc-tile-flip 0.42s cubic-bezier(.3, .7, .3, 1); }
-@keyframes sbc-tile-flip {
-  0% { transform: rotateX(70deg); opacity: 0.35; }
-  100% { transform: rotateX(0); opacity: 1; }
-}
-.sbc-time .sbc-segs .sbc-tile small {
-  font: 500 13px/1 var(--f-sans); letter-spacing: 0.01em; text-transform: none; color: rgba(225, 228, 240, 0.62);
-}
-.sbc-time .sbc-segs i { display: none; }
-@media (max-width: 600px) {
-  .sbc-time .sbc-segs { gap: 7px; padding: 8px; border-radius: 16px; }
-  .sbc-time .sbc-segs .sbc-tile { width: 66px; padding: 11px 4px 9px; gap: 6px; border-radius: 12px; }
-  .sbc-time .sbc-segs .sbc-tile::after { margin-top: -8px; }
-  .sbc-time .sbc-segs .sbc-tile b { font-size: 30px; }
-  .sbc-time .sbc-segs .sbc-tile small { font-size: 11px; }
-}
-@media (max-width: 360px) {
-  .sbc-time .sbc-segs .sbc-tile { width: 58px; }
-  .sbc-time .sbc-segs .sbc-tile b { font-size: 26px; }
-}
-@media (prefers-reduced-motion: reduce) { .sbc-time .sbc-segs .sbc-tile b.is-flip { animation: none; } }
-.sbc-img { max-height: calc(100dvh - 300px); }
-
-/* red offer box (hero + kit): the time left as compact flip-clock tiles on the red — deep wine tiles, a seam across
-   the number, the unit under it */
-.urg2 .urg2-tiles { display: flex; gap: 4px; }
-.urg2 .urg2-tiles .urg2-tile {
-  position: relative; display: grid; justify-items: center; gap: 3px; min-width: 34px; padding: 5px 4px 4px;
-  border-radius: 7px; overflow: hidden; perspective: 200px;
-  background: linear-gradient(180deg, #8f1626 0%, #7a1020 47%, #640b19 47.5%, #570914 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 8px -4px rgba(60, 0, 8, 0.65);
-}
-.urg2 .urg2-tiles .urg2-tile[hidden] { display: none; }
-.urg2 .urg2-tiles .urg2-tile::after {
-  content: ''; position: absolute; left: 0; right: 0; top: 14px; height: 1px;
-  background: rgba(40, 0, 6, 0.55); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08); pointer-events: none;
-}
-.urg2 .urg2-tiles .urg2-tile b {
-  display: block; font: 800 18px/1 var(--f-sans); letter-spacing: 0; font-variant-numeric: tabular-nums;
-  color: #fff; text-shadow: 0 1px 2px rgba(60, 0, 8, 0.5); transform-origin: 50% 100%; backface-visibility: hidden;
-}
-.urg2 .urg2-tiles .urg2-tile b.is-flip { animation: sbc-tile-flip 0.42s cubic-bezier(.3, .7, .3, 1); }
-.urg2 .urg2-tiles .urg2-tile small {
-  font: 600 7.5px/1 var(--f-sans); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 235, 235, 0.72);
-}
-@media (min-width: 900px) {
-  .urg2 .urg2-tiles .urg2-tile { min-width: 38px; padding: 6px 5px 5px; }
-  .urg2 .urg2-tiles .urg2-tile::after { top: 16px; }
-  .urg2 .urg2-tiles .urg2-tile b { font-size: 20px; }
-  .urg2 .urg2-tiles .urg2-tile small { font-size: 8px; }
-}
-@media (max-width: 400px) {
-  .urg2 .urg2-tiles { gap: 3px; }
-  .urg2 .urg2-tiles .urg2-tile { min-width: 30px; padding: 4px 3px 4px; }
-  .urg2 .urg2-tiles .urg2-tile::after { top: 12px; }
-  .urg2 .urg2-tiles .urg2-tile b { font-size: 16px; }
-  .urg2 .urg2-tiles .urg2-tile small { font-size: 7px; }
-}
-@media (prefers-reduced-motion: reduce) { .urg2 .urg2-tiles .urg2-tile b.is-flip { animation: none; } }
-html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
-
 /* hero card: "No hidden charges · Free delivery" centred under the trust line */
 .hxp.hxp-one .hxp-perks { justify-content: center !important; }
 
-/* phone order bar: the hero's red box in small — time tiles (left) · dashed tear line with the upright FREE stamp ·
-   SHERU BHAI CLUB CARD in gold over "FREE with your order" (right) */
 @media (max-width: 899.98px) {
-  .urg2.urg2-bar > .bb-strip {
-    grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; align-items: stretch;
-  }
-  .bb-strip-time { display: grid; justify-items: start; align-content: center; gap: 3px; padding: 6px 12px 6px 10px; background: rgba(120, 0, 15, 0.16); }
-  .urg2.urg2-bar .bb-strip-time > small {
-    font: 700 7.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.85);
-  }
-  .urg2.urg2-bar .bb-strip-time .urg2-tiles { gap: 3px; }
-  .urg2.urg2-bar .bb-strip-time .urg2-tile { min-width: 27px; padding: 3px 3px 3px; gap: 2px; border-radius: 5px; }
-  .urg2.urg2-bar .bb-strip-time .urg2-tile::after { top: 10px; }
-  .urg2.urg2-bar .bb-strip-time .urg2-tile b { font-size: 13.5px; }
-  .urg2.urg2-bar .bb-strip-time .urg2-tile small { font-size: 6px; letter-spacing: 0.06em; }
-  .urg2.urg2-bar > .bb-strip > .bb-strip-t {
-    position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; text-align: center;
-    padding: 6px 10px 6px 18px; border-left: 2px dashed rgba(255, 255, 255, 0.55);
-  }
-  .bb-strip-stamp {
-    position: absolute; left: -1px; top: 50%; z-index: 1; translate: -50% -50%;
-    writing-mode: vertical-rl; rotate: 180deg;
-    padding: 6px 3px 5px; border-radius: 999px; background: linear-gradient(90deg, #ffe066, #ffd23f); color: #8a0f1c;
-    font: 900 7.5px/1 var(--f-sans); font-style: normal; letter-spacing: 0.16em;
-    box-shadow: 0 0 0 2px #dc2f3d, 0 4px 8px -3px rgba(80, 0, 10, 0.55);
-  }
-  .bb-strip-t > b { font-size: clamp(9.5px, 6.6cqi, 15px); }
-  .urg2.urg2-bar .bb-strip-t small { justify-content: center; gap: 4px; font-size: 10px; }
-  .urg2.urg2-bar .bb-strip-t small span { font-weight: 900; letter-spacing: 0.04em; color: #ffe066; text-shadow: 0 1px 0 rgba(95, 0, 12, 0.6); }
-  html:not(.offer-ready) .bb-strip-stamp { visibility: hidden; }
   .hx-contact-fab.with-buy { bottom: calc(132px + env(safe-area-inset-bottom)) !important; }
 }
 
@@ -29824,10 +28430,6 @@ html:not(.offer-ready) .urg2 .urg2-tiles { visibility: hidden; }
   .buy-bar .hxp-buy.hx-fab .fab-sub { padding-left: 8px; }
 }
 @media (max-width: 899.98px) { .buy-bar .hxp-buy.hx-fab { font-size: 17px !important; } }
-
-/* red offer box (hero + kit): "SHERU BHAI" always on one line — it sizes itself to the right half of the box */
-.urg2:is(.urg2-hero, .urg2-kit) .urg2-box > .urg2-tag { container-type: inline-size; min-width: 0; }
-.urg2:is(.urg2-hero, .urg2-kit) .urg2-name-1 { white-space: nowrap; font-size: clamp(13px, 11.5cqi, 23px) !important; }
 
 /* Kit spotlight v5 — each card plays a screen recording of the real X3 platform, filling the whole panel
    (the same panel the kit film uses in the card's resting state). The recording is 1152 × 810. */
