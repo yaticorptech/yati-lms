@@ -9,7 +9,6 @@ import { useEffect } from 'react';
 const SCRIPTS = {
   home: [() => import('../src/evolve.js'), () => import('../src/main.js'), () => import('../src/globe-home.js'), () => import('../src/share.js'), () => import('../src/video-talks.js'), () => import('../src/salesiq.js')],
   checkout: [() => import('../src/checkout.js'), () => import('../src/salesiq.js')],
-  sheru: [() => import('../src/sheru.js')], // the Sheru Bhai Club card maker (markup/sheru-bhai.html)
   track: [() => import('../src/track.js'), () => import('../src/back.js'), () => import('../src/salesiq.js')],
   console: [() => import('../src/admin.js')],
   gallery: [() => import('../src/gallery.js'), () => import('../src/back.js'), () => import('../src/salesiq.js')],

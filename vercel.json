@@ -7,6 +7,16 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/sheru-bhai",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/sheru-bhai-checkout",
+      "destination": "/checkout",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -117,7 +127,7 @@
       "permanent": false
     },
     {
-      "source": "/:page(checkout|sheru-bhai|sheru-bhai-checkout|offer|track|gallery|terms|privacy|data-privacy|refund|shipping|contact|yatiadmin)",
+      "source": "/:page(checkout|offer|track|gallery|terms|privacy|data-privacy|refund|shipping|contact|yatiadmin)",
       "has": [
         {
           "type": "host",

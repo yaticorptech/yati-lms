@@ -2,7 +2,7 @@
  * @description The combined website (the `site` build; see ../../DEPLOYMENT.md).
  *
  * One address serves the Yaticorp X3 website at /, the student app at /login and this admin at /admin. The website's
- * own orders console (/yatiadmin — orders, payments, coupons, club cards) is then the second page of this one
+ * own orders console (/yatiadmin — orders, payments, coupons) is then the second page of this one
  * admin: Order Management, at /admin/orders (pages/Orders.jsx), beside Platform Admin. A super admin signed in here
  * opens it without a second password (/api/admin/sso on the website's server). On its own site and inside the mobile app none of this exists, and COMBINED_SITE is false.
  */

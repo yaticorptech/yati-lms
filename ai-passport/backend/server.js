@@ -29,10 +29,6 @@ const {
   COUPONS = '',
   // optional: only these addresses may use the admin console and its API (comma-separated, e.g. office / VPN IPs)
   ADMIN_ALLOW_IPS = '',
-  // Sheru Bhai Club Cards are also saved to a Google Drive folder: the web app address of scripts/club-drive.gs
-  // and the key written in that script. With either missing, cards are only kept in the database.
-  CLUB_DRIVE_URL = '',
-  CLUB_DRIVE_KEY = '',
   // The combined website (one address for this site, the LMS student app and the LMS admin; see ../../DEPLOYMENT.md):
   LMS_API_URL = '', // the LMS API, e.g. https://api.example.com/api — turns on one sign-in for both admin panels
   LMS_STUDENT_DIST = '', // the built student app, served for /login and its other pages (default ../../yaticorp-lms-student/dist)
@@ -646,12 +642,9 @@ app.post('/api/razorpay/webhook', express.raw({ type: 'application/json', limit:
 // every route takes small JSON bodies; only the order itself may carry the optional student ID photo
 const smallJson = express.json({ limit: '50kb' });
 const orderJson = express.json({ limit: '750kb' });
-const cardJson = express.json({ limit: '1500kb' }); // the finished club card (a JPEG, at most 1 MB), on its way to Drive
-const CARD_IMAGE_PATH = /^\/api\/(?:club-card\/image|admin\/club-cards\/[a-f0-9]{24}\/drive)$/;
 app.use((req, res, next) => {
   if (req.method !== 'POST') return smallJson(req, res, next);
-  if (CARD_IMAGE_PATH.test(req.path)) return cardJson(req, res, next);
-  return (req.path === '/api/orders/create' || req.path === '/api/club-card' || req.path === '/api/admin/label-print' ? orderJson : smallJson)(req, res, next);
+  return (req.path === '/api/orders/create' || req.path === '/api/admin/label-print' ? orderJson : smallJson)(req, res, next);
 });
 
 /* admin allowlist: with ADMIN_ALLOW_IPS set, the console page and every /api/admin call answer 404 to any other
@@ -912,6 +905,14 @@ async function reconcileSweep() {
     }
   }
 }
+// The checkout page may ask whether its own order has been paid (the window was closed, or the page came back from a
+// UPI app without an answer). It gets this key with the order, so nobody else can ask about it.
+const payKey = (rOrder) => crypto.createHmac('sha256', ADMIN_TOKEN_SECRET).update(`pay|${rOrder}`).digest('base64url').slice(0, 32);
+const payKeyOk = (rOrder, key) => {
+  const want = Buffer.from(payKey(rOrder));
+  const got = Buffer.from(typeof key === 'string' ? key : '');
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+};
 if (PAYMENTS_ON) {
   const sweep = () => reconcileSweep().catch((e) => console.error('Payment check failed:', e.message));
   setTimeout(sweep, 20e3).unref();
@@ -1097,8 +1098,6 @@ app.post('/api/orders/create', limit(15, 10 * 60e3), async (req, res) => {
     ...(pack ? { pack: { key: pack.key, name: pack.name, students: pack.students, parents: pack.parents } } : {}),
     ...(coupon ? { coupon: { code: coupon.code, discount: coupon.discount, ...(coupon.ticket ? { ticket: true } : {}), ...(coupon.pay ? { pay: coupon.pay } : {}) } } : {}),
     ...(fees ? { fees: { delivery: DELIVERY_FEE, handling: HANDLING_FEE } } : {}),
-    // ordered from /sheru-bhai-checkout (the Sheru Bhai website): the club card is part of this order
-    ...(req.body?.source === 'sheru-bhai' ? { source: 'sheru-bhai' } : {}),
     amount,
     currency: 'INR',
     customer,
@@ -1129,10 +1128,9 @@ app.post('/api/orders/create', limit(15, 10 * 60e3), async (req, res) => {
   if (!PAYMENTS_ON) broadcast('order', { orderId, name: customer.name, amount, qty });
   res.json({
     orderId, // null until paid when payments are on
-    ...(orderId ? { cardToken: clubToken(orderId) } : {}),
     amount,
     qty,
-    payment: PAYMENTS_ON ? { keyId: RAZORPAY_KEY_ID, razorpayOrderId: doc.razorpayOrderId, amountPaise: amount * 100, ...(coupon?.pay ? { only: coupon.pay } : {}) } : null,
+    payment: PAYMENTS_ON ? { keyId: RAZORPAY_KEY_ID, razorpayOrderId: doc.razorpayOrderId, statusKey: payKey(doc.razorpayOrderId), amountPaise: amount * 100, ...(coupon?.pay ? { only: coupon.pay } : {}) } : null,
   });
 });
 
@@ -1150,7 +1148,7 @@ app.post('/api/orders/verify', limit(30, 10 * 60e3), async (req, res) => {
   }
   const o = await markPaid(rOrder, rPay, 'checkout');
   if (!o) return res.status(404).json({ error: 'Order not found' });
-  res.json({ ok: true, orderId: o.orderId, paymentId: o.paymentId, amount: o.amount, cardToken: clubToken(o.orderId) });
+  res.json({ ok: true, orderId: o.orderId, paymentId: o.paymentId, amount: o.amount });
 });
 
 // payment window closed / failed → keep a record
@@ -1164,6 +1162,26 @@ app.post('/api/orders/payment-failed', limit(30, 10 * 60e3), async (req, res) =>
     if (o?.coupon?.ticket) await releaseTicket(o.coupon.code, rOrder); // the number is free again
   }
   res.json({ ok: true });
+});
+
+// 3) the payment window closed without an answer: the checkout page keeps asking for a few minutes whether the money
+// arrived after all. An unpaid order is looked up at Razorpay (at most once in 8 seconds) and marked paid if it did.
+app.post('/api/orders/status', limit(600, 10 * 60e3), async (req, res) => {
+  if (!PAYMENTS_ON) return res.status(400).json({ error: 'Payments are not enabled' });
+  const rOrder = str(req.body?.razorpayOrderId, 100);
+  if (!rOrder || !payKeyOk(rOrder, req.body?.key)) return res.status(404).json({ error: 'Order not found' });
+  const o = await Orders.findOne({ razorpayOrderId: rOrder });
+  if (!o) return res.status(404).json({ error: 'Order not found' });
+  if (UNPAID.includes(o.paymentStatus) && !(o.payCheckedAt && Date.now() - o.payCheckedAt.getTime() < 8000)) {
+    try {
+      await reconcilePayment(o);
+      await Orders.updateOne({ _id: o._id }, { $set: { payCheckedAt: new Date() } });
+    } catch (e) {
+      console.error('Payment check failed:', e.message); // Razorpay cannot be reached: the page asks again
+    }
+  }
+  if (o.paymentStatus !== 'paid' || !o.orderId) return res.json({ paid: false });
+  res.json({ paid: true, orderId: o.orderId, paymentId: o.paymentId, amount: o.amount });
 });
 
 // tracking: order ID or 10-digit mobile number
@@ -2288,212 +2306,6 @@ app.patch('/api/admin/kit-reviews/:id', requireAdmin, async (req, res) => {
   if (!r.matchedCount) return res.status(404).json({ error: 'Not found' });
   broadcast('review-update', {});
   res.json({ ok: true, status });
-});
-
-/* ---------------- club-card offer countdown (admin → Offer) ----------------
-   on: show the offer at all · mode 'visitor': each visitor gets `hours` from their first visit (never restarts) ·
-   mode 'date': one deadline for everyone (endsAt, an ISO time). The site reads it from /api/offer. */
-const OFFER_DEFAULT = { on: true, mode: 'visitor', hours: 4, endsAt: null };
-let offer = { ...OFFER_DEFAULT, ...((await Settings.findOne({ _id: 'offer' }))?.value || {}) };
-app.get('/api/offer', limit(600, 10 * 60e3), (_req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.json(offer);
-});
-app.get('/api/admin/offer', requireAdmin, (_req, res) => res.json(offer));
-app.put('/api/admin/offer', requireAdmin, async (req, res) => {
-  const b = req.body || {};
-  const on = b.on === true;
-  const mode = b.mode === 'date' ? 'date' : 'visitor';
-  const hours = Number(b.hours);
-  if (mode === 'visitor' && !(hours >= 0.25 && hours <= 720)) return res.status(400).json({ error: 'Hours must be between 0.25 and 720.' });
-  let endsAt = null;
-  if (mode === 'date') {
-    const t = Date.parse(String(b.endsAt || ''));
-    if (!Number.isFinite(t)) return res.status(400).json({ error: 'Pick the date and time the offer ends.' });
-    if (on && t <= Date.now()) return res.status(400).json({ error: 'The end time is in the past.' });
-    endsAt = new Date(t).toISOString();
-  }
-  offer = { on, mode, hours: mode === 'visitor' ? Math.round(hours * 100) / 100 : offer.hours || 4, endsAt, restartedAt: offer.restartedAt || null };
-  await Settings.updateOne({ _id: 'offer' }, { $set: { value: offer, updatedAt: new Date() } }, { upsert: true });
-  res.json(offer);
-});
-
-// per-visitor mode: start every visitor's countdown again (a visitor whose clock began before this gets a fresh one)
-app.post('/api/admin/offer/restart', requireAdmin, async (_req, res) => {
-  offer = { ...offer, restartedAt: new Date().toISOString() };
-  await Settings.updateOne({ _id: 'offer' }, { $set: { value: offer, updatedAt: new Date() } }, { upsert: true });
-  res.json(offer);
-});
-
-/* ---------------- Sheru Bhai Club Card ----------------
-   After paying, the buyer gives the name for the card and a photo; the card gets a member ID (SBC 2026 0001) and the
-   date it was made. The page draws the card from these; the admin page lists them for printing the physical card.
-   The buyer proves the order is theirs with cardToken, a signature of the order ID sent with the order confirmation. */
-const ClubCards = db.collection('club_cards'); // { orderId, slot, name, memberId, since, photo: { mime, data }, status, … }
-// one card for each member of the order (a Duo Pack: 2, Family Elite: 4): slot 0, 1, 2 …
-await ClubCards.updateMany({ slot: { $exists: false } }, { $set: { slot: 0 } });
-if (await ClubCards.indexExists('orderId_1').catch(() => false)) await ClubCards.dropIndex('orderId_1');
-await ClubCards.createIndex({ orderId: 1, slot: 1 }, { unique: true });
-await ClubCards.createIndex({ createdAt: -1 });
-const clubToken = (orderId) => crypto.createHmac('sha256', ADMIN_TOKEN_SECRET).update(`club|${orderId}`).digest('base64url').slice(0, 32);
-const clubTokenOk = (orderId, token) => {
-  if (typeof token !== 'string' || token.length !== 32 || !orderId) return false;
-  const want = clubToken(orderId);
-  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(token));
-};
-/* The finished card is also kept in a Google Drive folder, for printing. The page draws the card (clubcard.js), so the
-   page sends the drawn JPEG here and the server passes it to the folder's Apps Script (scripts/club-drive.gs), which
-   saves it as "SBC 2026 0001 - NAME (order).jpg" in place of any earlier copy of that member's card. */
-const CLUB_DRIVE_ON = Boolean(CLUB_DRIVE_URL && CLUB_DRIVE_KEY);
-// the drawn card sent as a data URL: a JPEG, at most 1 MB
-function cleanCardImage(v) {
-  const m = typeof v === 'string' && v.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
-  if (!m) return null;
-  const data = Buffer.from(m[1], 'base64');
-  if (data.length < 20 * 1024 || data.length > 1024 * 1024) return null;
-  if (data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) return null;
-  return data;
-}
-async function clubToDrive(c, jpeg) {
-  const r = await fetch(CLUB_DRIVE_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: CLUB_DRIVE_KEY, memberId: c.memberId, name: c.name, orderId: c.orderId, image: jpeg.toString('base64') }),
-    signal: AbortSignal.timeout(30e3),
-  });
-  const d = await r.json().catch(() => null);
-  if (!r.ok || !d?.ok) throw new Error(`Drive did not save the card: ${d?.error || r.status}`);
-  await ClubCards.updateOne({ _id: c._id }, { $set: { driveAt: new Date(), driveId: str(d.id, 80), driveUrl: str(d.url, 300) } });
-  return d;
-}
-async function nextMemberId() {
-  const c = await Counters.findOneAndUpdate({ _id: 'clubCards' }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' });
-  return `SBC ${new Date().getFullYear()} ${String(c.seq).padStart(4, '0')}`;
-}
-const clubSince = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
-const clubPublic = (c) => ({ slot: c.slot ?? 0, name: c.name, memberId: c.memberId, since: c.since, inDrive: !CLUB_DRIVE_ON || Boolean(c.driveAt), photo: `data:${c.photo.mime};base64,${Buffer.from(c.photo.data.buffer ?? c.photo.data).toString('base64')}` });
-// a photo sent as a data URL: JPEG / PNG / WebP, at most 400 KB
-function cleanPhoto(v) {
-  const m = typeof v === 'string' && v.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-  if (!m) return null;
-  const data = Buffer.from(m[2], 'base64');
-  if (data.length < 2000 || data.length > 400 * 1024) return null;
-  return { mime: m[1], data };
-}
-async function clubOrder(req, res) {
-  const orderId = str(req.body?.orderId ?? req.query.orderId, 30);
-  const token = req.body?.token ?? req.query.token;
-  if (!clubTokenOk(orderId, token)) return void res.status(403).json({ error: 'This link has expired. Please contact support with your order ID.' });
-  const o = await Orders.findOne({ orderId, stage: { $in: STAGES } }, { projection: { orderId: 1, qty: 1, plan: 1, pack: 1 } });
-  if (!o) return void res.status(404).json({ error: 'Order not found' });
-  return o;
-}
-// who the order's cards are for: "Student 1", "Student 2", "Parent 1" for a pack; "Member 1…n" for kits
-function clubMembers(o) {
-  if (o.pack) {
-    const n = (k, w) => Array.from({ length: k }, (_, i) => (k > 1 ? `${w} ${i + 1}` : w));
-    return [...n(o.pack.students || 0, 'Student'), ...n(o.pack.parents || 0, 'Parent')];
-  }
-  const qty = Math.max(1, Math.min(50, Number(o.qty) || 1));
-  return Array.from({ length: qty }, (_, i) => (qty > 1 ? `Member ${i + 1}` : 'Member'));
-}
-app.get('/api/club-card', limit(60, 10 * 60e3), async (req, res) => {
-  const o = await clubOrder(req, res);
-  if (!o) return;
-  const cards = await ClubCards.find({ orderId: o.orderId }).sort({ slot: 1 }).toArray();
-  res.set('Cache-Control', 'no-store');
-  res.json({ members: clubMembers(o), cards: cards.map(clubPublic) });
-});
-app.post('/api/club-card', limit(80, 10 * 60e3), async (req, res) => {
-  const o = await clubOrder(req, res);
-  if (!o) return;
-  const name = str(req.body?.name, 40).replace(/\s+/g, ' ');
-  if (name.length < 2 || !/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u.test(name)) return res.status(400).json({ error: 'Please enter the name for the card (letters only).' });
-  const photo = cleanPhoto(req.body?.photo);
-  if (!photo) return res.status(400).json({ error: 'Please add a clear photo (JPEG or PNG).' });
-  const slot = Number(req.body?.slot ?? 0);
-  if (!Number.isInteger(slot) || slot < 0 || slot >= clubMembers(o).length) return res.status(400).json({ error: 'That card is not part of this order.' });
-  const now = new Date();
-  const had = await ClubCards.findOne({ orderId: o.orderId, slot }, { projection: { status: 1 } });
-  if (had?.status === 'printed') return res.status(409).json({ error: 'Your card has already been printed, so it can no longer be changed.' });
-  const set = { name, photo, updatedAt: now };
-  const c = await ClubCards.findOneAndUpdate(
-    { orderId: o.orderId, slot },
-    had ? { $set: set, $unset: { driveAt: '' } } : { $set: set, $setOnInsert: { orderId: o.orderId, slot, memberId: await nextMemberId(), since: clubSince(now), status: 'new', createdAt: now } },
-    { upsert: true, returnDocument: 'after' },
-  );
-  if (!had) broadcast('clubCard', { orderId: o.orderId, name });
-  res.json(clubPublic(c));
-});
-// the page has drawn the card: keep that image in the Drive folder too
-app.post('/api/club-card/image', limit(80, 10 * 60e3), async (req, res) => {
-  const o = await clubOrder(req, res);
-  if (!o) return;
-  if (!CLUB_DRIVE_ON) return res.json({ ok: true, inDrive: false });
-  const jpeg = cleanCardImage(req.body?.image);
-  if (!jpeg) return res.status(400).json({ error: 'That card image could not be read.' });
-  const c = await ClubCards.findOne({ orderId: o.orderId, slot: Number(req.body?.slot ?? 0) }, { projection: { photo: 0 } });
-  if (!c) return res.status(404).json({ error: 'That card has not been made yet.' });
-  try {
-    await clubToDrive(c, jpeg);
-    res.json({ ok: true, inDrive: true });
-  } catch (e) {
-    console.error('[club-card]', c.memberId, e.message);
-    res.status(502).json({ error: 'The card could not be saved to Drive.' });
-  }
-});
-// admin: the cards to print, newest first, with the order's delivery details
-app.get('/api/admin/club-cards', requireAdmin, async (req, res) => {
-  // ?drive=pending: the cards not in the Drive folder yet (the console saves these on its own)
-  const status = req.query.drive === 'pending' ? { driveAt: { $exists: false } } : ['new', 'printed'].includes(req.query.status) ? { status: req.query.status } : {};
-  const cards = await ClubCards.find(status, { projection: { photo: 0 } }).sort({ createdAt: -1 }).limit(500).toArray();
-  const orders = new Map((await Orders.find({ orderId: { $in: cards.map((c) => c.orderId) } }, { projection: { orderId: 1, customer: 1, stage: 1, qty: 1, pack: 1 } }).toArray()).map((o) => [o.orderId, o]));
-  res.json(cards.map((c) => {
-    const o = orders.get(c.orderId);
-    const cu = o?.customer || {};
-    return {
-      id: String(c._id), orderId: c.orderId, slot: c.slot ?? 0, of: o ? clubMembers(o).length : 1, who: o ? clubMembers(o)[c.slot ?? 0] || '' : '', name: c.name, memberId: c.memberId, since: c.since, status: c.status,
-      createdAt: c.createdAt, updatedAt: c.updatedAt || c.createdAt, printedAt: c.printedAt || null, stage: o?.stage || '',
-      drive: CLUB_DRIVE_ON ? { saved: Boolean(c.driveAt), url: c.driveAt ? c.driveUrl || '' : '' } : null,
-      customer: { name: cu.name || '', phone: cu.phone || '', address: [cu.address, cu.area, cu.taluk, cu.district, cu.state, cu.pin].filter(Boolean).join(', ') },
-    };
-  }));
-});
-app.get('/api/admin/club-cards/:id/photo', requireAdmin, async (req, res) => {
-  if (!ObjectId.isValid(req.params.id)) return res.status(404).end();
-  const c = await ClubCards.findOne({ _id: new ObjectId(req.params.id) }, { projection: { photo: 1 } });
-  if (!c?.photo) return res.status(404).end();
-  res.setHeader('Content-Type', c.photo.mime);
-  res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.send(Buffer.from(c.photo.data.buffer ?? c.photo.data));
-});
-// admin: save a card to Drive from the console (one made before Drive was set up, or whose first save failed)
-app.post('/api/admin/club-cards/:id/drive', requireAdmin, async (req, res) => {
-  if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: 'Not found' });
-  if (!CLUB_DRIVE_ON) return res.status(400).json({ error: 'Drive is not set up on the server (CLUB_DRIVE_URL and CLUB_DRIVE_KEY).' });
-  const jpeg = cleanCardImage(req.body?.image);
-  if (!jpeg) return res.status(400).json({ error: 'That card image could not be read.' });
-  const c = await ClubCards.findOne({ _id: new ObjectId(req.params.id) }, { projection: { photo: 0 } });
-  if (!c) return res.status(404).json({ error: 'Not found' });
-  if (c.driveAt) return res.json({ ok: true, url: c.driveUrl || '' }); // saved meanwhile (by the buyer's page)
-  try {
-    const d = await clubToDrive(c, jpeg);
-    res.json({ ok: true, url: str(d.url, 300) });
-  } catch (e) {
-    console.error('[club-card]', c.memberId, e.message);
-    res.status(502).json({ error: e.message });
-  }
-});
-app.patch('/api/admin/club-cards/:id', requireAdmin, async (req, res) => {
-  if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: 'Not found' });
-  const printed = req.body?.status === 'printed';
-  const r = await ClubCards.findOneAndUpdate(
-    { _id: new ObjectId(req.params.id) },
-    printed ? { $set: { status: 'printed', printedAt: new Date() } } : { $set: { status: 'new' }, $unset: { printedAt: '' } },
-    { returnDocument: 'after', projection: { photo: 0 } },
-  );
-  if (!r) return res.status(404).json({ error: 'Not found' });
-  res.json({ ok: true, status: r.status, printedAt: r.printedAt || null });
 });
 
 // live updates: the browser sends the session cookie with EventSource automatically

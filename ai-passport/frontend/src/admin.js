@@ -1,5 +1,4 @@
 import { initPullToRefresh } from './pull-refresh.js';
-import { renderClubCard } from './clubcard.js';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip } from 'chart.js';
@@ -63,8 +62,6 @@ function signedIn(as) {
   if (!VIEWS[document.body.dataset.view] || document.body.dataset.view === 'nepal') setView(location.hash.slice(1));
   loadAll();
   connectLive();
-  if (document.body.dataset.view === 'offer') loadOffer();
-  loadClubCards(); // also fills the "to print" count in the menu
 }
 
 $('#loginForm').addEventListener('submit', async (e) => {
@@ -655,11 +652,11 @@ $('#npMgrs')?.addEventListener('click', async (e) => {
 });
 
 /* ---------- views: Overview / Orders / Requests ---------- */
-const VIEWS = { overview: 'Overview', orders: 'Orders', drafts: 'Incomplete checkouts', students: 'Student details', nepal: 'Nepal students', payments: 'Payments', requests: 'Requests', reviews: 'Reviews', coupons: 'Coupons', offer: 'Offer countdown', clubcards: 'Club cards', settings: 'Settings' };
-// hidden from the console (2026-12-30, the user: "hide review, requests, club card", then "hide offer countdown also"): no menu link, and their
+const VIEWS = { overview: 'Overview', orders: 'Orders', drafts: 'Incomplete checkouts', students: 'Student details', nepal: 'Nepal students', payments: 'Payments', requests: 'Requests', reviews: 'Reviews', coupons: 'Coupons', settings: 'Settings' };
+// hidden from the console (2026-12-30, the user: "hide review, requests"): no menu link, and their
 // addresses open Overview. The pages and their data are kept; take a name out of this list to bring one back
 // (and the class and `hidden` off its link in markup/yatiadmin.html).
-const VIEWS_OFF = new Set(['requests', 'reviews', 'offer', 'clubcards']);
+const VIEWS_OFF = new Set(['requests', 'reviews']);
 function setView(v, push = false) {
   if (!VIEWS[v] || VIEWS_OFF.has(v)) v = 'overview';
   if (role === 'nepal') {
@@ -678,8 +675,6 @@ function setView(v, push = false) {
   if (v === 'nepal' && !$('#adApp').hidden) (loadNepal(), loadNepalDash(), loadManagers());
   if (v === 'coupons' && !$('#adApp').hidden) loadCoupons().catch((e) => cpFail(e));
   if (v === 'coupons' && !$('#adApp').hidden) loadCodes().catch((e) => ccFail(e));
-  if (v === 'offer' && !$('#adApp').hidden) loadOffer();
-  if (v === 'clubcards' && !$('#adApp').hidden) loadClubCards();
   if (v === 'orders') setTimeout(() => $('#adSearch').focus({ preventScroll: true }), 50);
   if (v === 'settings') setTimeout(settingsShow, 0); // (after the page's script has run through: this is also called as it starts)
 }
@@ -2110,7 +2105,6 @@ function connectLive() {
     loadReviews().catch(() => {});
   });
   es.addEventListener('review-update', () => loadReviews().catch(() => {}));
-  es.addEventListener('clubCard', () => loadClubCards()); // a buyer has just made a card
   es.addEventListener('nepal', (e) => {
     loadNepalDash();
     const d = JSON.parse(e.data); // a visitor in Nepal has just filled in the form
@@ -2988,248 +2982,3 @@ $('#returnForm').addEventListener('submit', async (e) => {
 
 // swipe down at the top to refresh: reloads the orders when signed in, the page otherwise
 initPullToRefresh({ onRefresh: async () => ($('#adApp').hidden ? location.reload() : loadAll()) });
-
-
-/* ---------- Offer countdown (the Sheru Bhai Club Card tag on the site): on/off, per visitor or a fixed end ---------- */
-const of = { saved: null, mode: 'visitor' };
-const ofLocal = (iso) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-};
-const ofHoursText = (h) => (h % 24 === 0 && h >= 24 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hour${h === 1 ? '' : 's'}`);
-function ofSetMode(m) {
-  of.mode = m;
-  document.querySelectorAll('#ofMode button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
-  $('#ofHoursRow').hidden = m !== 'visitor';
-  $('#ofDateRow').hidden = m !== 'date';
-  $('#ofModeHelp').textContent = m === 'visitor'
-    ? 'Each visitor\'s clock starts on their first visit and never restarts for them.'
-    : 'One deadline for everyone. The offer disappears for all visitors at this time.';
-  ofPreview();
-}
-function ofPreview() {
-  const on = $('#ofOn').checked;
-  const h = Number($('#ofHours').value);
-  document.querySelectorAll('#ofPresets button').forEach((b) => b.setAttribute('aria-selected', String(Number(b.dataset.h) === h)));
-  $('#ofModeRow').disabled = !on;
-  $('#ofHoursRow').classList.toggle('is-off', !on);
-  $('#ofDateRow').classList.toggle('is-off', !on);
-  let t;
-  if (!on) t = 'The offer is hidden on the site.';
-  else if (of.mode === 'visitor') t = h > 0 ? `Visitors see "Offer ends in" counting down from ${ofHoursText(h)}.` : 'Enter how many hours each visitor gets.';
-  else {
-    const d = new Date($('#ofEnds').value);
-    t = isNaN(d) ? 'Pick when the offer ends.' : `Everyone sees the same countdown, ending ${d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.`;
-  }
-  $('#ofPreview').textContent = t;
-}
-function ofFill(o) {
-  $('#ofOn').checked = !!o.on;
-  $('#ofHours').value = o.hours ?? 4;
-  $('#ofEnds').value = ofLocal(o.endsAt);
-  ofSetMode(o.mode === 'date' ? 'date' : 'visitor');
-  $('#ofMsg').textContent = '';
-  ofRestartReset();
-  $('#ofRestartInfo').textContent = o.restartedAt
-    ? `Last restarted ${new Date(o.restartedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. Restart again to give every visitor the full time from now.`
-    : 'Every visitor gets the full time again, starting now. Visitors whose time ran out see the offer again.';
-}
-// Restart for everyone: a second tap within 5 seconds confirms it
-let ofRestartArm = 0;
-function ofRestartReset() {
-  clearTimeout(ofRestartArm);
-  ofRestartArm = 0;
-  const b = $('#ofRestart');
-  if (b) { b.textContent = 'Restart for everyone'; b.classList.remove('is-armed'); }
-}
-$('#ofRestart')?.addEventListener('click', async () => {
-  const b = $('#ofRestart');
-  if (!ofRestartArm) {
-    b.textContent = 'Tap again to restart';
-    b.classList.add('is-armed');
-    ofRestartArm = setTimeout(ofRestartReset, 5000);
-    return;
-  }
-  clearTimeout(ofRestartArm);
-  b.disabled = true;
-  b.textContent = 'Restarting…';
-  try {
-    of.saved = await api('/api/admin/offer/restart', { method: 'POST' });
-    ofFill(of.saved);
-    $('#ofMsg').textContent = 'Restarted. Every visitor\'s countdown starts again from now (on their next page load).';
-  } catch (err) {
-    ofRestartReset();
-    $('#ofMsg').textContent = err.message;
-  } finally {
-    b.disabled = false;
-  }
-});
-async function loadOffer() {
-  $('#ofMsg').textContent = 'Loading…';
-  try {
-    of.saved = await api('/api/admin/offer');
-    ofFill(of.saved);
-  } catch (e) {
-    $('#ofMsg').textContent = e.message;
-  }
-}
-$('#ofMode')?.addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-mode]');
-  if (b) ofSetMode(b.dataset.mode);
-});
-$('#ofPresets')?.addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-h]');
-  if (!b) return;
-  $('#ofHours').value = b.dataset.h;
-  ofPreview();
-});
-['#ofOn', '#ofHours', '#ofEnds'].forEach((s) => $(s)?.addEventListener('input', ofPreview));
-$('#ofCancel')?.addEventListener('click', () => { if (of.saved) ofFill(of.saved); });
-$('#ofForm')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const body = { on: $('#ofOn').checked, mode: of.mode, hours: Number($('#ofHours').value) };
-  if (of.mode === 'date') {
-    const d = new Date($('#ofEnds').value);
-    body.endsAt = isNaN(d) ? '' : d.toISOString();
-  }
-  const btn = $('#ofSave');
-  btn.disabled = true;
-  $('#ofMsg').textContent = 'Saving…';
-  try {
-    of.saved = await api('/api/admin/offer', { method: 'PUT', body: JSON.stringify(body) });
-    ofFill(of.saved);
-    $('#ofMsg').textContent = 'Saved. The site uses it on the next page load.';
-  } catch (err) {
-    $('#ofMsg').textContent = err.message;
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-
-/* ---------- Sheru Bhai Club Cards: name + photo given after payment → print the physical card ---------- */
-const club = { status: 'new', rows: [] };
-const clubEsc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const clubDate = (d) => (d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
-async function loadClubCards() {
-  const list = $('#clubRows');
-  try {
-    const [rows, toPrint] = await Promise.all([
-      api(`/api/admin/club-cards${club.status === 'all' ? '' : `?status=${club.status}`}`),
-      club.status === 'new' ? null : api('/api/admin/club-cards?status=new'),
-    ]);
-    club.rows = rows;
-    clubDriveSync();
-    const n = (toPrint || rows).length;
-    $('#clubCount').hidden = !n;
-    $('#clubCount').textContent = n;
-    if (!list) return;
-    if (!rows.length) {
-      list.innerHTML = `<li class="ad-empty">${club.status === 'new' ? 'No cards waiting to be printed.' : club.status === 'printed' ? 'No cards printed yet.' : 'No club cards yet. They appear here once a buyer adds their name and photo after paying.'}</li>`;
-      return;
-    }
-    list.innerHTML = rows.map((c) => `<li class="ad-club-row${c.status === 'printed' ? ' is-printed' : ''}" data-id="${c.id}">
-      <img class="ad-club-photo" src="/api/admin/club-cards/${c.id}/photo" alt="Photo of ${clubEsc(c.name)}" loading="lazy" width="96" height="148" />
-      <div class="ad-club-main">
-        <p class="ad-club-name">${clubEsc(c.name)}${c.of > 1 ? `<small>${clubEsc(c.who)} · card ${c.slot + 1} of ${c.of}</small>` : ''}</p>
-        <p class="ad-club-meta"><b>${clubEsc(c.memberId)}</b><span>Member since ${clubEsc(c.since)}</span><span>Order <a href="#orders" data-view="orders" data-q="${clubEsc(c.orderId)}">${clubEsc(c.orderId)}</a></span></p>
-        <p class="ad-club-to"><span>${clubEsc(c.customer.name)} · ${clubEsc(c.customer.phone)}</span><span>${clubEsc(c.customer.address)}</span></p>
-        <p class="ad-club-when">Made ${clubDate(c.createdAt)}${c.printedAt ? ` · printed ${clubDate(c.printedAt)}` : ''}${c.drive ? ` · ${c.drive.saved ? (c.drive.url ? `<a href="${clubEsc(c.drive.url)}" target="_blank" rel="noopener">Saved in Drive ↗</a>` : 'Saved in Drive') : 'Not in Drive yet'}` : ''}</p>
-      </div>
-      <div class="ad-club-act">
-        <button type="button" class="ad-btn" data-club="download">Download card</button>
-        ${c.drive && !c.drive.saved ? '<button type="button" class="ad-btn" data-club="drive">Save to Drive</button>' : ''}
-        <button type="button" class="ad-btn${c.status === 'printed' ? '' : ' ad-btn-primary'}" data-club="${c.status === 'printed' ? 'unprint' : 'print'}">${c.status === 'printed' ? 'Mark not printed' : 'Mark printed'}</button>
-      </div>
-    </li>`).join('');
-  } catch (e) {
-    if (list) list.innerHTML = `<li class="ad-empty">${clubEsc(e.message)}</li>`;
-  }
-}
-// draw one card (as the buyer sees it) and save it in the Drive folder
-async function clubToDrive(c) {
-  const blob = await renderClubCard({ ...c, photo: `/api/admin/club-cards/${c.id}/photo?v=${encodeURIComponent(c.updatedAt || '')}` });
-  const image = await new Promise((ok, no) => {
-    const fr = new FileReader();
-    fr.onload = () => ok(fr.result);
-    fr.onerror = () => no(new Error('The card could not be prepared.'));
-    fr.readAsDataURL(blob);
-  });
-  return api(`/api/admin/club-cards/${c.id}/drive`, { method: 'POST', body: JSON.stringify({ image }) });
-}
-/* Every card that is not in Drive yet is saved there on its own while the console is open: the cards made before Drive
-   was set up, and any whose save from the buyer's own page did not go through. One at a time, oldest request first. */
-const clubSync = { busy: false, timer: 0 };
-async function clubDriveSync() {
-  if (clubSync.busy) return;
-  clubSync.busy = true;
-  clearTimeout(clubSync.timer);
-  let saved = 0;
-  let later = false;
-  let fails = 0;
-  try {
-    const rows = await api('/api/admin/club-cards?drive=pending');
-    for (const c of rows) {
-      if (!c.drive) break; // Drive is not set up on the server
-      // just made or edited: the buyer's own page is saving it right now
-      if (Date.now() - new Date(c.updatedAt || c.createdAt).getTime() < 90e3) { later = true; continue; }
-      try {
-        await clubToDrive(c);
-        saved += 1;
-        fails = 0;
-      } catch {
-        fails += 1;
-        if (fails >= 3) { later = true; break; } // Drive is not answering: try again in a while
-      }
-    }
-  } catch {}
-  clubSync.busy = false;
-  if (later) clubSync.timer = setTimeout(clubDriveSync, fails ? 10 * 60e3 : 100e3);
-  if (saved) loadClubCards();
-}
-$('#clubTabs')?.addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-status]');
-  if (!b) return;
-  club.status = b.dataset.status;
-  $('#clubTabs').querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-  $('#clubRows').innerHTML = '<li class="ad-empty">Loading…</li>';
-  loadClubCards();
-});
-$('#clubRows')?.addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-club]');
-  if (!b) return;
-  const c = club.rows.find((r) => r.id === b.closest('[data-id]').dataset.id);
-  if (!c) return;
-  const label = b.textContent;
-  b.disabled = true;
-  try {
-    if (b.dataset.club === 'download') {
-      b.textContent = 'Preparing…';
-      // the same card the buyer sees, full size (1536 × 960) for printing
-      const blob = await renderClubCard({ ...c, photo: `/api/admin/club-cards/${c.id}/photo` });
-      const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement('a'), { href: url, download: `club-card-${c.memberId.replace(/\s+/g, '-')}-${c.orderId}.jpg` });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    } else if (b.dataset.club === 'drive') {
-      // a card made before Drive was set up, or whose first save did not go through
-      b.textContent = 'Saving to Drive…';
-      await clubToDrive(c);
-      await loadClubCards();
-      return;
-    } else {
-      b.textContent = 'Saving…';
-      await api(`/api/admin/club-cards/${c.id}`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.club === 'print' ? 'printed' : 'new' }) });
-      await loadClubCards();
-      return;
-    }
-  } catch (err) {
-    alert(err.message);
-  }
-  b.disabled = false;
-  b.textContent = label;
-});
