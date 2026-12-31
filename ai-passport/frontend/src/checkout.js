@@ -1347,7 +1347,8 @@ function cancelledPayment(reason = 'cancelled') {
   paying = false;
   setBusy(false);
   if (currentRzpOrder) api('/api/orders/payment-failed', { razorpayOrderId: currentRzpOrder, reason }).catch(() => {});
-  fail('Payment cancelled — nothing was charged. Tap “Pay” to try again.');
+  // the window closing does not prove that no money moved: a UPI payment can still be approved in the customer's app
+  fail('Payment not completed. If money has left your account, please do not pay again — your order will be confirmed on WhatsApp within a few minutes. If not, tap “Pay” to try again.');
 }
 
 /* ---------- step 2: review everything before paying ---------- */

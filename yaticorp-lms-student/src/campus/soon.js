@@ -1,8 +1,7 @@
 /**
- * Not open yet for students (2026-11-13): marks, exams, fees and feedback are
- * built but shown greyed with "Coming soon". Take a tab out of this set to open
- * it in the Institution tab (Institution.jsx) and on the profile (MarksCards.jsx).
+ * Not open yet for students: a tab whose key is in this set shows greyed under a lock in the
+ * Institution tab (Institution.jsx) and stays off the profile (MarksCards.jsx).
  */
-// Open (2026-11-14): attendance, the timetable and announcements. Locked: results (marks),
-// exam applications, fees and feedback — shown greyed under a lock.
-export const SOON = new Set(['marks', 'exams', 'fees', 'feedback']);
+// Everything is open (2026-12-31): results ('marks'), exam applications ('exams'), fees and feedback
+// were locked from 2026-11-13 until then. Put a key back to lock that tab again.
+export const SOON = new Set();

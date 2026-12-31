@@ -26,6 +26,7 @@ import OrgBottomNav from '../components/OrgBottomNav';
 import PullToRefresh from '../components/PullToRefresh';
 import PageLoading from '../components/PageLoading';
 import { getViewedOrganization, stopViewingOrganization } from '../utils/viewOrganization';
+import { getViewedStaff, closeStaffDashboard } from '../utils/viewStaff';
 import useCenterTabs from '../hooks/useCenterTabs';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { Dialog, DialogTitle } from '../components/orgUi';
@@ -293,7 +294,11 @@ const OrgAdminLayout = () => {
     useEffect(() => {
         api.get('/organizations/me/status')
             .then((res) => { setOrganization(res.data.organization); setStaff(res.data.staff || null); setCampus(res.data.campus || null); })
-            .catch((err) => setFailed(err.response?.data?.message || 'Could not reach your organization.'))
+            .catch((err) => {
+                // In a sign-in's dashboard that can no longer be opened (removed, or this account may not): back to my own.
+                if (getViewedStaff() && ['STAFF_VIEW_GONE', 'STAFF_VIEW_REFUSED'].includes(err.response?.data?.code)) return closeStaffDashboard();
+                return setFailed(err.response?.data?.message || 'Could not reach your organization.');
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -489,6 +494,7 @@ const OrgAdminLayout = () => {
             <>
                 {sessionDialogs}
                 <CampusStaffLayout role={campusRole} organization={organization} admin={admin} onLogout={() => setShowLogoutConfirm(true)}
+                    viewing={getViewedStaff() && staff ? { name: staff.name, onClose: closeStaffDashboard } : null}
                     badge={<OrgBadge name={organization.name} logo={organization.logo} />} badgeSmall={<OrgBadge name={organization.name} logo={organization.logo} small />}>
                     <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<PageLoading />}><Outlet context={{ staff, organization, campusOn: true }} /></Suspense></ErrorBoundary>
                 </CampusStaffLayout>

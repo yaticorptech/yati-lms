@@ -3,6 +3,7 @@
  */
 import axios from 'axios';
 import { getViewedOrganization } from './viewOrganization';
+import { getViewedStaff } from './viewStaff';
 
 const apiBaseURL = import.meta.env.VITE_API_URL;
 
@@ -31,6 +32,12 @@ api.interceptors.request.use(config => {
     const url = String(config.url || '');
     if (viewed && (url.startsWith('/organizations/me') || url.startsWith('/competitions/org') || url.startsWith('/linguistic/org'))) {
         config.headers['X-View-Organization'] = viewed.id;
+    }
+    // The organization's administrator in one of its Campus sign-ins' dashboards: say whose, on the
+    // organization panel's own requests. See utils/viewStaff.js.
+    const staff = getViewedStaff();
+    if (staff && url.startsWith('/organizations/me')) {
+        config.headers['X-View-Staff'] = staff.id;
     }
     return config;
 });
